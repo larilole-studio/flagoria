@@ -60,7 +60,7 @@ func _test_building_seam_placement() -> int:
 		inventory.add(Inventory.STONE, stone)
 		if row[1] != "barracks":
 			var flag_offset: Vector2i = {
-				&"tower": Vector2i.RIGHT, &"castle": Vector2i(2, 0), &"guard_post": Vector2i.DOWN
+				&"tower": Vector2i.RIGHT, &"castle": Vector2i.RIGHT, &"guard_post": Vector2i.DOWN
 			}[kind]
 			if world.predict_cell(cell + flag_offset)[1] != Vector2i(2, 7):
 				printerr("FAIL %s: missing owner flag at %s" % [kind, cell + flag_offset])
