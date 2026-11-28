@@ -4,6 +4,7 @@ extends RefCounted
 const BLUE := "res://art/structures/castle_a_blue.png"
 const RED := "res://art/structures/castle_a_red.png"
 const NEUTRAL := "res://art/structures/castle_a_neutral.png"
+const TURN_OFFSETS := [Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)]
 
 var _map: TileMap
 var _sprites: Dictionary[int, Sprite2D] = {}
@@ -13,13 +14,13 @@ func _init(map: TileMap) -> void:
 	_map = map
 
 
-func attach(id: int, cell: Vector2i, anchor: Vector2i, owner: int, turns: int) -> void:
+func attach(id: int, top_left: Vector2i, owner: int, turns: int) -> void:
 	var sprite := Sprite2D.new()
 	sprite.centered = false
 	var tile := Vector2(_map.tile_set.tile_size)
-	sprite.offset = -(Vector2(anchor) + Vector2(0.5, 0.5)) * tile
-	sprite.position = _map.map_to_local(cell)
-	sprite.rotation = float(turns) * PI / 2.0
+	# The structure grid rotates its art around the plot's top-left.
+	sprite.position = _map.map_to_local(top_left) - tile / 2.0 + TURN_OFFSETS[turns]
+	sprite.rotation = -float(turns) * PI / 2.0
 	sprite.z_index = _map.get_layer_z_index(1)
 	_map.add_child(sprite)
 	_sprites[id] = sprite

@@ -412,7 +412,7 @@ func _write(
 		meta["rotation"] = turns
 	_placed[id] = meta
 	if structure.name == "castle":
-		_castle_art.attach(id, anchor_cell, structure.anchor, owner, turns)
+		_castle_art.attach(id, anchor_cell - placed.anchor, owner, turns)
 	if is_mine:
 		_map.mine_production.register_mine(id)
 		_production_sprites[id] = MineCart.attach(
