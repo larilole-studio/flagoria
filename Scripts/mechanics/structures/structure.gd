@@ -246,6 +246,21 @@ func _blank_rows() -> PackedStringArray:
 	return rows
 
 
+func footprint_at(anchor_cell: Vector2i, include_empty: bool) -> Dictionary:
+	## Map cell to ground and object legend entries. Empty entries are {}.
+	var out := {}
+	for y in size.y:
+		for x in size.x:
+			var ground: String = layers["ground"][y][x]
+			var object: String = layers["object"][y][x]
+			if ground == EMPTY and object == EMPTY and not include_empty:
+				continue
+			out[anchor_cell + Vector2i(x, y) - anchor] = [
+				legend.get(ground, {}), legend.get(object, {})
+			]
+	return out
+
+
 static func rotated(base: Structure, quarter_turns: int) -> Structure:
 	## A copy of `base` turned `quarter_turns` times 90° clockwise (mod 4).
 	## The legend is unchanged; only the grids, size and anchor move.
