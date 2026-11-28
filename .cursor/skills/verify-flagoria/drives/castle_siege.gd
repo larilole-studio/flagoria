@@ -75,7 +75,7 @@ func _siege(map: WorldMap, health: BuildingHealth, id: int, anchor: Vector2i) ->
 	step("castle reaches zero and drops its flag")
 	if not await wait_until(func() -> bool: return health.hp(id) == 0, 24.0):
 		return false
-	var flag_cell := anchor + Vector2i(0, -2)
+	var flag_cell := anchor + Vector2i.UP
 	if map.get_cell_source_id(1, flag_cell) != -1:
 		printerr("castle_siege: upright flag remained")
 		return false

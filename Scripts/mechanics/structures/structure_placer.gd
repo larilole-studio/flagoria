@@ -6,6 +6,7 @@ extends RefCounted
 
 signal health_display_changed
 
+const _CastleArt := preload("res://Scripts/mechanics/structures/castle_art.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const _FootprintOrientation := preload("res://Scripts/mechanics/building/footprint_orientation.gd")
 
@@ -49,10 +50,12 @@ var _map: _WorldMap
 ## Placement id -> facing sprite at the anchor (#493).
 var _markers: Dictionary = {}
 var _production_sprites: Dictionary[int, AnimatedSprite2D] = {}
+var _castle_art: _CastleArt
 
 
 func _init(map: _WorldMap) -> void:
 	_map = map
+	_castle_art = _CastleArt.new(map)
 
 
 func has_cell(cell: Vector2i) -> bool:
@@ -73,7 +76,10 @@ func object_at(cell: Vector2i) -> Vector2i:
 func paint_object(cell: Vector2i) -> void:
 	var atlas := object_at(cell)
 	if atlas != _WorldMap.NO_PLANT:
-		var has_sprite := _production_sprites.has(placement_at(cell))
+		var id := placement_at(cell)
+		var has_sprite := (
+			_production_sprites.has(id) or (_auto.has(cell) and _castle_art.has_sprite(id))
+		)
 		var alternative := INVISIBLE_COLLISION_TILE if has_sprite else 0
 		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas, alternative)
 
@@ -115,6 +121,7 @@ func remove(id: int) -> bool:
 		return false
 	var cells: Array[Vector2i] = _footprints[id]
 	_placed.erase(id)
+	_castle_art.erase(id)
 	if _production_sprites.has(id):
 		_map.remove_child(_production_sprites[id])
 		_production_sprites[id].queue_free()
@@ -145,6 +152,7 @@ func remove(id: int) -> bool:
 
 
 func clear() -> void:
+	_castle_art.clear()
 	_FootprintOrientation.clear_sprites(_markers)
 	for sprite in _production_sprites.values():
 		_map.remove_child(sprite)
@@ -177,7 +185,7 @@ func apply_solved(cell: Vector2i, tile_name: String) -> void:
 		return
 	_map.erase_cell(1, cell)
 	_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
-	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas)
+	paint_object(cell)
 
 
 func can_place(
@@ -403,6 +411,8 @@ func _write(
 	if turns != 0:
 		meta["rotation"] = turns
 	_placed[id] = meta
+	if structure.name == "castle":
+		_castle_art.attach(id, anchor_cell, structure.anchor, owner, turns)
 	if is_mine:
 		_map.mine_production.register_mine(id)
 		_production_sprites[id] = MineCart.attach(
@@ -461,6 +471,7 @@ func set_owner(id: int, owner: int) -> void:
 	if not _placed.has(id):
 		return
 	_placed[id]["owner"] = owner
+	_castle_art.update_owner(id, owner)
 	var flag := _atlas(OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG))
 	for cell: Vector2i in _flags.get(id, []):
 		_cells[cell][1] = flag

@@ -17,6 +17,6 @@ flag restores full castle health and raises the new owner's colours.
 
 The fixture sets the opposing owner and deploys soldiers. The live host
 simulates their hits and the drive uses movement input to capture the flag.
-`test_start_castle_requires_breach` checks the capture gate. The two-process
+`test_start_castle_requires_breach` checks that a player on the open gate can capture the breached flag one cell north, after the 60 HP castle drops it. The two-process
 `test_castle_siege_two_players` checks the dropped flag, new owner and full HP
 on the host and client. The existing building health save proof checks saved zero HP.

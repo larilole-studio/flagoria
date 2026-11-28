@@ -17,6 +17,7 @@ const ALLOWED := {
 	"ground": ["GRASS_A", "GRASS_B", "GRASS_C", "GRASS_D", "SAND", "STONES", "FLOWER"],
 	"object":
 	[
+		"CASTLE_KEEP_SOLID",
 		"WALL_H",
 		"WALL_GATE_H",
 		"WALL_POST",
