@@ -6,7 +6,7 @@ extends RefCounted
 
 signal health_display_changed
 
-const _CastleArt := preload("res://Scripts/mechanics/structures/castle_art.gd")
+const CastleArt := preload("res://Scripts/mechanics/structures/castle_art.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const _FootprintOrientation := preload("res://Scripts/mechanics/building/footprint_orientation.gd")
 
@@ -50,12 +50,12 @@ var _map: _WorldMap
 ## Placement id -> facing sprite at the anchor (#493).
 var _markers: Dictionary = {}
 var _production_sprites: Dictionary[int, AnimatedSprite2D] = {}
-var _castle_art: _CastleArt
+var _castle_art: CastleArt
 
 
 func _init(map: _WorldMap) -> void:
 	_map = map
-	_castle_art = _CastleArt.new(map)
+	_castle_art = CastleArt.new(map)
 
 
 func has_cell(cell: Vector2i) -> bool:
