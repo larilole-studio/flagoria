@@ -3,7 +3,7 @@ extends RefCounted
 ## Plank bridges on the world map: laying a straight run over water and the
 ## placed pieces. Moved from Scripts/world/TileMap.gd (#261). The map keeps wrappers
 ## with the same names and asks has_bridge / piece / piece_or when it draws a chunk.
-## A cell's piece follows the planks and land next to it (#416): plain deck
+## A cell's piece follows the planks and land next to it (#416): a continuous deck
 ## where two runs meet, a land joint only against walkable ground, a tip only
 ## against open water. Placing or removing a run solves the whole set again.
 ## Host sync (#297): to_sync / replace_from_host carry the placed cells to a
@@ -226,43 +226,33 @@ func _resolve_all() -> void:
 
 
 func _piece_at(cell: Vector2i) -> Vector2i:
-	var horizontal := _span_horizontal(cell)
-	var back := Vector2i.LEFT if horizontal else Vector2i.UP
-	var fore := Vector2i.RIGHT if horizontal else Vector2i.DOWN
-	return _piece_from_sides(horizontal, _neighbour(cell + back), _neighbour(cell + fore))
-
-
-func _span_horizontal(cell: Vector2i) -> bool:
-	## Axis of the plank at `cell`. The longer straight run of bridges wins, so
-	## a short side branch does not turn the main deck. With no bridge next to
-	## the cell, land on the left or right (or no land above or below) keeps it
-	## horizontal: the same choice a one-cell run used before neighbour solving.
-	var west := _neighbour(cell + Vector2i.LEFT)
-	var east := _neighbour(cell + Vector2i.RIGHT)
 	var north := _neighbour(cell + Vector2i.UP)
+	var east := _neighbour(cell + Vector2i.RIGHT)
 	var south := _neighbour(cell + Vector2i.DOWN)
-	var h_span := 0
-	var v_span := 0
-	if west == "bridge" or east == "bridge":
-		h_span = 1 + _bridge_steps(cell, Vector2i.LEFT) + _bridge_steps(cell, Vector2i.RIGHT)
-	if north == "bridge" or south == "bridge":
-		v_span = 1 + _bridge_steps(cell, Vector2i.UP) + _bridge_steps(cell, Vector2i.DOWN)
-	if h_span != v_span:
-		return h_span > v_span
-	if h_span == 0:
-		return west == "land" or east == "land" or not (north == "land" or south == "land")
-	if (west == "land" or east == "land") != (north == "land" or south == "land"):
-		return west == "land" or east == "land"
-	return true
-
-
-func _bridge_steps(cell: Vector2i, step: Vector2i) -> int:
-	var n := 0
-	var at := cell + step
-	while _bridge_cells.has(at):
-		n += 1
-		at += step
-	return n
+	var west := _neighbour(cell + Vector2i.LEFT)
+	var mask := (
+		int(north == "bridge")
+		| int(east == "bridge") << 1
+		| int(south == "bridge") << 2
+		| int(west == "bridge") << 3
+	)
+	var junction := BridgeJunctionTiles.water_piece(mask)
+	if not junction.is_empty():
+		return TileCatalog.TILES[junction]["atlas"]
+	# The orthogonal combinations above caught every turn and branch.
+	# For an isolated cell favor shores to the sides, then horizontal.
+	var horizontal := (
+		mask & 10 != 0
+		or (
+			mask == 0
+			and (west == "land" or east == "land" or not (north == "land" or south == "land"))
+		)
+	)
+	return (
+		_piece_from_sides(true, west, east)
+		if horizontal
+		else _piece_from_sides(false, north, south)
+	)
 
 
 func _neighbour(cell: Vector2i) -> String:

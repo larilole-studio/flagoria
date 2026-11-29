@@ -634,7 +634,7 @@ static var TILES := SandFringe.with_pieces(_with_junctions(_CORE), SOURCE_ID)
 
 
 static func _with_junctions(core: Dictionary) -> Dictionary:
-	var t := core.duplicate()
+	var t := BridgeJunctionTiles.with_pieces(core, SOURCE_ID)
 	for i in 4:
 		t["CAP_COLLAR_" + "NESW"[i]] = {"source_id": SOURCE_ID, "atlas": Vector2i(8 + i, 4)}
 	var arms := (

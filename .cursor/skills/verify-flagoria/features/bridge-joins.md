@@ -4,15 +4,15 @@ Drive: drives/bridge_joins.gd
 Source: Scripts/mechanics/bridges/bridge_builder.gd
 
 Separately placed plank runs that share a side become one deck (#416).
-`BridgeBuilder` picks each cell's plain plank piece from the planks and walkable
+`BridgeBuilder` picks each cell's plank piece from the planks and walkable
 ground beside it, then solves every placed cell again after a placement or a
 removal. Plain `H` / `V` runs through the interior, including the cell that
 used to end an earlier placement. `START`, `END` and `SINGLE` (the rope and
 tying) stay only on a side that touches walkable ground. `TIP_*` stays only
 on open water. That tip is the unfinished end of the planks, not shore rope
-or an anchor. The longer straight run keeps its axis when a one-cell branch
-meets it. The atlas has no corner piece. Vertical runs use the existing `V`
-pieces the same way.
+or an anchor. When perpendicular runs meet, the shared cell draws a
+[corner or junction](./bridge-junctions.md). Vertical runs use the existing
+`V` pieces the same way.
 
 Support and placement checks are unchanged. A run still has to be straight
 water, empty, and 4-touch land or an existing plank. `ConstructionPlacer`
@@ -26,8 +26,8 @@ pictures, and the drive calls it.
   one deck, east-west and north-south. Removing the continuation puts the tip
   back on the third plank and water on the removed cells. Placing it again
   joins the deck. A missing vertical gap, or a vertical removal that does not
-  land, fails the check. A side branch does not replace the straight interior
-  planks.
+  land, fails the check. A side branch replaces the shared cell with
+  a T-junction until the branch is removed.
 
 ## How to get to it (user POV)
 
