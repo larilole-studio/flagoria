@@ -516,22 +516,3 @@ func remove_player(peer_id):
 	var player = get_node_or_null("/root/Flagoria/World/" + str(peer_id))
 	if player:
 		player.queue_free()
-
-
-func unpn_setup():
-	var upnp = UPNP.new()
-
-	var discover_result = upnp.discover()
-	assert(
-		discover_result == UPNP.UPNP_RESULT_SUCCESS,
-		"UPNP Discovery failed! Error %s" % discover_result
-	)
-
-	assert(upnp.get_gateway() and upnp.get_gateway().is_valid_gateway(), "UPNP Invalid gateway")
-
-	var map_result = upnp.add_port_mapping(PORT)
-	assert(
-		map_result == UPNP.UPNP_RESULT_SUCCESS, "UPNP Port mapping failed! Error %s" % map_result
-	)
-
-	print("SUCCESS!! Join address: %s" % upnp.query_external_address())
