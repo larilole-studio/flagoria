@@ -169,6 +169,13 @@ func _place_city(
 			return side_err
 	if not _ring_applied(world, spot["ring"]):
 		return "ring was not applied"
+	if mode == "city":
+		if not requests.toggle_wall_gate(_gap):
+			return "gate toggle was not sent"
+		if not await wait_for_state(
+			func() -> bool: return world.wall_state(_gap).get("gate", false), 5000
+		):
+			return "gate toggle was not applied"
 	return ""
 
 
@@ -371,7 +378,7 @@ func _write(main, world, me: Node2D) -> void:
 	var tower := -1
 	if main != null and main.world_params != null:
 		tower = _tower_id(world)
-		var cells: Array = world._walls._wall_cells.keys()
+		var cells: Array = world.free_wall_cells()
 		cells.sort_custom(
 			func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y)
 		)
@@ -382,7 +389,8 @@ func _write(main, world, me: Node2D) -> void:
 					cell.x,
 					cell.y,
 					WallBuilder._atlas_wall_name(world._walls.piece(cell)),
-					",".join(caps)
+					",".join(caps),
+					world.wall_state(cell).get("owner", 0)
 				]
 			)
 		var auto_cells: Array = world._structures.auto_cells().keys()

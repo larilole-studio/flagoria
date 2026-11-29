@@ -120,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mode != Mode.INTERACT or player == null or player_dead(player) or not build.tracks_pointer():
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and _touch == -1 and not _on_hud(event.position):
+		if event.pressed and _touch == -1 and not touch_on_hud(event.position):
 			_touch = event.index
 			_start = event.position
 			_end = _start
@@ -154,7 +154,7 @@ static func player_dead(node: Node) -> bool:
 	return health != null and health.is_dead()
 
 
-func _on_hud(pos: Vector2) -> bool:
+func touch_on_hud(pos: Vector2) -> bool:
 	var zoom := player.get_node_or_null("Camera2D/MapZoom")
 	return zoom != null and zoom.starts_on_hud(pos)
 
@@ -174,7 +174,7 @@ func _cancel() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed and _touch != -1 and event.index != _touch:
 		_cancel()  # A second finger can start a pinch or press the HUD.
-		if not _on_hud(event.position):
+		if not touch_on_hud(event.position):
 			get_viewport().set_input_as_handled()
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_stick.handle(self, event)

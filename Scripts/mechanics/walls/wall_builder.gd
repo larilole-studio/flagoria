@@ -79,7 +79,7 @@ func erase_cells(cells: Array[Vector2i]) -> bool:
 	return removed
 
 
-func place_cells(cells: Array[Vector2i]) -> bool:
+func place_cells(cells: Array[Vector2i], owner := 0) -> bool:
 	## Write plain palisade walls on `cells` and re-solve. False and nothing
 	## written when `cells` is empty or any cell is already a free-form wall.
 	if cells.is_empty():
@@ -88,7 +88,7 @@ func place_cells(cells: Array[Vector2i]) -> bool:
 		if _wall_cells.has(cell):
 			return false
 	for cell in cells:
-		_wall_cells[cell] = {"family": WallSolver.PALISADE}
+		_wall_cells[cell] = _entry(owner, false)
 		_hp[cell] = MAX_HP
 	resolve()
 	return true
@@ -138,28 +138,58 @@ func nearest_in_arc(origin: Vector2, direction: float, reach: float, arc: float)
 	return best
 
 
-func replace_from_host(cells: Array) -> void:
-	## Make the free-form chain exactly `cells` and re-solve with the auto
-	## junctions. The host already checked the chain (#498).
+func state(cell: Vector2i) -> Dictionary:
+	return (_wall_cells.get(cell, {}) as Dictionary).duplicate()
+
+
+func toggle_gate(cell: Vector2i, owner: int) -> bool:
+	if owner <= 0 or not _wall_cells.has(cell) or _wall_cells[cell]["owner"] != owner:
+		return false
+	_wall_cells[cell]["gate"] = not _wall_cells[cell]["gate"]
+	resolve()
+	return true
+
+
+func snapshot() -> Array:
+	var rows: Array = []
+	for cell: Vector2i in _wall_cells:
+		var entry: Dictionary = _wall_cells[cell]
+		rows.append([cell, entry["owner"], entry["gate"], hp(cell)])
+	return rows
+
+
+func replace_from_host(rows: Array) -> void:
+	## Reconcile host topology and HP together. Plain cells are legacy walls.
 	var keep := {}
-	for cell in cells:
-		if cell is Vector2i:
-			keep[cell] = true
-	var removed := false
+	for row in rows:
+		if row is Vector2i:
+			keep[row] = [row, 0, false, hp(row) if has_wall(row) else MAX_HP]
+		elif row is Array and row.size() == 4 and row[0] is Vector2i:
+			keep[row[0]] = row
+	var changed := false
 	for cell: Vector2i in _wall_cells.keys():
-		if keep.has(cell):
-			continue
-		_erase_free(cell)
-		removed = true
-	var added := false
+		if not keep.has(cell):
+			_erase_free(cell)
+			changed = true
+	var repaints: Array[Vector2i] = []
 	for cell: Vector2i in keep:
-		if _wall_cells.has(cell):
-			continue
-		_wall_cells[cell] = {"family": WallSolver.PALISADE}
-		_hp[cell] = MAX_HP
-		added = true
-	if added or removed:
+		var row: Array = keep[cell]
+		var entry := _entry(int(row[1]), row[2] == true)
+		var left := clampi(int(row[3]), 0, MAX_HP)
+		if has_wall(cell) and hp(cell) != left:
+			repaints.append(cell)
+		_hp[cell] = left
+		if _wall_cells.get(cell) != entry:
+			_wall_cells[cell] = entry
+			changed = true
+	if changed:
 		resolve()
+	for cell in repaints:
+		_paint_free(cell)
+
+
+static func _entry(owner: int, gate: bool) -> Dictionary:
+	return {"family": WallSolver.PALISADE, "owner": owner, "gate": gate}
 
 
 func paint_cell(cell: Vector2i) -> void:

@@ -107,11 +107,7 @@ func place(
 	if kind != BuildCosts.PLANK and Interaction.multiplayer_on(_map.multiplayer):
 		var requests := _map.get_node_or_null("../StructureRequests")
 		return requests != null and requests.place(kind, cells, quarter_turns)
-	var owner := (
-		0
-		if kind == BuildCosts.PLANK or kind == BuildCosts.WALL_BLOCK
-		else inventory.multiplayer.get_unique_id()
-	)
+	var owner := 0 if kind == BuildCosts.PLANK else inventory.multiplayer.get_unique_id()
 	return _purchase(kind, cells, inventory, owner, quarter_turns, false)
 
 
@@ -179,7 +175,7 @@ func _purchase(
 				var ends := _straight_ends(cells)
 				return not ends.is_empty() and _map.build_bridge(ends[0], ends[1])
 			BuildCosts.WALL_BLOCK:
-				return _map.place_wall_cells(cells)
+				return _map.place_wall_cells(cells, owner)
 			_:
 				var structure := _load_named(kind)
 				if structure == null:

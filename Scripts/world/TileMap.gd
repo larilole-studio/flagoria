@@ -103,8 +103,7 @@ const SPAWN_CLEARANCE := SpawnFinder.SPAWN_CLEARANCE
 
 
 func _ready():
-	# Keep individual foliage bodies addressable for hero exits. Ground and
-	# the other layers can continue batching their physics by quadrant.
+	# Keep individual foliage bodies addressable for hero exits.
 	if get_layers_count() > 1:
 		var foliage := get_node_or_null(NodePath(get_layer_name(1))) as TileMapLayer
 		if foliage:
@@ -312,16 +311,20 @@ func tree_sprouts() -> TreeSprouts:
 	return _tree_cuts.sprouts
 
 
-func place_wall_cells(cells: Array[Vector2i]) -> bool:
-	return _walls.place_cells(cells)
+func place_wall_cells(cells: Array[Vector2i], owner := 0) -> bool:
+	return _walls.place_cells(cells, owner)
 
 
 func has_wall(cell: Vector2i) -> bool:
 	return _walls.has_wall(cell)
 
 
-func free_wall_cells() -> Array:
-	return _walls.free_cells()
+func free_wall_cells(include_state := false) -> Array:
+	return _walls.snapshot() if include_state else _walls.free_cells()
+
+
+func wall_state(cell: Vector2i) -> Dictionary:
+	return _walls.state(cell)
 
 
 func wall_hp(cell: Vector2i) -> int:
