@@ -1,6 +1,5 @@
 # Existing player-path shortcuts, by drive and rule. Shrink counts as shortcuts are removed.
 # Paths are relative to drives/. Columns are tab-separated: drive, rule, count.
-bridge_joins.gd	global_position write	1
 build_barracks.gd	global_position write	1
 build_castle.gd	global_position write	1
 build_guard_post.gd	global_position write	1
