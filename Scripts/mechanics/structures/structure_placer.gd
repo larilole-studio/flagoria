@@ -34,7 +34,7 @@ const DIR := "res://structures"
 const INVISIBLE_COLLISION_TILE := 1
 
 ## Placed cell -> [layer-0 atlas or NO_PLANT to keep the generated ground,
-## layer-1 atlas or NO_PLANT for none, placement id]. generate_chunk draws these instead
+## layer-1 atlas or NO_PLANT for none, placement id, hero exit]. generate_chunk draws these instead
 ## of the generated cell; a new map clears them.
 var _cells: Dictionary = {}
 ## Auto wall or tower-ring cell -> WallSolver entry. Solved with free-form
@@ -86,6 +86,10 @@ func paint_object(cell: Vector2i) -> void:
 
 func placements() -> Dictionary:
 	return _placed.duplicate(true)
+
+
+func is_hero_exit(cell: Vector2i, peer_id: int) -> bool:
+	return _cells.has(cell) and _cells[cell][3] and _placed[_cells[cell][2]]["owner"] == peer_id
 
 
 func placement_at(cell: Vector2i) -> int:
@@ -382,9 +386,11 @@ func _write(
 		var o: Dictionary = foot[cell][1]
 		var ground := _WorldMap.NO_PLANT if g.is_empty() else _atlas(g["tile"])
 		var object := _WorldMap.NO_PLANT
+		var hero_exit := false
 		if not o.is_empty():
 			var tile: String = o["tile"]
 			var attrs: PackedStringArray = o["attributes"]
+			hero_exit = "hero_exit" in attrs
 			if "auto" in attrs and _remember_auto(placed, anchor_cell, cell, tile, attrs):
 				pass
 			else:
@@ -392,7 +398,7 @@ func _write(
 					tile = OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG)
 					flags.append(cell)
 				object = _atlas(tile)
-		_cells[cell] = [ground, object, id]
+		_cells[cell] = [ground, object, id, hero_exit]
 		occupied.append(cell)
 		_map.forget_cut(cell)
 		_map._predict_cache.erase(cell)

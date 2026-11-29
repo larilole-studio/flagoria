@@ -7,16 +7,17 @@ tags: buildable
 ; Walls and gates are auto-solved from neighbours.
 legend:
   # = WALL_H auto
-  G = WALL_GATE_H auto
+  G = WALL_GATE_H auto hero_exit
   T = WALL_POST auto
   s = SAND
+  E = WALL_H auto hero_exit
 ground:
   .....
   .sss.
   .sss.
   ..s..
 object:
-  T###T
+  T#E#T
   #...#
-  #...#
+  E...E
   ##G##

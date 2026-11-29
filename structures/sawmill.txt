@@ -6,7 +6,8 @@ anchor: 1,1
 tags: buildable
 legend:
   T = TOWER_WOOD_POST
-  W = TOWER_WOOD_WALL
+  E = TOWER_WOOD_WALL hero_exit
+  P = TOWER_WOOD_POST hero_exit
 object:
-  TWT
-  T.T
+  TET
+  P.P

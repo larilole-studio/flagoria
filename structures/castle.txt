@@ -13,6 +13,7 @@ legend:
   K = CASTLE_KEEP_SOLID
   T = WALL_POST auto
   s = SAND
+  E = WALL_H auto hero_exit
 ground:
   .......
   .sssss.
@@ -20,8 +21,8 @@ ground:
   .sssss.
   ...s...
 object:
-  T#####T
+  TE####T
   #.KKK.#
   #.KKK.#
-  #..F..#
+  E..F..E
   T##G##T

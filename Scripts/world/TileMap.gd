@@ -103,6 +103,12 @@ const SPAWN_CLEARANCE := SpawnFinder.SPAWN_CLEARANCE
 
 
 func _ready():
+	# Keep individual foliage bodies addressable for hero exits. Ground and
+	# the other layers can continue batching their physics by quadrant.
+	if get_layers_count() > 1:
+		var foliage := get_node_or_null(NodePath(get_layer_name(1))) as TileMapLayer
+		if foliage:
+			foliage.physics_quadrant_size = 1
 	apply_map_params(get_node("/root/MapGen").params)
 
 
@@ -364,6 +370,22 @@ func place_structure(
 
 func placed_structures() -> Dictionary:
 	return _structures.placements()
+
+
+func hero_exit_in_bounds(sweep: Rect2, peer_id: int) -> bool:
+	## Skip the collision query during ordinary walking away from marked exits.
+	var bounds := global_transform.affine_inverse() * sweep
+	var first := local_to_map(bounds.position)
+	var last := local_to_map(bounds.end)
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			if is_hero_exit(Vector2i(x, y), peer_id):
+				return true
+	return false
+
+
+func is_hero_exit(cell: Vector2i, peer_id: int) -> bool:
+	return _structures.is_hero_exit(cell, peer_id)
 
 
 func structure_placement_at(cell: Vector2i) -> Dictionary:

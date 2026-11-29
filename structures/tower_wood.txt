@@ -6,7 +6,7 @@ anchor: 1,2
 tags: defense, buildable
 ; Stone ring around the team flag. auto picks TOWER_STONE_* from neighbours.
 legend:
-  # = TOWER_WOOD_WALL auto
+  E = TOWER_WOOD_WALL auto hero_exit
   F = PROP_FLAG_BLUE team
   T = TOWER_WOOD_POST auto
   s = SAND
@@ -15,6 +15,6 @@ ground:
   .s.
   .s.
 object:
-  T#T
-  #F#
-  T#T
+  TET
+  EFE
+  TET
