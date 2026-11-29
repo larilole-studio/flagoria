@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 ## Two shore-to-shore plank runs, then the second run removed and placed again
