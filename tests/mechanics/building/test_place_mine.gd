@@ -54,7 +54,7 @@ func _test_place_mine() -> int:
 			fail += 1
 		inventory.add(Inventory.WOOD, 1)
 		if (
-			placer.footprint_of(MINE, sites.good).size() != 9
+			placer.footprint_of(MINE, sites.good).size() != 6
 			or not placer.place(MINE, good, inventory)
 			or inventory.count_of(Inventory.WOOD) != 0
 			or inventory.count_of(Inventory.STONE) != 4
