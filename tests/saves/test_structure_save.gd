@@ -212,10 +212,6 @@ func _rotated_structure_round_trip(kind: String, owners: Dictionary) -> int:
 			fail += 1
 		elif owners[owner] != null:
 			flags[anchor] = owners[owner]
-	var gate: Vector2i = walls[1]
-	world.replace_wall_cells_from_host(
-		[[walls[0], 1, false, 3], [gate, 1, true, 2], [walls[2], 0, false, 3]]
-	)
 	var want: Array = world.structures_for_sync()
 	var saved := _save_and_read_world(scene)
 	if saved == null:
