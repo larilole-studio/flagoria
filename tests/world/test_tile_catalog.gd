@@ -128,8 +128,8 @@ func _test_tile_catalog() -> int:
 		):
 			printerr("FAIL tile_catalog: %s is not two rows below its sky piece" % n)
 			fail += 1
-	if planks != 28:
-		printerr("FAIL tile_catalog: expected 28 plank bridge pieces, got %d" % planks)
+	if planks != 46:
+		printerr("FAIL tile_catalog: expected 46 plank bridge pieces, got %d" % planks)
 		fail += 1
 	## Island terrain: one terrain set with every ISLAND_BLOB_ base piece in it.
 	if (
