@@ -34,6 +34,8 @@ reach the feature), or "not player-facing". See docs/architecture.md. -->
 ## Links
 
 <!-- Closes #N, or Part of #N. Say which PR this stacks on, if any. -->
+<!-- Fixes use fix: / fix(scope): or Fixes-Bug / Bug-Source trailers and the bug
+     label. See docs/bug-classification.md. -->
 
 Size: ~N code lines (excl. .import/assets/docs)
 

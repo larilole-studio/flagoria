@@ -115,6 +115,13 @@ if ! python3 "$ROOT/tools/issue_triage_test.py"; then
   exit 1
 fi
 
+echo "== Bug history counter (tools/bug_history_test.py) =="
+# Offline CLI test, no Godot needed.
+if ! python3 "$ROOT/tools/bug_history_test.py"; then
+  echo "error: bug history counter tests failed (see above)" >&2
+  exit 1
+fi
+
 echo "== Verify fast path classifier (tools/verify_fast_path.py) =="
 if ! python3 "$ROOT/tools/verify_fast_path.py" --self-test; then
   echo "error: verify fast path self-test failed (see above)" >&2
