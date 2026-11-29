@@ -228,3 +228,64 @@ func _key(rows: Array) -> String:
 	for row in rows:
 		parts.append(str(row))
 	return "|".join(parts)
+
+
+func _test_gate_passage_two_players() -> int:
+	print("-- test_gate_passage_two_players")
+	var session := saved_probe_session(
+		"gate_passage", "res://tests/gate_passage_probe.gd", _spawn_params(11, 0.0), []
+	)
+	if session.is_empty():
+		return 1
+	var launch: Callable = session["launch"]
+	var read: Callable = session["read"]
+	var probes: Array[Dictionary] = session["probes"]
+	launch.call(session["host_args"])
+	launch.call([])
+	var ready := await wait_until(
+		func() -> bool:
+			return read.call(0).get("phase") == "ready" and read.call(1).get("phase") == "ready",
+		20000
+	)
+	var ok := ready and await _drive_gate_peers(probes, read)
+	if not ok:
+		printerr(
+			"FAIL test_gate_passage_two_players: host %s client %s" % [read.call(0), read.call(1)]
+		)
+	await close_probe_session(session)
+	if ok:
+		print("PASS test_gate_passage_two_players")
+	return int(not ok)
+
+
+func _drive_gate_peers(probes: Array[Dictionary], read: Callable) -> bool:
+	if not publish_probe_command(probes[0]["out"] + ".go", "owner"):
+		return false
+	if not await wait_until(
+		func() -> bool: return read.call(0).get("phase") == "owner crossed", 6500
+	):
+		return false
+	if not publish_probe_command(probes[1]["out"] + ".go", "enemy"):
+		return false
+	return await wait_until(
+		func() -> bool:
+			var host: Dictionary = read.call(0)
+			var peer: Dictionary = read.call(1)
+			if peer.get("phase") != "enemy blocked":
+				return false
+			var rival := str(int(peer["id"]))
+			return _gate_positions_hold(host, rival) and _gate_positions_hold(peer, rival),
+		6000
+	)
+
+
+func _gate_positions_hold(snapshot: Dictionary, rival: String) -> bool:
+	var players: Dictionary = snapshot.get("players", {})
+	if not players.has("1") or not players.has(rival):
+		return false
+	var gate_y: float = snapshot["gate_y"]
+	return (
+		players["1"][1] < gate_y - 8
+		and players[rival][1] > gate_y - 16
+		and players[rival][1] < gate_y
+	)
