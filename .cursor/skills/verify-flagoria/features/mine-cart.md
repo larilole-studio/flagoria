@@ -9,8 +9,8 @@ Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/build_tool_row.gd
 Source: Scripts/ui/round_hud_style.gd
 
-The mine's rock and timber cover its existing 3×3 footprint. The cart track
-extends one tile beyond the footprint. The picker and placement preview use
+The mine’s boulder and short timber frame stand 28 px tall on a 3×2 plot.
+The cart runs along the southern row. The picker and placement preview use
 the parked pose. While the mine can deliver stone, its cart plays a 20-frame
 loop at 5 fps. When the owner is disconnected, it holds frame 12.
 

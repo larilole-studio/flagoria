@@ -9,7 +9,7 @@ Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/ui/hud_tool_row.gd
 Source: Scripts/world/TileMap.gd
 
-Open Buildings and select **Mine** to start the 3×3 preview at screen center.
+Open Buildings and select **Mine** to start the 3×2 preview at screen center.
 Drag the anchor to reachable, clear land with a live rock on one of its four
 edges. The ready preview shows **15 wood**. A diagonal or missing rock turns
 the preview red and shows **not adjacent to a rock**. An otherwise valid site
