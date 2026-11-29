@@ -26,9 +26,10 @@ func _check_cart(map: TileMap, inventory: Inventory) -> bool:
 		printerr("FAIL mine cart: placed mine has no visible cart sprite")
 		return false
 	if (
-		mine["cells"].size() != 9
-		or cart.position != map.map_to_local(SITE + Vector2i.UP)
-		or cart.offset != Vector2(-24, -24)
+		mine["cells"].size() != 6
+		or cart.position != map.map_to_local(SITE) + Vector2(0, -8)
+		or cart.offset != Vector2(-24, -16)
+		or MineCart.footprint_position(map, SITE, 1) != map.map_to_local(SITE) + Vector2(8, 16)
 		or cart.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST
 		or not cart.is_playing()
 		or not _check_sheet(cart.sprite_frames)
@@ -52,7 +53,7 @@ func _check_sheet(frames: SpriteFrames) -> bool:
 		or frames.get_animation_speed(&"default") != 5.0
 		or frames.get_frame_count(&"default") != 20
 		or still == null
-		or still.atlas.get_size() != Vector2(960, 64)
+		or still.atlas.get_size() != Vector2(960, 32)
 		or MineCart.parked_texture() != still
 	):
 		printerr("FAIL mine cart: playback or sheet contract differs")
@@ -62,7 +63,7 @@ func _check_sheet(frames: SpriteFrames) -> bool:
 		if (
 			texture == null
 			or texture.atlas != still.atlas
-			or texture.region != Rect2(frame * 48, 0, 48, 64)
+			or texture.region != Rect2(frame * 48, 0, 48, 32)
 			or frames.get_frame_duration(&"default", frame) != 1.0
 		):
 			printerr("FAIL mine cart: incorrect slice or duration at frame %d" % frame)
