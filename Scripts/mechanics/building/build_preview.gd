@@ -61,7 +61,12 @@ static func draw_footprint(
 		return
 	var map: TileMap = interaction.world_map
 	var transform := canvas.global_transform.affine_inverse() * map.global_transform
-	transform = transform.translated_local(map.map_to_local(top_left + Vector2i.ONE))
+	var position := (
+		MineCart.footprint_position(map, top_left, turns)
+		if is_mine
+		else map.map_to_local(top_left + Vector2i.ONE)
+	)
+	transform = transform.translated_local(position)
 	canvas.draw_set_transform_matrix(transform.rotated_local(FootprintOrientation.angle_rad(turns)))
 	var still := MineCart.parked_texture() if is_mine else SawmillAnim.idle_texture()
 	var center := MineCart.FOOTPRINT_CENTER if is_mine else SawmillAnim.FOOTPRINT_CENTER

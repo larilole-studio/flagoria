@@ -31,7 +31,7 @@ func run() -> void:
 	var center_cell := interaction.get_canvas_transform() * interaction.cell_center(origin)
 	if (
 		build.tool != BuildPlacement.Tool.MINE
-		or build.cells.size() != 9
+		or build.cells.size() != 6
 		or not build.cost_viewport.is_equal_approx(center_cell)
 	):
 		printerr("place mine: preview did not start at the center cell")
