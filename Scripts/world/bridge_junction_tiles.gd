@@ -8,15 +8,15 @@ const PIECES := [
 	"CORNER_NE", "CORNER_NW", "CORNER_SE", "CORNER_SW", "T_N", "T_E", "T_S", "T_W", "CROSS"
 ]
 const CELLS := [
-	Vector2i(24, 0),
-	Vector2i(25, 0),
-	Vector2i(26, 0),
-	Vector2i(27, 0),
-	Vector2i(24, 6),
-	Vector2i(25, 6),
-	Vector2i(26, 6),
-	Vector2i(27, 6),
-	Vector2i(24, 5),
+	Vector2i(24, 9),
+	Vector2i(25, 9),
+	Vector2i(26, 9),
+	Vector2i(27, 9),
+	Vector2i(24, 10),
+	Vector2i(25, 10),
+	Vector2i(26, 10),
+	Vector2i(27, 10),
+	Vector2i(3, 8),
 ]
 const PREFIX := "BRIDGE_PLANK_"
 

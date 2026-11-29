@@ -220,6 +220,7 @@ Where each part of the game lives today, how data moves between the parts, and w
 - `Scripts/world/MapGenParams.gd`
 - `Scripts/world/TileMap.gd`
 - `Scripts/world/birch_trees.gd`
+- `Scripts/world/bridge_junction_tiles.gd`
 - `Scripts/world/cloud_motion.gd`
 - `Scripts/world/explored_map.gd`
 - `Scripts/world/map_gen.gd`
@@ -230,7 +231,6 @@ Where each part of the game lives today, how data moves between the parts, and w
 - `Scripts/world/spawn_finder.gd`
 - `Scripts/world/start_castle.gd`
 - `Scripts/world/terrain_shape.gd`
-- `Scripts/world/bridge_junction_tiles.gd`
 - `Scripts/world/tile_catalog.gd`
 - `Scripts/world/world_cell_queries.gd`
 - `Scripts/world/world_chunks.gd`
