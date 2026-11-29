@@ -30,12 +30,15 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 			cell_data["production_elapsed"] = map.sawmill_production.elapsed(entry[4])
 		_put(out, entry[2], cell_data)
 		order += 1
-	for cell: Vector2i in map._walls._wall_cells:
+	for row: Array in map.free_wall_cells(true):
 		var entry := {"wall": PALISADE}
-		var left: int = map._walls.hp(cell)
-		if left < WallBuilder.MAX_HP:
-			entry["hp"] = left
-		_put(out, cell, entry)
+		if row[1] > 0:
+			entry["owner"] = row[1]
+		if row[2]:
+			entry["gate"] = true
+		if row[3] < WallBuilder.MAX_HP:
+			entry["hp"] = row[3]
+		_put(out, row[0], entry)
 	return out
 
 
@@ -49,8 +52,7 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 	if cities != null and not changes.is_empty():
 		cities.on_world_cleared()
 	var placed := []
-	var walls: Array[Vector2i] = []
-	var hp_by_cell: Dictionary = {}
+	var walls: Array = []
 	for chunk in changes:
 		for key in changes[chunk]:
 			var entry = changes[chunk][key]
@@ -77,9 +79,14 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			elif (
 				entry.get("wall") == PALISADE and map.ground_is_walkable(map.predict_cell(cell)[0])
 			):
-				walls.append(cell)
-				if entry.has("hp"):
-					hp_by_cell[cell] = int(entry["hp"])
+				walls.append(
+					[
+						cell,
+						int(entry.get("owner", 0)),
+						entry.get("gate") == true,
+						int(entry.get("hp", WallBuilder.MAX_HP))
+					]
+				)
 	placed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var list := []
 	var castle_owners := {}
@@ -99,10 +106,11 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			var sawmill := map.structure_placement_at(p[3])
 			if sawmill.get("name") == p[1] and sawmill.get("anchor") == p[3]:
 				map.sawmill_production.restore_elapsed(sawmill["id"], p[6])
-	if not walls.is_empty() and map.place_wall_cells(walls):
-		for cell: Vector2i in walls:
-			if hp_by_cell.has(cell):
-				map._walls.set_hp(cell, int(hp_by_cell[cell]))
+	if (
+		not walls.is_empty()
+		and walls.all(func(row: Array) -> bool: return not map.has_wall(row[0]))
+	):
+		map.replace_wall_cells_from_host(map.free_wall_cells(true) + walls)
 		count += walls.size()
 	if count > 0 and cities != null:
 		cities.refresh_after_structure_restore()

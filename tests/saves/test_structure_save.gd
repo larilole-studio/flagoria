@@ -93,6 +93,10 @@ func _test_structure_save_round_trip() -> int:
 		printerr("FAIL structure_save_round_trip: could not place tower and walls")
 		scene.queue_free()
 		return 1
+	var gate: Vector2i = walls[1]
+	world.replace_wall_cells_from_host(
+		[[walls[0], 1, false, 3], [gate, 1, true, 2], [walls[2], 0, false, 3]]
+	)
 	var want: Array = world.structures_for_sync()
 	var saved := _save_and_read_world(scene)
 	var fail := 0
@@ -124,6 +128,14 @@ func _test_structure_save_round_trip() -> int:
 			printerr("FAIL structure_save_round_trip: walls or owner flags did not survive reload")
 			fail += 1
 
+		var gate_state: Dictionary = world.wall_state(gate)
+		if (
+			gate_state.get("gate") != true
+			or gate_state.get("owner") != 1
+			or world.wall_hp(gate) != 2
+		):
+			printerr("FAIL structure_save_round_trip: gate state, owner or HP did not restore")
+			fail += 1
 		var west_exit := front - StartCastle.GATE_FRONT + Vector2i(-3, -1)
 		if not world.is_hero_exit(west_exit, 1) or world.is_hero_exit(west_exit, 2):
 			printerr("FAIL structure_save_round_trip: castle exit did not restore for its owner")
@@ -200,6 +212,10 @@ func _rotated_structure_round_trip(kind: String, owners: Dictionary) -> int:
 			fail += 1
 		elif owners[owner] != null:
 			flags[anchor] = owners[owner]
+	var gate: Vector2i = walls[1]
+	world.replace_wall_cells_from_host(
+		[[walls[0], 1, false, 3], [gate, 1, true, 2], [walls[2], 0, false, 3]]
+	)
 	var want: Array = world.structures_for_sync()
 	var saved := _save_and_read_world(scene)
 	if saved == null:

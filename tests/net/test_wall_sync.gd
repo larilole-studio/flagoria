@@ -169,7 +169,20 @@ func _city_closed(read: Callable) -> bool:
 		return false
 	if int(client.get("wood", -1)) != 8:
 		return false
-	return _has_city(host, tower) and _same_cities(client, host) and _same_built(client, host)
+	return (
+		_has_city(host, tower)
+		and _same_cities(client, host)
+		and _same_built(client, host)
+		and _client_gate_is_in_ring(host, client)
+	)
+
+
+func _client_gate_is_in_ring(host: Dictionary, client: Dictionary) -> bool:
+	var gap: Array = client.get("gap", [])
+	for row: Array in host.get("walls", []):
+		if row.slice(0, 2) == gap:
+			return row[2] == "PALISADE_GATE_H" and int(row[4]) == int(client["id"])
+	return false
 
 
 func _city_opened(read: Callable) -> bool:

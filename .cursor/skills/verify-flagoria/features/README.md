@@ -97,6 +97,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier vs peer](./soldier-vs-peer.md) — trained soldiers on Follow or Hold strike living enemy players; owner is never a target; health sync (#555).
 - [Footprint rotation](./footprint-rotation.md) — rotate tower, castle, guard post and barracks footprints before placing (#493).
 - [Free-form walls](./free-form-walls.md) — connected palisade chain via Wall tip, 2 wood per block (#276, #498).
+- [Player-built wall gates](./wall-gates.md) — tap a nearby owned palisade to convert it into a gate or restore the wall (#809).
 - [Wall health](./wall-health.md) — sword breaks on free-form palisades, hp sync and saves (#35).
 - [Castle siege](./castle-siege.md) — breach a starting castle and capture its lowered flag (#782).
 - [Building health](./building-health.md) — sword and bomb damage, building destruction, and saved HP (#763).
