@@ -2,7 +2,7 @@ extends "res://tests/helpers/probe_base.gd"
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
 const CASTLE := Vector2i(18, 24)
-const FLAG := CASTLE + Vector2i(0, -2)
+const FLAG := CASTLE + Vector2i.UP
 
 
 func _run() -> void:

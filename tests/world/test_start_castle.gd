@@ -58,7 +58,7 @@ func _check_castle(label: String, world, s: Structure) -> Dictionary:
 			)
 		)
 		out["fail"] += 1
-	if not world.is_clear_ground(front) or not world.is_clear_ground(gate + Vector2i(0, -1)):
+	if not world.is_clear_ground(front) or not world.is_walkable_land(gate + Vector2i.UP):
 		printerr(
 			"FAIL start_castle %s: outside %s or inside the gate is not clear land" % [label, front]
 		)
@@ -73,7 +73,10 @@ func _check_castle(label: String, world, s: Structure) -> Dictionary:
 		)
 		out["fail"] += 1
 	var flag := _legend_cell(s, anchor, "PROP_FLAG_")
-	if world.get_cell_atlas_coords(1, flag) != TileCatalog.PROP_FLAG_BLUE:
+	if (
+		flag != gate + Vector2i.UP
+		or world.get_cell_atlas_coords(1, flag) != TileCatalog.PROP_FLAG_BLUE
+	):
 		printerr("FAIL start_castle %s: flag %s is not the host's blue" % [label, flag])
 		out["fail"] += 1
 	return out
@@ -91,13 +94,18 @@ func _check_gate_fit(label: String, world, player: CharacterBody2D, front: Vecto
 		return world.to_global(world.map_to_local(to)) - world.to_global(world.map_to_local(from))
 	var gate := front + Vector2i(0, -1)
 	var court := front + Vector2i(0, -2)
-	var through: bool = player.test_move(at.call(front), step.call(front, court))
+	# A few pixels into the flag cell leave room for the body in front of the keep.
+	var entrance := Vector2(0, 4)
+	var through: bool = player.test_move(at.call(front), step.call(front, court) + entrance)
+	var into_keep: bool = player.test_move(
+		Transform2D(0.0, world.to_global(world.map_to_local(court)) + entrance), Vector2(0, -16)
+	)
 	var into_wall: bool = player.test_move(at.call(gate), step.call(gate, gate + Vector2i(-1, 0)))
-	if through or not into_wall:
+	if through or not into_wall or not into_keep:
 		printerr(
 			(
-				"FAIL start_castle %s: through the gate collides %s, into the wall beside it %s"
-				% [label, through, into_wall]
+				"FAIL start_castle %s: gate collision %s, side wall %s, solid keep %s"
+				% [label, through, into_wall, into_keep]
 			)
 		)
 		return 1

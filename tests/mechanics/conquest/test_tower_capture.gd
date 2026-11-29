@@ -395,20 +395,27 @@ func _test_start_castle_requires_breach() -> int:
 	var capture: TowerCapture = scene.get_node("World/TowerCapture")
 	var health: BuildingHealth = scene.get_node("World/BuildingHealth")
 	var anchor := Vector2i(18, 24)
-	var flag := anchor + Vector2i(0, -2)
+	var flag := anchor + Vector2i.UP
 	world.apply_map_params(_spawn_params(11, 0.0))
+	world.generate_chunk(world.map_to_local(flag))
 	world.replace_structures([["castle", 1, anchor, 0, 1, true]])
 	capture.set_physics_process(false)
 	var attacker := _contact_player(scene.get_node("World"))
 	attacker.name = "2"
-	attacker.position = world.map_to_local(flag)
+	attacker.position = world.map_to_local(anchor)
 	capture.tick(2.0)
-	var ok := capture.progress.is_empty() and health.hp(1) == 60
+	var ok: bool = (
+		capture.progress.is_empty()
+		and health.hp(1) == 60
+		and world.get_cell_atlas_coords(1, flag) == TileCatalog.PROP_FLAG_BLUE
+	)
 	health.host_damage(1, 60, 2)
+	ok = ok and health.hp(1) == 0 and world.get_cell_source_id(1, flag) == -1
 	capture.tick(2.0)
 	ok = ok and capture.progress.get(1, {}).get("progress") == 2.0
 	capture.tick(3.0)
 	ok = ok and health.hp(1) == 60 and world.structure_placement_at(flag)["owner"] == 2
+	ok = ok and world.get_cell_atlas_coords(1, flag) == TileCatalog.PROP_FLAG_RED
 	capture.tick(3.0)
 	ok = ok and capture.progress.is_empty()
 	scene.queue_free()

@@ -258,6 +258,8 @@ func _draw() -> void:
 		var trim := TRIM_BLUE if owner == 1 else TRIM_RED
 		var walls: Dictionary = cities[id]["walls"]
 		for cell: Vector2i in walls:
+			if _map.get_cell_alternative_tile(1, cell) == StructurePlacer.INVISIBLE_COLLISION_TILE:
+				continue
 			if owner > 0 and _draw_trim(cell, trim):
 				continue
 			draw_rect(_wall_rect(cell), colour)
@@ -273,7 +275,10 @@ func _wall_rect(cell: Vector2i) -> Rect2:
 
 func _draw_trim(cell: Vector2i, trim: Texture2D) -> bool:
 	var atlas := _map.get_cell_atlas_coords(1, cell)
-	if not _stone_trim_cells.has(atlas):
+	if (
+		not _stone_trim_cells.has(atlas)
+		or _map.get_cell_alternative_tile(1, cell) == StructurePlacer.INVISIBLE_COLLISION_TILE
+	):
 		return false
 	draw_texture_rect_region(trim, _wall_rect(cell), Rect2(Vector2(atlas) * TILE_SIZE, TILE_SIZE))
 	return true

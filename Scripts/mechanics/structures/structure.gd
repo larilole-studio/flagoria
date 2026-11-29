@@ -17,6 +17,7 @@ const ALLOWED := {
 	"ground": ["GRASS_A", "GRASS_B", "GRASS_C", "GRASS_D", "SAND", "STONES", "FLOWER"],
 	"object":
 	[
+		"CASTLE_KEEP_SOLID",
 		"WALL_H",
 		"WALL_GATE_H",
 		"WALL_POST",
@@ -243,6 +244,21 @@ func _blank_rows() -> PackedStringArray:
 	for y in size.y:
 		rows.append(EMPTY.repeat(size.x))
 	return rows
+
+
+func footprint_at(anchor_cell: Vector2i, include_empty: bool) -> Dictionary:
+	## Map cell to ground and object legend entries. Empty entries are {}.
+	var out := {}
+	for y in size.y:
+		for x in size.x:
+			var ground: String = layers["ground"][y][x]
+			var object: String = layers["object"][y][x]
+			if ground == EMPTY and object == EMPTY and not include_empty:
+				continue
+			out[anchor_cell + Vector2i(x, y) - anchor] = [
+				legend.get(ground, {}), legend.get(object, {})
+			]
+	return out
 
 
 static func rotated(base: Structure, quarter_turns: int) -> Structure:
