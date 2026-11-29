@@ -182,34 +182,6 @@ func erase_cells(cells: Array[Vector2i]) -> bool:
 	return true
 
 
-static func bridge_pieces(
-	length: int, horizontal: bool, land_before: bool, land_after: bool
-) -> Array[Vector2i]:
-	## The _WATER plank pieces of one isolated straight run of `length` cells,
-	## W->E (H) or N->S (V): START/END where land is before/after the run,
-	## SINGLE for one cell with land on both sides, TIP_ at an end with no land,
-	## H/V between. Placed cells use `_piece_at` instead, which matches this for
-	## a run with no other plank beside it.
-	var axis := "H" if horizontal else "V"
-	var out: Array[Vector2i] = []
-	for i in length:
-		var before := i == 0 and land_before
-		var after := i == length - 1 and land_after
-		var piece := axis
-		if before and after:
-			piece += "_SINGLE"
-		elif before:
-			piece += "_START"
-		elif after:
-			piece += "_END"
-		elif i == length - 1:
-			piece += "_TIP_E" if horizontal else "_TIP_S"
-		elif i == 0:
-			piece += "_TIP_W" if horizontal else "_TIP_N"
-		out.append(TileCatalog.TILES["BRIDGE_PLANK_%s" % piece]["atlas"])
-	return out
-
-
 func _resolve_all() -> void:
 	## Pick every placed cell's piece from the planks and land around it, and
 	## repaint a drawn cell whose piece changed.
@@ -271,7 +243,7 @@ static func _piece_from_sides(horizontal: bool, before: String, after: String) -
 	## east or south. A bridge side continues the deck. Land puts the joint on
 	## that side (START / END / SINGLE). Open water opposite a continuation is
 	## the tip that points at the open side. A cell with open water on both
-	## sides uses the far tip, matching bridge_pieces for one cell.
+	## sides uses the far tip.
 	var axis := "H" if horizontal else "V"
 	var piece := axis
 	if before == "land" and after == "land":

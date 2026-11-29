@@ -398,12 +398,6 @@ func replace_bridges(list: Array) -> int:
 	return _bridges.replace_from_host(list)
 
 
-static func bridge_pieces(
-	length: int, horizontal: bool, land_before: bool, land_after: bool
-) -> Array[Vector2i]:
-	return BridgeBuilder.bridge_pieces(length, horizontal, land_before, land_after)
-
-
 func player_on_cell(cell: Vector2i) -> bool:
 	return WORLD_CELL_QUERIES.player_on_cell(self, cell)
 
