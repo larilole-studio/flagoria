@@ -5,8 +5,9 @@ size: 3x2
 anchor: 1,1
 tags: buildable
 legend:
+  E = WALL_H hero_exit
+  P = TOWER_WOOD_POST hero_exit
   R = WALL_H
-  T = TOWER_WOOD_POST
 object:
-  RR.
-  T.T
+  RE.
+  P.P

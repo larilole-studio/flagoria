@@ -8,6 +8,7 @@ tags: castle, starter
 ; The northern keep is solid. The courtyard flag sits one cell inside the gate.
 legend:
   # = WALL_H auto
+  E = WALL_H auto hero_exit
   F = PROP_FLAG_BLUE team
   G = WALL_GATE_H auto open
   K = CASTLE_KEEP_SOLID
@@ -20,8 +21,8 @@ ground:
   .sssss.
   ...s...
 object:
-  T#####T
+  TE####T
   #.KKK.#
   #.KKK.#
-  #..F..#
+  E..F..E
   T##G##T

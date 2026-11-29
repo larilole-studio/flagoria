@@ -33,9 +33,8 @@ const DIR := "res://structures"
 # Invisible atlas alternatives preserve the structures' original collision shapes.
 const INVISIBLE_COLLISION_TILE := 1
 
-## Placed cell -> [layer-0 atlas or NO_PLANT to keep the generated ground,
-## layer-1 atlas or NO_PLANT for none, placement id]. generate_chunk draws these instead
-## of the generated cell; a new map clears them.
+## Placed cell -> [ground atlas, object atlas, placement id, hero exit].
+## NO_PLANT keeps generated ground or leaves the object layer empty.
 var _cells: Dictionary = {}
 ## Auto wall or tower-ring cell -> WallSolver entry. Solved with free-form
 ## walls, not on its own (#414).
@@ -86,6 +85,10 @@ func paint_object(cell: Vector2i) -> void:
 
 func placements() -> Dictionary:
 	return _placed.duplicate(true)
+
+
+func is_hero_exit(cell: Vector2i, peer_id: int) -> bool:
+	return _cells.has(cell) and _cells[cell][3] and _placed[_cells[cell][2]]["owner"] == peer_id
 
 
 func placement_at(cell: Vector2i) -> int:
@@ -392,7 +395,7 @@ func _write(
 					tile = OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG)
 					flags.append(cell)
 				object = _atlas(tile)
-		_cells[cell] = [ground, object, id]
+		_cells[cell] = [ground, object, id, "hero_exit" in o.get("attributes", [])]
 		occupied.append(cell)
 		_map.forget_cut(cell)
 		_map._predict_cache.erase(cell)

@@ -333,6 +333,8 @@ static func cell_state(world, cell: Vector2i) -> Dictionary:
 		"decor": [decor.x, decor.y],
 		"clear": clear,
 		"bridge": world.has_bridge(cell),
+		"host_exit": world.is_hero_exit(cell, 1),
+		"visitor_exit": world.is_hero_exit(cell, 2),
 		"predict": [predicted[0].x, predicted[0].y, predicted[1].x, predicted[1].y]
 	}
 

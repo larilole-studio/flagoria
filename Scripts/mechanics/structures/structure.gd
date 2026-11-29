@@ -10,7 +10,7 @@ const MAGIC := "flagoria-structure 1"
 const MAX_SIZE := 16
 const EMPTY := "."
 const LAYERS := ["ground", "object"]
-const ATTRIBUTES := ["auto", "team", "open"]
+const ATTRIBUTES := ["auto", "team", "open", "hero_exit"]
 ## The palette: the only tiles each layer may use. Wall pieces, gate variants
 ## and team colours are chosen by the game when a structure is placed.
 const ALLOWED := {

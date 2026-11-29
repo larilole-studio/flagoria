@@ -46,7 +46,51 @@ static func move_player(player, delta) -> void:
 		player.velocity += (player.input * player.ACCEL * scale * delta)
 		player.velocity = player.velocity.limit_length(max_speed)
 
+	_move_with_building_exits(player, delta)
+
+
+static func _move_with_building_exits(player: CharacterBody2D, delta: float) -> void:
+	var map := player.get_node_or_null(^"../worldMap") as TileMap
+	if map == null or not map.has_method("is_hero_exit"):
+		player.move_and_slide()
+		return
+	var feet: CollisionShape2D = player.get("body_shape")
+	var motion := player.velocity * delta
+	var bounds := feet.global_transform * feet.shape.get_rect()
+	var sweep := bounds.merge(Rect2(bounds.position + motion, bounds.size)).grow(player.safe_margin)
+	var peer_id := player.get_multiplayer_authority()
+	var ignored: Array[RID] = []
+	var body := player.get_rid()
+	if _hero_exit_in_bounds(map, sweep, peer_id):
+		var shape := RectangleShape2D.new()
+		shape.size = sweep.size
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape = shape
+		query.transform = Transform2D(0.0, sweep.get_center())
+		query.collision_mask = player.collision_mask
+		query.exclude = [body]
+		for hit in player.get_world_2d().direct_space_state.intersect_shape(query):
+			var obstacle: RID = hit["rid"]
+			if hit["collider"] != map or map.get_layer_for_body_rid(obstacle) != 1:
+				continue
+			if map.is_hero_exit(map.get_coords_for_body_rid(obstacle), peer_id):
+				PhysicsServer2D.body_add_collision_exception(body, obstacle)
+				ignored.append(obstacle)
 	player.move_and_slide()
+	for obstacle in ignored:
+		PhysicsServer2D.body_remove_collision_exception(body, obstacle)
+
+
+static func _hero_exit_in_bounds(map: TileMap, sweep: Rect2, peer_id: int) -> bool:
+	## Skip the collision query during ordinary walking away from marked exits.
+	var bounds := map.global_transform.affine_inverse() * sweep
+	var first := map.local_to_map(bounds.position)
+	var last := map.local_to_map(bounds.end)
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			if map.is_hero_exit(Vector2i(x, y), peer_id):
+				return true
+	return false
 
 
 static func walk_direction(velocity: Vector2) -> String:

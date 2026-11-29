@@ -45,6 +45,7 @@ func _test_structure_sync_join() -> int:
 		return 1
 	var foot: Array = StructurePlacer.footprint(guard, anchor).keys()
 	var keys: Array = foot.map(func(c: Vector2i) -> String: return WorldSave.cell_key(c))
+	var west_exit := WorldSave.cell_key(anchor + Vector2i(-2, -1))
 	var want := [["guard_post", 1.0, float(anchor.x), float(anchor.y)]]  # as JSON reads it back
 	var peers := saved_probe_session("structure_sync", PROBE, params, ["--cells=" + ";".join(keys)])
 	if peers.is_empty():
@@ -70,7 +71,8 @@ func _test_structure_sync_join() -> int:
 			if here == null or here != read.call(0).get("cells", {}).get(key):
 				return false
 			blocked = blocked or not here["clear"]
-		return blocked
+		var exit_cell: Dictionary = data["cells"][west_exit]
+		return blocked and exit_cell["host_exit"] and not exit_cell["visitor_exit"]
 
 	var fail := 0
 	var host_args: Array = (
