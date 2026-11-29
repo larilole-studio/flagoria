@@ -1,4 +1,4 @@
-extends "res://tests/helpers/test_helpers.gd"
+extends "res://tests/helpers/dedicated_join_helpers.gd"
 ## Main Menu Join accepts a hostname or IPv4 address with an optional port.
 
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
@@ -153,20 +153,10 @@ func _test_join_port_dedicated() -> int:
 	if port == 0:
 		printerr("FAIL join_port_dedicated found no free UDP port")
 		return 1
-	var pid := OS.create_process(
-		OS.get_executable_path(),
-		[
-			"--headless",
-			"--path",
-			ProjectSettings.globalize_path("res://"),
-			"--",
-			"--server",
-			"--port=%d" % port
-		]
-	)
-	if pid <= 0:
-		printerr("FAIL join_port_dedicated could not start the server")
+	var host := await ready_dedicated_test_host(port, "join_port_dedicated")
+	if host.is_empty():
 		return 1
+	var pid: int = host["pid"]
 	var fail := 0
 	fail += await _button_join(pid, "host:abc", JoinAddress.ERROR_ADDRESS, false)
 	var ip_address := "127.0.0.1:%d" % port
@@ -188,8 +178,7 @@ func _test_join_port_dedicated() -> int:
 			"FAIL join_port_dedicated: expected both successful addresses in most recent order"
 		)
 		fail += 1
-	if OS.is_process_running(pid):
-		OS.kill(pid)
+	stop_dedicated_test_host(host)
 	if fail == 0:
 		print("PASS test_join_port_dedicated (port %s)" % port)
 	return fail

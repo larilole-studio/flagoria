@@ -1,4 +1,4 @@
-extends "res://tests/helpers/test_helpers.gd"
+extends "res://tests/helpers/dedicated_join_helpers.gd"
 ## Joining a dedicated server, and its params file.
 
 
@@ -13,20 +13,10 @@ func _test_dedicated_server_join() -> int:
 	if port == 0:
 		printerr("FAIL dedicated_server_join found no free UDP port")
 		return 1
-	var pid := OS.create_process(
-		OS.get_executable_path(),
-		[
-			"--headless",
-			"--path",
-			ProjectSettings.globalize_path("res://"),
-			"--",
-			"--server",
-			"--port=%d" % port
-		]
-	)
-	if pid <= 0:
-		printerr("FAIL dedicated_server_join could not start the server process")
+	var host := await ready_dedicated_test_host(port, "dedicated_server_join")
+	if host.is_empty():
 		return 1
+	var pid: int = host["pid"]
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var fail := 0
@@ -36,7 +26,6 @@ func _test_dedicated_server_join() -> int:
 		printerr("FAIL dedicated_server_join scene at %s, not /root/Flagoria" % scene.get_path())
 		fail += 1
 	else:
-		# ENet retries the handshake, so joining before the server binds is fine.
 		scene.add_player_joined(port)
 		var deadline := Time.get_ticks_msec() + timeout_ms
 		while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
@@ -63,7 +52,7 @@ func _test_dedicated_server_join() -> int:
 			printerr("FAIL dedicated_server_join server spawned a local player")
 			fail += 1
 
-	OS.kill(pid)
+	stop_dedicated_test_host(host)
 	scene.enet_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
@@ -76,43 +65,35 @@ func _test_dedicated_server_params_file() -> int:
 	## `-- --server --params <file>` hosts the map in that save: a client that
 	## joins gets exactly its params. The file is a byte copy of the save, the
 	## shape of a mounted params file. A missing file stops the server with
-	## exit 1 before it listens. Both server runs have a hard `timeout`.
+	## exit 1 before it listens.
 	print("-- test_dedicated_server_params_file")
 	var fail := 0
-	var exe := OS.get_executable_path()
-	var project := ProjectSettings.globalize_path("res://")
 	await process_frame
 	var port := _free_udp_port()
 	if port == 0:
 		printerr("FAIL dedicated_server_params_file found no free UDP port")
 		return 1
-	var out := []
-	var code := OS.execute(
-		"timeout",
-		[
-			"-k",
-			"5",
-			"30",
-			exe,
-			"--headless",
-			"--path",
-			project,
-			"--",
-			"--server",
-			"--port=%d" % port,
-			"--params=user://no_such_save.json"
-		],
-		out,
-		true
-	)
-	if code != 1 or not "no map save" in "".join(out):
+	var failed_host := start_dedicated_test_host(port, "user://no_such_save.json")
+	var failed_pid: int = failed_host["pid"]
+	var listened := await wait_for_dedicated_test_host(failed_host, port)
+	var log_text := dedicated_test_host_log(failed_host)
+	var code := OS.get_process_exit_code(failed_pid) if failed_pid > 0 else -1
+	if listened or code != 1 or not "no map save" in log_text:
 		printerr(
 			(
-				"FAIL dedicated_server_params_file missing file: exit %s, want 1 and 'no map save'"
-				% code
+				"FAIL dedicated_server_params_file missing file: ready=%s, exit=%s, log:\n%s"
+				% [listened, code, log_text]
 			)
 		)
 		fail += 1
+	else:
+		print(
+			(
+				"dedicated_server_params_file: host exited before listening; no Join attempted\n%s"
+				% log_text
+			)
+		)
+	stop_dedicated_test_host(failed_host)
 
 	var params := MapGenParams.make_defaults()
 	params.altitude_seed = 2201
@@ -126,8 +107,6 @@ func _test_dedicated_server_params_file() -> int:
 		printerr("FAIL dedicated_server_params_file save: %s" % saved["error"])
 		return fail + 1
 	# The docker params mount is this file copied somewhere else as bytes.
-	# `timeout` forwards the TERM below to the server and kills it after 90 s
-	# whatever happens to this run.
 	var mounted := OS.get_temp_dir().path_join("flagoria_ds_params_%d.json" % OS.get_process_id())
 	var raw := FileAccess.get_file_as_bytes(saved["path"])
 	var handle := FileAccess.open(mounted, FileAccess.WRITE)
@@ -137,27 +116,12 @@ func _test_dedicated_server_params_file() -> int:
 		return fail + 1
 	handle.store_buffer(raw)
 	handle.close()
-	var pid := OS.create_process(
-		"timeout",
-		[
-			"-k",
-			"5",
-			"90",
-			exe,
-			"--headless",
-			"--path",
-			project,
-			"--",
-			"--server",
-			"--port=%d" % port,
-			"--params=" + mounted
-		]
-	)
-	if pid <= 0:
-		printerr("FAIL dedicated_server_params_file could not start the server process")
+	var host := await ready_dedicated_test_host(port, "dedicated_server_params_file", mounted)
+	if host.is_empty():
 		DirAccess.remove_absolute(saved["path"])
 		DirAccess.remove_absolute(mounted)
 		return fail + 1
+	var pid: int = host["pid"]
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	scene.add_player_joined(port)
@@ -175,7 +139,7 @@ func _test_dedicated_server_params_file() -> int:
 			)
 		)
 		fail += 1
-	OS.execute("kill", ["-TERM", str(pid)])
+	stop_dedicated_test_host(host)
 	scene.enet_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
