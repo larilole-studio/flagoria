@@ -5,9 +5,9 @@ size: 3x2
 anchor: 1,1
 tags: buildable
 legend:
-  T = TOWER_WOOD_POST
   E = TOWER_WOOD_WALL hero_exit
   P = TOWER_WOOD_POST hero_exit
+  T = TOWER_WOOD_POST
 object:
   TET
   P.P

@@ -124,6 +124,11 @@ func _test_structure_save_round_trip() -> int:
 			printerr("FAIL structure_save_round_trip: walls or owner flags did not survive reload")
 			fail += 1
 
+		var west_exit := front - StartCastle.GATE_FRONT + Vector2i(-3, -1)
+		if not world.is_hero_exit(west_exit, 1) or world.is_hero_exit(west_exit, 2):
+			printerr("FAIL structure_save_round_trip: castle exit did not restore for its owner")
+			fail += 1
+
 	world.apply_map_params(scene.world_params)
 	var bad := {
 		"0,0":

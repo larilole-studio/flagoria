@@ -372,18 +372,6 @@ func placed_structures() -> Dictionary:
 	return _structures.placements()
 
 
-func hero_exit_in_bounds(sweep: Rect2, peer_id: int) -> bool:
-	## Skip the collision query during ordinary walking away from marked exits.
-	var bounds := global_transform.affine_inverse() * sweep
-	var first := local_to_map(bounds.position)
-	var last := local_to_map(bounds.end)
-	for y in range(first.y, last.y + 1):
-		for x in range(first.x, last.x + 1):
-			if is_hero_exit(Vector2i(x, y), peer_id):
-				return true
-	return false
-
-
 func is_hero_exit(cell: Vector2i, peer_id: int) -> bool:
 	return _structures.is_hero_exit(cell, peer_id)
 

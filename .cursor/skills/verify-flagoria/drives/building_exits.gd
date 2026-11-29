@@ -44,6 +44,23 @@ func run() -> void:
 	done(true)
 
 
+func host_from_menu() -> void:
+	await click(WORLDS_BUTTON)
+	var rate: HSlider = current_scene.get_node(
+		WORLDS_VIEW + "/Body/GameplayScroll/Rows/MobRateRow/MobRate"
+	)
+	var at := to_window(rate, Vector2(1.0, rate.size.y * 0.5))
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		Input.parse_input_event(event)
+		await process_frame
+	await click(HOST_BUTTON)
+
+
 func _check_castle(gate: Vector2i) -> bool:
 	if not await _walk_to(gate + Vector2i.UP):
 		printerr("building_exits: could not enter the starter gate")
@@ -135,7 +152,10 @@ func _verify_sides(name: String, anchor: Vector2i, inside: Vector2i, exits: Dict
 		var outside: Vector2i = anchor + exits[side]
 		if name == "sawmill" and side == "south" and _map.has_tree(outside, true):
 			await tap_key(KEY_3)
-			await tap_cell(outside)
+			var attack = current_scene.get_node("CanvasLayer1/TouchScreenButton")
+			var press := root.get_final_transform() * Vector2(attack.aim_center())
+			var aim := to_window(_map, _map.map_to_local(outside)) - to_window(hero(), Vector2.ZERO)
+			await BuildDrag.drag_touch(self, press, press + aim + aim.normalized() * 8.0)
 			if not await wait_until(func() -> bool: return not _map.has_tree(outside, true), 4.0):
 				printerr("building_exits: could not clear the sawmill entrance tree")
 				return false
