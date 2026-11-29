@@ -142,6 +142,11 @@ func state(cell: Vector2i) -> Dictionary:
 	return (_wall_cells.get(cell, {}) as Dictionary).duplicate()
 
 
+func allows_passage(cell: Vector2i, peer_id: int) -> bool:
+	var entry: Dictionary = _wall_cells.get(cell, {})
+	return peer_id > 0 and entry.get("gate", false) and entry["owner"] == peer_id
+
+
 func toggle_gate(cell: Vector2i, owner: int) -> bool:
 	if owner <= 0 or not _wall_cells.has(cell) or _wall_cells[cell]["owner"] != owner:
 		return false

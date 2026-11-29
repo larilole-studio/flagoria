@@ -313,7 +313,10 @@ func set_order(next: String) -> void:
 
 func step(motion: Vector2, _leash: bool = true) -> bool:
 	var to := global_position + motion
-	if motion == Vector2.ZERO or not can_stand_at(to):
+	if motion == Vector2.ZERO:
+		return false
+	if not can_stand_at(to):
+		_strike_gate_in_path(to)
 		return false
 	global_position = to
 	return true
@@ -325,6 +328,24 @@ func can_stand_at(pos: Vector2) -> bool:
 	var half: Vector2 = MobCatalog.stat(mob_type, "body") * 0.5
 	for corner in 4:
 		var cell := _feet_cell(pos, half, corner)
+		if _world.is_owned_gate(cell, owner_peer):
+			continue
 		if not _world.predicted_clear(cell) or _world.has_wall(cell):
 			return false
 	return true
+
+
+func _strike_gate_in_path(to: Vector2) -> void:
+	if _world == null or _strike_cd > 0.0 or not multiplayer.is_server():
+		return
+	var requests := get_node_or_null("../../StructureRequests") as StructureRequests
+	if requests == null:
+		return
+	var half: Vector2 = MobCatalog.stat(mob_type, "body") * 0.5
+	for corner in 4:
+		var cell := _feet_cell(to, half, corner)
+		var entry: Dictionary = _world.wall_state(cell)
+		if entry.get("gate", false) and entry["owner"] != owner_peer:
+			if requests.host_damage_wall(cell):
+				_mark_strike()
+			return

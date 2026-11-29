@@ -375,8 +375,12 @@ func placed_structures() -> Dictionary:
 	return _structures.placements()
 
 
+func is_owned_gate(cell: Vector2i, peer_id: int) -> bool:
+	return _walls.allows_passage(cell, peer_id)
+
+
 func is_hero_exit(cell: Vector2i, peer_id: int) -> bool:
-	return _structures.is_hero_exit(cell, peer_id)
+	return _structures.is_hero_exit(cell, peer_id) or is_owned_gate(cell, peer_id)
 
 
 func structure_placement_at(cell: Vector2i) -> Dictionary:
