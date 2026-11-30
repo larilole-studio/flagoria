@@ -2,7 +2,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 7
 ## A client builds a tower and steps aside. The host captures it with
 ## TowerCapture.tick after walking out of the gate and around the terrain.
-## Snapshots: tower-tool, host-captured, client-captured.png.
+## Snapshots: tower-tool, red-before-capture, host-captured, client-captured.png.
 
 const CAPTURE_STEPS := 40  ## 40 * 0.125 s = TowerCapture.CAPTURE_TIME
 const CLIENT_JOIN_S := 30.0
@@ -54,6 +54,7 @@ func run() -> void:
 		done(false)
 		return
 	await snapshot("tower-tool")
+	await click("CanvasLayer1/BuildingsButton")
 	step("built")
 	if not await wait_until(
 		func() -> bool:
@@ -66,6 +67,7 @@ func run() -> void:
 		await _stop_client(pid, client_out)
 		done(false)
 		return
+	await snapshot("red-before-capture")
 	step("capture")
 	var capture: Node = current_scene.get_node("World/TowerCapture")
 	capture.set_physics_process(false)

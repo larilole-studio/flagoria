@@ -1,18 +1,20 @@
 # Build tower
 
-Drive: not player-facing
+Drive: drives/admin_grant_resources.gd
+Source: Scripts/mechanics/building/build_preview.gd
 
-Wooden palisade tower for 10 wood (#273). Tower sits in the inner Buildings ring. The tool previews the 3×3 `tower_wood` footprint at
+The roofed bastion costs 10 wood (#273, #827). Tower sits in the inner Buildings ring and uses a pointed-roof pictogram. The tool previews the 3×3 `tower_wood` footprint and a translucent bastion at
 the snapped screen center: all green and "10 wood" when `commit` will place, all red with a
 refusal reason otherwise. On release, placement goes through
 `ConstructionPlacer` (`BuildCosts.TOWER` → `StructurePlacer` writing
 `structures/tower_wood.txt`). The builder owns the tower and its team flag so
 `TowerCapture` can take it (#274). Land only; no overlap with structures,
 players or mobs; unlimited count. The Tower icon stays visible in multiplayer;
-a client asks the host ([Conquest sync](./conquest-sync.md), #497). The placed ring is `TOWER_STONE_*` (the centre
-stays the team flag). The file still names `TOWER_WOOD_POST` / `TOWER_WOOD_WALL`
-as the auto entries the solver replaces. The picker icon comes from
-`tools/art/gen_tower_wood_tiles.py`.
+a client asks the host ([Conquest sync](./conquest-sync.md), #497). The solved
+`TOWER_STONE_*` ring supplies collision beneath the sprite and the center cell
+supplies the team flag. The bastion stays upright for all four footprint
+rotations. The facing arrow follows the anchor and the banner takes the
+owner's color.
 
 ## Sub-features
 
@@ -33,7 +35,7 @@ as the auto entries the solver replaces. The picker icon comes from
 1. Start a local game (Host alone or offline) with at least 10 wood.
 2. Open Buildings to show the picker.
 3. Tap Tower, then drag from open playfield to move the preview to clear land; the 3×3 footprint greens with "10 wood".
-   Lift to place. The tower's flag takes the builder's colour.
+   Lift to place. The tower's banner takes the builder's colour.
 
 ## Driving it with verify-flagoria helpers
 
@@ -56,15 +58,17 @@ Staged screenshot harness about 3 s under xvfb.
   on refusal, then moving into reach restores the green preview. The cache
   test checks identity across anchors and that placement leaves the definition
   unchanged.
-- **Visual (staged, not an input-only drive).** Run
+- **Drive (live).** Run `bin/launch.sh drives/admin_grant_resources.gd --display`.
+  `tower-preview-refused.png` shows the bastion over the red plot and the wood
+  refusal. After granting wood from the Menu, `tower-preview.png` shows the
+  bastion over a green plot with the cost. `tower-placed.png` shows the solid
+  blue bastion and the remaining wood.
+- **Visual (staged).** Run
   `bin/drive-build-tower-screenshot.sh`: it sets up clear land and 10 wood,
   captures `docs/screenshots/build_tower_preview.png` (green footprint,
   "10 wood"), then moves the player beyond reach and captures
   `docs/screenshots/build_tower_out_of_reach.png` (red footprint,
-  "out of reach"). This supplements the headless proof; it does not verify
-  gathering wood or walking through the live player flow. There is no
-  input-only tower drive yet (`Drive: not player-facing` above); the staged
-  harness is the visual check, not a claim of end-to-end play.
+  "out of reach").
 
 ## Gotchas
 

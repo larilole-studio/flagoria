@@ -6,7 +6,7 @@ extends RefCounted
 
 signal health_display_changed
 
-const CastleArt := preload("res://Scripts/mechanics/structures/castle_art.gd")
+const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const _FootprintOrientation := preload("res://Scripts/mechanics/building/footprint_orientation.gd")
 
@@ -49,12 +49,12 @@ var _map: _WorldMap
 ## Placement id -> facing sprite at the anchor (#493).
 var _markers: Dictionary = {}
 var _production_sprites: Dictionary[int, AnimatedSprite2D] = {}
-var _castle_art: CastleArt
+var _art: StructureArt
 
 
 func _init(map: _WorldMap) -> void:
 	_map = map
-	_castle_art = CastleArt.new(map)
+	_art = StructureArt.new(map)
 
 
 func has_cell(cell: Vector2i) -> bool:
@@ -76,10 +76,10 @@ func paint_object(cell: Vector2i) -> void:
 	var atlas := object_at(cell)
 	if atlas != _WorldMap.NO_PLANT:
 		var id := placement_at(cell)
-		var has_sprite := (
-			_production_sprites.has(id) or (_auto.has(cell) and _castle_art.has_sprite(id))
-		)
-		var alternative := INVISIBLE_COLLISION_TILE if has_sprite else 0
+		var is_tower: bool = _placed[id]["name"] == StructureArt.TOWER
+		var elevated := _art.has_sprite(id) and (_auto.has(cell) or is_tower)
+		var hidden := _production_sprites.has(id) or elevated
+		var alternative := INVISIBLE_COLLISION_TILE if hidden else 0
 		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas, alternative)
 
 
@@ -124,7 +124,7 @@ func remove(id: int) -> bool:
 		return false
 	var cells: Array[Vector2i] = _footprints[id]
 	_placed.erase(id)
-	_castle_art.erase(id)
+	_art.erase(id)
 	if _production_sprites.has(id):
 		_map.remove_child(_production_sprites[id])
 		_production_sprites[id].queue_free()
@@ -155,7 +155,7 @@ func remove(id: int) -> bool:
 
 
 func clear() -> void:
-	_castle_art.clear()
+	_art.clear()
 	_FootprintOrientation.clear_sprites(_markers)
 	for sprite in _production_sprites.values():
 		_map.remove_child(sprite)
@@ -378,6 +378,7 @@ func _write(
 	var foot := footprint(placed, anchor_cell)
 	var is_mine := structure.name == MineProduction.STRUCTURE_NAME
 	var is_sawmill := structure.name == SawmillProduction.STRUCTURE_NAME
+	var is_tower := structure.name == StructureArt.TOWER
 	var occupied: Array[Vector2i] = []
 	var flags: Array[Vector2i] = []
 	for cell: Vector2i in foot:
@@ -406,7 +407,7 @@ func _write(
 		_map.erase_cell(1, cell)
 		_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
 		if object != _WorldMap.NO_PLANT:
-			var alternative := INVISIBLE_COLLISION_TILE if is_mine or is_sawmill else 0
+			var alternative := INVISIBLE_COLLISION_TILE if is_mine or is_sawmill or is_tower else 0
 			_map.set_cell(1, cell, TileCatalog.SOURCE_ID, object, alternative)
 	_footprints[id] = occupied
 	var meta := {"name": structure.name, "owner": owner, "anchor": anchor_cell}
@@ -414,8 +415,7 @@ func _write(
 	if turns != 0:
 		meta["rotation"] = turns
 	_placed[id] = meta
-	if structure.name == "castle":
-		_castle_art.attach(id, anchor_cell - placed.anchor, owner, turns)
+	_art.attach(id, structure.name, anchor_cell - placed.anchor, owner, turns)
 	if is_mine:
 		_map.mine_production.register_mine(id)
 		_production_sprites[id] = MineCart.attach(
@@ -469,18 +469,17 @@ func owner_of(id: int) -> int:
 
 
 func set_owner(id: int, owner: int) -> void:
-	## Hand placement `id` to `owner` (a captured tower, #274): its owner
-	## entry and its flag cells' colour change, nothing else.
+	## Hand placement `id` to `owner` (a captured tower, #274).
 	if not _placed.has(id):
 		return
 	_placed[id]["owner"] = owner
-	_castle_art.update_owner(id, owner)
+	_art.update_owner(id, owner, _placed[id]["name"] == StructureArt.TOWER)
 	var flag := _atlas(OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG))
 	for cell: Vector2i in _flags.get(id, []):
 		_cells[cell][1] = flag
 		_map._predict_cache.erase(cell)
 		if _map.get_cell_source_id(1, cell) != -1:
-			_map.set_cell(1, cell, TileCatalog.SOURCE_ID, flag)
+			paint_object(cell)
 	if _placed[id].has("hp"):
 		health_display_changed.emit()
 

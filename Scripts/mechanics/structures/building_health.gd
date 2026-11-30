@@ -8,6 +8,7 @@ signal building_zeroed(placement_id: int)
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
 const CRACKS := preload("res://art/soldiers/cracks_sheet.png")
+const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 const CRACK_CELL := Vector2(16, 16)
 const BAR_SIZE := Vector2(24, 3)
 const BAR_INK := Color("#2a2238")
@@ -158,12 +159,18 @@ func _draw_damage(entry: Dictionary, fraction: float) -> void:
 	var cells: Array[Vector2i] = entry["cells"]
 	for cell in cells:
 		bounds = bounds.merge(Rect2i(cell, Vector2i.ONE))
+	var is_roofed_tower: bool = entry["name"] == StructureArt.TOWER
 	if fraction <= 0.5:
 		for cell in cells:
+			# Place the cracks across the stone facade at the foot of the tower.
+			if is_roofed_tower and (cell.y != bounds.end.y - 1 or cell.x == bounds.end.x - 1):
+				continue
 			if _map.get_cell_source_id(1, cell) != -1:
 				_draw_crack(cell, bounds.position, fraction <= 0.25)
 	var top := _centre(bounds.position) + _centre(Vector2i(bounds.end.x - 1, bounds.position.y))
 	var at := (top / 2.0 - Vector2(BAR_SIZE.x / 2.0, 12.0)).round()
+	if is_roofed_tower:
+		at.y -= StructureArt.TOWER_ELEVATION + 2.0
 	var owner: int = entry["owner"]
 	var colour := BAR_BLUE if owner == 1 else BAR_RED
 	if owner <= StructurePlacer.OWNER_NEUTRAL:

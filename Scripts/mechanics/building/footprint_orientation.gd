@@ -1,8 +1,7 @@
 class_name FootprintOrientation
 extends RefCounted
-## Rotated facing marker for footprint placements (#493). The wooden tower
-## tiles read the same at 90° and 270°, so play uses a small sprite rotated
-## with quarter turns clockwise at the anchor (preview draw and placed nodes).
+## Rotated facing marker for footprint placements (#493). The bastion stays
+## upright, and the marker rotates with the anchor in the preview and on placement.
 
 const MARKER := preload("res://art/ui/map/ui_map_marker_hero_up.png")
 const LAYER_NAME := "FootprintOrientationMarkers"

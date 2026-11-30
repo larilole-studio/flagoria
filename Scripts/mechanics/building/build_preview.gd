@@ -1,6 +1,8 @@
 class_name BuildPreview
 extends RefCounted
 
+const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
+
 const VALID_TINT := Color(0.2, 0.85, 0.3, 0.42)
 const INVALID_TINT := Color(0.92, 0.22, 0.18, 0.48)
 const COST_COLOR := Color(0.98, 0.95, 0.88, 1.0)
@@ -54,13 +56,22 @@ static func draw_footprint(
 	tool: BuildPlacement.Tool,
 	turns: int
 ) -> void:
+	var map: TileMap = interaction.world_map
+	var transform := canvas.global_transform.affine_inverse() * map.global_transform
+	if tool == BuildPlacement.Tool.TOWER:
+		var owner := interaction.multiplayer.get_unique_id()
+		canvas.draw_set_transform_matrix(transform)
+		canvas.draw_texture(
+			StructureArt.tower_texture(owner),
+			StructureArt.tower_position(map, top_left),
+			Color(1, 1, 1, 0.55)
+		)
+		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 	var is_mine := tool == BuildPlacement.Tool.MINE
 	if not is_mine and tool != BuildPlacement.Tool.SAWMILL:
 		var mark := canvas.to_local(interaction.cell_center(anchor))
 		FootprintOrientation.draw_at(canvas, mark, turns)
 		return
-	var map: TileMap = interaction.world_map
-	var transform := canvas.global_transform.affine_inverse() * map.global_transform
 	var position := (
 		MineCart.footprint_position(map, top_left, turns)
 		if is_mine

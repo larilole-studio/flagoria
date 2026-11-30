@@ -1,7 +1,7 @@
 # Castle elevation
 
 Drive: drives/castle_lineup.gd
-Source: Scripts/mechanics/structures/castle_art.gd
+Source: Scripts/mechanics/structures/structure_art.gd
 
 The castle has a 32 px south curtain and a 48 px hip-roof keep. The keep is
 solid across the six northern cells. The gate opens into the yard with the

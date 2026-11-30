@@ -46,6 +46,7 @@ func run() -> void:
 		anchor,
 		func() -> void:
 			refused[0] = interaction.build.reasons == [ConstructionPlacer.NOT_ENOUGH_WOOD]
+			await snapshot("tower-preview-refused")
 	)
 	if not refused[0] or map.placed_structures().size() != placements:
 		printerr("admin grants: tower did not refuse placement for lack of wood")
@@ -77,7 +78,7 @@ func run() -> void:
 	await snapshot("wood-after-grant")
 
 	step("place the same tower")
-	await _drag_tower(map, center, origin, anchor)
+	await _drag_tower(map, center, origin, anchor, func() -> void: await snapshot("tower-preview"))
 	var placed: bool = (
 		map.placed_structures().size() == placements + 1
 		and not map.structure_placement_at(anchor).is_empty()
