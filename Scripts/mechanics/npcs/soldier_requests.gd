@@ -2,6 +2,10 @@ class_name SoldierRequests
 extends Node2D
 ## Host pipeline for soldier training and orders.
 
+const TrainChip := preload("res://Scripts/ui/barracks_train_chip.gd")
+const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
+const REMOTE_TRAIN_SLACK := 4.0
+
 const MOVE_SEARCH_CELLS := 3
 const MOVE_COORD_LIMIT := 1 << 20
 
@@ -22,19 +26,20 @@ var _jobs: Array[Dictionary] = []
 var _formation_cd := 0.0
 var _formations := SoldierFormations.new()
 var _next_index := {}
-var _train_button: Button
+var _train_button: TrainChip
 var _order_button: Button
-var _headless := false
+var _order_caption: Label
+var _proximity := BarracksProximity.new()
+var _remote_pending: Dictionary[Vector2i, int] = {}
 
 
 func _ready() -> void:
-	_headless = DisplayServer.get_name() == "headless"
 	var spawner := get_node_or_null("MultiplayerSpawner") as MultiplayerSpawner
 	if spawner:
 		spawner.spawn_function = _make_soldier
-	_ensure_buttons()
-	if not _headless:
-		set_process(true)
+	multiplayer.peer_connected.connect(_sync_pending_to_peer)
+	if DisplayServer.get_name() != "headless":
+		_ensure_buttons()
 
 
 func _physics_process(delta: float) -> void:
@@ -49,23 +54,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _headless or _train_button == null:
+	if _train_button == null:
 		return
-	var peer := multiplayer.get_unique_id() if multiplayer != null else 1
-	var train_anchor := _train_anchor(peer)
-	_train_button.visible = train_anchor != Vector2i.MAX
-	if _train_button.visible:
-		var cost := _training_cost()
-		var label := "Train %dw %ds" % [cost.x, cost.y]
-		if _train_button.text != label:
-			_train_button.text = label
-			_train_button.reset_size()
+	var peer := multiplayer.get_unique_id()
+	_update_train_chip(peer)
 	_order_button.visible = _living_for_owner(peer) > 0
 	if _order_button.visible:
-		var flip := "hold" if _owner_order(peer) == "follow" else "follow"
-		_order_button.text = flip.capitalize()
-	if _train_button.visible or _order_button.visible:
-		_layout_buttons()
+		var action := "Hold" if _owner_order(peer) == "follow" else "Follow"
+		_order_button.accessibility_name = action
+		_order_caption.text = action
+		HudToolRow.place_under_status(_order_button)
 
 
 func pending_job_count() -> int:
@@ -84,7 +82,8 @@ func advance(seconds: float) -> void:
 			if not _spawn_job(job):
 				_refund(job["peer_id"], job["cost"])
 	for i in range(finished.size() - 1, -1, -1):
-		_jobs.remove_at(finished[i])
+		var job: Dictionary = _jobs.pop_at(finished[i])
+		_sync_pending(job["peer_id"], job["anchor"])
 
 
 func train(anchor: Vector2i) -> void:
@@ -107,7 +106,8 @@ func host_train(peer_id: int, anchor: Vector2i, reported := Vector2i.ZERO) -> bo
 	var entry := _barracks_entry(peer_id, anchor)
 	if entry.is_empty():
 		return false
-	if not _in_reach(body, map, entry):
+	var slack := REMOTE_TRAIN_SLACK if peer_id != multiplayer.get_unique_id() else 0.0
+	if _proximity.distance(map, entry, body.global_position) > BarracksProximity.OPEN + slack:
 		return false
 	if _slots_used(peer_id, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks")):
 		return false
@@ -125,6 +125,7 @@ func host_train(peer_id: int, anchor: Vector2i, reported := Vector2i.ZERO) -> bo
 			}
 		)
 	)
+	_sync_pending(peer_id, anchor)
 	return true
 
 
@@ -329,43 +330,51 @@ func _barracks_entry(peer_id: int, anchor: Vector2i) -> Dictionary:
 	var map := _map()
 	if map == null:
 		return {}
-	for entry in map.placed_structures().values():
-		if (
-			str(entry.get("name")) == "barracks"
-			and int(entry.get("owner")) == peer_id
-			and entry.get("anchor", Vector2i.ZERO) == anchor
-		):
-			return entry
+	var entry: Dictionary = map.structure_placement_at(anchor)
+	if BarracksProximity.owned(entry, peer_id) and entry.get("anchor") == anchor:
+		return entry
 	return {}
 
 
-func _in_reach(body: Node2D, map: TileMap, entry: Dictionary) -> bool:
-	var anchor: Vector2i = entry.get("anchor", Vector2i.ZERO)
-	var rotation := int(entry.get("rotation", 0))
-	var base := StructurePlacer.load_named("barracks")
-	if base == null:
-		return false
-	var structure := Structure.rotated(base, rotation)
-	var footprint := StructurePlacer.footprint(structure, anchor)
-	var interaction := _interaction()
-	if interaction == null:
-		return false
-	var limit := Interaction.REACH + Interaction.REACH_SLACK
-	for cell: Vector2i in footprint:
-		if body.global_position.distance_to(interaction.cell_center(cell)) <= limit:
-			return true
-	return false
-
-
 func _slots_used(peer_id: int, anchor: Vector2i) -> int:
-	var count := 0
+	var count := _pending_count(peer_id, anchor)
 	for soldier: Soldier in soldiers():
 		if soldier.is_owned_alive(peer_id):
 			count += soldier.member_anchors.count(anchor)
+	return count
+
+
+func _pending_count(peer_id: int, anchor: Vector2i) -> int:
+	if not multiplayer.is_server():
+		return _remote_pending.get(anchor, 0)
+	var count := 0
 	for job in _jobs:
 		if int(job["peer_id"]) == peer_id and job["anchor"] == anchor:
 			count += 1
 	return count
+
+
+func _sync_pending(peer_id: int, anchor: Vector2i) -> void:
+	if peer_id != multiplayer.get_unique_id() and peer_id in multiplayer.get_peers():
+		receive_pending.rpc_id(peer_id, anchor, _pending_count(peer_id, anchor))
+
+
+func _sync_pending_to_peer(peer_id: int) -> void:
+	var counts: Dictionary[Vector2i, int] = {}
+	for job in _jobs:
+		if job["peer_id"] == peer_id:
+			var anchor: Vector2i = job["anchor"]
+			counts[anchor] = counts.get(anchor, 0) + 1
+	for anchor in counts:
+		receive_pending.rpc_id(peer_id, anchor, counts[anchor])
+
+
+@rpc("authority", "reliable", "call_remote")
+func receive_pending(anchor: Vector2i, count: int) -> void:
+	if count > 0:
+		_remote_pending[anchor] = count
+	else:
+		_remote_pending.erase(anchor)
 
 
 static func _training_cost() -> Vector2i:
@@ -405,26 +414,30 @@ func receive_training_refund(cost: Vector2i) -> void:
 		BuildCosts.credit(inventory, cost)
 
 
-func _train_anchor(peer_id: int) -> Vector2i:
+func _update_train_chip(peer: int) -> void:
 	var map := _map()
-	var body := get_parent().get_node_or_null(str(peer_id)) as Node2D
-	if map == null or body == null:
-		return Vector2i.MAX
-	var best := Vector2i.MAX
-	var best_d := INF
-	for entry in map.placed_structures().values():
-		if str(entry.get("name")) != "barracks" or int(entry.get("owner")) != peer_id:
-			continue
-		var anchor: Vector2i = entry.get("anchor", Vector2i.ZERO)
-		if _slots_used(peer_id, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks")):
-			continue
-		if not _in_reach(body, map, entry):
-			continue
-		var d := body.global_position.distance_squared_to(_interaction().cell_center(anchor))
-		if d < best_d:
-			best_d = d
-			best = anchor
-	return best
+	var body := get_parent().get_node_or_null(str(peer)) as Node2D
+	if map == null or body == null or Interaction.player_dead(body):
+		_proximity.pinned_id = 0
+		_train_button.hide()
+		return
+	var entry := _proximity.select(map, peer, body.global_position)
+	_train_button.visible = not entry.is_empty()
+	if entry.is_empty():
+		return
+	var anchor: Vector2i = entry["anchor"]
+	var distance := _proximity.distance(map, entry, body.global_position)
+	var cost := _training_cost()
+	_train_button.present(cost, _train_reason(peer, anchor, distance, cost))
+	var canvas := map.get_global_transform_with_canvas()
+	var gate := canvas * map.map_to_local(anchor)
+	_train_button.place_at(gate, canvas * map.to_local(body.global_position))
+
+
+func _train_reason(peer: int, anchor: Vector2i, distance: float, cost: Vector2i) -> String:
+	var full := _slots_used(peer, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks"))
+	var inventory := get_node_or_null("../../Inventory") as Inventory
+	return TrainChip.unavailable_reason(inventory, cost, full, distance <= BarracksProximity.OPEN)
 
 
 func _living_for_owner(peer_id: int) -> int:
@@ -446,43 +459,35 @@ func _ensure_buttons() -> void:
 	var hud := get_node_or_null("/root/Flagoria/CanvasLayer1") as CanvasLayer
 	if hud == null:
 		return
-	var theme: Theme = load("res://art/ui/main_menu_theme.tres")
-	_train_button = hud.get_node_or_null("TrainButton") as Button
-	if _train_button == null:
-		_train_button = Button.new()
-		_train_button.name = "TrainButton"
-		_train_button.theme = theme
-		_train_button.pressed.connect(_on_train_pressed)
-		hud.add_child(_train_button)
-	_order_button = hud.get_node_or_null("SoldierOrderButton") as Button
-	if _order_button == null:
-		_order_button = Button.new()
-		_order_button.name = "SoldierOrderButton"
-		_order_button.theme = theme
-		_order_button.pressed.connect(_on_order_pressed)
-		hud.add_child(_order_button)
-	_train_button.visible = false
-	_order_button.visible = false
-
-
-func _layout_buttons() -> void:
-	var hud := _train_button.get_parent()
-	var plate := hud.get_node("StatusPlate") as Control
-	var scoreboard := hud.get_node("ScoreboardPanel") as Control
-	var top := plate.get_rect().end.y
-	if scoreboard.visible:
-		top = maxf(top, scoreboard.get_rect().end.y)
-	var start := Vector2(plate.position.x, top + 4.0)
-	_train_button.position = start
-	_order_button.position = start
-	if _train_button.visible:
-		_order_button.position.x += _train_button.size.x + 4.0
+	_train_button = TrainChip.new()
+	_train_button.name = "TrainButton"
+	_train_button.hide()
+	_train_button.pressed.connect(_on_train_pressed)
+	hud.add_child(_train_button)
+	_order_button = Button.new()
+	_order_button.name = "SoldierOrderButton"
+	_order_button.hide()
+	_order_button.pressed.connect(_on_order_pressed)
+	RoundHudStyle.apply_disc(_order_button, "soldier_order")
+	hud.add_child(_order_button)
+	_order_caption = RoundHudStyle.add_action_caption(_order_button)
+	var menu := hud.get_node("InGameMenu")
+	hud.move_child(_train_button, menu.get_index())
+	hud.move_child(_order_button, menu.get_index())
 
 
 func _on_train_pressed() -> void:
-	var peer := multiplayer.get_unique_id() if multiplayer != null else 1
-	var anchor := _train_anchor(peer)
-	if anchor != Vector2i.MAX:
+	var peer := multiplayer.get_unique_id()
+	var map := _map()
+	var body := get_parent().get_node_or_null(str(peer)) as Node2D
+	if map == null or body == null or Interaction.player_dead(body):
+		return
+	var entry := _proximity.current(map, peer)
+	if entry.is_empty():
+		return
+	var anchor: Vector2i = entry["anchor"]
+	var distance := _proximity.distance(map, entry, body.global_position)
+	if _train_reason(peer, anchor, distance, _training_cost()).is_empty():
 		train(anchor)
 
 

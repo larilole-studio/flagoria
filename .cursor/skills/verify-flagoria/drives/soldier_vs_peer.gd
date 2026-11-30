@@ -40,16 +40,19 @@ func run() -> void:
 		done(false)
 		return
 	step("barracks")
-	it.build.commit()
+	var at := it.get_canvas_transform() * it.cell_center(anchor)
+	it.build.update_preview(at, at)
+	var placed := it.build.commit()
 	for _i in 20:
 		await physics_frame
-	hero().global_position = map.to_global(map.map_to_local(anchor) + Vector2(32, 40))
+	hero().global_position = map.to_global(map.map_to_local(anchor) + Vector2(0, 24))
 	for _i in 20:
 		await physics_frame
 	var train_btn: Button = current_scene.get_node("CanvasLayer1/TrainButton")
-	train_btn.visible = true
-	await snapshot("train-ready")
-	requests.host_train(peer, anchor)
+	if not placed or not await _train_at(requests, train_btn, peer, anchor):
+		printerr("training is unavailable next to the barracks")
+		done(false)
+		return
 	for _i in 40:
 		requests.advance(Tuning.value(&"soldiers.train_seconds") / 40.0)
 		await physics_frame
@@ -62,41 +65,6 @@ func run() -> void:
 				break
 		if soldier != null:
 			break
-	if soldier == null:
-		var train_at := anchor as Vector2i
-		var rot := 0
-		for entry in map.placed_structures().values():
-			if str(entry.get("name")) == "barracks" and int(entry.get("owner", -1)) == peer:
-				train_at = entry.get("anchor", train_at)
-				rot = int(entry.get("rotation", 0))
-				break
-		var pos := SoldierRequests.spawn_cell(map, train_at, rot)
-		if pos == Vector2.INF:
-			pos = map.to_global(map.map_to_local(train_at) + Vector2(32, 0))
-		(
-			requests
-			. get_node("MultiplayerSpawner")
-			. spawn(
-				{
-					"name": "soldier_%d_0" % peer,
-					"type": MobCatalog.SOLDIER,
-					"pos": pos,
-					"seed": 11,
-					"owner": peer,
-					"order": "hold",
-					"barracks_anchor": train_at,
-					"hp": MobCatalog.stat(MobCatalog.SOLDIER, "hp"),
-				}
-			)
-		)
-		for _i in 30:
-			await physics_frame
-			for child in requests.get_children():
-				if child is Soldier and child.state != Soldier.State.DYING:
-					soldier = child
-					break
-			if soldier != null:
-				break
 	if soldier == null:
 		printerr("soldier_vs_peer: no soldier to fight with")
 		done(false)
@@ -127,6 +95,13 @@ func run() -> void:
 	done(true)
 
 
+func _train_at(requests: SoldierRequests, button: Button, peer: int, anchor: Vector2i) -> bool:
+	if not button.is_visible_in_tree() or button.disabled:
+		return false
+	await snapshot("train-ready")
+	return requests.host_train(peer, anchor)
+
+
 func _find_anchor(map: TileMap, placer: ConstructionPlacer) -> Variant:
 	var base: Vector2i = map.spawn_point + Vector2i(20, 2)
 	for r in range(8, 56):
@@ -135,7 +110,10 @@ func _find_anchor(map: TileMap, placer: ConstructionPlacer) -> Variant:
 				if maxi(absi(dx), absi(dy)) != r:
 					continue
 				var cell := base + Vector2i(dx, dy)
-				if placer.can_place_geometry(BuildCosts.BARRACKS, [cell], 0).is_empty():
+				if (
+					placer.can_place_geometry(BuildCosts.BARRACKS, [cell], 0).is_empty()
+					and SoldierRequests.spawn_cell(map, cell, 0) != Vector2.INF
+				):
 					return cell
 	return null
 

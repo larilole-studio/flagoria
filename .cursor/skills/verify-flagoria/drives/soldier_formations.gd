@@ -30,12 +30,28 @@ func run() -> void:
 
 func _train_squad(requests: SoldierRequests) -> Soldier:
 	var button: Button = current_scene.get_node(TRAIN)
-	if not await wait_until(button.is_visible_in_tree, 3.0):
+	if not await wait_until(
+		func() -> bool:
+			var gate_offset := button.position - root.get_visible_rect().get_center()
+			return (
+				button.is_visible_in_tree() and not button.disabled and gate_offset.length() < 80.0
+			),
+		3.0
+	):
 		printerr("soldier_formations: Train unavailable")
 		return null
 	step("train five recruits at the barracks")
 	for recruit in 5:
+		var before := requests.pending_job_count()
 		await click(TRAIN)
+		if requests.pending_job_count() != before + 1:
+			printerr(
+				"soldier_formations: train click failed for recruit ",
+				recruit + 1,
+				" at ",
+				button.position
+			)
+			return null
 	var ready := await wait_until(
 		func() -> bool:
 			var active := requests.soldiers()

@@ -34,16 +34,8 @@ func _place_barracks(scene, world, peer: int) -> Variant:
 	if not placer.place(BuildCosts.BARRACKS, [anchor], inventory):
 		return null
 	var body: Node2D = scene.get_node("World/" + str(peer))
-	var interaction: Interaction = scene.get_node("World/Interaction")
-	body.global_position = world.map_to_local(anchor) + Vector2(0, 48)
-	for _i in 4:
-		await process_frame
-	if not interaction.in_reach(anchor):
-		for off: Vector2i in [Vector2i(0, 5), Vector2i(3, 0), Vector2i(-3, 0)]:
-			body.global_position = world.map_to_local(anchor + off) + Vector2(32, 32)
-			await process_frame
-			if interaction.in_reach(anchor):
-				break
+	body.global_position = world.to_global(world.map_to_local(anchor)) + Vector2(0, 26)
+	await process_frame
 	return anchor
 
 
@@ -87,6 +79,14 @@ func _test_soldier_train() -> int:
 		await process_frame
 		return fail + 1
 	inventory.add(Inventory.STONE, 1)
+	var gate: Vector2 = world.to_global(world.map_to_local(anchor))
+	body.global_position = gate + Vector2(0, 37)
+	if requests.host_train(peer, anchor) or BuildCosts.balance(inventory) != Vector2i(8, 4):
+		printerr("FAIL soldier_train: request accepted 29 px beyond the footprint")
+		scene.queue_free()
+		await process_frame
+		return fail + 1
+	body.global_position = gate + Vector2(0, 26)
 	if not requests.host_train(peer, anchor):
 		printerr("FAIL soldier_train: train refused with 8 wood and 4 stone")
 		scene.queue_free()

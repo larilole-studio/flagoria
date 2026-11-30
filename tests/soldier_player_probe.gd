@@ -83,7 +83,7 @@ func _do_host_place(main, world, me: Node2D, requests: SoldierRequests) -> Strin
 	var builder: int = main.multiplayer.get_unique_id()
 	if not await _until(func() -> bool: return _barracks_count(world, builder) >= 1, 8000):
 		return "built barracks was not applied"
-	_pin(me, interaction.cell_center(land) + Vector2(0, 48))
+	_pin(me, interaction.cell_center(land) + Vector2(0, 24))
 	await process_frame
 	inventory.add(Inventory.WOOD, 8)
 	inventory.add(Inventory.STONE, 4)

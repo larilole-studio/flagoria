@@ -116,6 +116,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 
 #### `npcs/`
 
+- `Scripts/mechanics/npcs/barracks_proximity.gd`
 - `Scripts/mechanics/npcs/soldier.gd`
 - `Scripts/mechanics/npcs/soldier_formations.gd`
 - `Scripts/mechanics/npcs/soldier_requests.gd`
@@ -199,6 +200,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 ### `Scripts/ui/`
 
 - `Scripts/ui/MapAdminPanel.gd`
+- `Scripts/ui/barracks_train_chip.gd`
 - `Scripts/ui/building_alerts.gd`
 - `Scripts/ui/hearts_hud.gd`
 - `Scripts/ui/hud_layout.gd`

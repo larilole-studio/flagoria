@@ -1,8 +1,10 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
-## Place a barracks and train a soldier through the HUD.
+## Seed building supplies, then place and train through player input.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
+const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const TRAIN := "CanvasLayer1/TrainButton"
 const ORDER := "CanvasLayer1/SoldierOrderButton"
 
@@ -15,7 +17,9 @@ func run() -> void:
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	var requests: SoldierRequests = current_scene.get_node("World/Soldiers")
 	var peer := get_multiplayer().get_unique_id()
-	await grant_resources()
+	# The barracks consumes all the starting stone, leaving training disabled.
+	inventory.add(Inventory.WOOD, 40)
+	inventory.add(Inventory.STONE, 10)
 	var anchor: Vector2i = await _reachable_site(map, interaction)
 	if anchor == Vector2i.MAX:
 		printerr("train_soldier: no nearby buildable barracks")
@@ -36,31 +40,78 @@ func run() -> void:
 	if (
 		placement.get("name") != "barracks"
 		or placement.get("owner") != peer
-		or not await wait_until(func() -> bool: return train.is_visible_in_tree(), 2.0)
+		or train.is_visible_in_tree()
 	):
-		printerr("train_soldier: no owned barracks with a visible Train button at ", anchor)
+		printerr("train_soldier: expected an owned barracks with Train hidden at ", anchor)
+		done(false)
+		return
+	await snapshot("train-hidden-far")
+
+	step("walk up to the gate with too little stone")
+	var player := hero() as CharacterBody2D
+	var start := map.local_to_map(map.to_local(player.global_position))
+	var route := WalkCells.route(map, start, anchor + Vector2i(1, 1), peer)
+	if route.is_empty() or not await _walk_route(map, route):
+		printerr("train_soldier: could not walk to the gate")
+		done(false)
+		return
+	if (
+		not train.is_visible_in_tree()
+		or not train.disabled
+		or train.accessibility_description != "short of stone"
+	):
+		printerr("train_soldier: expected a disabled shortage chip at the gate")
+		done(false)
+		return
+	await snapshot("train-short-of-stone")
+	var before := BuildCosts.balance(inventory)
+	await _touch(train)
+	if requests.pending_job_count() != 0 or BuildCosts.balance(inventory) != before:
+		printerr("train_soldier: disabled chip accepted a tap")
 		done(false)
 		return
 
-	done(await _train_and_hold(inventory, requests, train, peer))
+	await grant_resources()
+	route.reverse()
+	done(await _train_and_hold(inventory, requests, train, peer, map, route))
+
+
+func _touch(control: Control) -> void:
+	var at := to_window(control, control.size / 2.0)
+	for pressed in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = at
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
+		await process_frame
 
 
 func _train_and_hold(
-	inventory: Inventory, requests: SoldierRequests, train: Button, peer: int
+	inventory: Inventory,
+	requests: SoldierRequests,
+	train: Button,
+	peer: int,
+	map: TileMap,
+	walk_back: Array[Vector2i]
 ) -> bool:
 	var before := BuildCosts.balance(inventory)
 	var seconds := Tuning.value(&"soldiers.train_seconds")
 	var cost := Vector2i(
 		Tuning.value(&"soldiers.training_wood"), Tuning.value(&"soldiers.training_stone")
 	)
-	if train.text != "Train %dw %ds" % [cost.x, cost.y]:
-		printerr("train_soldier: incorrect Train label: ", train.text)
+	if (
+		train.disabled
+		or train.accessibility_name != "Train, %d wood, %d stone" % [cost.x, cost.y]
+		or train.size.y != 32.0
+	):
+		printerr("train_soldier: incorrect or disabled Train chip")
 		return false
 	await snapshot("train-ready")
 
 	step("pay wood and stone and wait for training")
 	var started := Time.get_ticks_msec()
-	await click(TRAIN)
+	await _touch(train)
 	if (
 		BuildCosts.balance(inventory) != before - cost
 		or requests.pending_job_count() != 1
@@ -69,6 +120,13 @@ func _train_and_hold(
 		printerr("train_soldier: waiting state or training charge did not match")
 		return false
 	await snapshot("training-paid")
+
+	step("walk away while training continues")
+	var chip_hidden := func() -> bool: return not train.is_visible_in_tree()
+	if not await _walk_route(map, walk_back, chip_hidden) or not chip_hidden.call():
+		printerr("train_soldier: chip stayed visible after walking away")
+		return false
+	await snapshot("train-hidden-after-walk")
 	if not await wait_until(func() -> bool: return requests.soldiers().size() == 1, seconds + 5.0):
 		printerr("train_soldier: timed out waiting for the soldier")
 		return false
@@ -77,14 +135,36 @@ func _train_and_hold(
 	if elapsed < seconds - 0.15 or soldier.owner_peer != peer or soldier.order != "follow":
 		printerr("train_soldier: unexpected trained soldier or wait of %.2f s" % elapsed)
 		return false
+	return await _check_order_disc(train, soldier)
+
+
+func _check_order_disc(train: Button, soldier: Soldier) -> bool:
+	var order: Button = current_scene.get_node(ORDER)
+	if (
+		not await wait_until(order.is_visible_in_tree, 1.0)
+		or order.size != Vector2(32, 32)
+		or order.accessibility_name != "Hold"
+		or train.is_visible_in_tree()
+	):
+		printerr("train_soldier: expected a global Hold disc away from the barracks")
+		return false
 	await snapshot("soldier-following")
 
 	step("switch the soldier to Hold")
 	await click(ORDER)
-	if soldier.order != "hold":
+	if soldier.order != "hold" or order.accessibility_name != "Follow":
 		printerr("train_soldier: Hold was not applied")
 		return false
 	await snapshot("soldier-holding")
+	return true
+
+
+func _walk_route(map: TileMap, route: Array[Vector2i], stop := Callable()) -> bool:
+	for cell in route.slice(1):
+		if not await WalkCells.walk(self, map, hero() as CharacterBody2D, cell):
+			return false
+		if stop.is_valid() and stop.call():
+			break
 	return true
 
 

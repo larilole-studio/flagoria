@@ -74,7 +74,7 @@ func _do_place(main, world, me: Node2D, requests: SoldierRequests) -> String:
 	var builder: int = main.multiplayer.get_unique_id()
 	if not await _until(func() -> bool: return _barracks_count(world, builder) >= 1, 8000):
 		return "built barracks was not applied"
-	err = await _ready_to_build(main, me, interaction.cell_center(land) + Vector2(0, 48))
+	err = await _ready_to_build(main, me, interaction.cell_center(land) + Vector2(0, 24))
 	if err != "":
 		return err
 	inventory.add(Inventory.WOOD, 8)
