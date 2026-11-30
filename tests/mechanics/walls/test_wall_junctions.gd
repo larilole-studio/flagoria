@@ -60,10 +60,10 @@ func _test_wall_junctions() -> int:
 	var tower := StructurePlacer.load_named("tower_wood")
 	var a := Vector2i(-3, -36)
 	var gap := Vector2i(-1, -37)
-	if (
-		world.place_structure(tower, a, 1) <= 0
-		or world.place_structure(tower, a + Vector2i(4, 0), 1) <= 0
-	):
+	var tower_id: int = world.place_structure(tower, a, 1)
+	var foundation := NodePath("BastionFoundation%d" % tower_id)
+	var other_id: int = world.place_structure(tower, a + Vector2i(4, 0), 1)
+	if tower_id <= 0 or other_id <= 0:
 		printerr("FAIL wall_junctions: tower place failed at %s" % a)
 		scene.queue_free()
 		return 1
@@ -76,6 +76,9 @@ func _test_wall_junctions() -> int:
 		printerr("FAIL wall_junctions: gap palisade refused")
 		fail += 1
 	else:
+		if not world.has_node(foundation):
+			printerr("FAIL wall_junctions: side arm did not draw a bastion footing")
+			fail += 1
 		if (
 			not _tile_name(world, 1, a + Vector2i(1, -1)).begins_with("TOWER_STONE_E_E")
 			or not _tile_name(world, 1, a + Vector2i(3, -1)).begins_with("TOWER_STONE_W_W")
@@ -90,6 +93,11 @@ func _test_wall_junctions() -> int:
 				)
 			)
 			fail += 1
+	if world.erase_wall_cells(gap_cells):
+		if world.has_node(foundation):
+			printerr("FAIL wall_junctions: bastion footing stayed after its wall was removed")
+			fail += 1
+		world.place_wall_cells(gap_cells)
 	var straight := a + Vector2i(0, -3)
 	var bend := a + Vector2i(-2, -1)
 	var tee := a + Vector2i(4, -3)
@@ -119,6 +127,16 @@ func _test_wall_junctions() -> int:
 	]
 	for row in junctions:
 		fail += _expect_junction(world, row[0], row[1], row[2])
+	var collar: TileData = world.get_cell_tile_data(WallBuilder.CAP_LAYER, straight)
+	if (
+		collar == null
+		or (
+			collar.z_index + world.get_layer_z_index(WallBuilder.CAP_LAYER)
+			> world.get_layer_z_index(1)
+		)
+	):
+		printerr("FAIL wall_junctions: rear collar draws above the bastion")
+		fail += 1
 	var origin := Vector2i(-16, -24)
 	var cells: Array[Vector2i] = []
 	for y in NOTCH.size():

@@ -11,6 +11,8 @@ const CAP_LAYER_2 := 4
 const CAP_LAYER_3 := 5
 const CAP_LAYER_4 := 6
 const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
+## Alternatives 2–5 lower a rear collar to wall height on cap layers 3–6.
+const FIRST_REAR_CAP_ALT := 2
 const MAX_HP := 3
 const NO_WALL := Vector2i(1 << 20, 0)
 
@@ -22,6 +24,8 @@ var _hp: Dictionary = {}
 var _pieces: Dictionary = {}
 ## Free-form cell -> full CAP_COLLAR_* list (N, E, S, W order).
 var _caps: Dictionary = {}
+## Palisade cell -> collar names that belong behind a bastion roof.
+var _rear_caps: Dictionary = {}
 var _map: _WorldMap
 
 
@@ -62,6 +66,7 @@ func clear() -> void:
 	_wall_cells.clear()
 	_pieces.clear()
 	_caps.clear()
+	_rear_caps.clear()
 	_hp.clear()
 
 
@@ -210,13 +215,27 @@ func resolve() -> void:
 	var all := _union()
 	var solved := WallSolver.solve(all)
 	var capmap := WallSolver.caps(all)
+	_map._structures.sync_wall_art(all)
 	for cell: Vector2i in _wall_cells:
 		var name: String = solved.get(cell, "PALISADE_POST")
 		var atlas: Vector2i = TileCatalog.TILES[name]["atlas"]
 		var caps: Array = capmap.get(cell, [])
+		var rear: Array[String] = []
+		for i in WallSolver.STEPS.size():
+			var neighbor: Dictionary = all.get(cell + WallSolver.STEPS[i], {})
+			var ring: String = neighbor.get("ring", "")
+			if ring.begins_with("N"):
+				rear.append("CAP_COLLAR_" + WallSolver.SIDE[i])
 		var changed: bool = (
-			not _pieces.has(cell) or _pieces[cell] != atlas or not _same(caps, _caps.get(cell, []))
+			not _pieces.has(cell)
+			or _pieces[cell] != atlas
+			or caps != _caps.get(cell, [])
+			or rear != _rear_caps.get(cell, [])
 		)
+		if rear.is_empty():
+			_rear_caps.erase(cell)
+		else:
+			_rear_caps[cell] = rear
 		_pieces[cell] = atlas
 		if caps.is_empty():
 			_caps.erase(cell)
@@ -253,10 +272,13 @@ func _paint_free(cell: Vector2i) -> void:
 func _paint_caps(cell: Vector2i) -> void:
 	## One existing collar tile per stone side. Unused layers are cleared.
 	var caps: Array = _caps.get(cell, [])
+	var rear: Array = _rear_caps.get(cell, [])
 	for i in CAP_LAYERS.size():
 		var layer: int = CAP_LAYERS[i]
 		if i < caps.size():
-			_map.set_cell(layer, cell, TileCatalog.SOURCE_ID, TileCatalog.TILES[caps[i]]["atlas"])
+			var atlas: Vector2i = TileCatalog.TILES[caps[i]]["atlas"]
+			var alt := FIRST_REAR_CAP_ALT + i if rear.has(caps[i]) else 0
+			_map.set_cell(layer, cell, TileCatalog.SOURCE_ID, atlas, alt)
 		elif _map.get_cell_source_id(layer, cell) != -1:
 			_map.erase_cell(layer, cell)
 
@@ -265,6 +287,7 @@ func _erase_free(cell: Vector2i) -> void:
 	_wall_cells.erase(cell)
 	_pieces.erase(cell)
 	_caps.erase(cell)
+	_rear_caps.erase(cell)
 	_hp.erase(cell)
 	_map.tree_sprouts().untouch(cell)
 	_map.invalidate_painted_cell(cell)
@@ -277,15 +300,6 @@ func _erase_tiles(cell: Vector2i) -> void:
 	for layer in CAP_LAYERS:
 		if _map.get_cell_source_id(layer, cell) != -1:
 			_map.erase_cell(layer, cell)
-
-
-static func _same(a: Array, b: Array) -> bool:
-	if a.size() != b.size():
-		return false
-	for i in a.size():
-		if a[i] != b[i]:
-			return false
-	return true
 
 
 func _display_atlas(cell: Vector2i) -> Vector2i:

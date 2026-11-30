@@ -36,8 +36,7 @@ const INVISIBLE_COLLISION_TILE := 1
 ## Placed cell -> [ground atlas, object atlas, placement id, hero exit].
 ## NO_PLANT keeps generated ground or leaves the object layer empty.
 var _cells: Dictionary = {}
-## Auto wall or tower-ring cell -> WallSolver entry. Solved with free-form
-## walls, not on its own (#414).
+## Auto wall or tower-ring cell -> WallSolver entry.
 var _auto: Dictionary = {}
 ## Placement id -> name, owner, anchor and optional rotation, start_castle and hp.
 var _placed: Dictionary = {}
@@ -173,12 +172,14 @@ func clear() -> void:
 
 
 func auto_cells() -> Dictionary:
-	## Auto wall and tower-ring cells -> solver entries.
 	return _auto
 
 
+func sync_wall_art(walls: Dictionary) -> void:
+	_art.sync_wall_joins(walls)
+
+
 func apply_solved(cell: Vector2i, tile_name: String) -> void:
-	## Store and, when the chunk is drawn, paint a solved structure wall.
 	var atlas: Vector2i = _atlas(tile_name)
 	if not _cells.has(cell) or _cells[cell][1] == atlas:
 		return
