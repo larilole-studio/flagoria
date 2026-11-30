@@ -14,6 +14,10 @@ approach stays clear of that ring, so the owner also leaves the building
 there. An enemy soldier stops at the gate and spends one wall HP. The sea
 on this shore closes the southwest corner the palisade does not cover.
 
+A palisade touching the rear battlements draws a masonry attachment under its
+collar. A stone ring against the right edge gets a transition across the join.
+The starting gate and team-coloured ring keep their original art.
+
 The drive builds both wall runs through the Wall tool on seed 11. One tree
 on the east run is chopped first. Screens show the closed ring, the gate,
 the hero outside it, the free building side, and the enemy still outside.
