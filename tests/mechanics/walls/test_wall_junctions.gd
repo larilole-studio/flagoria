@@ -1,6 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Junctions on the map: corners, both collars, tower flag, a far flip, cap cleanup, save load.
 
+const MAIN_SCENE := preload("res://flagoria_main.tscn")
 const NOTCH := [
 	"#######....",
 	"#..#..#....",
@@ -15,7 +16,7 @@ func _test_wall_junctions() -> int:
 	## Time cost: about 1 s in tools/verify.sh (~2.4 s alone with --only).
 	print("-- test_wall_junctions")
 	var fail := 0
-	var scene = load("res://flagoria_main.tscn").instantiate()
+	var scene = MAIN_SCENE.instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
 	var requests: StructureRequests = scene.get_node("World/StructureRequests")
@@ -211,6 +212,46 @@ func _check_castle_attachment(world: TileMap, id: int, gate: Vector2i) -> int:
 	return 0
 
 
+func _test_stone_abutments() -> int:
+	print("-- test_stone_abutments")
+	var scene := MAIN_SCENE.instantiate()
+	root.add_child(scene)
+	var world: TileMap = scene.get_node("World/worldMap")
+	world.apply_map_params(_spawn_params(11, 0.0))
+	world.generate_chunk(Vector2.ZERO)
+	var post_at := Vector2i(-8, -31)
+	var barracks_at := post_at + Vector2i(5, 0)
+	world.generate_chunk(world.map_to_local(barracks_at))
+	var post := StructurePlacer.load_named("guard_post")
+	var barracks := StructurePlacer.load_named("barracks")
+	var fail := 0
+	var post_id: int = world.place_structure(post, post_at, 1)
+	var barracks_id: int = world.place_structure(barracks, barracks_at, 1)
+	if post_id <= 0 or barracks_id <= 0:
+		printerr("FAIL stone abutments: adjacent rings refused")
+		fail += 1
+	else:
+		if not world.has_node("StoneAbutments"):
+			printerr("FAIL stone abutments: touching rings did not draw a shared edge")
+			fail += 1
+		if (
+			not world.is_hero_exit(barracks_at, 1)
+			or world.is_hero_exit(barracks_at, 2)
+			or world.get_cell_atlas_coords(1, barracks_at) != TileCatalog.WALL_GATE_H
+		):
+			printerr("FAIL stone abutments: joining the ring changed its gate")
+			fail += 1
+		world.remove_structure(barracks_id)
+		if world.has_node("StoneAbutments"):
+			printerr("FAIL stone abutments: abutment remained after ring removal")
+			fail += 1
+	scene.queue_free()
+	await process_frame
+	if fail == 0:
+		print("PASS test_stone_abutments")
+	return fail
+
+
 func _test_wall_collar_sides() -> int:
 	## Three stone sides draw three collars and four draw four, in N,E,S,W
 	## order. Removing the palisade clears every cap layer; placing it again
@@ -218,7 +259,7 @@ func _test_wall_collar_sides() -> int:
 	## about 0.5 s in tools/verify.sh.
 	print("-- test_wall_collar_sides")
 	var fail := 0
-	var scene = load("res://flagoria_main.tscn").instantiate()
+	var scene = MAIN_SCENE.instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
 	var requests: StructureRequests = scene.get_node("World/StructureRequests")
