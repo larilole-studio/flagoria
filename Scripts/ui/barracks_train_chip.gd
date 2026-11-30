@@ -3,6 +3,7 @@ extends Button
 
 const FACE_HEIGHT := 24.0
 const INK := Color("#141B1B")
+const SHORT_COST := Color("#FF636E")  # Virtual joystick palette.
 const PIXEL_FONT := preload("res://art/Sprites/NinjaAdventure/HUD/Font/NormalFont.ttf")
 
 var _soldier := AtlasTexture.new()
@@ -10,6 +11,7 @@ var _wood: Texture2D
 var _stone: Texture2D
 var _price := Vector2i(-1, -1)
 var _reason := ""
+var _reason_line := ""
 
 
 func _ready() -> void:
@@ -34,8 +36,12 @@ func present(price: Vector2i, reason: String) -> void:
 	disabled = not reason.is_empty()
 	accessibility_name = "Train, %d wood, %d stone" % [price.x, price.y]
 	accessibility_description = reason
+	_reason_line = reason
+	match reason:
+		BuildCosts.NOT_ENOUGH_WOOD, BuildCosts.NOT_ENOUGH_STONE, BuildCosts.NOT_ENOUGH_WOOD_AND_STONE:
+			_reason_line = ""
 	var main_width := 28.0 + maxf(26.0, _price_width())
-	var reason_width := 14.0 + _width(reason, 8)
+	var reason_width := 14.0 + _width(_reason_line, 8)
 	custom_minimum_size = Vector2(maxf(main_width, reason_width), RoundHudStyle.HIT)
 	reset_size()
 	queue_redraw()
@@ -60,13 +66,9 @@ static func unavailable_reason(
 		return "barracks full"
 	if inventory == null:
 		return "unavailable"
-	match BuildCosts.shortage(BuildCosts.balance(inventory), cost):
-		BuildCosts.NOT_ENOUGH_WOOD:
-			return "short of wood"
-		BuildCosts.NOT_ENOUGH_STONE:
-			return "short of stone"
-		BuildCosts.NOT_ENOUGH_WOOD_AND_STONE:
-			return "short of both"
+	var shortage := BuildCosts.shortage(BuildCosts.balance(inventory), cost)
+	if not shortage.is_empty():
+		return shortage
 	return "" if in_range else "step closer"
 
 
@@ -89,12 +91,21 @@ func _draw() -> void:
 	var color := Color("#D2D2D2") if disabled else Color("#F2EAF1")
 	var icon_color := Color("#999999") if disabled else Color.WHITE
 	draw_texture_rect(_soldier, Rect2(5, 8, 16, 16), false, icon_color)
-	_label(Vector2(23, 13 if disabled else 15), "Train", 10, color)
-	var y := 20.0 if disabled else 24.0
-	var x := _draw_price(_wood, _price.x, Vector2(23, y), color, icon_color)
-	_draw_price(_stone, _price.y, Vector2(x + 3, y), color, icon_color)
-	if disabled:
-		_label(Vector2(7, 26), _reason, 8, color)
+	var show_reason := not _reason_line.is_empty()
+	_label(Vector2(23, 13 if show_reason else 15), "Train", 10, color)
+	var y := 20.0 if show_reason else 24.0
+	var wood_short := _reason in [BuildCosts.NOT_ENOUGH_WOOD, BuildCosts.NOT_ENOUGH_WOOD_AND_STONE]
+	var stone_short := (
+		_reason in [BuildCosts.NOT_ENOUGH_STONE, BuildCosts.NOT_ENOUGH_WOOD_AND_STONE]
+	)
+	var x := _draw_price(
+		_wood, _price.x, Vector2(23, y), SHORT_COST if wood_short else color, icon_color
+	)
+	_draw_price(
+		_stone, _price.y, Vector2(x + 3, y), SHORT_COST if stone_short else color, icon_color
+	)
+	if show_reason:
+		_label(Vector2(7, 26), _reason_line, 8, color)
 
 
 func _draw_price(icon: Texture2D, amount: int, at: Vector2, color: Color, tint: Color) -> float:
