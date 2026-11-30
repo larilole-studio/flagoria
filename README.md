@@ -10,6 +10,7 @@ Features:
 - music, combat sound effects and footsteps, with Music volume in both menus and Sound effects volume in the main menu ([docs/audio.md](docs/audio.md))
 - pinch-to-zoom (and mouse wheel or Ctrl +/-) for the local camera
 - generated hero sprites ([docs/hero-sprites.md](docs/hero-sprites.md)) and app icon ([art/icon/README.md](art/icon/README.md))
+- palisade walls and gates: the owner walks out through a gate or a building side, and enemies stop at the gate ([architecture](docs/architecture.md#exits-and-gates))
 - Android debug builds (below)
 
 
