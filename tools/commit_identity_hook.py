@@ -228,9 +228,15 @@ def outgoing_shas(repo: str, local_sha: str, remote_sha: str) -> list[str]:
         excluded.append(remote_sha)
     remotes = git(repo, "for-each-ref", "--format=%(objectname)", "refs/remotes")
     excluded.extend(line.strip() for line in remotes.stdout.splitlines() if line.strip())
-    if excluded:
-        command.append("--not")
-        command.extend(excluded)
+    # A remote can advertise a tip that this checkout has never fetched.
+    # Such a tip cannot exclude local history from the identity check.
+    for tip in dict.fromkeys(excluded):
+        resolved = git(
+            repo, "rev-parse", "--verify", "--quiet", "--end-of-options",
+            f"{tip}^{{commit}}", check=False,
+        )
+        if resolved.returncode == 0:
+            command.append("^" + resolved.stdout.strip())
     listed = git(repo, *command, check=False)
     if listed.returncode != 0:
         raise HookFailure("commit identity: cannot list outgoing commits")

@@ -437,6 +437,44 @@ def test_new_branch_multiref_noop_delete(root: Path) -> None:
     _ = good_tip
 
 
+def test_outgoing_tips(root: Path) -> None:
+    work, _ = init_pair(root, "outgoing-tips")
+    repo = str(work)
+    base = commit(work, "remote history", name=OTHER_NAME, email=OTHER_EMAIL)
+    tip = commit(work, "local change")
+    missing = "1" * len(tip)
+    blob = git(work, "rev-parse", "HEAD:note.txt").stdout.strip()
+
+    for label, remote, expected in (
+        ("known", base, [tip]),
+        ("same", tip, []),
+        ("missing", missing, [tip, base]),
+        ("non-commit", blob, [tip, base]),
+    ):
+        actual = hook.outgoing_shas(repo, tip, remote)
+        if actual != expected:
+            fail(f"{label} remote tip: wanted {expected}, got {actual}")
+
+    git(work, "update-ref", "refs/remotes/origin/main", base)
+    if hook.outgoing_shas(repo, tip, missing) != [tip]:
+        fail("missing tip did not preserve the known remote-tracking exclusion")
+
+
+def test_missing_tip_preserves_identity_check(root: Path) -> None:
+    work, _ = init_pair(root, "missing-tip-identity")
+    base = commit(work, "known history")
+    git(work, "update-ref", "refs/remotes/origin/main", base)
+    tip = commit(work, "wrong raw headers", name=OTHER_NAME, email=OTHER_EMAIL)
+    payload = f"refs/heads/main {tip} refs/heads/main {'1' * len(tip)}\n"
+    errors = hook.check_push(str(work), payload)
+    expected = [
+        f"commit identity: {tip[:12]} author does not match repo-local identity",
+        f"commit identity: {tip[:12]} committer does not match repo-local identity",
+    ]
+    if errors != expected:
+        fail(f"missing tip did not preserve raw identity checks: {errors}")
+
+
 def test_signature_block_is_not_the_message(root: Path) -> None:
     del root
     raw = "\n".join([
@@ -472,6 +510,8 @@ def main() -> int:
             test_chain_forwards_every_ref_to_read_loop,
             test_external_unrelated_hooks_left_alone,
             test_new_branch_multiref_noop_delete,
+            test_outgoing_tips,
+            test_missing_tip_preserves_identity_check,
             test_signature_block_is_not_the_message,
         ]
         for test in tests:
