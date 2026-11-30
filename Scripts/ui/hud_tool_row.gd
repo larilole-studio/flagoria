@@ -125,6 +125,16 @@ static func status_node(layer: Node, node_name: String) -> Node:
 	return null
 
 
+static func place_under_status(button: Button) -> void:
+	var hud := button.get_parent()
+	var plate := hud.get_node("StatusPlate") as Control
+	var scoreboard := hud.get_node("ScoreboardPanel") as Control
+	var top := plate.get_rect().end.y
+	if scoreboard.visible:
+		top = maxf(top, scoreboard.get_rect().end.y)
+	button.position = Vector2(plate.position.x - 4.0, top + 1.0)
+
+
 func _place_status(layer: Node) -> void:
 	var plate := layer.get_node_or_null("StatusPlate") as StatusPlateHud
 	var hearts := status_node(layer, "HeartsHud") as Control

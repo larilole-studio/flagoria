@@ -55,6 +55,17 @@ static func apply_label(label: Label, size_px: int) -> void:
 	label.texture_filter = FILTER
 
 
+static func add_action_caption(button: Button) -> Label:
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	apply_label(label, 9)
+	button.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	label.position.y -= 2
+	return label
+
+
 static func apply_joystick(stick: Node2D) -> void:
 	stick.texture_filter = button_filter()
 	stick.border_disabled = texture("joystick_base_disabled")

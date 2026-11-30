@@ -292,6 +292,11 @@ def render_discs():
     toggle = basic + ('selected', 'selected_pressed')
     disc('map', 24, 'map', 1.42, toggle)
     disc('menu', 24, 'menu', 1.20, basic)
+    soldier_sheet = OUT.parent.parent / 'soldiers' / 'soldier_sheet.png'
+    with Image.open(soldier_sheet) as sheet_image:
+        standing = sheet_image.convert('RGBA').crop((0, 0, 16, 16))
+    disc('soldier_order', 24, '', 1.0, basic,
+         overlay=standing.resize((48, 48), Image.Resampling.NEAREST))
     disc('build', 24, 'build', 1.50, toggle)
     disc('rotate', 24, 'rotate', 1.42, basic)
     for name, icon in (('sword', 'sword'), ('chop', 'chop'), ('bomb', 'pot')):
