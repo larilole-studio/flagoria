@@ -11,7 +11,9 @@ arms is outside every enclosure and the cell on the other side of the bend is
 enclosed. Castle and guard-post corners are ordinary auto wall cells, so they
 come out as corners (or a T or cross once a palisade attaches). Tower ring
 cells count as stone neighbours beneath the bastion sprite. The centre cell
-stays the team flag.
+stays the team flag. Bastion arms grow a visible stone footing when a wall
+connects to the ring, and rear collars draw behind the roof. The footing goes
+away when the wall is removed.
 
 A palisade that touches stone (`WALL_*` or `TOWER_STONE_*`) gets a
 `CAP_COLLAR_*` overlay for every such side, in N, E, S, W order, instead of a
