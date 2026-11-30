@@ -8,6 +8,22 @@ const CASTLE_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)
 ]
 
+const PRODUCTION_SIZE := Vector2i(3, 2)
+# The mine's northeast plot cell has no backing tile. Its north and east
+# edges both lead diagonally to the boulder instead of ending in grass.
+const MINE_FEET := [
+	[Vector2(8, 11), Vector2(24, 8), Vector2(32, 12)],
+	[Vector2(32, 12), Vector2(31, 24)],
+	[Vector2(13, 22), Vector2(24, 27), Vector2(32, 26)],
+	[Vector2(9, 12), Vector2(12, 23)],
+]
+const MILL_FEET := [
+	[Vector2(13, 8), Vector2(24, 5), Vector2(36, 8)],
+	[Vector2(35, 9), Vector2(42, 24)],
+	[Vector2(9, 26), Vector2(24, 25), Vector2(38, 26)],
+	[Vector2(10, 10), Vector2(9, 24)],
+]
+
 const TOWER := "tower_wood"
 const TOWER_ELEVATION := 16.0
 const TOWER_BLUE := preload("res://art/structures/tower_bastion_blue.png")
@@ -19,6 +35,7 @@ var _map: TileMap
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
 var _castles: Dictionary[int, Sprite2D] = {}
+var _production: Dictionary[int, Dictionary] = {}
 var _attachments: Dictionary[int, Node2D] = {}
 var _wall_joins: Dictionary[int, Array] = {}
 
@@ -33,6 +50,21 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 			_attach_castle(id, top_left, owner, turns)
 		TOWER:
 			_attach_tower(id, top_left, owner)
+		"mine", "sawmill":
+			_remember_production(id, kind == "mine", top_left, turns)
+
+
+func _remember_production(id: int, mine: bool, top_left: Vector2i, turns: int) -> void:
+	var pose := Transform2D(
+		FootprintOrientation.angle_rad(turns), MineCart.footprint_position(_map, top_left, turns)
+	)
+	pose.origin -= pose.basis_xform(MineCart.FOOTPRINT_CENTER)
+	var art_shift := Vector2.ZERO
+	if not mine:
+		# Match the mill animation's offset and pivot on rotated plots.
+		art_shift = pose.affine_inverse() * _map.map_to_local(top_left + Vector2i.ONE)
+		art_shift -= SawmillAnim.FOOTPRINT_CENTER
+	_production[id] = {"pose": pose, "art_shift": art_shift, "mine": mine}
 
 
 func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void:
@@ -117,6 +149,63 @@ func sync_wall_joins(walls: Dictionary) -> void:
 			_map.get_layer_z_index(1)
 		)
 
+	for id: int in _production:
+		var plot: Dictionary = _production[id]
+		_update_joins(
+			id,
+			"ProductionAttachments",
+			plot["pose"],
+			_production_joins(plot, walls),
+			_draw_production_joins,
+			-1
+		)
+
+
+func _production_joins(plot: Dictionary, walls: Dictionary) -> Array:
+	var joins := []
+	var pose: Transform2D = plot["pose"]
+	var mine: bool = plot["mine"]
+	var feet: Array = MINE_FEET if mine else MILL_FEET
+	var shift: Vector2 = plot["art_shift"]
+	for side in WallSolver.STEPS.size():
+		var step := WallSolver.STEPS[side]
+		for index in feet[side].size():
+			var offset := Vector2i(index, 0 if step.y < 0 else PRODUCTION_SIZE.y - 1)
+			if step.x != 0:
+				offset = Vector2i(0 if step.x < 0 else PRODUCTION_SIZE.x - 1, index)
+			var center := Vector2(offset * 16) + Vector2(8, 8)
+			var neighbor := _map.local_to_map(pose * (center + Vector2(step * 16)))
+			var wall: Dictionary = walls.get(neighbor, {})
+			var family: String = wall.get("family", "")
+			if family != WallSolver.PALISADE and family != WallSolver.STONE:
+				continue
+			var footing: Vector2 = feet[side][index] + shift
+			var apron: bool = wall.get("gate", false) or (step == Vector2i.DOWN and index == 1)
+			var reach := 6 if family == WallSolver.STONE else 4
+			joins.append([center + Vector2(step * (8 + reach)), footing, step, mine, apron])
+	return joins
+
+
+static func _draw_production_joins(attachment: Node2D, joins: Array) -> void:
+	for join: Array in joins:
+		var end: Vector2 = join[0]
+		var footing: Vector2 = join[1]
+		var step: Vector2i = join[2]
+		var mine: bool = join[3]
+		var apron: bool = join[4]
+		var across := Vector2(-step.y, step.x) * (6.0 if apron else 3.0)
+		var outline := Color("#393747") if mine else Color("#49342c")
+		var face := Color("#858da0") if mine else Color("#a36b41")
+		var cap := Color("#b7b9c6") if mine else Color("#d6a369")
+		_draw_attachment_face(
+			attachment, footing - across, end - across, end + across, footing + across, outline
+		)
+		var inset := across * (0.83 if apron else 0.67)
+		_draw_attachment_face(
+			attachment, footing - inset, end - inset, end + inset, footing + inset, face
+		)
+		_draw_attachment_face(attachment, footing - inset, end - inset, end, footing, cap)
+
 
 func _castle_joins(plot: Transform2D, walls: Dictionary) -> Array:
 	var joins := []
@@ -156,7 +245,8 @@ func _update_joins(
 	attachment.z_index = z
 	attachment.draw.connect(draw_joins.bind(attachment, joins))
 	_map.add_child(attachment)
-	_map.move_child(attachment, _sprites[id].get_index())
+	if _sprites.has(id):
+		_map.move_child(attachment, _sprites[id].get_index())
 	_attachments[id] = attachment
 
 
@@ -171,7 +261,7 @@ static func _draw_castle_joins(attachment: Node2D, joins: Array) -> void:
 				for y in [4, 10]:
 					attachment.draw_rect(Rect2(at + Vector2(1, y), Vector2(8, 1)), Color("#565e72"))
 			Vector2.LEFT:
-				_add_masonry(
+				_draw_attachment_face(
 					attachment,
 					Vector2(-2, 6),
 					Vector2(9, 11),
@@ -179,7 +269,7 @@ static func _draw_castle_joins(attachment: Node2D, joins: Array) -> void:
 					Vector2(-2, 13),
 					Color("#363b50")
 				)
-				_add_masonry(
+				_draw_attachment_face(
 					attachment,
 					Vector2(-2, 7),
 					Vector2(9, 12),
@@ -220,7 +310,7 @@ static func _draw_foundation_piece(
 	var width := 8.0 if stone and step.y > 0 else 4.0
 	var across := Vector2(0, width) if step.x != 0 else Vector2(width, 0)
 	var face := Vector2(0, 2) if step.x != 0 else Vector2(1, 0)
-	_add_masonry(
+	_draw_attachment_face(
 		foundation,
 		footing - across,
 		end - across,
@@ -228,7 +318,7 @@ static func _draw_foundation_piece(
 		footing + across + face,
 		Color("#363b50")
 	)
-	_add_masonry(
+	_draw_attachment_face(
 		foundation,
 		footing - across + face,
 		end - across + face,
@@ -236,11 +326,13 @@ static func _draw_foundation_piece(
 		footing + across,
 		Color("#a4a7b3")
 	)
-	_add_masonry(foundation, footing, end, end + across, footing + across, Color("#737b90"))
+	_draw_attachment_face(
+		foundation, footing, end, end + across, footing + across, Color("#737b90")
+	)
 	if stone and step.y > 0:
 		for y in range(int(footing.y) + 4, int(end.y), 5):
 			var seam := Vector2(footing.x, y)
-			_add_masonry(
+			_draw_attachment_face(
 				foundation,
 				seam - across + face,
 				seam + across,
@@ -250,23 +342,23 @@ static func _draw_foundation_piece(
 			)
 
 
-static func _add_masonry(
+static func _draw_attachment_face(
 	foundation: Node2D, a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color
 ) -> void:
 	foundation.draw_colored_polygon(PackedVector2Array([a, b, c, d]), color)
 
 
 func erase(id: int) -> void:
-	if not _sprites.has(id):
-		return
-	var sprite := _sprites[id]
-	_map.remove_child(sprite)
-	sprite.queue_free()
-	_sprites.erase(id)
+	_erase_attachment(id)
+	_wall_joins.erase(id)
+	_production.erase(id)
 	_tower_origins.erase(id)
 	_castles.erase(id)
-	_wall_joins.erase(id)
-	_erase_attachment(id)
+	if _sprites.has(id):
+		var sprite := _sprites[id]
+		_map.remove_child(sprite)
+		sprite.queue_free()
+		_sprites.erase(id)
 
 
 func _erase_attachment(id: int) -> void:
@@ -278,4 +370,6 @@ func _erase_attachment(id: int) -> void:
 
 func clear() -> void:
 	for id: int in _sprites.keys():
+		erase(id)
+	for id: int in _production.keys():
 		erase(id)

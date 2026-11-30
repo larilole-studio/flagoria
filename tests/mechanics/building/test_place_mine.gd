@@ -62,11 +62,30 @@ func _test_place_mine() -> int:
 		):
 			printerr("FAIL place_mine: valid placement or charge")
 			fail += 1
+		else:
+			fail += _check_northeast_wall(map, placer, sites.good)
 	scene.queue_free()
 	await process_frame
 	if fail == 0:
 		print("PASS test_place_mine")
 	return fail
+
+
+func _check_northeast_wall(map: TileMap, placer: ConstructionPlacer, anchor: Vector2i) -> int:
+	var id: int = map.structure_placement_at(anchor)["id"]
+	var attachment := NodePath("ProductionAttachments%d" % id)
+	var cells: Array[Vector2i] = [anchor + Vector2i(1, -2)]
+	var refusal := placer.can_place_geometry(BuildCosts.WALL_BLOCK, cells)
+	if not refusal.is_empty() or not map.place_wall_cells(cells, 1):
+		printerr("FAIL place_mine: northeast join refused %s" % [refusal])
+		return 1
+	var drew := map.has_node(attachment)
+	var approach_clear: bool = map.predicted_clear(anchor)
+	map.erase_wall_cells(cells)
+	if not drew or map.has_node(attachment) or not approach_clear:
+		printerr("FAIL place_mine: northeast footing or cart approach")
+		return 1
+	return 0
 
 
 func _mine_sites(map: TileMap) -> Dictionary:
