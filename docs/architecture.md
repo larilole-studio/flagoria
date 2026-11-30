@@ -55,6 +55,8 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/mechanics/building/build_placement_rotate.gd`
 - `Scripts/mechanics/building/build_preview.gd`
 - `Scripts/mechanics/building/build_tool_row.gd`
+- `Scripts/mechanics/building/build_wall_action.gd`
+- `Scripts/mechanics/building/build_wall_placement.gd`
 - `Scripts/mechanics/building/construction_placer.gd`
 - `Scripts/mechanics/building/construction_remover.gd`
 - `Scripts/mechanics/building/footprint_orientation.gd`

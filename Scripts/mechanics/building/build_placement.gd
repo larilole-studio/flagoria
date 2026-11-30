@@ -7,6 +7,7 @@ enum Tool { CUT, PLANK, TOWER, CASTLE, GUARD, WALL, BARRACKS, DEMOLISH, MINE, SA
 const PICKER_PATH := "/root/Flagoria/CanvasLayer1/BuildPicker"
 
 var tool := Tool.CUT
+var wall := BuildWallPlacement.new()
 var cells: Array[Vector2i] = []  ## snapped run or footprint
 var cell_ok: Array[bool] = []  ## parallel to cells: green iff commit will place
 var price := Vector2i.ZERO
@@ -28,8 +29,6 @@ var _snap_from := Vector2i.ZERO
 var _snap_to := Vector2i.ZERO
 var _snap_valid := false
 var _snap_frame := 0
-var _wall_tip := Vector2i.ZERO
-var _has_wall_tip := false
 var _snap_balance := Vector2i(-1, -1)
 var _snap_player_pos := Vector2(INF, INF)
 var _snap_map_rev := -1
@@ -49,6 +48,7 @@ func setup(interaction: Interaction) -> void:
 	_interaction = interaction
 	_placer = ConstructionPlacer.new(interaction.world_map)
 	_remover = ConstructionRemover.new(interaction.world_map)
+	wall.setup(interaction, _placer)
 	if interaction.world_map != null and interaction.world_map.has_signal("ground_changed"):
 		interaction.world_map.ground_changed.connect(_on_ground_changed)
 	Tuning.events.changed.connect(_on_tuning_changed)
@@ -67,8 +67,7 @@ func tracks_pointer() -> bool:
 
 
 func set_tool(value: Tool) -> void:
-	if tool == Tool.WALL and value != Tool.WALL:
-		_has_wall_tip = false
+	wall.reset()
 	tool = value
 	if _interaction != null:
 		_interaction.cancel_build_touch()
@@ -115,11 +114,14 @@ func has_pointer_origin() -> bool:
 	return _pointer_origin.is_finite()
 
 
-func preview_drag(delta: Vector2) -> void:
+func preview_drag(delta: Vector2, pointer := Vector2.ZERO) -> void:
+	if tool == Tool.WALL and not wall.extending():
+		wall.aim(pointer)
+		return
 	if not has_pointer_origin():
 		_snap_valid = false
 		var center := _interaction.get_viewport_rect().get_center()
-		var origin := _wall_tip if tool == Tool.WALL and _has_wall_tip else _cell_at(center)
+		var origin := wall.tip if wall.extending() else cell_at(center)
 		_pointer_origin = _interaction.cell_center(origin)
 	var start := _interaction.get_canvas_transform() * _pointer_origin
 	_update_preview(start, start + delta)
@@ -134,7 +136,10 @@ func _start_centered_preview() -> void:
 		and _interaction.player != null
 		and not Interaction.player_dead(_interaction.player)
 	):
-		preview_drag(Vector2.ZERO)
+		if tool == Tool.WALL:
+			wall.start_positioning()
+		else:
+			preview_drag(Vector2.ZERO)
 
 
 func update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
@@ -148,12 +153,12 @@ func _update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
 	if tool == Tool.CUT or _interaction == null or _interaction.player == null:
 		clear_preview()
 		return
-	var inventory := _inventory()
+	var inventory := available_inventory()
 	if inventory == null:
 		clear_preview()
 		return
 	cost_viewport = (
-		_interaction.get_canvas_transform() * _interaction.cell_center(_cell_at(end_viewport))
+		_interaction.get_canvas_transform() * _interaction.cell_center(cell_at(end_viewport))
 	)
 	if tool == Tool.DEMOLISH:
 		_update_demolish_preview(end_viewport)
@@ -163,8 +168,12 @@ func _update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
 		_position_rotate_button(cost_viewport)
 		return
 	if tool == Tool.WALL:
-		_update_wall_preview(start_viewport, end_viewport, inventory)
-	else:
+		var from_cell := cell_at(start_viewport)
+		var to_cell := cell_at(end_viewport)
+		if not _preview_inputs_unchanged(from_cell, to_cell, inventory):
+			_remember_preview_inputs(from_cell, to_cell, inventory)
+			wall.preview(from_cell, to_cell, inventory)
+	elif tool == Tool.PLANK:
 		_update_plank_preview(start_viewport, end_viewport, inventory)
 	if not cells.is_empty():
 		cost_viewport = _interaction.get_canvas_transform() * _interaction.cell_center(cells.back())
@@ -182,34 +191,40 @@ func longest_placeable(run: Array[Vector2i], inventory: Inventory) -> Array[Vect
 
 
 func commit() -> bool:
+	if tool == Tool.WALL and not wall.extending():
+		return false
 	if tool == Tool.CUT or cells.is_empty():
 		clear_preview()
 		return false
-	var inventory := _inventory()
+	var inventory := available_inventory()
 	if inventory == null:
 		clear_preview()
 		return false
 	var ok := false
 	if tool == Tool.DEMOLISH and reasons.is_empty():
 		var requests := _interaction.get_node_or_null("../StructureRequests") as StructureRequests
-		ok = requests != null and requests.demolish(_cell_at(cost_viewport))
+		ok = requests != null and requests.demolish(cell_at(cost_viewport))
 	elif BuildToolRow.is_footprint(tool):
 		ok = _commit_footprint(inventory, BuildToolRow.footprint_kind(tool))
 	elif tool == Tool.PLANK:
 		ok = _commit_plank(inventory)
 	elif tool == Tool.WALL:
-		if "not adjacent" in reasons:
-			clear_preview()
-			return false
-		ok = _commit_wall(inventory)
+		ok = wall.commit_extension(inventory)
 	clear_preview()
 	return ok
+
+
+func finish_pointer() -> void:
+	if wall.positioning():
+		wall.keep_aim()
+	else:
+		commit()
 
 
 func draw_preview(ci: Node2D) -> void:
 	if cells.is_empty() and reasons.is_empty():
 		return
-	BuildPreview.draw_cells(ci, _interaction, cells, cell_ok)
+	BuildPreview.draw_cells(ci, _interaction, cells, cell_ok, tool == Tool.WALL)
 	if is_footprint_tool(tool) and _snap_valid and cells.size() > 0:
 		BuildPreview.draw_footprint(
 			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns
@@ -220,13 +235,21 @@ func draw_preview(ci: Node2D) -> void:
 	elif price != Vector2i.ZERO:
 		var quote := BuildCosts.label(price)
 		label = quote if reasons.is_empty() else "%s — %s" % [quote, label]
+	if tool == Tool.WALL and not wall.refusal.is_empty():
+		label = wall.refusal
 	var label_at := _interaction.to_world(cost_viewport)
 	if tool == Tool.DEMOLISH:
 		label_at.y -= 18.0
 	elif is_footprint_tool(tool):
 		for cell in cells:
 			label_at.x = maxf(label_at.x, _interaction.cell_center(cell).x)
-	BuildPreview.draw_label(ci, label_at, label, not reasons.is_empty())
+	BuildPreview.draw_label(
+		ci, label_at, label, not reasons.is_empty() or not wall.refusal.is_empty()
+	)
+
+
+func refresh_wall(pointer_down: bool) -> void:
+	wall.refresh(pointer_down, not _list_open)
 
 
 func on_mode_changed(mode: Interaction.Mode) -> void:
@@ -242,11 +265,13 @@ func on_multiplayer_changed(mp_on: bool) -> void:
 	if mp_on == _mp_was_on:
 		return
 	_mp_was_on = mp_on
+	if not mp_on:
+		wall.host_disconnected()
 	_refresh_picker_visible()
 
 
 func _update_demolish_preview(viewport_pos: Vector2) -> void:
-	var cell := _cell_at(viewport_pos)
+	var cell := cell_at(viewport_pos)
 	var target := _remover.target_at(cell, _interaction.multiplayer.get_unique_id())
 	cells = target["cells"]
 	cell_ok.clear()
@@ -264,8 +289,8 @@ func _update_demolish_preview(viewport_pos: Vector2) -> void:
 func _update_plank_preview(
 	start_viewport: Vector2, end_viewport: Vector2, inventory: Inventory
 ) -> void:
-	var from_cell := _cell_at(start_viewport)
-	var to_cell := _cell_at(end_viewport)
+	var from_cell := cell_at(start_viewport)
+	var to_cell := cell_at(end_viewport)
 	if _preview_inputs_unchanged(from_cell, to_cell, inventory):
 		return
 	_remember_preview_inputs(from_cell, to_cell, inventory)
@@ -289,7 +314,7 @@ func _update_plank_preview(
 func _update_footprint_preview(
 	end_viewport: Vector2, inventory: Inventory, kind: StringName
 ) -> void:
-	var anchor := _cell_at(end_viewport)
+	var anchor := cell_at(end_viewport)
 	if _preview_inputs_unchanged(anchor, anchor, inventory):
 		return
 	_remember_preview_inputs(anchor, anchor, inventory)
@@ -371,10 +396,14 @@ func _ensure_picker() -> void:
 	BuildToolRow.populate_picker(_picker, theme, _buttons, _pick_tool)
 	_rotate.ensure(hud, theme)
 	_rotate.connect_pressed(rotate_footprint)
+	wall.setup_hud(hud)
 
 
 func _pick_tool(value: Tool) -> void:
-	if is_footprint_tool(value) and _interaction.mode != Interaction.Mode.INTERACT:
+	if (
+		(is_footprint_tool(value) or value == Tool.WALL)
+		and _interaction.mode != Interaction.Mode.INTERACT
+	):
 		_interaction.set_mode(Interaction.Mode.INTERACT)
 	set_tool(value)
 
@@ -402,70 +431,11 @@ func _refresh_picker_visible() -> void:
 			row.place_build_picker(hud)
 
 
-func wall_segment(
-	tip: Vector2i, has_tip: bool, from_cell: Vector2i, to_cell: Vector2i
-) -> Array[Vector2i]:
-	return BuildToolRow.wall_segment(tip, has_tip, from_cell, to_cell)
-
-
-func _update_wall_preview(
-	start_viewport: Vector2, end_viewport: Vector2, inventory: Inventory
-) -> void:
-	var from_cell := _cell_at(start_viewport)
-	var to_cell := _cell_at(end_viewport)
-	if _preview_inputs_unchanged(from_cell, to_cell, inventory):
-		return
-	_remember_preview_inputs(from_cell, to_cell, inventory)
-	cells = wall_segment(_wall_tip, _has_wall_tip, from_cell, to_cell)
-	cell_ok.clear()
-	if cells.is_empty():
-		price = Vector2i.ZERO
-		reasons.clear()
-		if _has_wall_tip:
-			reasons.append("not adjacent")
-			cells.append(to_cell)
-			cell_ok.append(false)
-		else:
-			reasons.append(ConstructionPlacer.EMPTY_CELLS)
-		return
-	var in_reach := _reachable_wall_run()
-	reasons = _placer.can_place(BuildCosts.WALL_BLOCK, in_reach, inventory)
-	var placeable := reasons.is_empty()
-	for cell in cells:
-		cell_ok.append(placeable and cell in in_reach)
-	price = _placer.price(BuildCosts.WALL_BLOCK, in_reach) if placeable else Vector2i.ZERO
-
-
-func _reachable_wall_run() -> Array[Vector2i]:
-	var in_reach: Array[Vector2i] = []
-	for cell in cells:
-		# The initial center can overlap the player standing below the camera.
-		if has_pointer_origin() and not _has_wall_tip and in_reach.is_empty():
-			if _interaction.world_map.player_on_cell(cell):
-				continue
-		if _interaction.in_reach(cell):
-			in_reach.append(cell)
-	return in_reach
-
-
-func _commit_wall(inventory: Inventory) -> bool:
-	var in_reach := _reachable_wall_run()
-	if in_reach.is_empty():
-		return false
-	if not _placer.can_place(BuildCosts.WALL_BLOCK, in_reach, inventory).is_empty():
-		return false
-	if not _placer.place(BuildCosts.WALL_BLOCK, in_reach, inventory):
-		return false
-	_wall_tip = in_reach[in_reach.size() - 1]
-	_has_wall_tip = true
-	return true
-
-
-func _inventory() -> Inventory:
+func available_inventory() -> Inventory:
 	return _interaction.get_node_or_null(Interaction.INVENTORY_PATH) as Inventory
 
 
-func _cell_at(viewport_pos: Vector2) -> Vector2i:
+func cell_at(viewport_pos: Vector2) -> Vector2i:
 	var world: Vector2 = _interaction.to_world(viewport_pos)
 	return _interaction.world_map.local_to_map(_interaction.world_map.to_local(world))
 

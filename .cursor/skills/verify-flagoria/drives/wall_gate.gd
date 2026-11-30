@@ -1,8 +1,6 @@
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
-const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
-
 
 func run() -> void:
 	if not await start_game():
@@ -14,17 +12,14 @@ func run() -> void:
 	await tap_key(KEY_3)
 	await click("CanvasLayer1/BuildingsButton")
 	await click("CanvasLayer1/BuildPicker/WallButton")
-	var center := root.get_visible_rect().get_center()
-	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
-	var gate := _find_run(map, origin)
+	var gate := _find_starter(interaction, map)
 	if gate == Vector2i.MAX:
-		printerr("wall_gate: no clear two-piece run from ", origin)
+		printerr("wall_gate: no supported starter in reach")
 		done(false)
 		return
-	var finger := root.get_final_transform() * (center + Vector2(-60, -64))
-	var offset := to_window(map, map.map_to_local(gate)) - to_window(map, map.map_to_local(origin))
-	step("build two palisade blocks through the Wall tool")
-	await BuildDrag.drag_touch(self, finger, finger + offset)
+	step("place the palisade starter through the Wall tool")
+	await tap_cell(gate)
+	await click("CanvasLayer1/WallAction")
 	if not map.has_wall(gate):
 		printerr("wall_gate: wall placement failed at ", gate)
 		done(false)
@@ -50,11 +45,15 @@ func run() -> void:
 	done(restored)
 
 
-func _find_run(map: TileMap, origin: Vector2i) -> Vector2i:
+func _find_starter(interaction: Interaction, map: TileMap) -> Vector2i:
+	var origin := map.local_to_map(map.to_local(hero().global_position))
 	var placer := ConstructionPlacer.new(map)
-	for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		var first: Vector2i = origin + direction
-		var last: Vector2i = first + direction
-		if placer.can_place_geometry(BuildCosts.WALL_BLOCK, [first, last]).is_empty():
-			return last
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			var cell := origin + Vector2i(x, y)
+			if (
+				interaction.in_reach(cell)
+				and placer.can_place_geometry(BuildCosts.WALL_BLOCK, [cell]).is_empty()
+			):
+				return cell
 	return Vector2i.MAX

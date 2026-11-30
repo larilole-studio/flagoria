@@ -114,6 +114,7 @@ func _process(delta: float) -> void:
 		elif _touch != -1 or build.has_pointer_origin():
 			_refresh_build_preview()
 		queue_redraw()
+	build.refresh_wall(_touch != -1)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -130,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not event.canceled:
 				_refresh_build_preview()
 				if build.tool != BuildPlacement.Tool.DEMOLISH or not _dragging:
-					build.commit()
+					build.finish_pointer()
 			_cancel()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and event.index == _touch:
@@ -140,7 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _refresh_build_preview() -> void:
 	if build.tool != BuildPlacement.Tool.DEMOLISH:
-		build.preview_drag(_end - _start if _touch != -1 else Vector2.ZERO)
+		build.preview_drag(_end - _start if _touch != -1 else Vector2.ZERO, _end)
 		return
 	_dragging = _dragging or _start.distance_to(_end) > DRAG_START
 	if _dragging:

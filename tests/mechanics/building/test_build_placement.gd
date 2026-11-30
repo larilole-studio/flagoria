@@ -198,14 +198,13 @@ func _test_build_preview_starts_centered_and_moves_relatively() -> int:
 			printerr("FAIL centered preview: leaving interact left preview cells")
 			failures += 1
 	interaction.set_mode(Interaction.Mode.INTERACT)
-	for tool in [BuildPlacement.Tool.WALL, BuildPlacement.Tool.PLANK]:
-		interaction.build.set_tool(tool)
-		_build_touch(viewport, finger, true)
-		_build_drag(viewport, finger, finger + step * 2)
-		if interaction.build.cells != [Vector2i(10, 10), Vector2i(11, 10), Vector2i(12, 10)]:
-			printerr("FAIL relative run: %s cells were %s" % [tool, interaction.build.cells])
-			failures += 1
-		_build_touch(viewport, finger + step * 2, false, true)
+	interaction.build.set_tool(BuildPlacement.Tool.PLANK)
+	_build_touch(viewport, finger, true)
+	_build_drag(viewport, finger, finger + step * 2)
+	if interaction.build.cells != [Vector2i(10, 10), Vector2i(11, 10), Vector2i(12, 10)]:
+		printerr("FAIL relative plank run: cells were %s" % [interaction.build.cells])
+		failures += 1
+	_build_touch(viewport, finger + step * 2, false, true)
 	interaction.set_mode(Interaction.Mode.COMBAT)
 	ctx["scene"].queue_free()
 	await process_frame

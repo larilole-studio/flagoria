@@ -124,14 +124,24 @@ func _place_one_wall(
 	)
 	if error != "":
 		return error
-	var one: Array[Vector2i] = [spot]
-	if not requests.place(BuildCosts.WALL_BLOCK, one):
-		return "wall place was not sent"
+	interaction.set_mode(Interaction.Mode.INTERACT)
+	interaction.build.set_tool(BuildPlacement.Tool.WALL)
+	var point := interaction.get_canvas_transform() * interaction.cell_center(spot)
+	interaction.build.update_preview(point, point)
+	var wall := interaction.build.wall
+	if not wall.place_starter():
+		return "wall starter request was not sent"
+	wall.start_extension()
+	if wall.extending() or wall.can_extend():
+		return "Extend unlocked before the host reply"
 	var until := Time.get_ticks_msec() + 5000
-	while Time.get_ticks_msec() < until and not world.has_wall(spot):
+	while Time.get_ticks_msec() < until and not wall.can_extend():
 		await process_frame
-	if not world.has_wall(spot):
-		return "wall was not applied"
+	if not wall.can_extend() or not world.has_wall(spot):
+		return "wall starter was not confirmed: %s" % wall.refusal
+	wall.start_extension()
+	if not wall.extending():
+		return "confirmed starter did not enable Extend"
 	return ""
 
 

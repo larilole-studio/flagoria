@@ -145,7 +145,9 @@ func _lay(cells: Array[Vector2i]) -> bool:
 		if started:
 			await _drag_delta(tip, cell)
 		else:
-			await _drag_from_center(cell)
+			await tap_cell(cell)
+			await click("CanvasLayer1/WallAction")
+			await click("CanvasLayer1/WallAction")
 			started = true
 		if not _map.has_wall(cell):
 			printerr(
@@ -203,14 +205,6 @@ func _standable(cell: Vector2i) -> bool:
 func _view_cell() -> Vector2i:
 	var center := _interaction.get_viewport_rect().get_center()
 	return _map.local_to_map(_map.to_local(_interaction.to_world(center)))
-
-
-func _drag_from_center(cell: Vector2i) -> void:
-	var center := root.get_visible_rect().get_center()
-	var origin := _map.local_to_map(_map.to_local(_interaction.to_world(center)))
-	var finger := root.get_final_transform() * (center + Vector2(-60, -64))
-	var delta := _window_delta(origin, cell)
-	await BuildDrag.drag_touch(self, finger, finger + delta)
 
 
 func _drag_delta(from_cell: Vector2i, to_cell: Vector2i) -> void:

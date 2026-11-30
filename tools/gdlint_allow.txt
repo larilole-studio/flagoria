@@ -14,7 +14,6 @@
 .cursor/skills/verify-flagoria/drives/dedicated_play/play_client_a.gd	class-definitions-order	Definition out of order in global scope	4ecc688347efebdc
 .cursor/skills/verify-flagoria/drives/footprint_rotation.gd	max-returns	Function "run" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/footprint_rotation.gd	unused-argument	unused function argument 'map'
-.cursor/skills/verify-flagoria/drives/free_form_walls.gd	max-returns	Function "run" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/generated_building.gd	max-returns	Function "run" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/generated_building.gd	max-returns	Function "_walk_into_wall" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/hud_round_buttons.gd	max-returns	Function "_cluster_ok" has more than 6 return statements
@@ -39,7 +38,6 @@ Scripts/mechanics/building/build_placement.gd	class-definitions-order	Definition
 Scripts/mechanics/building/construction_placer.gd	load-constant-name	Constant (load/preload) name "_WorldMap" is not valid
 Scripts/mechanics/building/footprint_orientation.gd	load-constant-name	Constant (load/preload) name "_WorldMap" is not valid
 Scripts/mechanics/building/structure_requests.gd	load-constant-name	Constant (load/preload) name "_WorldMap" is not valid
-Scripts/mechanics/building/structure_requests.gd	max-returns	Function "host_place" has more than 6 return statements
 Scripts/mechanics/building/structure_requests.gd	max-returns	Function "place" has more than 6 return statements
 Scripts/mechanics/building_blocks/wfc_building_constraints.gd	unused-argument	unused function argument 'height'
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	0b8ae95b82d6bb19

@@ -17,9 +17,9 @@ Guard post or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
 travel. Cost and refusals are drawn beside the snapped preview. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
 [Build guard post](./build-guard-post.md) and [Build barracks](./build-barracks.md).
-Plank and the first Wall run start at the snapped center and extend by the drag
-delta along the dominant axis. Wall extensions start from the existing tip
-(see [Free-form walls](./free-form-walls.md)). [Demolish](./demolish-construction.md)
+Plank runs start at the snapped center and extend by the drag delta along the
+dominant axis. Position and Place a Wall starter, then use Extend to drag runs
+from its tip (see [Free-form walls](./free-form-walls.md)). [Demolish](./demolish-construction.md)
 previews and removes by tapping the target.
 The preview greens exactly the cells `commit` will place and shows that resource costs;
 the rest is red. A refusal reason appears when nothing is placeable (including an

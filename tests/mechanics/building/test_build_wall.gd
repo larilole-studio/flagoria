@@ -73,48 +73,37 @@ func _cell_vp(interaction: Interaction, world, cell: Vector2i) -> Vector2:
 
 
 func _test_build_wall_segment_tip_and_gap() -> int:
-	## wall_segment: first placement free; with tip, tap must 4-touch; drag is
+	## wall_segment: a single target must 4-touch the tip; drag is
 	## H/V from the tip neighbour; gap and diagonal return empty. Time cost:
 	## under 0.05 s in tools/verify.sh (~1.8 s alone with
 	## --only=build_wall_segment_tip_and_gap).
 	print("-- test_build_wall_segment_tip_and_gap")
 	var fail := 0
 	var tip := Vector2i(10, 10)
-	# First placement: tap or drag.
-	var first_tap: Array[Vector2i] = BuildPlacement.new().wall_segment(tip, false, tip, tip)
-	if first_tap != [tip]:
-		printerr("FAIL build_wall_segment_tip_and_gap: first tap got %s" % [first_tap])
-		fail += 1
-	var first_drag: Array[Vector2i] = BuildPlacement.new().wall_segment(
-		tip, false, tip, tip + Vector2i(3, 0)
-	)
-	if first_drag.size() != 4 or first_drag[0] != tip or first_drag[3] != tip + Vector2i(3, 0):
-		printerr("FAIL build_wall_segment_tip_and_gap: first drag got %s" % [first_drag])
-		fail += 1
 	# With tip: adjacent tap.
-	var adj: Array[Vector2i] = BuildPlacement.new().wall_segment(
-		tip, true, tip + Vector2i.RIGHT, tip + Vector2i.RIGHT
+	var adj: Array[Vector2i] = BuildToolRow.wall_segment(
+		tip, tip + Vector2i.RIGHT, tip + Vector2i.RIGHT
 	)
 	if adj != [tip + Vector2i.RIGHT]:
 		printerr("FAIL build_wall_segment_tip_and_gap: adj tap got %s" % [adj])
 		fail += 1
 	# Gap (two cells away).
-	var gap: Array[Vector2i] = BuildPlacement.new().wall_segment(
-		tip, true, tip + Vector2i(2, 0), tip + Vector2i(2, 0)
+	var gap: Array[Vector2i] = BuildToolRow.wall_segment(
+		tip, tip + Vector2i(2, 0), tip + Vector2i(2, 0)
 	)
 	if not gap.is_empty():
 		printerr("FAIL build_wall_segment_tip_and_gap: gap got %s" % [gap])
 		fail += 1
 	# Diagonal tap.
-	var diag: Array[Vector2i] = BuildPlacement.new().wall_segment(
-		tip, true, tip + Vector2i(1, 1), tip + Vector2i(1, 1)
+	var diag: Array[Vector2i] = BuildToolRow.wall_segment(
+		tip, tip + Vector2i(1, 1), tip + Vector2i(1, 1)
 	)
 	if not diag.is_empty():
 		printerr("FAIL build_wall_segment_tip_and_gap: diag got %s" % [diag])
 		fail += 1
 	# Drag from tip eastward: starts on tip+RIGHT through end.
-	var drag: Array[Vector2i] = BuildPlacement.new().wall_segment(
-		tip, true, tip + Vector2i.RIGHT, tip + Vector2i(3, 0)
+	var drag: Array[Vector2i] = BuildToolRow.wall_segment(
+		tip, tip + Vector2i.RIGHT, tip + Vector2i(3, 0)
 	)
 	if drag.size() != 3 or drag[0] != tip + Vector2i.RIGHT or drag[2] != tip + Vector2i(3, 0):
 		printerr("FAIL build_wall_segment_tip_and_gap: tip drag got %s" % [drag])
@@ -165,7 +154,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 		)
 		fail += 1
 	var wood_before := inventory.count_of(Inventory.WOOD)
-	if not interaction.build.commit():
+	if not interaction.build.wall.place_starter():
 		printerr("FAIL build_wall_preview_matches_commit: first commit false")
 		fail += 1
 	if not world.has_wall(run[0]) or inventory.count_of(Inventory.WOOD) != wood_before - 2:
@@ -176,13 +165,9 @@ func _test_build_wall_preview_matches_commit() -> int:
 			)
 		)
 		fail += 1
-	if not interaction.build._has_wall_tip or interaction.build._wall_tip != run[0]:
-		printerr(
-			(
-				"FAIL build_wall_preview_matches_commit: tip not set to %s (has=%s tip=%s)"
-				% [run[0], interaction.build._has_wall_tip, interaction.build._wall_tip]
-			)
-		)
+	interaction.build.wall.start_extension()
+	if not interaction.build.wall.extending():
+		printerr("FAIL build_wall_preview_matches_commit: accepted starter did not enable Extend")
 		fail += 1
 	# Chain: drag run[1]..run[3] next to tip.
 	var viewport := interaction.get_viewport()
@@ -223,14 +208,6 @@ func _test_build_wall_preview_matches_commit() -> int:
 			)
 		)
 		fail += 1
-	if interaction.build._wall_tip != run[3]:
-		printerr(
-			(
-				"FAIL build_wall_preview_matches_commit: tip want %s got %s"
-				% [run[3], interaction.build._wall_tip]
-			)
-		)
-		fail += 1
 	# Gap off tip: empty segment, not adjacent, no spend.
 	var far := run[3] + Vector2i(2, 0)
 	var vpf := _cell_vp(interaction, world, far)
@@ -259,7 +236,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 		fail += 1
 	# Leaving Wall clears tip.
 	interaction.build.set_tool(BuildPlacement.Tool.CUT)
-	if interaction.build._has_wall_tip:
+	if interaction.build.wall.extending():
 		printerr("FAIL build_wall_preview_matches_commit: tip survived leave")
 		fail += 1
 	ctx["scene"].queue_free()
@@ -319,7 +296,7 @@ func _test_build_wall_first_must_touch_structure() -> int:
 		if (
 			"not adjacent" not in interaction.build.reasons
 			or interaction.build.cost != 0
-			or interaction.build.commit()
+			or interaction.build.wall.place_starter()
 			or inventory.count_of(Inventory.WOOD) != wood_before
 			or world.has_wall(floating)
 		):
@@ -350,7 +327,7 @@ func _test_build_wall_first_must_touch_structure() -> int:
 			interaction.build.cells != [run[0]]
 			or interaction.build.cost != 2
 			or not interaction.build.reasons.is_empty()
-			or not interaction.build.commit()
+			or not interaction.build.wall.place_starter()
 			or not world.has_wall(run[0])
 			or inventory.count_of(Inventory.WOOD) != wood_before - 2
 		):
