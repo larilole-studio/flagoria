@@ -144,14 +144,8 @@ static func snap_run(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
 	return out
 
 
-static func wall_segment(
-	tip: Vector2i, has_tip: bool, from_cell: Vector2i, to_cell: Vector2i
-) -> Array[Vector2i]:
+static func wall_segment(tip: Vector2i, from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
 	var empty: Array[Vector2i] = []
-	if not has_tip:
-		if from_cell == to_cell:
-			return [to_cell]
-		return snap_run(from_cell, to_cell)
 	var delta := to_cell - tip
 	if delta == Vector2i.ZERO:
 		return empty

@@ -10,14 +10,22 @@ const REASON_COLOR := Color(1.0, 0.75, 0.55, 1.0)
 
 
 static func draw_cells(
-	canvas: Node2D, interaction: Interaction, cells: Array[Vector2i], cell_ok: Array[bool]
+	canvas: Node2D,
+	interaction: Interaction,
+	cells: Array[Vector2i],
+	cell_ok: Array[bool],
+	outlined := false
 ) -> void:
 	var map: TileMap = interaction.world_map
 	var half := Vector2(map.tile_set.tile_size) * map.global_scale / 2.0
 	for i in cells.size():
 		var center := canvas.to_local(interaction.cell_center(cells[i]))
 		var rect := Rect2(center - half, half * 2.0)
-		canvas.draw_rect(rect, VALID_TINT if cell_ok[i] else INVALID_TINT)
+		var tint := VALID_TINT if cell_ok[i] else INVALID_TINT
+		canvas.draw_rect(rect, tint)
+		if outlined:
+			var edge := tint.lerp(Color.WHITE, 0.4)
+			canvas.draw_rect(rect.grow(-0.5), Color(edge, 0.95), false, 1.0)
 
 
 static func draw_label(canvas: Node2D, point: Vector2, text: String, refused: bool) -> void:

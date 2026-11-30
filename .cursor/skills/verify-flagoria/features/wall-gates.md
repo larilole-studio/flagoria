@@ -10,7 +10,7 @@ a gate. Tap it again to restore the wall. The host verifies reach and wall
 ownership. The Wall tool and the default Cut tool both accept the tap.
 Walls from earlier saves still load, with no owner assigned.
 
-The drive places a wall run through the build picker. The screenshots
+The drive places a starter block through the Wall tool. The screenshots
 show the plain wall, the converted gate, and the restored wall.
 
 The two-player city scenario adds a gate to the ring through a client

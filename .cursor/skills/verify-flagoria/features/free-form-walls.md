@@ -2,34 +2,31 @@
 
 Drive: drives/free_form_walls.gd
 Source: Scripts/mechanics/walls/wall_builder.gd
+Source: Scripts/mechanics/building/build_wall_placement.gd
+Source: Scripts/mechanics/building/build_wall_action.gd
+Source: Scripts/mechanics/building/build_placement.gd
+Source: Scripts/mechanics/building/structure_requests.gd
 
-Free-form wooden palisade walls as one connected chain (#276). Wall sits in the inner Buildings ring. The tool keeps a persistent tip
-while selected: the first placement must 4-touch an existing tower, castle or
-wall (otherwise refuse with feedback and spend nothing). The first run starts
-at the snapped screen center and extends by the drag delta. After that, each
-drag lays an H/V-snapped straight segment from the neighbour of the tip in the
-drag direction. Leaving the Wall tool
-clears the tip. Gaps and diagonals are refused with feedback and spend no wood.
-Each wall block costs 2 wood through `ConstructionPlacer` /
-`BuildCosts.WALL_BLOCK` (spend before write, full refund on writer refusal).
-Pieces come from `WallSolver` (`PALISADE_*`); no gates in this slice. A cell
-that touches stone gets collar overlays ([Wall and tower junctions](./wall-junctions.md)). Length is
-unlimited (reach still bounds a drag). Land only; refuse structures, existing
-walls, players, mobs, trees and bushes. Collision stays when a chunk redraws.
-While multiplayer is on, the Wall icon stays visible and a drag is a request
-to the host (#498). Preview green cells and cost match exactly what
-`commit` places and charges.
+Free-form wooden palisades cost 2 wood per block. In Position mode, pressing
+or dragging on the playfield moves a one-tile preview. **Place** confirms a
+reachable starter that shares a side with a structure or wall. In multiplayer,
+the host validates the starter and replies before **Extend** becomes available.
+A refusal keeps Position mode active and shows the host's reason.
+
+**Extend** enables relative drags that lay straight H/V runs from the tip's
+neighbour. The green cells and wood quote reflect the reachable part of the run.
+**Position** starts a fresh wall placement, and switching tools clears the tip.
+Palisades remain subject to land, occupancy and adjacency rules. Stone contact
+adds collars ([Wall and tower junctions](./wall-junctions.md)).
 
 ## Sub-features
 
 - `build-wall-picker` Wall appears in the Buildings picker, stays visible while multiplayer is on (#498), and switches
   `BuildPlacement.tool` to Wall.
-- `build-wall-tip` first block must 4-touch tower/castle/wall; tip persists
-  while Wall is selected; drag is H/V from the tip
-  neighbour; leave tool clears tip; gap / diagonal / floating first block
-  return "not adjacent" and spend nothing.
-- `build-wall-preview` green cells and cost match what commit places and
-  charges; red when refused.
+- `build-wall-tip` Place confirms a single supported starter. Extend keeps
+  the tip between gestures. Gaps and unsupported starters spend nothing.
+- `build-wall-preview` Green shows valid placements and the wood quote.
+  Red cells show a refusal or an unreachable part of the run.
 - `construction-wall` a clear land cell or straight H/V run places palisade
   pieces for 2 wood each through ConstructionPlacer; water, occupied, bent
   and short wood are refused and spend nothing. A connecting client does not
@@ -41,11 +38,10 @@ to the host (#498). Preview green cells and cost match exactly what
 
 1. Start a local game (Host alone or offline) with wood.
 2. Open Buildings to show the picker.
-3. Tap Wall near the castle, a tower or a wall. Drag from open playfield to
-   extend the centered run, and release when it touches the existing structure.
-   The tip stays. Drag again to extend the chain from the tip;
-   green cells show the wood cost. Lift to place. Switch away from Wall to
-   clear the tip.
+3. Select Wall and drag the starter ghost next to the castle, a tower or a wall.
+4. Press **Place**, then **Extend** once the starter is confirmed.
+5. Drag on the playfield to preview a run from the tip. Release to place it.
+   Press **Position** to aim another starter.
 
 ## Driving it with verify-flagoria helpers
 
@@ -57,15 +53,14 @@ Preconditions: `doctor.sh` exits `0`. Placement and charge use the shared
 about 20 s under xvfb.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_runs,building_seam_refund,build_picker_buttons,build_wall_segment_tip_and_gap,build_wall_preview_matches_commit,build_wall_first_must_touch_structure`, or the full `tools/verify.sh`.
-- **Drive (live).** `bin/launch.sh drives/free_form_walls.gd --display` (under xvfb). Steps `start`, `interact`, `first-block`, `chain`, `gap`: `start_game()`, settle, `snapshot("start")`, enter interact + Wall, give wood, place a first land block, `snapshot("first-block")`, place a short H chain off the tip, `snapshot("chain")`, try a gap (no spend), `snapshot("gap")`, `done(true)`.
-- **Proof.** Headers `-- test_building_seam_runs`,
-  `-- test_building_seam_refund`,
-  `-- test_build_picker_buttons`,
-  `-- test_build_wall_segment_tip_and_gap` and
-  `-- test_build_wall_preview_matches_commit` and
-  `-- test_build_wall_first_must_touch_structure` in `artifacts/verify.log` with no
-  `FAIL` after them. Drive snapshots `01-start`, `02-first-block`, `03-chain`,
-  `04-gap` under `--display`.
+- **Drive (live).** `bin/launch.sh drives/free_form_walls.gd --display`
+  drags before Place and checks the one-tile quote, unchanged wood and
+  unbuilt starter. It places that tile, enters Extend, drags a two-cell run
+  and checks the wall and charge. It returns to Position and attempts a
+  refused starter. The drive captures each state from real input.
+- **Proof.** The drive captures `position-drag`, `place-ready`,
+  `starter-confirmed`, `extend-drag` and `return-to-position`. The building
+  tests above cover geometry, the quote, and spending and refunds.
 
 ## Gotchas
 
@@ -75,4 +70,4 @@ about 20 s under xvfb.
   diagonal off the tip spends nothing.
 - The Wall icon stays visible in multiplayer. Peer sync is
   [Walls and cities sync](./walls-cities-sync.md).
-- No gates in this slice; plain `PALISADE_*` only via `WallSolver`.
+- Tapping an owned wall still toggles its gate.
