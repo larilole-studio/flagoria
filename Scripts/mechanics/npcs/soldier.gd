@@ -16,6 +16,12 @@ const FORMATION_RED := {
 	5: preload("res://art/soldiers/squad_5_red.png"),
 	20: preload("res://art/soldiers/company_20_red.png"),
 }
+# Visible idle bounds relative to the formation origin, including the art offsets.
+const STANDING_BODY_RECTS := {
+	1: Rect2(-8, -14, 16, 15),
+	SoldierFormations.SQUAD: Rect2(-13, -16, 26, 28),
+	SoldierFormations.COMPANY: Rect2(-18, -30, 37, 40),
+}
 const ANIMATION_FPS := 8.0
 const FACING_ROWS := [0, 2, 3, 1]
 
@@ -109,6 +115,10 @@ func _set_sprite_art() -> void:
 		_:
 			sprite.position.y = -7
 	_displayed_strikes = attacks
+
+
+func _standing_body_rect() -> Rect2:
+	return STANDING_BODY_RECTS[member_count()]
 
 
 func _set_sprite_frame() -> void:

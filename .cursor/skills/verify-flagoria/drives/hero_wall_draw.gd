@@ -1,7 +1,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 ## The hero at the castle gate stands in front of the wall, head included.
-## Landscape only: 1280x720, then 854x480.
+## Default landscape and 854x480, then walk away from the wall.
 
 const MAP := "World/worldMap"
 
@@ -24,6 +24,14 @@ func run() -> void:
 		done(false)
 		return
 	await snapshot("in-front-constrained")
+	step("clear of wall")
+	var start := hero().global_position
+	await hold("ui_down", 24)
+	if hero().global_position.y <= start.y + 8.0 or hero().z_index != 0:
+		printerr("hero_wall: expected to walk clear of the wall and return to z 0")
+		done(false)
+		return
+	await snapshot("clear-of-wall")
 	done(true)
 
 

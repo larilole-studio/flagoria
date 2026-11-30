@@ -47,7 +47,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Night mobs](./night-mobs.md) — ambient caps double at night and ramp at dusk and dawn; extras leave at dawn only out of view (#559).
 - [Mob raids](./mob-raid.md) — host sends idle mobs at the nearest player city or owned tower; raids stay off until turned on (#529).
 - [Player spawn](./player-spawn.md) — spawn on reachable land, a free spot per player within 64 px, late joiners.
-- [Hero in front of walls](./hero-wall-draw.md) — the hero draws over a wall until about two thirds of the body is on the wall.
+- [Characters in front of walls](./hero-wall-draw.md) — heroes, mobs and soldiers draw over a wall until two thirds of their standing body overlaps it.
 - [Tileset and collision](./tileset-and-collision.md) — tile catalog, water and forest walls.
 - [Sky islands](./sky-islands.md) — open sea is sky, island edges on the coast, clouds off the walkable ground.
 - [Biomes](./biomes.md) — biome terrain, plants, stones, island and archipelago shaping, biomes on by default, `render_biomes` coverage gate.

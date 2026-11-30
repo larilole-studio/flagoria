@@ -29,6 +29,8 @@ extends Node2D
 
 enum State { IDLE, WALK, CHASE, HURT, DYING }
 
+const CharacterWallDraw := preload("res://Scripts/world/character_wall_draw.gd")
+
 const WANDER_RADIUS := 6 * 16  ## px from home
 const CHASE_RADIUS := 5 * 16  ## px: start chasing a player this close
 const GIVE_UP_RADIUS := 8 * 16  ## px: stop once the target is this far
@@ -80,6 +82,7 @@ var _pause := 0.0
 var hp := 1
 var _struck := {}  ## instance ids of attackers whose current swing already hit
 var _world: TileMap
+var _wall_body_rect: Rect2
 var _chart_cell := Vector2i.MAX
 var _raid_cell := RAID_NONE
 var _raid_id := -1
@@ -113,6 +116,7 @@ func _ready() -> void:
 	)
 	reset_physics_interpolation()
 	_set_sprite_art()
+	_wall_body_rect = _standing_body_rect()
 	puff.texture = load(MobCatalog.PUFF_SHEET)
 	var shape := RectangleShape2D.new()
 	shape.size = MobCatalog.stat(mob_type, "hurtbox")
@@ -137,15 +141,24 @@ func _process(delta: float) -> void:
 	sprite.visible = not puffing
 	puff.visible = puffing
 	if puffing:
+		z_index = 0
 		puff.frame = mini(
 			int((anim_time - HURT_TIME) * MobCatalog.PUFF_FPS), MobCatalog.PUFF_FRAMES - 1
 		)
 	else:
 		_set_sprite_frame()
+		CharacterWallDraw.apply(self, _world, _wall_body_rect)
 
 
 func _set_sprite_art() -> void:
 	sprite.texture = MobCatalog.sheet(mob_type)
+
+
+func _standing_body_rect() -> Rect2:
+	# Visible bounds across the idle frames, relative to the feet.
+	if mob_type == MobCatalog.SLIME:
+		return Rect2(-7, -10, 14, 10)
+	return Rect2(-8, -12, 16, 12)
 
 
 func _set_sprite_frame() -> void:
