@@ -43,7 +43,9 @@ func _test_wall_junctions() -> int:
 		scene.queue_free()
 		return 1
 	var castle: Dictionary = world.placed_structures()
-	var castle_anchor: Vector2i = castle[castle.keys()[0]]["anchor"]
+	var castle_id: int = castle.keys()[0]
+	var castle_anchor: Vector2i = castle[castle_id]["anchor"]
+	fail += _check_castle_attachment(world, castle_id, castle_anchor)
 	fail += _expect_prefix(
 		world, castle_anchor + Vector2i(-3, -4), "WALL_CORNER_OUT_", "castle corner"
 	)
@@ -189,6 +191,24 @@ func _test_wall_junctions() -> int:
 	if fail == 0:
 		print("PASS test_wall_junctions")
 	return fail
+
+
+func _check_castle_attachment(world: TileMap, id: int, gate: Vector2i) -> int:
+	var cells: Array[Vector2i] = [gate + Vector2i(-2, -5)]
+	var attachment := NodePath("CastleAttachments%d" % id)
+	if not world.place_wall_cells(cells, 1):
+		printerr("FAIL wall_junctions: rear castle palisade refused")
+		return 1
+	var drew := world.has_node(attachment)
+	var gate_atlas := world.get_cell_atlas_coords(1, gate)
+	world.erase_wall_cells(cells)
+	if not drew or world.has_node(attachment):
+		printerr("FAIL wall_junctions: castle attachment did not follow the rear wall")
+		return 1
+	if gate_atlas != TileCatalog.TILES["WALL_GATE_H_OPEN"]["atlas"]:
+		printerr("FAIL wall_junctions: rear castle join changed the open gate")
+		return 1
+	return 0
 
 
 func _test_wall_collar_sides() -> int:

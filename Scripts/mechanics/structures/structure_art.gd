@@ -18,8 +18,9 @@ const TOWER_MOBS := preload("res://art/structures/tower_bastion_mobs.png")
 var _map: TileMap
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
-var _foundations: Dictionary[int, Node2D] = {}
-var _tower_joins: Dictionary[int, Array] = {}
+var _castles: Dictionary[int, Sprite2D] = {}
+var _attachments: Dictionary[int, Node2D] = {}
+var _wall_joins: Dictionary[int, Array] = {}
 
 
 func _init(map: TileMap) -> void:
@@ -40,6 +41,7 @@ func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void
 	# The castle rotates with its plot.
 	_attach(id, at, -float(turns) * PI / 2.0)
 	update_owner(id, owner, false)
+	_castles[id] = _sprites[id]
 
 
 func _attach_tower(id: int, top_left: Vector2i, owner: int) -> void:
@@ -101,21 +103,95 @@ func sync_wall_joins(walls: Dictionary) -> void:
 				if not neighbor.is_empty():
 					var stone: bool = neighbor["family"] == WallSolver.STONE
 					joins.append([offset, step, stone, stone and neighbor.get("gate", false)])
-		if joins == _tower_joins.get(id, []):
-			continue
-		_tower_joins[id] = joins
-		if _foundations.has(id):
-			_map.remove_child(_foundations[id])
-			_foundations[id].queue_free()
-			_foundations.erase(id)
-		if joins.is_empty():
-			continue
-		var foundation := Node2D.new()
-		foundation.name = "BastionFoundation%d" % id
-		foundation.position = _map.map_to_local(origin) - Vector2(8, 8)
-		foundation.draw.connect(_draw_foundation.bind(foundation, joins))
-		_map.add_child(foundation)
-		_foundations[id] = foundation
+		var at := _map.map_to_local(origin) - Vector2(8, 8)
+		_update_joins(id, "BastionFoundation", Transform2D(0.0, at), joins, _draw_foundation)
+	for id: int in _castles:
+		var castle_transform := _castles[id].transform
+		var joins := _castle_joins(castle_transform, walls)
+		_update_joins(
+			id,
+			"CastleAttachments",
+			castle_transform,
+			joins,
+			_draw_castle_joins,
+			_map.get_layer_z_index(1)
+		)
+
+
+func _castle_joins(plot: Transform2D, walls: Dictionary) -> Array:
+	var joins := []
+	# Use the same local axes as the sprite so saved rotations follow the plot.
+	for column in 7:
+		var center := Vector2(column * 16 + 8, 8)
+		if _wall_family_at(plot * (center + Vector2(0, -16)), walls) == WallSolver.PALISADE:
+			joins.append([center, Vector2.UP])
+	if _wall_family_at(plot * Vector2(-8, 8), walls) == WallSolver.PALISADE:
+		joins.append([Vector2(8, 8), Vector2.LEFT])
+	for row in 5:
+		var center := Vector2(104, row * 16 + 8)
+		var cell := _map.local_to_map(plot * (center + Vector2(16, 0)))
+		var wall: Dictionary = walls.get(cell, {})
+		if wall.get("family") == WallSolver.STONE and not wall.get("gate", false):
+			joins.append([center, Vector2.RIGHT])
+	return joins
+
+
+func _wall_family_at(point: Vector2, walls: Dictionary) -> String:
+	var wall: Dictionary = walls.get(_map.local_to_map(point), {})
+	return wall.get("family", "")
+
+
+func _update_joins(
+	id: int, node_name: String, pose: Transform2D, joins: Array, draw_joins: Callable, z := 0
+) -> void:
+	if joins == _wall_joins.get(id, []):
+		return
+	_wall_joins[id] = joins
+	_erase_attachment(id)
+	if joins.is_empty():
+		return
+	var attachment := Node2D.new()
+	attachment.name = "%s%d" % [node_name, id]
+	attachment.transform = pose
+	attachment.z_index = z
+	attachment.draw.connect(draw_joins.bind(attachment, joins))
+	_map.add_child(attachment)
+	_map.move_child(attachment, _sprites[id].get_index())
+	_attachments[id] = attachment
+
+
+static func _draw_castle_joins(attachment: Node2D, joins: Array) -> void:
+	for join: Array in joins:
+		var center: Vector2 = join[0]
+		match join[1]:
+			Vector2.UP:
+				var at := Vector2(center.x - 5, -2)
+				attachment.draw_rect(Rect2(at, Vector2(10, 20)), Color("#363b50"))
+				attachment.draw_rect(Rect2(at + Vector2(1, 0), Vector2(8, 20)), Color("#7c8497"))
+				for y in [4, 10]:
+					attachment.draw_rect(Rect2(at + Vector2(1, y), Vector2(8, 1)), Color("#565e72"))
+			Vector2.LEFT:
+				_add_masonry(
+					attachment,
+					Vector2(-2, 6),
+					Vector2(9, 11),
+					Vector2(9, 23),
+					Vector2(-2, 13),
+					Color("#363b50")
+				)
+				_add_masonry(
+					attachment,
+					Vector2(-2, 7),
+					Vector2(9, 12),
+					Vector2(9, 20),
+					Vector2(-2, 11),
+					Color("#8c95a6")
+				)
+			Vector2.RIGHT:
+				var at := center + Vector2(6, -5)
+				attachment.draw_rect(Rect2(at, Vector2(10, 11)), Color("#363b50"))
+				attachment.draw_rect(Rect2(at + Vector2(0, 1), Vector2(10, 7)), Color("#8991a3"))
+				attachment.draw_rect(Rect2(at + Vector2(0, 2), Vector2(10, 2)), Color("#adafbb"))
 
 
 static func _draw_foundation(foundation: Node2D, joins: Array) -> void:
@@ -188,11 +264,16 @@ func erase(id: int) -> void:
 	sprite.queue_free()
 	_sprites.erase(id)
 	_tower_origins.erase(id)
-	_tower_joins.erase(id)
-	if _foundations.has(id):
-		_map.remove_child(_foundations[id])
-		_foundations[id].queue_free()
-		_foundations.erase(id)
+	_castles.erase(id)
+	_wall_joins.erase(id)
+	_erase_attachment(id)
+
+
+func _erase_attachment(id: int) -> void:
+	if _attachments.has(id):
+		_map.remove_child(_attachments[id])
+		_attachments[id].queue_free()
+		_attachments.erase(id)
 
 
 func clear() -> void:
