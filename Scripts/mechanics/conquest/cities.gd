@@ -280,6 +280,7 @@ func _draw_trim(cell: Vector2i, trim: Texture2D) -> bool:
 		or _map.get_cell_alternative_tile(1, cell) == StructurePlacer.INVISIBLE_COLLISION_TILE
 	):
 		return false
+	atlas = _map._walls.stone_abutment_trim(cell, atlas)
 	draw_texture_rect_region(trim, _wall_rect(cell), Rect2(Vector2(atlas) * TILE_SIZE, TILE_SIZE))
 	return true
 

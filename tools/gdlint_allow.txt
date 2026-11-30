@@ -255,7 +255,6 @@ tests/mechanics/trees/test_interact.gd	duplicated-load	duplicated loading of "re
 tests/mechanics/trees/test_interact.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mechanics/trees/test_tree_sprouts.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/mechanics/trees/test_tree_sprouts.gd	max-line-length	Max allowed line length (100) exceeded	3dc284987c81b1c0
-tests/mechanics/walls/test_wall_junctions.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mobs/test_mob_chase.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mobs/test_mob_chase.gd	max-line-length	Max allowed line length (100) exceeded	2d811e6d4375c809
 tests/mobs/test_mob_contact.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
