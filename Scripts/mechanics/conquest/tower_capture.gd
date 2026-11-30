@@ -21,6 +21,7 @@ extends Node2D
 
 const CAPTURE_TIME := 5.0  ## s for one side alone to take a tower
 const CAPTURE_RADIUS := 32.0  ## px (2 cells) from the flag cell's centre
+const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 const BAR_SIZE := Vector2(16, 3)  ## px, drawn above the flag cell
 const BAR_OFFSET := Vector2(-8, -14)  ## px from the flag cell's centre
 const BAR_BACK := Color(0.08, 0.07, 0.12, 0.85)
@@ -252,6 +253,9 @@ func _draw() -> void:
 		if not _towers.has(id):
 			continue
 		var at := to_local(_centre(_towers[id][0])) + BAR_OFFSET
+		if _map._structures.placement_details(id).get("name") == StructureArt.TOWER:
+			# Clear the roof and leave space below for the building health bar.
+			at.y -= StructureArt.TOWER_ELEVATION + 24.0
 		var part: float = progress[id]["progress"] / CAPTURE_TIME
 		draw_rect(Rect2(at - Vector2.ONE, BAR_SIZE + Vector2(2, 2)), BAR_BACK)
 		draw_rect(
