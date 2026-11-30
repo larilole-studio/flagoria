@@ -24,6 +24,10 @@ Where each part of the game lives today, how data moves between the parts, and w
 - **Saves.** `Scripts/saves/map_save.gd` reads and writes versioned saves in `user://saves/` (gzip of one JSON document; older plain JSON still loads), written by the in-game menu's Save through `MapGen.save_world`. Each match has its own file: the main menu lists them and loads one, and Save replaces that file. `Scripts/saves/world_save.gd` is one save in memory: the generation inputs plus the world's changes. The dedicated server loads one with `--params`. The day/night elapsed time is the `clock` object (#558). See `docs/world-saves.md`.
 - **Audio.** Buses are in `default_bus_layout.tres` and volumes in `Scripts/audio/audio_settings.gd`. Music comes from `Scripts/audio/music_player.gd` and UI sounds from `Scripts/audio/ui_sfx.gd`. Per-instance sounds come from `Scripts/audio/combat_sfx.gd`, `Scripts/audio/footsteps.gd` and `Scripts/audio/mob_sfx.gd`, with files in `art/audio/` (made by `tools/audio/`). See `docs/audio.md`.
 
+## Exits and gates
+
+A walled court still has a way out. The owner's hero walks through the four approaches of their own castle, tower and other buildings (`Scripts/player/player_input.gd`). A short tap on an owned palisade turns that segment into a gate and back (`Scripts/mechanics/walls/wall_builder.gd`, asked through `Scripts/mechanics/building/structure_requests.gd`). The owner and that owner's soldiers pass the open gate. Enemies and mobs stop on it and can strike it. The live check is the castle-ring drive: a palisade ring around the starting castle, a walk out through the gate, a walk out through a building side the ring leaves clear, and an enemy soldier that stays outside.
+
 ## Production script inventory
 
 <!-- BEGIN GENERATED SCRIPT INVENTORY -->
