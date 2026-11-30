@@ -1,37 +1,27 @@
 extends RefCounted
-## Sets the player's draw order where the sprite overlaps walls.
+## Draw a character above the caps while its standing body grazes a wall.
 
-## Walk frame is 16 px, centred on Sprite2D at (0, -8), so the body runs from
-## the feet (this node's origin) up 16 px. Wall caps sit at z 2 through 5.
-const BODY_RECT := Rect2(-8, -16, 16, 16)
 const WALL_CAP_LAYER := 6
-## The hero draws over a wall until about two thirds of the body is on it.
 const WALL_COVER_FRACTION := 2.0 / 3.0
 
-var _wall_atlases: Dictionary = {}
+static var _wall_atlases: Dictionary = {}
 
 
-func apply(player: Node2D) -> void:
-	## Walls are z 1 and their caps are z 2 through 5, so a body that only
-	## overlaps the face of a wall would lose its head. Stay above the caps
-	## until most of the body is on a wall, then drop behind the wall layer.
-	var map := player.get_node_or_null("/root/Flagoria/World/worldMap") as TileMap
-	if map == null:
-		player.z_index = 0
-		return
-	var cover := _wall_cover(map, player.global_position)
-	# No wall contact keeps the old order (trees stay above the hero). A
-	# graze lifts the hero over the wall. Most of the body on the wall drops
-	# the hero behind it again.
+static func apply(character: Node2D, map: TileMap, body_rect: Rect2) -> void:
+	var cover := wall_cover(map, character.global_position, body_rect)
+	# A graze keeps the head above the wall. Open ground and deep overlap
+	# keep the normal layer order, including foliage above the character.
 	if cover <= 0.0 or cover >= WALL_COVER_FRACTION:
-		player.z_index = 0
+		character.z_index = 0
 	else:
-		player.z_index = map.get_layer_z_index(WALL_CAP_LAYER) + 1
+		character.z_index = map.get_layer_z_index(WALL_CAP_LAYER) + 1
 
 
-func _wall_cover(map: TileMap, global_position: Vector2) -> float:
+static func wall_cover(map: TileMap, feet: Vector2, body_rect: Rect2) -> float:
 	## Share of the body rect that lies on a wall tile. 0 when clear.
-	var body := Rect2(global_position + BODY_RECT.position, BODY_RECT.size)
+	if map == null:
+		return 0.0
+	var body := Rect2(feet + body_rect.position, body_rect.size)
 	var area := body.size.x * body.size.y
 	if area <= 0.0:
 		return 0.0
@@ -52,14 +42,14 @@ func _wall_cover(map: TileMap, global_position: Vector2) -> float:
 	return covered / area
 
 
-func _is_wall(map: TileMap, cell: Vector2i) -> bool:
+static func _is_wall(map: TileMap, cell: Vector2i) -> bool:
 	if map.get_cell_source_id(1, cell) == -1:
 		return false
 	_ensure_wall_atlases()
 	return _wall_atlases.has(map.get_cell_atlas_coords(1, cell))
 
 
-func _ensure_wall_atlases() -> void:
+static func _ensure_wall_atlases() -> void:
 	if not _wall_atlases.is_empty():
 		return
 	for tile_name: String in TileCatalog.TILES:

@@ -5,13 +5,14 @@ const PlayerCombat := preload("res://Scripts/player/player_combat.gd")
 const PlayerHud := preload("res://Scripts/player/player_hud.gd")
 const PlayerInput := preload("res://Scripts/player/player_input.gd")
 const AttackAimScript := preload("res://Scripts/player/attack_aim.gd")
-const PlayerWallDraw := preload("res://Scripts/player/player_wall_draw.gd")
+const CharacterWallDraw := preload("res://Scripts/world/character_wall_draw.gd")
+# The walk frame is centered 8 px above the hero's feet.
+const STANDING_BODY_RECT := Rect2(-8, -16, 16, 16)
 
 const ACCEL = 120
 const FRICTION = 95
 
 var input = Vector2.ZERO
-var _wall_draw := PlayerWallDraw.new()
 
 @onready var camera = $Camera2D
 @onready var joystick = get_node_or_null(^"/root/Flagoria/CanvasLayer1/player_joystick")  # none when the hero runs outside the game scene, as in tests
@@ -104,11 +105,12 @@ func _process(_delta):
 	var faded := health.is_invulnerable() and (Time.get_ticks_msec() / BLINK_PERIOD_MS) % 2 == 1
 	sprite.modulate.a = 0.3 if faded else 1.0
 	chop_sprite.modulate.a = sprite.modulate.a
-	_wall_draw.apply(self)
+	var map := get_node_or_null("/root/Flagoria/World/worldMap") as TileMap
+	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
 
 
 func _wall_cover(map: TileMap) -> float:
-	return _wall_draw._wall_cover(map, global_position)
+	return CharacterWallDraw.wall_cover(map, global_position, STANDING_BODY_RECT)
 
 
 func set_chop_pose(direction: String, col: int) -> void:
