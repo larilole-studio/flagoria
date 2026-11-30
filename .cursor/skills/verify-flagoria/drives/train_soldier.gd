@@ -55,25 +55,69 @@ func run() -> void:
 		printerr("train_soldier: could not walk to the gate")
 		done(false)
 		return
-	if (
-		not train.is_visible_in_tree()
-		or not train.disabled
-		or train.accessibility_description != "short of stone"
-	):
-		printerr("train_soldier: expected a disabled shortage chip at the gate")
-		done(false)
-		return
-	await snapshot("train-short-of-stone")
-	var before := BuildCosts.balance(inventory)
-	await _touch(train)
-	if requests.pending_job_count() != 0 or BuildCosts.balance(inventory) != before:
-		printerr("train_soldier: disabled chip accepted a tap")
+	var shortages_ok := await _check_shortage(train, inventory, requests, "stone", false, true)
+	inventory.spend(Inventory.WOOD, 13)
+	shortages_ok = (
+		await _check_shortage(train, inventory, requests, "both", true, true) and shortages_ok
+	)
+	inventory.add(Inventory.STONE, 4)
+	shortages_ok = (
+		await _check_shortage(train, inventory, requests, "wood", true, false) and shortages_ok
+	)
+	if not shortages_ok:
 		done(false)
 		return
 
 	await grant_resources()
 	route.reverse()
 	done(await _train_and_hold(inventory, requests, train, peer, map, route))
+
+
+func _check_shortage(
+	train: Button,
+	inventory: Inventory,
+	requests: SoldierRequests,
+	label: String,
+	wood_short: bool,
+	stone_short: bool
+) -> bool:
+	step("check and tap Train while short of " + label)
+	await process_frame
+	await process_frame
+	var shot := await snapshot("train-short-of-" + label)
+	var visible_ok := train.is_visible_in_tree() and train.disabled
+	if DisplayServer.get_name() != "headless":
+		var image := Image.load_from_file(shot.get_basename() + ".png")
+		visible_ok = (
+			visible_ok
+			and _has_ink(image, train, Rect2(6, 5, 5, 3), Color("#4E5050"))
+			and _has_ink(image, train, Rect2(32, 17, 8, 7), Color("#FF636E")) == wood_short
+			and _has_ink(image, train, Rect2(49, 17, 8, 7), Color("#FF636E")) == stone_short
+			and not _has_ink(image, train, Rect2(23, 24, train.size.x - 27, 2), Color("#D2D2D2"))
+		)
+	var before := BuildCosts.balance(inventory)
+	await _touch(train)
+	if (
+		requests.pending_job_count() != 0
+		or not requests.soldiers().is_empty()
+		or BuildCosts.balance(inventory) != before
+	):
+		printerr("train_soldier: disabled chip accepted a tap while short of ", label)
+		return false
+	if not visible_ok:
+		printerr("train_soldier: incorrect disabled chip while short of ", label)
+		return false
+	return true
+
+
+func _has_ink(image: Image, train: Button, area: Rect2, color: Color) -> bool:
+	var start := Vector2i(to_window(train, area.position).ceil())
+	var end := Vector2i(to_window(train, area.end).floor())
+	for y in range(start.y, end.y):
+		for x in range(start.x, end.x):
+			if image.get_pixel(x, y).is_equal_approx(color):
+				return true
+	return false
 
 
 func _touch(control: Control) -> void:
@@ -110,14 +154,17 @@ func _train_and_hold(
 	await snapshot("train-ready")
 
 	step("pay wood and stone and wait for training")
+	Tuning.set_value(&"soldiers.cap_per_barracks", 1)
 	var started := Time.get_ticks_msec()
 	await _touch(train)
 	if (
 		BuildCosts.balance(inventory) != before - cost
 		or requests.pending_job_count() != 1
 		or not requests.soldiers().is_empty()
+		or not train.disabled
+		or train.accessibility_description != "barracks full"
 	):
-		printerr("train_soldier: waiting state or training charge did not match")
+		printerr("train_soldier: training charge, pending job, or full chip did not match")
 		return false
 	await snapshot("training-paid")
 

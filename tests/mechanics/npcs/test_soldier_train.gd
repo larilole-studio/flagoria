@@ -61,24 +61,21 @@ func _test_soldier_train() -> int:
 		scene.queue_free()
 		return 1
 	var inventory: Inventory = scene.get_node("Inventory")
-	inventory.add(Inventory.WOOD, 7)
-	inventory.add(Inventory.STONE, 4)
-	if requests.host_train(peer, anchor) or requests.soldiers().size() > 0:
-		printerr("FAIL soldier_train: short wood accepted")
-		fail += 1
-	inventory.add(Inventory.WOOD, 1)
-	inventory.spend(Inventory.STONE, 1)
-	if (
-		requests.host_train(peer, anchor)
-		or requests.pending_job_count() != 0
-		or not requests.soldiers().is_empty()
-		or BuildCosts.balance(inventory) != Vector2i(8, 3)
-	):
-		printerr("FAIL soldier_train: short stone charged or queued a soldier")
-		scene.queue_free()
-		await process_frame
-		return fail + 1
-	inventory.add(Inventory.STONE, 1)
+	for balance in [Vector2i(7, 4), Vector2i(8, 3), Vector2i(7, 3)]:
+		BuildCosts.credit(inventory, balance)
+		if (
+			requests.host_train(peer, anchor)
+			or requests.pending_job_count() != 0
+			or not requests.soldiers().is_empty()
+			or BuildCosts.balance(inventory) != balance
+		):
+			printerr("FAIL soldier_train: shortage charged or queued a soldier at ", balance)
+			scene.queue_free()
+			await process_frame
+			return fail + 1
+		inventory.spend(Inventory.WOOD, balance.x)
+		inventory.spend(Inventory.STONE, balance.y)
+	BuildCosts.credit(inventory, Vector2i(8, 4))
 	var gate: Vector2 = world.to_global(world.map_to_local(anchor))
 	body.global_position = gate + Vector2(0, 37)
 	if requests.host_train(peer, anchor) or BuildCosts.balance(inventory) != Vector2i(8, 4):
