@@ -25,7 +25,12 @@ func run() -> void:
 			done(false)
 			return
 	await snapshot("buildings-picker")
-	await click(BUILDINGS)
+	step("dismiss Buildings with an outside tap")
+	await click(MENU_BUTTON)
+	if radial.visible or current_scene.get_node(MENU_PANEL).visible:
+		printerr("stone costs: outside tap did not dismiss the radial")
+		done(false)
+		return
 	await toggle_mode()
 	var site := await guard_site(map, interaction)
 	if site.is_empty():
@@ -34,6 +39,10 @@ func run() -> void:
 		return
 	await click(BUILDINGS)
 	await _choose_building(BuildPlacement.Tool.GUARD)
+	if radial.visible or interaction.build.tool != BuildPlacement.Tool.GUARD:
+		printerr("stone costs: Guard Post was not selected")
+		done(false)
+		return
 	var anchor := site[1]
 	var refused := [false]
 	step("refuse a guard post with no stone")
@@ -95,6 +104,10 @@ func run() -> void:
 	step("demolish the guard post and refund both resources")
 	await click(BUILDINGS)
 	await _choose_building(BuildPlacement.Tool.DEMOLISH)
+	if radial.visible or interaction.build.tool != BuildPlacement.Tool.DEMOLISH:
+		printerr("stone costs: Demolish was not selected")
+		done(false)
+		return
 	var refundable := [false]
 	await tap_cell(
 		anchor,

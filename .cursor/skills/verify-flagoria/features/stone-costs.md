@@ -18,7 +18,9 @@ Source: Scripts/ui/hud_tool_row.gd
 | Guard post | 14 wood + 6 stone | 7 wood + 3 stone |
 | Barracks | 20 wood + 10 stone | 10 wood + 5 stone |
 
-Open Buildings to see the three prices. Drag a guard post to a clear site.
+Open Buildings and tap each wedge once to see its price. Tap outside the ring
+to dismiss it. Reopen Buildings, double-tap Guard Post, and drag it to a clear
+site.
 The drive grants wood through the in-game menu and captures the red
 `not enough stone` preview. Release leaves the site empty and the counters
 unchanged. After Max resources, the same site shows a green 14 wood + 6 stone
