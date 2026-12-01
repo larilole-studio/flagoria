@@ -3,33 +3,16 @@
 Drive: drives/tool_wheel.gd
 Source: Scripts/ui/tool_wheel.gd
 
-Assertion owner for touch selection: `drives/tool_wheel.gd` checks hold, drag and release, and tap-to-swap.
+The button inward of Attack and below Run arms Sword, Bomb, Chop or Command. A press under 200 ms with less than 6 px of movement swaps to the previous tool. Hold or drag to open the centered B2 ring. Drag up for Sword, down for Bomb, right for Chop or left for Command. Release to equip. Releasing in the dead zone, pressing Escape or losing window focus dismisses the ring. The backdrop blocks game controls while the ring is open.
 
-The button inward of Attack and below Run arms sword, bomb, chop or command (#574). A press shorter than 200 ms with less than 6 px of movement swaps to the previous tool. A longer press, or any drag, opens a half-moon. The arc opens toward the side of the screen with more room, normally to the left of the stock button, and shortens so every option stays visible. Dragging up or down highlights a tool. Releasing selects it and closes the wheel. Sword is melee combat, bomb is the clay pot throw, and chop is interact mode. Hold Q and aim with the mouse, the scroll wheel, or up/down, then release. Keys 1–4 select sword, bomb, chop and command directly. Customize HUD can move and resize the button (#575). With a custom Run position, an unsaved wheel slot follows Run. Sword and chop use the existing mode icons. The bomb slot uses the clay pot on the sage disc.
+Wall and Plank stay in the construction picker. Sword and Bomb use combat mode, Chop uses interact mode, and Command uses the existing troop command gesture.
 
-## Sub-features
+Hold Q and aim from the center with the mouse, scroll or use up/down, then release. Keys 1–4 select Sword, Bomb, Chop and Command directly. Customize HUD can move or resize the opener.
 
-- `tool-wheel-hold` a drag highlights sword, bomb or chop and release sets melee combat, the bomb throw, or interact mode. A hold with no drag opens on the current tool and release keeps it.
-- `tool-wheel-keys` hold Q, move the highlight with the mouse, up/down and the scroll wheel, and release. Keys 1–4 select directly. A mouse hold on the button does the same (`-- test_tool_wheel_keys`).
-- `tool-wheel-tap` a tap under 200 ms with no drag swaps to the previous tool. The first tap, with no earlier tool, leaves sword armed. A drag selects instead of swapping.
-- `tool-wheel-layout` the unsaved wheel slot follows a custom Run position (`-- test_tool_wheel_custom_layout`).
-- `tool-wheel-host` a headless `--server` host does not build the wheel. `BowButton` and `ModeButton` are gone (`-- test_tool_wheel_headless_host`).
+## Proof
 
-## How to get to it (user POV)
+Run `bin/launch.sh drives/tool_wheel.gd --display` at seed 11. The drive checks touch hold, neutral release, directional selection, HUD and movement capture, and previous-tool swap. It captures `tool-closed`, `tool-open`, and `tool-selected`. The tool wheel tests cover mouse and keyboard, custom HUD layout, and the dedicated host. Expect about 15 seconds for the drive.
 
-- Host or join. The round button below Run and inward of Attack shows the armed tool (sword at the start). Tap it to swap back to the previous tool. Press and hold, then drag up or down, and release on sword, bomb or chop. On a keyboard, hold Q or press 1–4.
-
-## Driving it with verify-flagoria helpers
-
-Preconditions: `doctor.sh` exits `0`. Time cost: the live drive runs under xvfb.
-
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=tool_wheel_custom_layout,tool_wheel_keys,tool_wheel_headless_host`, or the full `tools/verify.sh`.
-- **Drive (live).** `bin/launch.sh drives/tool_wheel.gd --seed 11 --display`. The window is 844×390. Snapshots: `tool-closed` (sword icon, wheel shut), `tool-open` (half-moon toward the centre), `tool-selected` (chop icon, interact mode).
-- **Proof.** Headers `-- test_tool_wheel_custom_layout`, `-- test_tool_wheel_keys` and `-- test_tool_wheel_headless_host` with no `FAIL` after them. Aimed sword, bomb throw and chop stay on their existing tests.
-
-## Gotchas
-
-- A tap swaps only after some other tool has been armed. Until then sword stays armed.
-- Releasing a hold without leaving the button keeps the current tool. The wheel opened, and the highlight was already that tool.
-- The wheel node has no `_process`. A headless `--server` host does not create it, and `HudToolRow` skips its layout pass there.
-- Without a saved wheel slot, the button follows the stock cluster or the custom Run position. A saved slot stays where Customize HUD put it, and the half-moon still opens fully on screen.
+- `test_tool_wheel_keys` covers direct keyboard selection, Q navigation and the mouse gesture.
+- `test_tool_wheel_custom_layout` covers the opener beside a customized Run button.
+- `test_tool_wheel_headless_host` covers the dedicated host omitting the wheel.

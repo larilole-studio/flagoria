@@ -237,8 +237,8 @@ func _test_hud_layout_reset() -> int:
 
 func _test_hud_layout_wheel_slot() -> int:
 	## Move and resize the wheel, save, reload the same place and scale.
-	## Reset returns the thumb default. The arc from the new spot stays on
-	## screen. ModeButton and BowButton stay gone.
+	## Reset returns the thumb default. The moved opener still opens the
+	## centered ring. ModeButton and BowButton stay gone.
 	## Time cost: about 0.6 s in tools/verify.sh.
 	print("-- test_hud_layout_wheel_slot")
 	var fail := 0
@@ -266,11 +266,6 @@ func _test_hud_layout_wheel_slot() -> int:
 		if absf(scale_now - 1.5) > 0.05:
 			printerr("FAIL hud_layout_wheel_slot: scale %s" % scale_now)
 			fail += 1
-		var wheel: ToolWheel = layer.get_node("ToolWheel")
-		wheel._place_options()
-		if not _arc_on_screen(wheel):
-			printerr("FAIL hud_layout_wheel_slot: arc leaves the screen")
-			fail += 1
 		_hud().save_to_disk()
 		var saved_pos := moved.position
 		_hud().edit_end()
@@ -287,6 +282,9 @@ func _test_hud_layout_wheel_slot() -> int:
 					% [again.position, again_s, saved_pos, scale_now]
 				)
 			)
+			fail += 1
+		if not _opens_centered_ring(layer.get_node("ToolWheel"), again.get_center()):
+			printerr("FAIL hud_layout_wheel_slot: moved button did not open a centered ring")
 			fail += 1
 		_hud().reset_to_defaults()
 		(layer.get_node("HudToolRow") as HudToolRow)._layout()
@@ -399,25 +397,28 @@ func _no_legacy_buttons(scene: Node, label: String) -> int:
 	return 0
 
 
-func _arc_on_screen(wheel: ToolWheel) -> bool:
-	var view := wheel.get_viewport().get_visible_rect()
-	var button := (wheel.get_node("ToolButton") as Control).get_global_rect().get_center()
-	var inward := false
-	for node_name in ToolWheel.NAMES:
-		var opt := wheel.get_node(node_name) as Control
-		var rect := opt.get_global_rect()
-		if rect.size == Vector2.ZERO or not view.encloses(rect):
-			printerr("wheel arc: %s rect %s view %s" % [node_name, rect, view])
-			return false
-		if (
-			node_name == "Bomb"
-			and (
-				rect.get_center().distance_to(view.get_center()) + 4.0
-				< button.distance_to(view.get_center())
-			)
-		):
-			inward = true
-	return inward
+func _opens_centered_ring(wheel: ToolWheel, opener: Vector2) -> bool:
+	var viewport := wheel.get_viewport()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = opener
+	viewport.push_input(press, true)
+	var drag := InputEventMouseMotion.new()
+	drag.position = opener + Vector2(24, 0)
+	viewport.push_input(drag, true)
+	var center := (
+		(wheel.option_position(ToolWheel.Tool.SWORD) + wheel.option_position(ToolWheel.Tool.BOMB))
+		* 0.5
+	)
+	var centered := (
+		wheel.is_open() and center.is_equal_approx(viewport.get_visible_rect().get_center())
+	)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = opener
+	viewport.push_input(release, true)
+	return centered and not wheel.is_open()
 
 
 func _play_scene() -> Node:
