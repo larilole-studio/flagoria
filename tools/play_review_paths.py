@@ -62,7 +62,8 @@ GAMEPLAY = [
     "Scripts/world/map_gen.gd",  # session map parameters applied to the world map
     "Scripts/world/MapGenParams.gd",  # map generation defaults and value ranges
     "Scripts/saves/map_save.gd",  # saved worlds: which parameters a world loads with
-    "Scripts/ui/hud_tool_row.gd", "Scripts/ui/hearts_hud.gd", "Scripts/player/map_zoom.gd", "Scripts/ui/radial_menu.gd", "Scripts/ui/soldier_order_radial.gd", "Scripts/ui/soldier_move_mode.gd", "Scripts/player/soldier_command.gd",
+    "Scripts/ui/hearts_hud.gd", "Scripts/player/map_zoom.gd", "Scripts/ui/radial_menu.gd", "Scripts/ui/soldier_order_radial.gd", "Scripts/ui/soldier_move_mode.gd", "Scripts/player/soldier_command.gd",
+    "Scripts/ui/tool_wheel.gd", "Scripts/ui/hud_tool_row.gd",
     "Scripts/shell/MainMenu.gd", "Scripts/shell/menu_join_flow.gd", "Scripts/shell/menu_worlds.gd",
     "Scripts/shell/menu_volume.gd", "Scripts/shell/menu_gameplay_settings.gd",
     "Scripts/ui/MapAdminPanel.gd", "Scripts/ui/world_save_preview.gd",
@@ -214,6 +215,7 @@ def self_test() -> int:
         (["Scripts/mechanics/mobs/mob.gd", "README.md"], None, None, True),
         (["Scripts/ui/map_admin_panel.tscn"], None, None, True),
         (["Scripts/ui/radial_menu.gd"], None, None, True),
+        (["Scripts/ui/tool_wheel.gd"], None, None, True),
         (["Scripts/mechanics/npcs/soldier.gd"], None, None, True),
         (["Scripts/ui/soldier_order_radial.gd"], None, None, True),
         (["Scripts/ui/soldier_move_mode.gd"], None, None, True),

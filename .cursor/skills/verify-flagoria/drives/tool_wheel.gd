@@ -1,6 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
-## Phone-sized window: closed tool button, open half-moon, then chop selected.
+## Phone-sized window: closed tool button, open ring, then chop selected.
 ## bin/launch.sh drives/tool_wheel.gd --seed 11 --display
 
 const WHEEL := "CanvasLayer1/ToolWheel"
@@ -33,9 +33,8 @@ func run() -> void:
 	if (
 		not _selected(wheel, interaction, ToolWheel.Tool.SWORD)
 		or not _icon_is(button, "wheel_sword")
-		or not _arc_left(wheel)
 	):
-		_fail("wheel did not start closed with the sword icon and left arc")
+		_fail("wheel did not start closed with the sword icon")
 		return
 	await snapshot("tool-closed")
 
@@ -50,13 +49,11 @@ func run() -> void:
 	_touch(at, true)
 	if (
 		not await wait_until(func() -> bool: return wheel.is_open(), 2.0)
-		or not _options_visible(wheel)
-		or not _arc_left(wheel)
-		or wheel.highlighted() != ToolWheel.Tool.SWORD
+		or wheel.highlighted() != -1
+		or not _centered(wheel)
 	):
-		_fail("hold did not open the arc with sword highlighted")
+		_fail("hold did not open the centered ring with neutral highlight")
 		return
-	await snapshot("tool-open")
 	_touch(at, false)
 	await process_frame
 	if not _selected(wheel, interaction, ToolWheel.Tool.SWORD):
@@ -65,13 +62,29 @@ func run() -> void:
 
 	step("drag-select")
 	for tool in [ToolWheel.Tool.BOMB, ToolWheel.Tool.SWORD, ToolWheel.Tool.CHOP]:
-		var option: Control = wheel.get_node(ToolWheel.NAMES[tool])
-		var target := to_window(option, option.size * 0.5)
+		var direction: Vector2 = wheel.option_position(tool) - root.get_visible_rect().get_center()
+		var offset := direction.normalized() * 24.0
+		var target := at + root.get_final_transform().basis_xform(offset)
 		_touch(at, true)
 		await process_frame
 		_drag(target)
 		await process_frame
 		var highlighted: bool = wheel.is_open() and wheel.highlighted() == tool
+		if tool == ToolWheel.Tool.CHOP:
+			var menu: Control = current_scene.get_node(MENU_BUTTON)
+			var menu_at := to_window(menu, menu.size * 0.5)
+			_touch(menu_at, true, 1)
+			await process_frame
+			_touch(menu_at, false, 1)
+			var before := hero().position
+			await hold("ui_right", 8)
+			if (
+				current_scene.get_node(MENU_PANEL).visible
+				or not hero().position.is_equal_approx(before)
+			):
+				done(false)
+				return
+			await snapshot("tool-open")
 		_touch(target, false)
 		await process_frame
 		if not highlighted or not _selected(wheel, interaction, tool):
@@ -112,24 +125,12 @@ func _tap(at: Vector2, offset := Vector2.ZERO) -> void:
 	await process_frame
 
 
-func _arc_left(wheel: ToolWheel) -> bool:
-	var button := (wheel.get_node("ToolButton") as Control).get_global_rect().get_center()
-	var previous := -1.0
-	for node_name in ToolWheel.NAMES:
-		var at := (wheel.get_node(node_name) as Control).get_global_rect().get_center()
-		if at.x >= button.x - 8.0 or at.y <= previous:
-			printerr("tool wheel: %s at %s button %s" % [node_name, at, button])
-			return false
-		previous = at.y
-	return true
-
-
-func _options_visible(wheel: ToolWheel) -> bool:
-	for node_name in ToolWheel.NAMES:
-		var opt := wheel.get_node(node_name) as CanvasItem
-		if opt == null or not opt.visible:
-			return false
-	return true
+func _centered(wheel: ToolWheel) -> bool:
+	var middle := (
+		(wheel.option_position(ToolWheel.Tool.SWORD) + wheel.option_position(ToolWheel.Tool.BOMB))
+		* 0.5
+	)
+	return middle.is_equal_approx(root.get_visible_rect().get_center())
 
 
 func _icon_is(button: Button, sprite: String) -> bool:
@@ -143,9 +144,9 @@ func _icon_is(button: Button, sprite: String) -> bool:
 	)
 
 
-func _touch(at: Vector2, pressed: bool) -> void:
+func _touch(at: Vector2, pressed: bool, index := 0) -> void:
 	var event := InputEventScreenTouch.new()
-	event.index = 0
+	event.index = index
 	event.pressed = pressed
 	event.position = at
 	Input.parse_input_event(event)

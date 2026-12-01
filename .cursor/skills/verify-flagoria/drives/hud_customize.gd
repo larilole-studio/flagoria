@@ -265,9 +265,10 @@ func run() -> void:
 	await _hold(at)
 	if not wheel.is_open():
 		printerr("hud customize: wheel did not open")
-	if not _arc_on_screen(wheel):
-		printerr("hud customize: open arc is off screen")
-	ok = ok and wheel.is_open() and _arc_on_screen(wheel)
+	var centered := wheel.is_open() and _ring_centered(wheel)
+	if not centered:
+		printerr("hud customize: the restored opener did not show a centered ring")
+	ok = ok and centered
 	await snapshot("wheel-open")
 	await _release(at)
 	await process_frame
@@ -431,26 +432,13 @@ func _release(at: Vector2) -> void:
 	await process_frame
 
 
-func _arc_on_screen(wheel: ToolWheel) -> bool:
-	var view := current_scene.get_viewport().get_visible_rect()
-	var button := (wheel.get_node("ToolButton") as Control).get_global_rect().get_center()
-	var inward := false
-	for node_name in ToolWheel.NAMES:
-		var opt := wheel.get_node(node_name) as Control
-		if opt == null or not opt.visible:
-			return false
-		var rect := opt.get_global_rect()
-		if not view.encloses(rect):
-			printerr("hud customize: %s off screen %s view %s" % [node_name, rect, view])
-			return false
-		if (
-			node_name == "Bomb"
-			and (
-				rect.get_center().distance_to(view.get_center()) + 4.0
-				< button.distance_to(view.get_center())
-			)
-		):
-			inward = true
-	if not inward:
-		printerr("hud customize: arc did not open toward the screen centre")
-	return inward
+func _ring_centered(wheel: ToolWheel) -> bool:
+	var sword := wheel.option_position(ToolWheel.Tool.SWORD)
+	var bomb := wheel.option_position(ToolWheel.Tool.BOMB)
+	var view := wheel.get_viewport().get_visible_rect()
+	return (
+		view.has_point(sword)
+		and view.has_point(bomb)
+		and sword.y < bomb.y
+		and ((sword + bomb) * 0.5).is_equal_approx(view.get_center())
+	)
