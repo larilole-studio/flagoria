@@ -13,7 +13,7 @@ Customize HUD opens the same editor from [main-menu Settings](./settings-client.
 - `hud-customize-clamp` Off-screen positions clamp; overlaps are rejected (`-- test_hud_layout_clamp_overlap`). The edit bar stays inside the viewport on phone and desktop sizes (`-- test_hud_edit_bar_viewport_sizes`). The top-inset regression remains covered by `-- test_hud_edit_bar_stable_during_drag`.
 - `hud-customize-toolbar` The toolbar stays visible and holds its position and size while dragging or resizing. From each entry point, the live drive samples the toolbar's visibility and global rect on 24 held drag frames and 12 slider resize frames. After each release, it checks that the toolbar is fully on screen and clear of the control visuals.
 - `hud-customize-reset` Reset clears the saved file and brings back HudToolRow defaults (`-- test_hud_layout_reset`).
-- `hud-customize-wheel` The wheel button moves and resizes, saves, and reloads the same place and scale. Reset puts it back inward of Attack, below Run. A save that has `mode` and no wheel id loads, and the arc from the moved button stays on screen (`-- test_hud_layout_wheel_slot` and `-- test_hud_layout_legacy_mode`).
+- `hud-customize-wheel` The wheel button moves and resizes, saves, and reloads the same place and scale. Reset puts it back inward of Attack, below Run. A save that has `mode` and no wheel id loads, and dragging from the restored wheel button opens the centered ring (`-- test_hud_layout_wheel_slot` and `-- test_hud_layout_legacy_mode`).
 - `hud-customize-edit-guard` In edit mode HUD buttons do not open map, buildings, mode, attack, run, or move the stick (`-- test_hud_layout_edit_blocks_map` and the drive tap on Map).
 
 ## How to get to it (user POV)
