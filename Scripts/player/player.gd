@@ -133,7 +133,7 @@ func _physics_process(delta):
 	if health.is_dead():
 		velocity = Vector2.ZERO
 		return
-	if PlayerCamera.map_covers_play(get_tree()):
+	if PlayerCamera.overlay_covers_play(get_tree()):
 		velocity = Vector2.ZERO
 		return
 	player_movement(delta)
@@ -148,7 +148,7 @@ func _unhandled_input(event):
 		return
 	if health.is_dead():
 		return
-	if PlayerCamera.map_covers_play(get_tree()):
+	if PlayerCamera.overlay_covers_play(get_tree()):
 		return
 
 	if not event.is_action_pressed("attack") or command_armed():

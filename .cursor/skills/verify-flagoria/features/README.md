@@ -42,6 +42,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Combat and aiming](./combat-and-aiming.md) — swing, 30 px reach, mid-swing hitbox, mouse and touch aim, exact-angle swing, cone, cancel, wall line-of-sight; live `combat_hud` drive.
 - [Bomb throw](./bomb-throw.md) — clay pot arc, fuse, and host-resolved blast; live `ranged_bow` drive.
 - [Tool wheel](./tool-wheel.md) — hold the button beside Run to arm sword, bomb or chop; a short tap swaps back; Customize HUD can move that button (#574, #575).
+- [Shared radial menu](./radial-menu.md) — centered open ring, option explanations, confirmation, and modal input.
 - [Mobs](./mobs.md) — seeded placement, spawn rate, wander, chase, contact damage, sword hits, hidden on ungenerated ground, sounds, sync.
 - [Mob band](./mob-band.md) — server spawn and despawn around players, caps, late joiners see the same names.
 - [Night mobs](./night-mobs.md) — ambient caps double at night and ramp at dusk and dawn; extras leave at dawn only out of view (#559).
