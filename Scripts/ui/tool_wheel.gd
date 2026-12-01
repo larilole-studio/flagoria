@@ -1,25 +1,22 @@
 class_name ToolWheel
 extends Control
 ## Hold-to-select sword, bomb, chop and command (#574).
-## A tap under TAP_MS with no drag swaps to the previous tool. A longer
-## press, or any drag, opens a half-moon to the left of the button when that
-## arc fits, and otherwise toward the open side of the screen so every
-## option stays visible. Releasing selects the highlighted tool.
-## A headless --server host never builds this node. It does not run _process.
+## A short tap swaps to the previous tool. Hold or drag to open the centered
+## radial, then release to equip the direction selected by the gesture.
 
 enum Tool { SWORD, BOMB, CHOP, COMMAND }
 
 const TAP_MS := 200
 const DRAG_PX := 6.0
-const ARC_R := 64.0
 const NAMES: PackedStringArray = ["Sword", "Bomb", "Chop", "Command"]
 const DIRECT: PackedStringArray = ["tool_sword", "tool_bomb", "tool_chop", "tool_command"]
-const ARC_COLOR := Color(0.95, 0.92, 0.86, 0.9)
 const _MOUSE := -2
+const _RING_START := -PI * 0.5
+const _RING_ORDER: Array[int] = [Tool.SWORD, Tool.CHOP, Tool.BOMB, Tool.COMMAND]
+const _ICONS: PackedStringArray = ["wheel_sword", "wheel_bomb", "wheel_chop", "wheel_command"]
 
 var tool := Tool.SWORD
 var previous := Tool.SWORD
-var _open := false
 var _highlight := Tool.SWORD
 var _tracking := false
 var _pointer := -1
@@ -29,11 +26,10 @@ var _moved := false
 var _applying := false
 var _timer: Timer
 var _button: Button
-var _options: Array[Button] = []
+var _radial: RadialMenu
+var _entries: Array[RadialMenu.Entry] = []
 var _hit := RoundHudStyle.HIT
 var _art := RoundHudStyle.SIZE
-var _fan_sign := -1.0
-var _fan_radius := ARC_R
 
 
 static func builds_on(args: PackedStringArray, display_name: String) -> bool:
@@ -50,7 +46,7 @@ func bomb_armed() -> bool:
 
 
 func is_open() -> bool:
-	return _open
+	return is_instance_valid(_radial) and _radial.visible
 
 
 func highlighted() -> int:
@@ -65,14 +61,17 @@ func _ready() -> void:
 	_button = _make_disc("ToolButton")
 	add_child(_button)
 	_button.tooltip_text = "Sword"
-	for i in NAMES.size():
-		var opt := _make_disc(NAMES[i])
-		RoundHudStyle.apply_wheel(opt, i)
-		opt.visible = false
-		opt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		opt.tooltip_text = NAMES[i]
-		add_child(opt)
-		_options.append(opt)
+	for tool_id in _RING_ORDER:
+		var art := RoundHudStyle.texture(_ICONS[tool_id] + "_normal")
+		_entries.append(RadialMenu.Entry.new(NAMES[tool_id], art))
+	_radial = RadialMenu.new()
+	_radial.name = "ToolRadial"
+	get_parent().get_parent().add_child(_radial)
+	_radial.gesture.connect(_handle_input)
+	_radial.dismissed.connect(_reset_gesture)
+	var hud := get_parent() as CanvasLayer
+	hud.visibility_changed.connect(_on_hud_visibility)
+	tree_exiting.connect(_remove_radial)
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.timeout.connect(_on_hold)
@@ -85,16 +84,13 @@ func _ready() -> void:
 func _fit() -> void:
 	position = Vector2.ZERO
 	size = get_viewport().get_visible_rect().size
-	_place_options()
 
 
 func place_button(pos: Vector2) -> void:
-	## HudToolRow sets the closed button. Options stay on the arc around it.
+	## HudToolRow places the closed button in the customized or default slot.
 	if _button == null:
 		return
 	_button.position = pos
-	_place_options()
-	queue_redraw()
 
 
 func select(next: int) -> void:
@@ -125,12 +121,34 @@ func quick_swap() -> void:
 
 
 func close() -> void:
+	if is_open():
+		_radial.dismiss()
+	else:
+		_reset_gesture()
+
+
+func option_position(tool_id: int) -> Vector2:
+	return _radial.option_position(_RING_ORDER.find(tool_id))
+
+
+func _reset_gesture() -> void:
 	_tracking = false
 	_pointer = -1
 	_moved = false
 	if _timer != null:
 		_timer.stop()
-	_set_open(false)
+	if is_instance_valid(_button):
+		_button.set_pressed_no_signal(false)
+
+
+func _remove_radial() -> void:
+	if is_instance_valid(_radial):
+		_radial.queue_free()
+
+
+func _on_hud_visibility() -> void:
+	if not _hud_live():
+		close()
 
 
 func _apply_mode() -> void:
@@ -146,30 +164,40 @@ func _apply_mode() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _hud_live():
-		return
-	if HudLayoutVisual.blocks_hud_actions():
-		if _tracking or _open:
-			close()
+	if not is_open():
+		_handle_input(event)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		close()
+
+
+func _handle_input(event: InputEvent) -> void:
+	if not _hud_live() or HudLayoutVisual.blocks_hud_actions():
+		close()
 		return
 	if _keys(event):
 		return
 	if event is InputEventScreenTouch:
-		if _tracking and _pointer == _MOUSE:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
 			return
-		_on_touch(event)
+		if event.canceled and _tracking and event.index == _pointer:
+			close()
+		else:
+			_on_touch(event)
 	elif event is InputEventScreenDrag and _tracking and event.index == _pointer:
 		_on_move(event.position)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if _tracking and _pointer != _MOUSE:
-			return
-		_on_mouse_button(event)
+		if not _tracking or _pointer == _MOUSE:
+			_on_mouse_button(event)
 	elif event is InputEventMouseMotion:
 		if _tracking and _pointer == _MOUSE:
 			_on_move(event.position)
-		elif _open and not _tracking:
-			_highlight_at(event.position)
-	elif _open and event is InputEventMouseButton and event.pressed:
+		elif is_open() and not _tracking:
+			var center := get_viewport().get_visible_rect().get_center()
+			_highlight_direction(event.position - center)
+	elif is_open() and not _tracking and event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_nudge(-1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -180,12 +208,13 @@ func _keys(event: InputEvent) -> bool:
 	if event is InputEventKey and event.echo:
 		return false
 	if event.is_action_pressed("tool_wheel"):
-		_highlight = tool
-		_set_open(true)
+		if not _tracking:
+			_show_ring(tool)
 		get_viewport().set_input_as_handled()
 		return true
-	if event.is_action_released("tool_wheel") and _open and not _tracking:
-		select(_highlight)
+	if event.is_action_released("tool_wheel") and is_open() and not _tracking:
+		if _highlight >= 0:
+			select(_highlight)
 		close()
 		get_viewport().set_input_as_handled()
 		return true
@@ -195,7 +224,7 @@ func _keys(event: InputEvent) -> bool:
 			close()
 			get_viewport().set_input_as_handled()
 			return true
-	if _open and not _tracking:
+	if is_open() and not _tracking:
 		if event.is_action_pressed("ui_up"):
 			_nudge(-1)
 			return true
@@ -226,6 +255,7 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 func _begin(pos: Vector2, pointer: int) -> void:
 	if _tracking or _button == null or not _button.get_global_rect().has_point(pos):
 		return
+	get_viewport().set_input_as_handled()
 	_tracking = true
 	_pointer = pointer
 	_down_msec = Time.get_ticks_msec()
@@ -236,156 +266,58 @@ func _begin(pos: Vector2, pointer: int) -> void:
 
 
 func _on_hold() -> void:
-	if not _tracking or _open:
-		return
-	_highlight = tool
-	_set_open(true)
+	if _tracking and not is_open():
+		if get_tree().has_group(RadialMenu.INPUT_CAPTURE_GROUP):
+			close()
+		else:
+			_show_ring(-1)
 
 
 func _on_move(pos: Vector2) -> void:
-	if _tracking and not _moved and pos.distance_to(_down_pos) >= DRAG_PX:
+	var delta := pos - _down_pos
+	if delta.length() >= DRAG_PX and not _moved:
 		_moved = true
-		if not _open:
-			_highlight = tool
-			_set_open(true)
-	if _open:
-		_highlight_at(pos)
+		if not is_open():
+			_show_ring(-1)
+	if is_open():
+		_highlight_direction(delta)
 
 
 func _end(pos: Vector2) -> void:
 	if not _tracking:
 		return
-	_timer.stop()
+	get_viewport().set_input_as_handled()
 	var elapsed := Time.get_ticks_msec() - _down_msec
-	var dragged := _moved or pos.distance_to(_down_pos) >= DRAG_PX
-	if _open:
-		if dragged:
-			_highlight_at(pos)
-		select(_highlight)
-	elif elapsed < TAP_MS and not dragged:
+	var delta := pos - _down_pos
+	if is_open():
+		_highlight_direction(delta)
+		if _highlight >= 0:
+			select(_highlight)
+	elif elapsed < TAP_MS and not _moved and delta.length() < DRAG_PX:
 		quick_swap()
-	_tracking = false
-	_pointer = -1
-	_moved = false
-	_set_open(false)
+	close()
+
+
+func _show_ring(initial: int) -> void:
+	_radial.open(_entries, "Hold and drag — release to choose", false, _RING_START)
+	_set_highlight(initial)
 
 
 func _nudge(step: int) -> void:
-	_highlight = clampi(_highlight + step, Tool.SWORD, Tool.COMMAND)
-	_paint_options()
+	_set_highlight(clampi(_highlight + step, Tool.SWORD, Tool.COMMAND))
 
 
-func _highlight_at(pos: Vector2) -> void:
-	var delta := pos - _button_center()
+func _highlight_direction(delta: Vector2) -> void:
 	if delta.length() < DRAG_PX:
+		_set_highlight(-1)
 		return
-	## theta 0 is up, PI/2 is along the open side, PI is down. The closed
-	## half snaps to the nearer end so a thumb moving up or down still lands.
-	var theta := atan2(_fan_sign * delta.x, -delta.y)
-	if theta < 0.0:
-		theta = 0.0 if theta > -PI * 0.5 else PI
-	var best := 0
-	var best_d := INF
-	for i in NAMES.size():
-		var opt := PI * (float(i) + 0.5) / NAMES.size()
-		var d := absf(theta - opt)
-		if d < best_d:
-			best_d = d
-			best = i
-	_highlight = best
-	_paint_options()
+	var index := _radial.option_at_direction(delta)
+	_set_highlight(_RING_ORDER[index])
 
 
-func _set_open(show: bool) -> void:
-	if not show and _button != null:
-		_button.set_pressed_no_signal(false)
-	if _open == show:
-		_paint_options()
-		return
-	_open = show
-	if show:
-		_place_options()
-	_paint_options()
-	queue_redraw()
-
-
-func _paint_options() -> void:
-	for i in _options.size():
-		var opt := _options[i]
-		opt.visible = _open
-		RoundHudStyle.refresh_toggle(opt, i == _highlight and _open)
-
-
-func _place_options() -> void:
-	if _button == null:
-		return
-	_layout_fan()
-	var half := RoundHudStyle.HIT * 0.5
-	for i in _options.size():
-		var opt := _options[i]
-		opt.position = _option_center(i) - Vector2(half, half)
-
-
-func _option_center(index: int) -> Vector2:
-	return _clamp_center(_raw_center(index, _fan_sign, _fan_radius))
-
-
-func _raw_center(index: int, sign: float, radius: float) -> Vector2:
-	var theta := PI * (float(index) + 0.5) / NAMES.size()
-	return _button_center() + Vector2(sign * sin(theta), -cos(theta)) * radius
-
-
-func _layout_fan() -> void:
-	## Open toward the side with more room, so a button moved to the left
-	## edge still shows the whole half-moon. The default thumb slot has more
-	## room on the left, which keeps today's arc.
-	var view := get_viewport().get_visible_rect().size
-	var center := _button_center()
-	var pad := RoundHudStyle.HIT * 0.5 + 1.0
-	var prefer := -1.0 if center.x - pad >= view.x - center.x - pad else 1.0
-	_fan_sign = prefer
-	_fan_radius = ARC_R
-	if _fan_fits(prefer, ARC_R):
-		return
-	if _fan_fits(-prefer, ARC_R):
-		_fan_sign = -prefer
-		return
-	var lo := 12.0
-	var hi := ARC_R
-	for _step in 6:
-		var mid := (lo + hi) * 0.5
-		if _fan_fits(prefer, mid):
-			lo = mid
-		else:
-			hi = mid
-	_fan_radius = lo
-
-
-func _fan_fits(sign: float, radius: float) -> bool:
-	var view := get_viewport().get_visible_rect()
-	var half := Vector2.ONE * RoundHudStyle.HIT * 0.5
-	for i in NAMES.size():
-		var center := _raw_center(i, sign, radius)
-		if not view.encloses(Rect2(center - half, half * 2.0)):
-			return false
-	return true
-
-
-func _clamp_center(center: Vector2) -> Vector2:
-	var view := get_viewport().get_visible_rect().size
-	var half := RoundHudStyle.HIT * 0.5
-	var edge := 1.0
-	return Vector2(
-		clampf(center.x, edge + half, maxf(edge + half, view.x - edge - half)),
-		clampf(center.y, edge + half, maxf(edge + half, view.y - edge - half))
-	)
-
-
-func _button_center() -> Vector2:
-	var sz := _button.size
-	if sz.x < 1.0:
-		sz = _button.custom_minimum_size
-	return _button.position + sz * 0.5
+func _set_highlight(tool_id: int) -> void:
+	_highlight = tool_id
+	_radial.highlight(_RING_ORDER.find(tool_id))
 
 
 func _refresh_button() -> void:
@@ -404,18 +336,6 @@ func style_button(hit: float, art: float) -> void:
 func _hud_live() -> bool:
 	var layer := get_parent() as CanvasLayer
 	return layer != null and layer.visible
-
-
-func _draw() -> void:
-	if not _open or _button == null:
-		return
-	var pts := PackedVector2Array()
-	var center := _button_center()
-	for step in 17:
-		var theta := PI * float(step) / 16.0
-		var at := center + Vector2(_fan_sign * sin(theta), -cos(theta)) * _fan_radius
-		pts.append(_clamp_center(at))
-	draw_polyline(pts, ARC_COLOR, 2.0, true)
 
 
 func _make_disc(node_name: String) -> Button:

@@ -69,7 +69,7 @@ func _test_tool_wheel_keys() -> int:
 	if wheel.highlighted() != ToolWheel.Tool.CHOP:
 		printerr("FAIL tool_wheel_keys: scroll highlight %s" % wheel.highlighted())
 		fail += 1
-	var sword_at := _center(wheel.get_node("Sword"))
+	var sword_at := wheel.option_position(ToolWheel.Tool.SWORD)
 	_motion(scene, sword_at)
 	await process_frame
 	if wheel.highlighted() != ToolWheel.Tool.SWORD:
@@ -113,8 +113,8 @@ func _test_tool_wheel_keys() -> int:
 	):
 		printerr("FAIL tool_wheel_keys: key 1 tool %s mode %s" % [wheel.tool, interaction.mode])
 		fail += 1
-	var chop_at := _center(wheel.get_node("Chop"))
 	var button_at := _center(wheel.get_node("ToolButton"))
+	var chop_at := button_at + Vector2.RIGHT * 20.0
 	_mouse(scene, button_at, true)
 	await process_frame
 	_motion(scene, chop_at)
