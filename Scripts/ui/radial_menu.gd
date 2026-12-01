@@ -49,6 +49,8 @@ var _pointer := NO_POINTER
 var _down_at := Vector2.ZERO
 var _last_tap := -DOUBLE_TAP_MS
 var _ink: Control
+var _hint_ink: Control
+var _hint_font: FontVariation
 
 
 func _ready() -> void:
@@ -82,6 +84,18 @@ void fragment() {
 	_ink.draw.connect(_draw_menu)
 	_ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ink.resized.connect(_refresh)
+
+	_hint_font = FontVariation.new()
+	_hint_font.base_font = preload("res://art/ui/fonts/LilitaOne-Regular.ttf")
+	# The HUD face has heavy strokes for counters. Lighten it for a full sentence.
+	_hint_font.variation_embolden = -0.6
+	_hint_font.spacing_space = 1
+
+	_hint_ink = Control.new()
+	_hint_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_ink.texture_filter = RoundHudStyle.FILTER
+	_ink.add_child(_hint_ink)
+	_hint_ink.draw.connect(_draw_hint)
 
 
 func open(
@@ -294,19 +308,32 @@ func _draw_menu() -> void:
 		_ink.draw_rect(frame, GOLD if selected else SAGE, false, scale)
 		_draw_option(_side_entry, frame.get_center(), scale * 0.86, selected)
 
-	var hint_size := maxi(1, roundi(8.0 * scale))
-	var half_hint := (
-		PIXEL_FONT.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size).x * 0.5
-	)
-	var hint_at := Vector2(center.x, center.y - 118.0 * scale)
-	var half_frame := Vector2(half_hint + 5.0 * scale, 6.5 * scale)
-	var frame := Rect2(hint_at - half_frame, half_frame * 2.0)
-	_ink.draw_rect(frame.grow(scale), INK)
-	_ink.draw_rect(frame, SAGE, false, maxf(0.7 * scale, 0.5))
-	_text(hint_at, _hint, hint_size, GOLD)
-
 	if _tap_mode and highlighted >= 0:
 		_draw_explanation(center, scale)
+
+
+func _draw_hint() -> void:
+	var scale := _ring_scale()
+	if _entries.is_empty() or scale <= 0.0:
+		return
+	var font := _hint_font
+	var px := maxi(1, roundi(9.0 * scale))
+	var half_width := font.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * 0.5
+	var hint_at := _ink.size * 0.5 - Vector2(0, 118.0 * scale)
+	var half_frame := Vector2(half_width + 5.0 * scale, 6.5 * scale)
+	var frame := Rect2(hint_at - half_frame, half_frame * 2.0)
+	_hint_ink.draw_rect(frame.grow(scale), INK)
+	_hint_ink.draw_rect(frame, SAGE, false, maxf(0.7 * scale, 0.5))
+	var baseline := (font.get_ascent(px) - font.get_descent(px)) * 0.5
+	_hint_ink.draw_string(
+		font,
+		hint_at + Vector2(-half_width, baseline),
+		_hint,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		px,
+		GOLD
+	)
 
 
 func _draw_option(entry: Entry, at: Vector2, scale: float, selected: bool) -> void:
@@ -433,5 +460,6 @@ func _draw_cost_items(items: Array[Dictionary], baseline: Vector2, px: int, scal
 
 
 func _refresh() -> void:
-	if _ink != null and visible:
+	if _hint_ink != null and visible:
 		_ink.queue_redraw()
+		_hint_ink.queue_redraw()
