@@ -61,7 +61,7 @@ GAMEPLAY = [
     "Scripts/world/map_gen.gd",  # session map parameters applied to the world map
     "Scripts/world/MapGenParams.gd",  # map generation defaults and value ranges
     "Scripts/saves/map_save.gd",  # saved worlds: which parameters a world loads with
-    "Scripts/ui/hearts_hud.gd", "Scripts/player/map_zoom.gd",
+    "Scripts/ui/hearts_hud.gd", "Scripts/player/map_zoom.gd", "Scripts/ui/radial_menu.gd",
     "Scripts/shell/MainMenu.gd", "Scripts/shell/menu_join_flow.gd", "Scripts/shell/menu_worlds.gd",
     "Scripts/shell/menu_volume.gd", "Scripts/shell/menu_gameplay_settings.gd",
     "Scripts/ui/MapAdminPanel.gd", "Scripts/ui/world_save_preview.gd",
@@ -212,6 +212,7 @@ def self_test() -> int:
         (["Scripts/player/sword.tscn"], None, None, True),
         (["Scripts/mechanics/mobs/mob.gd", "README.md"], None, None, True),
         (["Scripts/ui/map_admin_panel.tscn"], None, None, True),
+        (["Scripts/ui/radial_menu.gd"], None, None, True),
         (["Scripts/world/map_gen.gd"], None, None, True),
         (["Scripts/world/map_gen.gd.uid", "docs/audio.md", "tools/verify.sh"], None, None, False),
         (["Scripts/world/MapGenParams.gd"], None, None, True),
