@@ -22,8 +22,7 @@ a soldier, it returns the resources paid for the job. Host saves preserve
 the queue, completed soldiers, and tuning overrides. The Orders disc
 is available wherever the player has living soldiers. It opens the centered
 B2 radial. Tap once to see what an order does and twice to confirm. Follow and
-Hold apply to the player's living soldiers. Move to equips Command for the
-existing selection and map-target gesture. An outside tap dismisses the picker.
+Hold apply to the player's living soldiers. Move to arms a long press on the map. An outside tap dismisses the picker.
 
 ## Preconditions
 
@@ -43,6 +42,7 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 - `train-hidden-after-walk` shows the hero leaving while training continues.
 - `soldier-following` and `soldier-holding` show the Orders disc away from the gate.
 - `soldier-order-explanation` shows the Move to explanation on the left.
+- `move-to-armed` shows the one-shot map mode banner and Cancel button.
 
 ## Proof
 
