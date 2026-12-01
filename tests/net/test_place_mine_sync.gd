@@ -4,6 +4,8 @@ const STALE := Vector2i(19, -59)
 const JOINER_SITE := Vector2i(20, -56)
 const HOST_SITE := Vector2i(24, -50)
 
+const RadialInput := preload("res://tests/helpers/radial_input.gd")
+
 
 func _test_place_mine_sync() -> int:
 	print("-- test_place_mine_sync")
@@ -115,10 +117,10 @@ func _send_joiner_requests(
 	joiner.get_node("CanvasLayer2/MainMenu").hide()
 	joiner.get_node("CanvasLayer1").show()
 	var buildings: Button = joiner.get_node("CanvasLayer1/BuildingsButton")
-	var button: Button = joiner.get_node("CanvasLayer1/BuildPicker/MineButton")
+	var radial: RadialMenu = joiner.get_node(BuildPlacement.RADIAL_PATH)
 	buildings.set_pressed(true)
-	var opened := button.is_visible_in_tree()
-	button.pressed.emit()
+	var opened := radial.visible
+	RadialInput.tap(root, radial, BuildToolRow.picker_tools().find(BuildPlacement.Tool.MINE))
 	var build := interaction.build
 	var center := root.get_visible_rect().get_center()
 	var center_cell := interaction.world_map.local_to_map(

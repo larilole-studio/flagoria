@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const SAWMILL_BUTTON := "CanvasLayer1/BuildPicker/SawmillButton"
 const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
 const TREE_WARNING := "not adjacent to a tree"
 
@@ -29,7 +28,7 @@ func run() -> void:
 	step("open Buildings and select Sawmill")
 	await click(BUILDINGS)
 	await snapshot("sawmill-picker")
-	await click(SAWMILL_BUTTON)
+	await _choose_building(BuildPlacement.Tool.SAWMILL)
 	var center := root.get_visible_rect().get_center()
 	var tile_size := Vector2(map.tile_set.tile_size) * map.global_scale * root.get_camera_2d().zoom
 	if (

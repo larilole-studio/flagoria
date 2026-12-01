@@ -55,7 +55,7 @@ func run() -> void:
 	await _touch(CONTENT + "/Header/Close")
 	await _touch(MENU_ROWS + "/Resume")
 	await click("CanvasLayer1/BuildingsButton")
-	await click("CanvasLayer1/BuildPicker/CastleButton")
+	await _choose_building(BuildPlacement.Tool.CASTLE)
 	if not await _show_preview(
 		BuildCosts.CASTLE, Vector2i(40, 15), "castle-build-preview", ["", "ui_down", "ui_down"]
 	):

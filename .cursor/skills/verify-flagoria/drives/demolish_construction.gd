@@ -6,8 +6,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const TOWER_BUTTON := "CanvasLayer1/BuildPicker/TowerButton"
-const DEMOLISH_BUTTON := "CanvasLayer1/BuildPicker/DemolishButton"
 
 
 func run() -> void:
@@ -26,7 +24,7 @@ func run() -> void:
 		return
 	step("place tower through the picker")
 	await click(BUILDINGS)
-	await click(TOWER_BUTTON)
+	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var start_cell := map.local_to_map(map.to_local(interaction.to_world(center)))
 	var target := to_window(map, map.map_to_local(anchor))
@@ -39,12 +37,12 @@ func run() -> void:
 		return
 	step("open picker and preview demolition")
 	await click(BUILDINGS)
-	var button: Button = current_scene.get_node(DEMOLISH_BUTTON)
-	if not button.is_visible_in_tree():
+	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	if not radial.visible:
 		done(false)
 		return
 	await snapshot("demolish-picker")
-	await click(DEMOLISH_BUTTON)
+	await _choose_building(BuildPlacement.Tool.DEMOLISH)
 	var preview := [false]
 	await tap_cell(
 		anchor,

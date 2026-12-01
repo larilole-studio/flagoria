@@ -1,11 +1,10 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 ## Checks the mirrored thumb controls and opens and closes the Buildings
-## picker beside them. Picks Plank, opens parchment, toggles interact, and taps Run.
+## radial. Explains a building, picks Plank, opens parchment, and taps Run.
 ## bin/launch.sh drives/hud_round_buttons.gd --display --seed 49
 
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const PLANK := "CanvasLayer1/BuildPicker/PlankButton"
 const MAP_BUTTON := "CanvasLayer1/MapButton"
 const RUN_BUTTON := "CanvasLayer1/RunButton"
 
@@ -16,12 +15,13 @@ func run() -> void:
 	var parchment: ParchmentMap = current_scene.get_node("CanvasLayer1/ParchmentMap")
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	var buildings := current_scene.get_node(BUILDINGS) as Button
+	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
 	var ok := await wait_until(
 		func() -> bool:
 			return (
 				buildings.size.x >= RoundHudStyle.HIT
 				and not parchment.is_open()
-				and not _plank().visible
+				and not radial.visible
 			),
 		5.0
 	)
@@ -38,25 +38,23 @@ func run() -> void:
 
 	step("building-list")
 	await click(BUILDINGS)
-	ok = ok and await wait_until(func() -> bool: return _plank().visible, 2.0)
-	ok = ok and _picker_ok()
+	ok = ok and radial.visible and radial.option_count() == 9
+	await _choose_building(BuildPlacement.Tool.BARRACKS, 1)
+	var barracks := BuildToolRow.picker_tools().find(BuildPlacement.Tool.BARRACKS)
+	ok = ok and radial.highlighted == barracks and interaction.build.tool == BuildPlacement.Tool.CUT
+	var before_open_move := hero().position
+	await hold("ui_right", 8)
+	ok = ok and hero().position.is_equal_approx(before_open_move)
 	await snapshot("building-list")
-	await click(BUILDINGS)
-	ok = ok and await wait_until(func() -> bool: return not _plank().visible, 2.0)
+	await click(MENU_BUTTON)
+	ok = ok and not radial.visible and not current_scene.get_node(MENU_PANEL).visible
 	await snapshot("building-dismissed")
-	print("hud round: list closed %s" % (not _plank().visible))
 
 	step("building-selected")
 	await click(BUILDINGS)
-	await click(PLANK)
-	var picked: bool = interaction.build.tool == BuildPlacement.Tool.PLANK and not _plank().visible
-	await click(BUILDINGS)
-	var plank := _plank()
-	picked = picked and plank.visible and plank.button_pressed and _selected(plank)
-	ok = ok and picked
+	await _choose_building(BuildPlacement.Tool.PLANK)
+	ok = ok and interaction.build.tool == BuildPlacement.Tool.PLANK and not radial.visible
 	await snapshot("building-selected")
-	print("hud round: plank tool %s ring %s" % [interaction.build.tool, picked])
-	await click(BUILDINGS)
 
 	step("parchment")
 	await click(MAP_BUTTON)
@@ -97,10 +95,6 @@ func run() -> void:
 			and current_scene.get_node_or_null("CanvasLayer1/MapReopen") == null
 		)
 	)
-
-
-func _plank() -> Button:
-	return current_scene.get_node(PLANK) as Button
 
 
 func _cluster_ok() -> bool:
@@ -166,30 +160,6 @@ func _cluster_ok() -> bool:
 	return true
 
 
-func _picker_ok() -> bool:
-	var buildings := current_scene.get_node(BUILDINGS) as Button
-	var picker := current_scene.get_node("CanvasLayer1/BuildPicker") as Control
-	var view := current_scene.get_viewport().get_visible_rect()
-	var origin := buildings.get_global_rect().get_center()
-	var count := 0
-	for child in picker.get_children():
-		var button := child as Button
-		if button == null or not button.visible:
-			continue
-		count += 1
-		var rect := button.get_global_rect()
-		# Outer ring is 90 px at scale 1, and can grow so captions fit.
-		if (
-			not view.encloses(rect)
-			or rect.get_center().x > origin.x
-			or rect.get_center().distance_to(origin) > HudToolRow.PICKER_RADII[1] * 1.5
-			or not _round(button)
-		):
-			printerr("hud round: %s misplaced at %s" % [button.name, rect])
-			return false
-	return count == BuildToolRow.picker_tools().size()
-
-
 func _disc_is(button: Button, stem: String) -> bool:
 	var box := button.get_theme_stylebox("normal") as StyleBoxTexture
 	return box != null and box.texture != null and box.texture == RoundHudStyle.texture(stem)
@@ -200,12 +170,3 @@ func _round(button: Button, hit := RoundHudStyle.HIT) -> bool:
 	if box == null or box.texture == null:
 		return false
 	return absf(button.size.x - button.size.y) <= 1.0 and is_equal_approx(button.size.x, hit)
-
-
-func _selected(button: Button) -> bool:
-	if not button.button_pressed:
-		return false
-	var box := button.get_theme_stylebox("pressed") as StyleBoxTexture
-	if box == null or box.texture == null:
-		return false
-	return box.texture == RoundHudStyle.texture("pick_plank_selected")

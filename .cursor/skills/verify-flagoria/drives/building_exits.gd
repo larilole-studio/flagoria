@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const PICKER := "CanvasLayer1/BuildPicker/"
 const DIRECTIONS := [["ui_left", "ui_right"], ["ui_up", "ui_down"]]
 
 var _map: TileMap
@@ -32,11 +31,11 @@ func run() -> void:
 		done(false)
 		return
 	for building in [
-		[BuildCosts.SAWMILL, "sawmill", "SawmillButton", Vector2i.ZERO],
-		[BuildCosts.MINE, "mine", "MineButton", Vector2i.ZERO],
-		[BuildCosts.GUARD_POST, "guard_post", "GuardButton", Vector2i.UP],
-		[BuildCosts.BARRACKS, "barracks", "BarracksButton", Vector2i.UP],
-		[BuildCosts.TOWER, "tower_wood", "TowerButton", Vector2i.UP],
+		[BuildCosts.SAWMILL, "sawmill", BuildPlacement.Tool.SAWMILL, Vector2i.ZERO],
+		[BuildCosts.MINE, "mine", BuildPlacement.Tool.MINE, Vector2i.ZERO],
+		[BuildCosts.GUARD_POST, "guard_post", BuildPlacement.Tool.GUARD, Vector2i.UP],
+		[BuildCosts.BARRACKS, "barracks", BuildPlacement.Tool.BARRACKS, Vector2i.UP],
+		[BuildCosts.TOWER, "tower_wood", BuildPlacement.Tool.TOWER, Vector2i.UP],
 	]:
 		if not await _check_building(building):
 			done(false)
@@ -98,7 +97,7 @@ func _wall_blocks_west(gate: Vector2i) -> bool:
 		return false
 	await tap_key(KEY_3)
 	await click(BUILDINGS)
-	await click(PICKER + "WallButton")
+	await _choose_building(BuildPlacement.Tool.WALL)
 	await _drag_to(outside)
 	if not _map.has_wall(outside):
 		printerr("building_exits: could not place the west palisade at ", outside)
@@ -135,7 +134,7 @@ func _check_building(building: Array) -> bool:
 	if not await _walk_path(site["path"]):
 		return false
 	await click(BUILDINGS)
-	await click(PICKER + building[2])
+	await _choose_building(building[2])
 	await _drag_to(anchor)
 	if _map.structure_placement_at(anchor).get("name") != name:
 		printerr("building_exits: placement did not reach ", name, " at ", anchor)

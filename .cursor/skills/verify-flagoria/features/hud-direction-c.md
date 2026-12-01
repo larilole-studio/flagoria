@@ -7,7 +7,7 @@ In-match HUD uses `art/ui/hud_e4/` sage discs and Candy Glass stickers with line
 
 ## How to get to it (user POV)
 
-- Host a match. The hearts and counters float on one top-left line, Map and Menu sit top-right, and the lower thumb controls use sage soft-shadow discs. Buildings opens two rings over the dimmed playfield.
+- Host a match. The hearts and counters float on one top-left line, Map and Menu sit top-right, and the lower thumb controls use sage soft-shadow discs. Buildings opens a centered radial over the blurred and dimmed playfield.
 
 ## Driving it with verify-flagoria helpers
 

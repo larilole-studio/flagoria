@@ -4,6 +4,8 @@ const STALE := Vector2i(19, -59)
 const JOINER_SITE := Vector2i(20, -56)
 const HOST_SITE := Vector2i(24, -50)
 
+const RadialInput := preload("res://tests/helpers/radial_input.gd")
+
 
 func _test_place_sawmill_sync() -> int:
 	print("-- test_place_sawmill_sync")
@@ -123,10 +125,12 @@ func _send_joiner_requests(
 	joiner.get_node("CanvasLayer2/MainMenu").hide()
 	joiner.get_node("CanvasLayer1").show()
 	var buildings: Button = joiner.get_node("CanvasLayer1/BuildingsButton")
-	var button: Button = joiner.get_node("CanvasLayer1/BuildPicker/SawmillButton")
+	var radial: RadialMenu = joiner.get_node(BuildPlacement.RADIAL_PATH)
 	buildings.set_pressed(true)
-	var opened := button.is_visible_in_tree()
-	button.pressed.emit()
+	var opened := radial.visible
+	var sawmill := BuildToolRow.picker_tools().find(BuildPlacement.Tool.SAWMILL)
+	var quote := radial.option_entry(sawmill).cost
+	RadialInput.tap(root, radial, sawmill)
 	var build := interaction.build
 	var center := root.get_visible_rect().get_center()
 	var center_cell := interaction.world_map.local_to_map(
@@ -134,7 +138,7 @@ func _send_joiner_requests(
 	)
 	if (
 		not opened
-		or button.get_node("Caption").text != "Sawmill\n15 stone"
+		or quote != "15 stone"
 		or build.tool != BuildPlacement.Tool.SAWMILL
 		or build.cells.size() != 6
 		or not build.cells.has(center_cell)

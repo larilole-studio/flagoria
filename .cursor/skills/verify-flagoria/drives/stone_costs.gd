@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const PICKER := "CanvasLayer1/BuildPicker/"
 
 
 func run() -> void:
@@ -15,13 +14,17 @@ func run() -> void:
 	await grant_resources("AddWood")
 	step("open Buildings and show split prices")
 	await click(BUILDINGS)
-	await snapshot("buildings-picker")
-	for building in ["CastleButton", "GuardButton", "BarracksButton"]:
-		var caption: Label = current_scene.get_node(PICKER + building + "/Caption")
-		if not caption.is_visible_in_tree():
-			printerr("stone costs: missing picker price for ", building)
+	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	for tool in [
+		BuildPlacement.Tool.CASTLE, BuildPlacement.Tool.GUARD, BuildPlacement.Tool.BARRACKS
+	]:
+		await _choose_building(tool, 1)
+		var entry := radial.option_entry(radial.highlighted)
+		if not radial.visible or not entry.cost.contains("stone"):
+			printerr("stone costs: missing picker price for ", tool)
 			done(false)
 			return
+	await snapshot("buildings-picker")
 	await click(BUILDINGS)
 	await toggle_mode()
 	var site := await guard_site(map, interaction)
@@ -30,7 +33,7 @@ func run() -> void:
 		done(false)
 		return
 	await click(BUILDINGS)
-	await click(PICKER + "GuardButton")
+	await _choose_building(BuildPlacement.Tool.GUARD)
 	var anchor := site[1]
 	var refused := [false]
 	step("refuse a guard post with no stone")
@@ -91,7 +94,7 @@ func run() -> void:
 
 	step("demolish the guard post and refund both resources")
 	await click(BUILDINGS)
-	await click(PICKER + "DemolishButton")
+	await _choose_building(BuildPlacement.Tool.DEMOLISH)
 	var refundable := [false]
 	await tap_cell(
 		anchor,

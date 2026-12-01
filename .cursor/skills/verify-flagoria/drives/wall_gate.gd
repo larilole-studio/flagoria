@@ -11,7 +11,7 @@ func run() -> void:
 	await hold("ui_down", 12)
 	await tap_key(KEY_3)
 	await click("CanvasLayer1/BuildingsButton")
-	await click("CanvasLayer1/BuildPicker/WallButton")
+	await _choose_building(BuildPlacement.Tool.WALL)
 	var gate := _find_starter(interaction, map)
 	if gate == Vector2i.MAX:
 		printerr("wall_gate: no supported starter in reach")

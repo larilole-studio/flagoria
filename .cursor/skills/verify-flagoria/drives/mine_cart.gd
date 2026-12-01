@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const MINE_BUTTON := "CanvasLayer1/BuildPicker/MineButton"
 const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
 const WORLD_LIST := WORLDS_VIEW + "/Body/Scroll/List"
 
@@ -27,7 +26,7 @@ func run() -> void:
 	await click(MENU_ROWS + "/Resume")
 	await click(BUILDINGS)
 	await snapshot("picker")
-	await click(MINE_BUTTON)
+	await _choose_building(BuildPlacement.Tool.MINE)
 	var start := root.get_final_transform() * (center + Vector2(-60, -64))
 	var offset := to_window(map, map.map_to_local(site)) - to_window(map, map.map_to_local(origin))
 	await BuildDrag.drag_touch(

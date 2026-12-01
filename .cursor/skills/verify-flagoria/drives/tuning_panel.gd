@@ -47,7 +47,7 @@ func run() -> void:
 		return
 	await _touch(MENU_ROWS + "/Resume")
 	await click("CanvasLayer1/BuildingsButton")
-	await click("CanvasLayer1/BuildPicker/CastleButton")
+	await _choose_building(BuildPlacement.Tool.CASTLE)
 	if not await _show_preview(BuildCosts.CASTLE, Vector2i(36, 15), "castle-build-preview"):
 		_fail("no reachable castle preview showing 36 wood and 15 stone")
 		return
@@ -80,7 +80,7 @@ func _reload_with_mine_price() -> bool:
 		return _fail("saved world did not load")
 	await grant_resources()
 	await click("CanvasLayer1/BuildingsButton")
-	await click("CanvasLayer1/BuildPicker/MineButton")
+	await _choose_building(BuildPlacement.Tool.MINE)
 	return (
 		await _show_preview(BuildCosts.MINE, Vector2i(20, 0), "mine-build-preview-20")
 		or _fail("no reachable mine preview showing 20 wood after loading")

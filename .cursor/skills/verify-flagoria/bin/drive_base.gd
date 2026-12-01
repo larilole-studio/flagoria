@@ -189,6 +189,25 @@ func click(path: String) -> void:
 		await process_frame
 
 
+func _choose_building(tool: BuildPlacement.Tool, taps := 2) -> void:
+	var radial := current_scene.get_node(BuildPlacement.RADIAL_PATH) as RadialMenu
+	var index := BuildToolRow.picker_tools().find(tool)
+	await _tap_radial(radial, index, taps)
+
+
+func _tap_radial(radial: RadialMenu, index: int, taps := 2) -> void:
+	var at := root.get_final_transform() * radial.option_position(index)
+	for i in range(taps):
+		for pressed in [true, false]:
+			var touch := InputEventScreenTouch.new()
+			touch.index = 1
+			touch.pressed = pressed
+			touch.position = at
+			Input.parse_input_event(touch)
+			Input.flush_buffered_events()
+	await process_frame
+
+
 ## Window pixels for a point local to a canvas item: through its canvas
 ## transform (camera included) and the window's stretch transform. Input
 ## events are given in window pixels, which the root viewport maps back.

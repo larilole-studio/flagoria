@@ -2,7 +2,7 @@ class_name HudToolRow
 extends Node
 ## Map and Menu sit along the top edge. Attack mirrors the joystick, with Run
 ## and the tool wheel around it. Buildings sits beside that cluster and opens
-## two rings over a dimmed playfield.
+## a centered radial over the match.
 ## Customize HUD can move these controls and the tool wheel. Layout follows
 ## viewport and visibility changes. A dedicated host builds no tool wheel.
 
@@ -12,17 +12,11 @@ const CANVAS_SIZE := Vector2(480, 270)
 const GAP := 4.0
 const WHEEL_GAP := 2.0
 const SIDE := 12.0
-const PICKER_RADII := [50.0, 90.0]
-const PICKER_ANGLES := [[0.0, 50.0, 100.0], [0.0, 29.0, 58.0, 87.0, 116.0, 145.0]]
-const PICKER_SPACING := 40.0
-const PLAYER_CLEARANCE := 70.0
 const LAYOUT := {
 	"menu": Vector2(444, 12),
 	"map": Vector2(404, 12),
 	"joystick": Vector2(77, 201),
 }
-
-var _picker_dimmer: ColorRect
 
 
 func _ready() -> void:
@@ -90,7 +84,6 @@ func _restore_touch_defaults(layer: Node) -> void:
 	_place_attack(layer)
 	_place_combat(layer)
 	_place_tool(layer)
-	place_build_picker(layer)
 
 
 func _place_menu(layer: Node) -> void:
@@ -200,197 +193,7 @@ func _place_joystick(layer: Node) -> void:
 		stick.scale = Vector2.ONE
 
 
-func _input(event: InputEvent) -> void:
-	if (
-		not (
-			event is InputEventScreenTouch
-			or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
-		)
-		or not event.pressed
-	):
-		return
-	var layer := get_parent()
-	var picker := layer.get_node_or_null("BuildPicker") as Control
-	var buildings := layer.get_node_or_null("BuildingsButton") as BaseButton
-	if (
-		picker == null
-		or buildings == null
-		or not buildings.button_pressed
-		or not picker.is_visible_in_tree()
-	):
-		return
-	var point: Vector2 = event.position
-	if buildings.get_global_rect().has_point(point):
-		return
-	for child in picker.get_children():
-		if child is Button and child.visible and child.get_global_rect().has_point(point):
-			return
-	get_viewport().set_input_as_handled()
-	buildings.set_pressed(false)
-
-
-func place_build_picker(layer: Node) -> void:
-	var buildings := layer.get_node_or_null("BuildingsButton") as BaseButton
-	var picker := layer.get_node_or_null("BuildPicker") as Control
-	if _picker_dimmer != null:
-		_picker_dimmer.hide()
-	if (
-		buildings == null
-		or picker == null
-		or not buildings.button_pressed
-		or HudLayoutVisual.blocks_hud_actions()
-	):
-		return
-	var buttons: Array[Button] = []
-	for child in picker.get_children():
-		if (
-			child is Button
-			and child.get_meta(&"picker_available", true)
-			and not child.is_queued_for_deletion()
-		):
-			buttons.append(child)
-	if buttons.is_empty():
-		return
-	var view := get_viewport().get_visible_rect()
-	_show_picker_dimmer(layer, view)
-	var origin := buildings.get_global_rect().get_center()
-	var inward := 1.0 if origin.x < view.get_center().x else -1.0
-	var blocked := _picker_obstacles(layer)
-	var slots := _picker_slots(buttons, origin, inward, view, blocked)
-	_pin(picker)
-	picker.position = Vector2.ZERO
-	picker.z_index = 2
-	for button in buttons:
-		var disc: Rect2 = slots[button][0]
-		var caption: Rect2 = slots[button][1]
-		var label := button.get_node("Caption") as Label
-		_pin(button)
-		button.position = disc.position
-		button.z_index = 3
-		label.visible = caption.has_area()
-		if label.visible:
-			label.position = caption.position - disc.position
-		button.show()
-
-
-func _show_picker_dimmer(layer: Node, view: Rect2) -> void:
-	if _picker_dimmer == null:
-		_picker_dimmer = ColorRect.new()
-		_picker_dimmer.name = "BuildPickerDimmer"
-		_picker_dimmer.color = Color(0, 0, 0, 0.45)
-		_picker_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
-		_picker_dimmer.z_index = 1
-		layer.add_child(_picker_dimmer)
-		# GUI hit testing follows tree order, independently of draw order.
-		layer.move_child(_picker_dimmer, 0)
-	_picker_dimmer.position = view.position
-	_picker_dimmer.size = view.size
-	_picker_dimmer.show()
-
-
-func _picker_slots(
-	buttons: Array[Button], origin: Vector2, inward: float, view: Rect2, blocked: Array[Rect2]
-) -> Dictionary:
-	var first_fit := {}
-	var first_side := inward
-	# Increase both radii proportionally, testing both sides at each size.
-	var steps := ceili(view.size.length() - PICKER_RADII[0])
-	for extra in range(maxi(0, steps) + 1):
-		var scale_factor := 1.0 + extra / PICKER_RADII[0]
-		for side: float in [inward, -inward]:
-			var slots := _picker_candidate(buttons, origin, side, scale_factor, view, blocked)
-			if slots.is_empty():
-				continue
-			if _picker_captions(slots, side, view, blocked, true):
-				_picker_captions(slots, side, view, blocked)
-				return slots
-			if first_fit.is_empty():
-				first_fit = slots
-				first_side = side
-	if first_fit.is_empty():
-		first_fit = _picker_candidate(buttons, origin, inward, 1.0, view, blocked, true)
-	_picker_captions(first_fit, first_side, view, blocked)
-	return first_fit
-
-
-func _picker_candidate(
-	buttons: Array[Button],
-	origin: Vector2,
-	side: float,
-	scale_factor: float,
-	view: Rect2,
-	blocked: Array[Rect2],
-	clamp_to_view := false
-) -> Dictionary:
-	var slots := {}
-	var occupied := blocked.duplicate()
-	for button in buttons:
-		var index: int = button.get_meta(&"picker_slot")
-		var inner_count: int = PICKER_ANGLES[0].size()
-		var ring := 0 if index < inner_count else 1
-		var angle := deg_to_rad(PICKER_ANGLES[ring][index - ring * inner_count])
-		var offset := (
-			Vector2(side * sin(angle), -cos(angle)) * float(PICKER_RADII[ring]) * scale_factor
-		)
-		var center := (origin + offset).round()
-		var rect := Rect2(center - button.size * 0.5, button.size)
-		if clamp_to_view:
-			rect = HudLayoutVisual.nearest_clear_rect(rect, view, occupied)
-		else:
-			var nearest := view.get_center().clamp(rect.position, rect.end)
-			if nearest.distance_to(view.get_center()) < PLAYER_CLEARANCE:
-				return {}
-			if not HudLayoutVisual.rect_clear(rect, view, occupied, PICKER_SPACING):
-				return {}
-		slots[button] = [rect]
-		occupied.append(rect)
-	return slots
-
-
-func _picker_captions(
-	slots: Dictionary, side: float, view: Rect2, blocked: Array[Rect2], reserve := false
-) -> bool:
-	var occupied := blocked.duplicate()
-	for slot: Array in slots.values():
-		occupied.append(slot[0])
-	var all_fit := true
-	for button: Button in slots:
-		var label := button.get_node("Caption") as Label
-		var extent := label.get_minimum_size()
-		var disc: Rect2 = slots[button][0]
-		var caption := _picker_caption(disc, extent, side, view, occupied)
-		if not reserve:
-			if not caption.has_area() and "\n" in label.text:
-				var nearby := view.intersection(disc.grow(55.0))
-				var target := Rect2(disc.get_center() - extent * 0.5, extent).grow(1.0)
-				var clear := HudLayoutVisual.nearest_clear_rect(target, nearby, occupied)
-				if HudLayoutVisual.rect_clear(clear, nearby, occupied):
-					caption = clear.grow(-1.0)
-			slots[button].append(caption)
-		if caption.has_area():
-			occupied.append(caption.grow(1.0))
-		else:
-			all_fit = false
-	return all_fit
-
-
-func _picker_caption(
-	disc: Rect2, size: Vector2, side: float, view: Rect2, occupied: Array[Rect2]
-) -> Rect2:
-	var center := disc.get_center()
-	var distance := (disc.size + size) * 0.5 + Vector2.ONE * 2.0
-	for direction: Vector2 in [Vector2.DOWN, Vector2(side, 0), Vector2.UP, Vector2(-side, 0)]:
-		var base := center + direction * distance - size * 0.5
-		var cross := Vector2(-direction.y, direction.x)
-		for offset: float in [0.0, -10.0, 10.0, -20.0, 20.0]:
-			var rect := Rect2((base + cross * offset).round(), size)
-			# Reserve one pixel for the text outline on each side.
-			if HudLayoutVisual.rect_clear(rect.grow(1.0), view, occupied):
-				return rect
-	return Rect2()
-
-
-func _picker_obstacles(layer: Node, exclude: CanvasItem = null) -> Array[Rect2]:
+func _hud_obstacles(layer: Node, exclude: CanvasItem = null) -> Array[Rect2]:
 	var blocked: Array[Rect2] = []
 	var layout := get_node("/root/HudLayout")
 	for id in layout.IDS:
@@ -472,10 +275,9 @@ func place_custom_popups(layer: Node) -> void:
 		var rect := buildings.get_global_rect()
 		var view := get_viewport().get_visible_rect().grow(-SIDE)
 		var clear_rect := HudLayoutVisual.nearest_clear_rect(
-			rect, view, _picker_obstacles(layer, buildings)
+			rect, view, _hud_obstacles(layer, buildings)
 		)
 		buildings.global_position = clear_rect.position
-	place_build_picker(layer)
 
 
 func _pin(control: Control) -> void:

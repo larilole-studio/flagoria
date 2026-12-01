@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const MINE_BUTTON := "CanvasLayer1/BuildPicker/MineButton"
 const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
 const ROCK_WARNING := "not adjacent to a rock"
 
@@ -27,7 +26,7 @@ func run() -> void:
 	step("open Buildings and select Mine")
 	await click(BUILDINGS)
 	await snapshot("mine-picker")
-	await click(MINE_BUTTON)
+	await _choose_building(BuildPlacement.Tool.MINE)
 	var center_cell := interaction.get_canvas_transform() * interaction.cell_center(origin)
 	if (
 		build.tool != BuildPlacement.Tool.MINE
