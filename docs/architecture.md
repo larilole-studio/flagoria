@@ -217,6 +217,8 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/ui/round_hud_style.gd`
 - `Scripts/ui/score_hud.gd`
 - `Scripts/ui/scoreboard_panel.gd`
+- `Scripts/ui/soldier_move_mode.gd`
+- `Scripts/ui/soldier_order_radial.gd`
 - `Scripts/ui/status_plate_hud.gd`
 - `Scripts/ui/tool_wheel.gd`
 - `Scripts/ui/tuning_panel.gd`
