@@ -74,7 +74,7 @@ static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
 			kind = BuildCosts.PLANK
 		BuildPlacement.Tool.WALL:
 			kind = BuildCosts.WALL_BLOCK
-	var cost := BuildCosts.label(BuildCosts.price(kind)) if BuildCosts.has_price(kind) else ""
+	var cost := BuildCosts.price(kind) if BuildCosts.has_price(kind) else Vector2i.ZERO
 	return RadialMenu.Entry.new(title, art, DESCRIPTIONS[tool], cost)
 
 

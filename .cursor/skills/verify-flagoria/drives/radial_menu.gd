@@ -29,7 +29,7 @@ func run() -> void:
 			"Barracks",
 			RoundHudStyle.texture("pick_barracks_normal"),
 			"Train soldiers at the gate.",
-			"20 wood   10 stone"
+			Vector2i(20, 10)
 		),
 		RadialMenu.Entry.new("Mine", RoundHudStyle.texture("pick_mine_normal"), "Produce stone."),
 		RadialMenu.Entry.new(

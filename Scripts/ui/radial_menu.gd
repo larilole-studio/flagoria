@@ -11,6 +11,7 @@ const INK := Color("#141B1B")
 const SAGE := Color("#5F7160")
 const GOLD := Color("#FFE18D")
 const OFFWHITE := Color("#F1EAF1")
+const SHORT_COST := Color("#FF636E")
 const FACE := Color("#243C3A")
 const SELECTED_FACE := Color("#684D24")
 const SHADOW := Color(0.03, 0.06, 0.06, 0.42)
@@ -28,9 +29,9 @@ class Entry:
 	var title: String
 	var icon: Texture2D
 	var description: String
-	var cost: String
+	var cost: Vector2i
 
-	func _init(label: String, art: Texture2D, detail := "", price := "") -> void:
+	func _init(label: String, art: Texture2D, detail := "", price := Vector2i.ZERO) -> void:
 		title = label
 		icon = art
 		description = detail
@@ -40,6 +41,7 @@ class Entry:
 var highlighted := -1
 var _entries: Array[Entry] = []
 var _side_entry: Entry
+var _cost_inventory: Inventory
 var _hint := ""
 var _tap_mode := true
 var _first_angle := 0.0
@@ -87,11 +89,13 @@ func open(
 	hint: String,
 	tap_mode := true,
 	first_angle := 0.0,
-	side_entry: Entry = null
+	side_entry: Entry = null,
+	cost_inventory: Inventory = null
 ) -> void:
 	assert(entries.size() >= 2)
 	_entries = entries
 	_side_entry = side_entry
+	_set_cost_inventory(cost_inventory)
 	_hint = hint
 	_tap_mode = tap_mode
 	_first_angle = first_angle
@@ -110,6 +114,7 @@ func dismiss() -> void:
 
 
 func _close() -> void:
+	_set_cost_inventory(null)
 	remove_from_group(INPUT_CAPTURE_GROUP)
 	hide()
 
@@ -140,6 +145,40 @@ func option_position(index: int) -> Vector2:
 		return _side_rect().get_center()
 	var angle := _first_angle + TAU * float(index) / _entries.size()
 	return _ink.size * 0.5 + Vector2.from_angle(angle) * CONTENT * _ring_scale()
+
+
+func explanation_cost_items() -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	if not visible or not _tap_mode or highlighted < 0:
+		return items
+	var cost := option_entry(highlighted).cost
+	for resource in [Inventory.WOOD, Inventory.STONE]:
+		var amount := cost.x if resource == Inventory.WOOD else cost.y
+		if amount <= 0:
+			continue
+		var icon := "log" if resource == Inventory.WOOD else "stone"
+		var short := (
+			is_instance_valid(_cost_inventory) and _cost_inventory.count_of(resource) < amount
+		)
+		items.append(
+			{
+				"icon": RoundHudStyle.texture(icon),
+				"amount": amount,
+				"color": SHORT_COST if short else OFFWHITE
+			}
+		)
+	return items
+
+
+func _set_cost_inventory(inventory: Inventory) -> void:
+	if inventory == _cost_inventory:
+		return
+	var redraw := _refresh.unbind(2)
+	if is_instance_valid(_cost_inventory):
+		_cost_inventory.changed.disconnect(redraw)
+	_cost_inventory = inventory
+	if is_instance_valid(_cost_inventory):
+		_cost_inventory.changed.connect(redraw)
 
 
 func _input(event: InputEvent) -> void:
@@ -334,8 +373,9 @@ func _draw_explanation(center: Vector2, scale: float) -> void:
 		)
 		. y
 	)
+	var cost_items := explanation_cost_items()
 	var cost_height := (
-		(PIXEL_FONT.get_height(body_px) + 2.0 * scale) if not entry.cost.is_empty() else 0.0
+		0.0 if cost_items.is_empty() else PIXEL_FONT.get_height(body_px) + 2.0 * scale
 	)
 	var height := (
 		inset * 2.0 + PIXEL_FONT.get_height(title_px) + 3.0 * scale + cost_height + body_height
@@ -361,9 +401,7 @@ func _draw_explanation(center: Vector2, scale: float) -> void:
 	text_at.y += PIXEL_FONT.get_height(title_px) + 3.0 * scale
 	text_at.y += PIXEL_FONT.get_ascent(body_px)
 	if cost_height > 0.0:
-		_ink.draw_string(
-			PIXEL_FONT, text_at, entry.cost, HORIZONTAL_ALIGNMENT_LEFT, -1, body_px, OFFWHITE
-		)
+		_draw_cost_items(cost_items, text_at, body_px, scale)
 		text_at.y += cost_height
 	_ink.draw_multiline_string(
 		PIXEL_FONT,
@@ -375,6 +413,23 @@ func _draw_explanation(center: Vector2, scale: float) -> void:
 		-1,
 		OFFWHITE
 	)
+
+
+func _draw_cost_items(items: Array[Dictionary], baseline: Vector2, px: int, scale: float) -> void:
+	var icon_size := 9.0 * scale
+	var icon_y := (
+		baseline.y - PIXEL_FONT.get_ascent(px) + (PIXEL_FONT.get_height(px) - icon_size) * 0.5
+	)
+	for item in items:
+		_ink.draw_texture_rect(item.icon, Rect2(baseline.x, icon_y, icon_size, icon_size), false)
+		baseline.x += icon_size + 2.0 * scale
+		var amount := str(item.amount)
+		_ink.draw_string(
+			PIXEL_FONT, baseline, amount, HORIZONTAL_ALIGNMENT_LEFT, -1, px, item.color
+		)
+		baseline.x += (
+			PIXEL_FONT.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 6.0 * scale
+		)
 
 
 func _refresh() -> void:

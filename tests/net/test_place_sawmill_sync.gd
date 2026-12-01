@@ -138,7 +138,7 @@ func _send_joiner_requests(
 	)
 	if (
 		not opened
-		or quote != "15 stone"
+		or quote != Vector2i(0, 15)
 		or build.tool != BuildPlacement.Tool.SAWMILL
 		or build.cells.size() != 6
 		or not build.cells.has(center_cell)

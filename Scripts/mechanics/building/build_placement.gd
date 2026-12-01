@@ -337,8 +337,7 @@ func _plank_run_from_reachable_start() -> Array[Vector2i]:
 
 func _commit_plank(inventory: Inventory) -> bool:
 	var placeable := longest_placeable(_plank_run_from_reachable_start(), inventory)
-	# Route through Interaction so multiplayer asks the host (#297). Offline
-	# and host-alone still spend and write through ConstructionPlacer.place.
+	# Interaction routes multiplayer placements through the host (#297).
 	return not placeable.is_empty() and _interaction.place_planks(placeable)
 
 
@@ -369,7 +368,8 @@ func _open_picker() -> void:
 		"Single tap explains — double tap selects",
 		true,
 		-PI * 0.75,
-		BuildToolRow.radial_entry(Tool.DEMOLISH)
+		BuildToolRow.radial_entry(Tool.DEMOLISH),
+		available_inventory()
 	)
 
 
