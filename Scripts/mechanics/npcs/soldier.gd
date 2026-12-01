@@ -46,6 +46,7 @@ var _strike_cd := 0.0
 var _hurt_cd := 0.0
 var _scan_cd := 0.0
 var _engaged := false
+var _attack_acquired := false
 var _unit_target: Node2D
 var _building_target := {}
 var _displayed_strikes := 0
@@ -100,7 +101,12 @@ func member_count() -> int:
 
 
 func can_group() -> bool:
-	return is_owned_alive(owner_peer) and state == State.IDLE and order != "move" and not _engaged
+	return (
+		is_owned_alive(owner_peer)
+		and state == State.IDLE
+		and order in ["follow", "hold"]
+		and not _engaged
+	)
 
 
 func strike_damage() -> int:
@@ -171,8 +177,10 @@ func think(delta: float) -> void:
 	if _scan_cd <= 0.0:
 		_scan_cd = SCAN_INTERVAL
 		_scan_targets()
-	_engaged = _engage(delta)
+	_engaged = order != "regroup" and _engage(delta)
 	if not _engaged:
+		if order == "attack":
+			set_order("hold")
 		_set_detour_target(0)
 		_step_move(delta)
 
@@ -187,8 +195,11 @@ func _step_move(delta: float) -> void:
 	if order == "hold":
 		_walk_toward(_hold_pos, delta, RETURN_STOP)
 		return
-	if order == "move":
+	if order in ["move", "regroup"]:
 		_step_command(delta)
+		return
+	if order == "guard":
+		_walk_order(move_target, delta, 0.5)
 		return
 	var owner := get_node_or_null("../../" + str(owner_peer)) as Node2D
 	if owner == null or not is_alive(owner):
@@ -326,19 +337,25 @@ func _scan_targets() -> void:
 	var world := get_node_or_null("../..")
 	if world == null:
 		return
-	var mobs := world.get_node_or_null("Mobs") as MobSpawner
-	var units: Array = get_parent().get_children()
-	if mobs != null:
-		units.append_array(mobs.mobs())
-	var sight := Tuning.value(&"soldiers.sight_range")
-	_unit_target = SoldierTarget.pick(self, units, players(), sight)
-	var health := world.get_node_or_null("BuildingHealth") as BuildingHealth
-	_building_target = {}
-	if health != null:
-		var reach := sight
+	var sight := float(Tuning.value(&"soldiers.sight_range"))
+	if order == "attack":
 		if is_instance_valid(_unit_target):
-			reach = global_position.distance_to(_unit_target.global_position)
-		_building_target = health.nearest_enemy(global_position, reach, owner_peer)
+			move_target = _unit_target.global_position
+		elif not _attack_acquired:
+			_set_targets(
+				SoldierTarget.at_point(
+					world, move_target, owner_peer, SoldierFormations.ATTACK_PICK_RADIUS
+				)
+			)
+			_attack_acquired = true
+		return
+	var origin := move_target if order == "guard" else global_position
+	_set_targets(SoldierTarget.at_point(world, origin, owner_peer, sight))
+
+
+func _set_targets(target: Dictionary) -> void:
+	_unit_target = target.get("unit")
+	_building_target = target.get("building", {})
 
 
 func _engage(delta: float) -> bool:
@@ -350,7 +367,11 @@ func _engage(delta: float) -> bool:
 	if (mob != null and mob.state == State.DYING) or (mob == null and not is_alive(_unit_target)):
 		return false
 	var target_position := _unit_target.global_position
-	if global_position.distance_to(target_position) > Tuning.value(&"soldiers.sight_range"):
+	var origin := move_target if order == "guard" else global_position
+	if (
+		order != "attack"
+		and origin.distance_to(target_position) > Tuning.value(&"soldiers.sight_range")
+	):
 		return false
 	var target_box := mob.contact_box() if mob != null else player_box(_unit_target)
 	if not contact_box().intersects(target_box):
@@ -380,7 +401,7 @@ func _hit_unit(mob: Mob) -> bool:
 func _engage_building(delta: float) -> bool:
 	var health := get_node_or_null("../../BuildingHealth") as BuildingHealth
 	var id: int = _building_target["id"]
-	if health == null or health.hp(id) <= 0:
+	if health == null or not health.is_hostile(id, owner_peer):
 		_building_target = {}
 		return false
 	var target_position: Vector2 = _building_target["position"]
@@ -413,14 +434,24 @@ func is_owned_alive(peer_id: int) -> bool:
 	)
 
 
-func move_to(destination: Vector2) -> void:
+func focus_attack(target: Dictionary) -> void:
+	set_order("attack")
+	_attack_acquired = true
+	move_target = target["position"]
+	_set_targets(target)
+
+
+func move_to(destination: Vector2, next := "move") -> void:
 	move_target = destination
 	_blocked_seconds = 0.0
-	set_order("move")
+	set_order(next)
 
 
 func set_order(next: String) -> void:
 	order = next
+	_attack_acquired = false
+	_scan_cd = 0.0
+	_set_targets({})
 	_detour.clear()
 	_detour_retry_left = 0.0
 	if order == "hold":

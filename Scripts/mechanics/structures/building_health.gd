@@ -66,6 +66,16 @@ func nearest_in_arc(origin: Vector2, angle: float, reach: float, arc: float) -> 
 	return best
 
 
+func is_hostile(placement_id: int, attacker_side: int) -> bool:
+	var entry := _map._structures.placement_details(placement_id)
+	var owner: int = entry.get("owner", StructurePlacer.OWNER_NEUTRAL)
+	return (
+		owner != attacker_side
+		and owner != StructurePlacer.OWNER_NEUTRAL
+		and _remaining_hp(entry) > 0
+	)
+
+
 func nearest_enemy(origin: Vector2, reach: float, attacker_side: int) -> Dictionary:
 	var radius := Vector2.ONE * reach
 	var first := _map.local_to_map(_map.to_local(origin - radius))
@@ -80,13 +90,7 @@ func nearest_enemy(origin: Vector2, reach: float, attacker_side: int) -> Diction
 			if id == 0:
 				continue
 			if not eligible.has(id):
-				var entry := _map._structures.placement_details(id)
-				var owner: int = entry.get("owner", StructurePlacer.OWNER_NEUTRAL)
-				eligible[id] = (
-					owner != attacker_side
-					and owner != StructurePlacer.OWNER_NEUTRAL
-					and _remaining_hp(entry) > 0
-				)
+				eligible[id] = is_hostile(id, attacker_side)
 			if not eligible[id]:
 				continue
 			var at := _map.to_global(_map.map_to_local(cell))

@@ -6,9 +6,6 @@ const TrainChip := preload("res://Scripts/ui/barracks_train_chip.gd")
 const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const REMOTE_TRAIN_SLACK := 4.0
 
-const MOVE_SEARCH_CELLS := 3
-const MOVE_COORD_LIMIT := 1 << 20
-
 const NEIGHBOR_CLOCK := [
 	Vector2i(1, 0),
 	Vector2i(0, 1),
@@ -137,6 +134,8 @@ func host_set_order(peer_id: int, next := "") -> bool:
 		return false
 	if next.is_empty():
 		next = "hold" if _owner_order(peer_id) == "follow" else "follow"
+	if next == "regroup":
+		return SoldierFormations.regroup(self, peer_id)
 	if next not in ["follow", "hold"]:
 		return false
 	for child in get_children():
@@ -188,50 +187,16 @@ static func _finite_number(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value)
 
 
-func host_move(peer_id: int, names: PackedStringArray, target: Vector2) -> bool:
-	if not multiplayer.is_server() or not target.is_finite():
+func host_move(peer_id: int, names: PackedStringArray, target: Vector2, next := "move") -> bool:
+	if not multiplayer.is_server():
 		return false
-	if maxf(absf(target.x), absf(target.y)) > MOVE_COORD_LIMIT:
-		return false
-	var body := get_parent().get_node_or_null(str(peer_id)) as Node2D
-	var map := _map()
-	if body == null or Interaction.player_dead(body) or map == null:
-		return false
-	var requested := {}
-	for unit_name in names:
-		requested[unit_name] = true
-	var cell := map.local_to_map(map.to_local(target))
-	var offsets: Array[Vector2i] = [Vector2i.ZERO]
-	for radius in range(1, MOVE_SEARCH_CELLS + 1):
-		for y in range(-radius, radius + 1):
-			for x in range(-radius, radius + 1):
-				if maxi(absi(x), absi(y)) == radius:
-					offsets.append(Vector2i(x, y))
-	offsets.sort_custom(
-		func(a: Vector2i, b: Vector2i) -> bool:
-			return (
-				map.to_global(map.map_to_local(cell + a)).distance_squared_to(target)
-				< (map.to_global(map.map_to_local(cell + b)).distance_squared_to(target))
-			)
-	)
-	var assigned := false
-	for unit: Soldier in soldiers():
-		if not requested.has(str(unit.name)) or not unit.is_owned_alive(peer_id):
-			continue
-		for offset in offsets:
-			var destination := map.to_global(map.map_to_local(cell + offset))
-			if unit.can_stand_at(destination):
-				unit.move_to(destination)
-				offsets.erase(offset)
-				assigned = true
-				break
-	return assigned
+	return SoldierFormations.order_at(self, peer_id, names, target, next)
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_move(names: PackedStringArray, target: Vector2) -> void:
+func request_move(names: PackedStringArray, target: Vector2, next := "move") -> void:
 	if multiplayer.is_server():
-		host_move(multiplayer.get_remote_sender_id(), names, target)
+		host_move(multiplayer.get_remote_sender_id(), names, target, next)
 
 
 func spawn_saved(row: Dictionary) -> Soldier:
@@ -296,6 +261,8 @@ func _spawn_dict(name: String, data: Dictionary) -> Dictionary:
 	var saved_pos: Variant = data.get("pos", Vector2.ZERO)
 	var pos := Vector2(float(saved_pos[0]), float(saved_pos[1]))
 	var anchors := Soldier.read_members(data)
+	var saved_target: Variant = data.get("move_target", Vector2.ZERO)
+	var target := Vector2(float(saved_target[0]), float(saved_target[1]))
 	return {
 		"name": name,
 		"type": MobCatalog.SOLDIER,
@@ -306,7 +273,7 @@ func _spawn_dict(name: String, data: Dictionary) -> Dictionary:
 		"hp": int(data.get("hp", MobCatalog.stat(MobCatalog.SOLDIER, "hp"))),
 		"barracks_anchor": anchors[0],
 		"members": anchors,
-		"move_target": data.get("move_target", Vector2.ZERO),
+		"move_target": target,
 	}
 
 
@@ -489,12 +456,15 @@ func _on_train_pressed() -> void:
 
 
 func _on_order_confirmed(next: String) -> void:
-	if next == "move":
-		var path := "%d/SoldierCommand" % multiplayer.get_unique_id()
-		var command := get_parent().get_node_or_null(path) as SoldierCommand
+	var peer := multiplayer.get_unique_id()
+	var command := get_parent().get_node_or_null("%d/SoldierCommand" % peer) as SoldierCommand
+	if next in SoldierMoveMode.HINTS:
 		if command != null:
-			command.arm_move_to()
-	elif multiplayer.is_server():
-		host_set_order(multiplayer.get_unique_id(), next)
+			command.arm_move_to(next)
+		return
+	if command != null:
+		command.cancel_map_order()
+	if multiplayer.is_server():
+		host_set_order(peer, next)
 	else:
 		request_order.rpc_id(1, next)

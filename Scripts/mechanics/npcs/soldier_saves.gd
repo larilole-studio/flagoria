@@ -28,7 +28,8 @@ static func capture(game: Node) -> Array:
 					"name": str(s.name),
 					"pos": [s.position.x, s.position.y],
 					"owner": s.owner_peer,
-					"order": "hold" if s.order == "move" else s.order,
+					"order": "hold" if s.order in ["move", "attack", "regroup"] else s.order,
+					"move_target": [s.move_target.x, s.move_target.y],
 					"hp": s.hp,
 					"barracks_anchor": [s.barracks_anchor.x, s.barracks_anchor.y],
 					"members":

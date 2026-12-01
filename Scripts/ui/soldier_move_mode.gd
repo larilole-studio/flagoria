@@ -1,8 +1,13 @@
 class_name SoldierMoveMode
 extends CanvasLayer
-## Local one-shot map gesture and banner for the Move to order.
+## Local one-shot map gesture and banner for aimed soldier orders.
 
 const NODE_NAME := "SoldierMoveMode"
+const HINTS := {
+	"move": "Move to — long-press the map",
+	"attack": "Attack — long-press an enemy",
+	"guard": "Guard — long-press a position"
+}
 const HOLD_SECONDS := 0.45
 const DRAG_SLOP := 8.0
 const NO_POINTER := -2
@@ -13,6 +18,7 @@ var hud_at: Callable
 var send_destination: Callable
 
 var _banner: PanelContainer
+var _label: Label
 var _pointer := NO_POINTER
 var _pressed_at := Vector2.ZERO
 var _remaining := 0.0
@@ -28,12 +34,11 @@ func _ready() -> void:
 	row.name = "Actions"
 	row.add_theme_constant_override("separation", 8)
 	_banner.add_child(row)
-	var label := Label.new()
-	label.text = "Move to — long-press the map"
-	label.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
-	label.add_theme_font_size_override("font_size", 8)
-	label.add_theme_color_override("font_color", RadialMenu.GOLD)
-	row.add_child(label)
+	_label = Label.new()
+	_label.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
+	_label.add_theme_font_size_override("font_size", 8)
+	_label.add_theme_color_override("font_color", RadialMenu.GOLD)
+	row.add_child(_label)
 	var cancel_button := Button.new()
 	cancel_button.name = "Cancel"
 	cancel_button.text = "Cancel"
@@ -54,7 +59,8 @@ func _ready() -> void:
 	set_process(false)
 
 
-func arm() -> void:
+func arm(order := "move") -> void:
+	_label.text = HINTS[order]
 	_pointer = NO_POINTER
 	set_process(false)
 	active = true

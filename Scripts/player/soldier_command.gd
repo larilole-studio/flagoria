@@ -39,7 +39,7 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
 
 
-func arm_move_to() -> void:
+func arm_move_to(order := "move") -> void:
 	if _requests == null or _player.health.is_dead():
 		return
 	if not is_instance_valid(_move_mode):
@@ -49,16 +49,21 @@ func arm_move_to() -> void:
 		_move_mode = SoldierMoveMode.new()
 		_move_mode.name = SoldierMoveMode.NODE_NAME
 		_move_mode.hud_at = _on_hud
-		_move_mode.send_destination = _move_owned_to
 		hud.get_parent().add_child(_move_mode)
 		hud.visibility_changed.connect(_check_move_hud.bind(hud))
 		tree_exiting.connect(_remove_move_mode)
 	_cancel_gesture()
-	_move_mode.arm()
+	_move_mode.send_destination = _move_owned_to.bind(order)
+	_move_mode.arm(order)
 
 
 func _check_move_hud(hud: CanvasLayer) -> void:
-	if not hud.visible and is_instance_valid(_move_mode):
+	if not hud.visible:
+		cancel_map_order()
+
+
+func cancel_map_order() -> void:
+	if is_instance_valid(_move_mode):
 		_move_mode.cancel()
 
 
@@ -67,13 +72,20 @@ func _remove_move_mode() -> void:
 		_move_mode.queue_free()
 
 
-func _move_owned_to(at: Vector2) -> bool:
-	var names := PackedStringArray()
+func _move_owned_to(at: Vector2, order: String) -> bool:
+	var target := get_canvas_transform().affine_inverse() * at
 	var peer := multiplayer.get_unique_id()
+	if order == "attack" and not multiplayer.is_server():
+		var enemy := SoldierTarget.at_point(
+			_requests.get_parent(), target, peer, SoldierFormations.ATTACK_PICK_RADIUS
+		)
+		if enemy.is_empty():
+			return false
+	var names := PackedStringArray()
 	for unit: Soldier in _requests.soldiers():
 		if unit.is_owned_alive(peer):
 			names.append(str(unit.name))
-	return _send_move(get_canvas_transform().affine_inverse() * at, names)
+	return _send_move(target, names, order)
 
 
 static func names_in_range(
@@ -245,14 +257,14 @@ func _on_hud(pos: Vector2) -> bool:
 	return _zoom != null and _zoom.starts_on_hud(pos)
 
 
-func _send_move(target: Vector2, names: PackedStringArray) -> bool:
+func _send_move(target: Vector2, names: PackedStringArray, order := "move") -> bool:
 	if names.is_empty():
 		return false
 	if multiplayer.is_server():
-		if not _requests.host_move(multiplayer.get_unique_id(), names, target):
+		if not _requests.host_move(multiplayer.get_unique_id(), names, target, order):
 			return false
 	else:
-		_requests.request_move.rpc_id(1, names, target)
+		_requests.request_move.rpc_id(1, names, target, order)
 	_ordered = names.duplicate()
 	_marker = target
 	_marker_left = Tuning.value(&"command.marker_seconds")

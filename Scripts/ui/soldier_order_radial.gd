@@ -5,7 +5,7 @@ extends Button
 signal choice_confirmed(order: String)
 
 const RADIAL_PATH := "SoldierRadial"
-const ORDERS: PackedStringArray = ["follow", "move", "hold"]
+const ORDERS: PackedStringArray = ["follow", "move", "hold", "attack", "guard", "regroup"]
 
 var _radial: RadialMenu
 var _entries: Array[RadialMenu.Entry] = []
@@ -20,6 +20,9 @@ func _ready() -> void:
 		_entry("Follow", "soldier_order", "Follow the player."),
 		_entry("Move to", "wheel_command", "Long-press the map to send your soldiers."),
 		_entry("Hold", "pick_guard", "Stay at the current position."),
+		_entry("Attack", "wheel_sword", "Long-press an enemy to focus the squad on that target."),
+		_entry("Guard", "pick_guard", "Long-press the map to defend that position."),
+		_entry("Regroup", "soldier_order", "Gather the squad near your current position."),
 	]
 	_radial = RadialMenu.new()
 	_radial.name = RADIAL_PATH
