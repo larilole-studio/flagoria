@@ -490,9 +490,10 @@ func _on_train_pressed() -> void:
 
 func _on_order_confirmed(next: String) -> void:
 	if next == "move":
-		var wheel := get_node_or_null("/root/Flagoria/CanvasLayer1/ToolWheel") as ToolWheel
-		if wheel != null:
-			wheel.select(ToolWheel.Tool.COMMAND)
+		var path := "%d/SoldierCommand" % multiplayer.get_unique_id()
+		var command := get_parent().get_node_or_null(path) as SoldierCommand
+		if command != null:
+			command.arm_move_to()
 	elif multiplayer.is_server():
 		host_set_order(multiplayer.get_unique_id(), next)
 	else:

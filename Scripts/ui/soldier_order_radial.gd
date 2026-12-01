@@ -18,7 +18,7 @@ func _ready() -> void:
 	RoundHudStyle.add_action_caption(self).text = "Orders"
 	_entries = [
 		_entry("Follow", "soldier_order", "Follow the player."),
-		_entry("Move to", "wheel_command", "Use Command to select troops and choose a map point."),
+		_entry("Move to", "wheel_command", "Long-press the map to send your soldiers."),
 		_entry("Hold", "pick_guard", "Stay at the current position."),
 	]
 	_radial = RadialMenu.new()

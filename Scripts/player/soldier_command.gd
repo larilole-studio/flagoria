@@ -26,6 +26,7 @@ var _ordered := PackedStringArray()
 var _marker := Vector2.ZERO
 var _marker_left := 0.0
 var _saw_move := false
+var _move_mode: SoldierMoveMode
 
 @onready var _player = get_parent()
 @onready var _aim: AttackAim = _player.get_node("AttackAim")
@@ -36,6 +37,43 @@ var _saw_move := false
 func _ready() -> void:
 	z_index = 3
 	texture_filter = TEXTURE_FILTER_NEAREST
+
+
+func arm_move_to() -> void:
+	if _requests == null or _player.health.is_dead():
+		return
+	if not is_instance_valid(_move_mode):
+		var hud := get_node_or_null("/root/Flagoria/CanvasLayer1") as CanvasLayer
+		if hud == null:
+			return
+		_move_mode = SoldierMoveMode.new()
+		_move_mode.name = SoldierMoveMode.NODE_NAME
+		_move_mode.hud_at = _on_hud
+		_move_mode.send_destination = _move_owned_to
+		hud.get_parent().add_child(_move_mode)
+		hud.visibility_changed.connect(_check_move_hud.bind(hud))
+		tree_exiting.connect(_remove_move_mode)
+	_cancel_gesture()
+	_move_mode.arm()
+
+
+func _check_move_hud(hud: CanvasLayer) -> void:
+	if not hud.visible and is_instance_valid(_move_mode):
+		_move_mode.cancel()
+
+
+func _remove_move_mode() -> void:
+	if is_instance_valid(_move_mode):
+		_move_mode.queue_free()
+
+
+func _move_owned_to(at: Vector2) -> bool:
+	var names := PackedStringArray()
+	var peer := multiplayer.get_unique_id()
+	for unit: Soldier in _requests.soldiers():
+		if unit.is_owned_alive(peer):
+			names.append(str(unit.name))
+	return _send_move(get_canvas_transform().affine_inverse() * at, names)
 
 
 static func names_in_range(
@@ -57,6 +95,8 @@ func preview_names() -> PackedStringArray:
 
 
 func _available() -> bool:
+	if is_instance_valid(_move_mode) and _move_mode.active:
+		return false
 	if _requests == null or not _player.command_armed() or not _aim.can_aim():
 		return false
 	var wheel := get_node_or_null("/root/Flagoria/CanvasLayer1/ToolWheel") as ToolWheel
@@ -64,6 +104,8 @@ func _available() -> bool:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_move_mode) and _move_mode.active and _player.health.is_dead():
+		_move_mode.cancel()
 	if not _player.command_armed() or _player.health.is_dead():
 		if not selected_names.is_empty():
 			selected_names.clear()
@@ -154,7 +196,7 @@ func _select_pointer(pointer: int, pos: Vector2, pressed: bool, keyboard := fals
 			and pos.distance_to(_map_down) <= AttackAim.TOUCH_DEAD_ZONE
 			and not _on_hud(pos)
 		):
-			_send_move(_map_target)
+			_send_move(_map_target, selected_names)
 		return  # MapZoom still needs the release to clear its own gesture.
 	else:
 		return
@@ -203,18 +245,19 @@ func _on_hud(pos: Vector2) -> bool:
 	return _zoom != null and _zoom.starts_on_hud(pos)
 
 
-func _send_move(target: Vector2) -> void:
-	if selected_names.is_empty():
-		return
+func _send_move(target: Vector2, names: PackedStringArray) -> bool:
+	if names.is_empty():
+		return false
 	if multiplayer.is_server():
-		if not _requests.host_move(multiplayer.get_unique_id(), selected_names, target):
-			return
+		if not _requests.host_move(multiplayer.get_unique_id(), names, target):
+			return false
 	else:
-		_requests.request_move.rpc_id(1, selected_names, target)
-	_ordered = selected_names.duplicate()
+		_requests.request_move.rpc_id(1, names, target)
+	_ordered = names.duplicate()
 	_marker = target
 	_marker_left = Tuning.value(&"command.marker_seconds")
 	_saw_move = false
+	return true
 
 
 func _draw() -> void:

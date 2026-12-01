@@ -228,8 +228,9 @@ func _check_order_disc(train: Button, soldier: Soldier) -> bool:
 	step("confirm Move to")
 	await click(ORDER)
 	await _tap_order(radial, "move")
-	var wheel: ToolWheel = current_scene.get_node("CanvasLayer1/ToolWheel")
-	return not radial.visible and wheel.tool == ToolWheel.Tool.COMMAND and soldier.order == "follow"
+	var mode: SoldierMoveMode = current_scene.get_node(SoldierMoveMode.NODE_NAME)
+	await snapshot("move-to-armed")
+	return not radial.visible and mode.active and soldier.order == "follow"
 
 
 func _tap_order(radial: RadialMenu, order: String, taps := 2) -> void:

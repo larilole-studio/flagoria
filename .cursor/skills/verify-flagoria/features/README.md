@@ -90,6 +90,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Produce stone at placed mines](./mine-production.md) — each mine credits its owner one stone per minute (#723).
 - [Mine cart animation](./mine-cart.md) — producing mines animate the cart and idle mines show the parked pose (#725).
 - [Train soldier](./train-soldier.md) — train at an owned barracks for wood and stone with a tuned timer and cap (#778); Follow, Hold, and Move to in the soldier radial; save/reload and multiplayer sync (#553).
+- [Long-press Move to](./soldier-move-to.md) — arm from Orders, long-press the map, and see the target marker.
 - [Command tool](./command-tool.md) — select owned soldiers with the Attack drag and send them to a map position (#779).
 - [Soldier sight and pursuit](./soldier-sight.md) — soldiers pursue enemy units and buildings, then resume their orders (#780).
 - [Soldier formations](./soldier-formations.md) — five-member squads and twenty-member companies (#781).
