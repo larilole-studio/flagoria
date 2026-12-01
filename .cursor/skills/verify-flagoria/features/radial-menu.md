@@ -5,7 +5,7 @@ Source: Scripts/ui/radial_menu.gd
 Source: Scripts/player/player_camera.gd
 Source: Scripts/player/player.gd
 
-The centered B2 ring blurs and dims the match. The hub is open and every wedge contains an icon and label. A single tap highlights a choice and explains it in the left panel. Two taps on the same wedge confirm it. Tap outside the ring or press Escape to dismiss.
+The centered B2 ring blurs and dims the match. The hub is open and every wedge contains an icon and label. A single tap highlights a choice and explains it in the left panel. When a choice has a cost, the panel shows HUD resource icons and amounts. An amount in shortage appears in red when the caller provides an inventory. Two taps on the same wedge confirm it. Tap outside the ring or press Escape to dismiss.
 
 The shared component also provides directional highlighting for hold-to-select callers. The caller owns its gesture and the overlay captures events until it closes.
 
