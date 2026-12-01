@@ -124,23 +124,37 @@ func _refund_guard_post(
 
 
 func _review_prices(radial: RadialMenu) -> bool:
-	step("open Buildings and show split prices")
+	step("single tap shows resource icons and shortage")
 	await click(BUILDINGS)
-	for tool in [
-		BuildPlacement.Tool.CASTLE, BuildPlacement.Tool.GUARD, BuildPlacement.Tool.BARRACKS
-	]:
-		await _choose_building(tool, 1)
-		var entry := radial.option_entry(radial.highlighted)
-		if not radial.visible or not entry.cost.contains("stone"):
-			printerr("stone costs: missing picker price for ", tool)
+	var wood := RoundHudStyle.texture("log")
+	var stone := RoundHudStyle.texture("stone")
+	var enough := Color("#F1EAF1")
+	var short := Color("#FF636E")
+	var prices := [
+		[
+			BuildPlacement.Tool.BARRACKS,
+			[_cost_item(wood, 20, enough), _cost_item(stone, 10, short)],
+			"buildings-picker"
+		],
+		[BuildPlacement.Tool.PLANK, [_cost_item(wood, 1, enough)], "wood-only"],
+		[BuildPlacement.Tool.SAWMILL, [_cost_item(stone, 15, short)], "stone-only"],
+	]
+	for price in prices:
+		await _choose_building(price[0], 1)
+		if not radial.visible or radial.explanation_cost_items() != price[1]:
+			printerr("stone costs: wrong explanation icons, amounts or colors for ", price[0])
 			return false
-	await snapshot("buildings-picker")
+		await snapshot(price[2])
 	step("dismiss Buildings with an outside tap")
 	await click(MENU_BUTTON)
 	if radial.visible or current_scene.get_node(MENU_PANEL).visible:
 		printerr("stone costs: outside tap did not dismiss the radial")
 		return false
 	return true
+
+
+func _cost_item(icon: Texture2D, amount: int, color: Color) -> Dictionary:
+	return {"icon": icon, "amount": amount, "color": color}
 
 
 func guard_site(map: TileMap, interaction: Interaction) -> Array[Vector2i]:

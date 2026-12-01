@@ -349,8 +349,7 @@ func _plank_run_from_reachable_start() -> Array[Vector2i]:
 
 func _commit_plank(inventory: Inventory) -> bool:
 	var placeable := longest_placeable(_plank_run_from_reachable_start(), inventory)
-	# Route through Interaction so multiplayer asks the host (#297). Offline
-	# and host-alone still spend and write through ConstructionPlacer.place.
+	# Interaction routes multiplayer placements through the host (#297).
 	return not placeable.is_empty() and _interaction.place_planks(placeable)
 
 
@@ -368,7 +367,7 @@ func _on_buildings_toggled(on: bool) -> void:
 	_interaction.cancel_build_touch()
 	_list_open = true
 	_refresh_rotate_visible()
-	BuildToolRow.open_picker(_picker)
+	BuildToolRow.open_picker(_picker, available_inventory())
 
 
 func _close_picker() -> void:
@@ -443,7 +442,7 @@ func _on_tuning_changed(key: StringName) -> void:
 		_snap_valid = false
 		if _list_open and _picker.visible:
 			var highlighted := _picker.highlighted
-			BuildToolRow.open_picker(_picker)
+			BuildToolRow.open_picker(_picker, available_inventory())
 			_picker.highlight(highlighted)
 
 

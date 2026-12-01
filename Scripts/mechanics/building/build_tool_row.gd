@@ -74,11 +74,11 @@ static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
 			kind = BuildCosts.PLANK
 		BuildPlacement.Tool.WALL:
 			kind = BuildCosts.WALL_BLOCK
-	var cost := BuildCosts.label(BuildCosts.price(kind)) if BuildCosts.has_price(kind) else ""
+	var cost := BuildCosts.price(kind) if BuildCosts.has_price(kind) else Vector2i.ZERO
 	return RadialMenu.Entry.new(title, art, DESCRIPTIONS[tool], cost)
 
 
-static func open_picker(picker: RadialMenu) -> void:
+static func open_picker(picker: RadialMenu, inventory: Inventory) -> void:
 	var entries: Array[RadialMenu.Entry] = []
 	for value in picker_tools():
 		if value != BuildPlacement.Tool.DEMOLISH:
@@ -88,7 +88,8 @@ static func open_picker(picker: RadialMenu) -> void:
 		"Double-tap a wedge to select · Tap Demolish once",
 		true,
 		-PI * 0.75,
-		radial_entry(BuildPlacement.Tool.DEMOLISH)
+		radial_entry(BuildPlacement.Tool.DEMOLISH),
+		inventory
 	)
 
 

@@ -11,6 +11,7 @@ const INK := Color("#141B1B")
 const SAGE := Color("#5F7160")
 const GOLD := Color("#FFE18D")
 const OFFWHITE := Color("#F1EAF1")
+const SHORT_COST := Color("#FF636E")
 const FACE := Color("#243C3A")
 const SELECTED_FACE := Color("#684D24")
 const SHADOW := Color(0.03, 0.06, 0.06, 0.42)
@@ -28,9 +29,9 @@ class Entry:
 	var title: String
 	var icon: Texture2D
 	var description: String
-	var cost: String
+	var cost: Vector2i
 
-	func _init(label: String, art: Texture2D, detail := "", price := "") -> void:
+	func _init(label: String, art: Texture2D, detail := "", price := Vector2i.ZERO) -> void:
 		title = label
 		icon = art
 		description = detail
@@ -40,6 +41,7 @@ class Entry:
 var highlighted := -1
 var _entries: Array[Entry] = []
 var _side_entry: Entry
+var _cost_inventory: Inventory
 var _hint := ""
 var _tap_mode := true
 var _first_angle := 0.0
@@ -47,6 +49,8 @@ var _pointer := NO_POINTER
 var _down_at := Vector2.ZERO
 var _last_tap := -DOUBLE_TAP_MS
 var _ink: Control
+var _hint_ink: Control
+var _hint_font: FontVariation
 
 
 func _ready() -> void:
@@ -81,17 +85,31 @@ void fragment() {
 	_ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ink.resized.connect(_refresh)
 
+	_hint_font = FontVariation.new()
+	_hint_font.base_font = preload("res://art/ui/fonts/LilitaOne-Regular.ttf")
+	# The HUD face has heavy strokes for counters. Lighten it for a full sentence.
+	_hint_font.variation_embolden = -0.6
+	_hint_font.spacing_space = 1
+
+	_hint_ink = Control.new()
+	_hint_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_ink.texture_filter = RoundHudStyle.FILTER
+	_ink.add_child(_hint_ink)
+	_hint_ink.draw.connect(_draw_hint)
+
 
 func open(
 	entries: Array[Entry],
 	hint: String,
 	tap_mode := true,
 	first_angle := 0.0,
-	side_entry: Entry = null
+	side_entry: Entry = null,
+	cost_inventory: Inventory = null
 ) -> void:
 	assert(entries.size() >= 2)
 	_entries = entries
 	_side_entry = side_entry
+	_set_cost_inventory(cost_inventory)
 	_hint = hint
 	_tap_mode = tap_mode
 	_first_angle = first_angle
@@ -110,6 +128,7 @@ func dismiss() -> void:
 
 
 func _close() -> void:
+	_set_cost_inventory(null)
 	remove_from_group(INPUT_CAPTURE_GROUP)
 	hide()
 
@@ -140,6 +159,40 @@ func option_position(index: int) -> Vector2:
 		return _side_rect().get_center()
 	var angle := _first_angle + TAU * float(index) / _entries.size()
 	return _ink.size * 0.5 + Vector2.from_angle(angle) * CONTENT * _ring_scale()
+
+
+func explanation_cost_items() -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	if not visible or not _tap_mode or highlighted < 0:
+		return items
+	var cost := option_entry(highlighted).cost
+	for resource in [Inventory.WOOD, Inventory.STONE]:
+		var amount := cost.x if resource == Inventory.WOOD else cost.y
+		if amount <= 0:
+			continue
+		var icon := "log" if resource == Inventory.WOOD else "stone"
+		var short := (
+			is_instance_valid(_cost_inventory) and _cost_inventory.count_of(resource) < amount
+		)
+		items.append(
+			{
+				"icon": RoundHudStyle.texture(icon),
+				"amount": amount,
+				"color": SHORT_COST if short else OFFWHITE
+			}
+		)
+	return items
+
+
+func _set_cost_inventory(inventory: Inventory) -> void:
+	if inventory == _cost_inventory:
+		return
+	var redraw := _refresh.unbind(2)
+	if is_instance_valid(_cost_inventory):
+		_cost_inventory.changed.disconnect(redraw)
+	_cost_inventory = inventory
+	if is_instance_valid(_cost_inventory):
+		_cost_inventory.changed.connect(redraw)
 
 
 func _input(event: InputEvent) -> void:
@@ -255,19 +308,32 @@ func _draw_menu() -> void:
 		_ink.draw_rect(frame, GOLD if selected else SAGE, false, scale)
 		_draw_option(_side_entry, frame.get_center(), scale * 0.86, selected)
 
-	var hint_size := maxi(1, roundi(8.0 * scale))
-	var half_hint := (
-		PIXEL_FONT.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size).x * 0.5
-	)
-	var hint_at := Vector2(center.x, center.y - 118.0 * scale)
-	var half_frame := Vector2(half_hint + 5.0 * scale, 6.5 * scale)
-	var frame := Rect2(hint_at - half_frame, half_frame * 2.0)
-	_ink.draw_rect(frame.grow(scale), INK)
-	_ink.draw_rect(frame, SAGE, false, maxf(0.7 * scale, 0.5))
-	_text(hint_at, _hint, hint_size, GOLD)
-
 	if _tap_mode and highlighted >= 0:
 		_draw_explanation(center, scale)
+
+
+func _draw_hint() -> void:
+	var scale := _ring_scale()
+	if _entries.is_empty() or scale <= 0.0:
+		return
+	var font := _hint_font
+	var px := maxi(1, roundi(9.0 * scale))
+	var half_width := font.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * 0.5
+	var hint_at := _ink.size * 0.5 - Vector2(0, 118.0 * scale)
+	var half_frame := Vector2(half_width + 5.0 * scale, 6.5 * scale)
+	var frame := Rect2(hint_at - half_frame, half_frame * 2.0)
+	_hint_ink.draw_rect(frame.grow(scale), INK)
+	_hint_ink.draw_rect(frame, SAGE, false, maxf(0.7 * scale, 0.5))
+	var baseline := (font.get_ascent(px) - font.get_descent(px)) * 0.5
+	_hint_ink.draw_string(
+		font,
+		hint_at + Vector2(-half_width, baseline),
+		_hint,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		px,
+		GOLD
+	)
 
 
 func _draw_option(entry: Entry, at: Vector2, scale: float, selected: bool) -> void:
@@ -334,8 +400,9 @@ func _draw_explanation(center: Vector2, scale: float) -> void:
 		)
 		. y
 	)
+	var cost_items := explanation_cost_items()
 	var cost_height := (
-		(PIXEL_FONT.get_height(body_px) + 2.0 * scale) if not entry.cost.is_empty() else 0.0
+		0.0 if cost_items.is_empty() else PIXEL_FONT.get_height(body_px) + 2.0 * scale
 	)
 	var height := (
 		inset * 2.0 + PIXEL_FONT.get_height(title_px) + 3.0 * scale + cost_height + body_height
@@ -361,9 +428,7 @@ func _draw_explanation(center: Vector2, scale: float) -> void:
 	text_at.y += PIXEL_FONT.get_height(title_px) + 3.0 * scale
 	text_at.y += PIXEL_FONT.get_ascent(body_px)
 	if cost_height > 0.0:
-		_ink.draw_string(
-			PIXEL_FONT, text_at, entry.cost, HORIZONTAL_ALIGNMENT_LEFT, -1, body_px, OFFWHITE
-		)
+		_draw_cost_items(cost_items, text_at, body_px, scale)
 		text_at.y += cost_height
 	_ink.draw_multiline_string(
 		PIXEL_FONT,
@@ -377,6 +442,24 @@ func _draw_explanation(center: Vector2, scale: float) -> void:
 	)
 
 
+func _draw_cost_items(items: Array[Dictionary], baseline: Vector2, px: int, scale: float) -> void:
+	var icon_size := 9.0 * scale
+	var icon_y := (
+		baseline.y - PIXEL_FONT.get_ascent(px) + (PIXEL_FONT.get_height(px) - icon_size) * 0.5
+	)
+	for item in items:
+		_ink.draw_texture_rect(item.icon, Rect2(baseline.x, icon_y, icon_size, icon_size), false)
+		baseline.x += icon_size + 2.0 * scale
+		var amount := str(item.amount)
+		_ink.draw_string(
+			PIXEL_FONT, baseline, amount, HORIZONTAL_ALIGNMENT_LEFT, -1, px, item.color
+		)
+		baseline.x += (
+			PIXEL_FONT.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 6.0 * scale
+		)
+
+
 func _refresh() -> void:
-	if _ink != null and visible:
+	if _hint_ink != null and visible:
 		_ink.queue_redraw()
+		_hint_ink.queue_redraw()
