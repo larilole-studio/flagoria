@@ -98,6 +98,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier fight](./soldier-fight.md) — trained soldiers strike nearby mobs; owner hits miss, bomb hits from other peers land; multiplayer hp sync (#554).
 - [Soldier routes toward mobs](./soldier-mob-path.md) — soldiers detour around obstacles while pursuing mobs.
 - [Soldier routes around trees](./soldier-tree-path.md) — Follow and Move can detour around solid trees.
+- [Soldier routes toward enemy players and structures](./soldier-attack-path.md) — combat approaches use nearby detours.
 - [Soldier vs peer](./soldier-vs-peer.md) — trained soldiers on Follow or Hold strike living enemy players; owner is never a target; health sync (#555).
 - [Footprint rotation](./footprint-rotation.md) — rotate tower, castle, guard post and barracks footprints before placing (#493).
 - [Free-form walls](./free-form-walls.md) — connected palisade chain via Wall tip, 2 wood per block (#276, #498).
