@@ -12,7 +12,7 @@ const RUN_SIZE := 32.0
 const MENU_HIT := 32.0
 const MENU_ART := 24.0
 
-const LABEL_FONT := preload("res://art/ui/fonts/LilitaOne-Regular.ttf")
+const _FONT_PATH := "res://art/ui/fonts/LilitaOne-Regular.ttf"
 const _PLUM := Color("#3B1748")
 const _WHEEL: PackedStringArray = ["wheel_sword", "wheel_bomb", "wheel_chop"]
 static var _textures: Dictionary[String, Texture2D] = {}
@@ -42,7 +42,7 @@ static func texture(sprite: String) -> Texture2D:
 static func apply_label(label: Label, size_px: int) -> void:
 	if not _labels.has(size_px):
 		var settings := LabelSettings.new()
-		settings.font = LABEL_FONT
+		settings.font = load(_FONT_PATH) as FontFile
 		settings.font_size = size_px
 		settings.font_color = Color.WHITE
 		settings.outline_size = 2

@@ -84,7 +84,7 @@ void fragment() {
 	_ink.resized.connect(_refresh)
 
 	_hint_font = FontVariation.new()
-	_hint_font.base_font = RoundHudStyle.LABEL_FONT
+	_hint_font.base_font = preload("res://art/ui/fonts/LilitaOne-Regular.ttf")
 	# The HUD face has heavy strokes for counters. Lighten it for a full sentence.
 	_hint_font.variation_embolden = -0.6
 	_hint_font.spacing_space = 1
