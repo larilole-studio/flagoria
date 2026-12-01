@@ -3,8 +3,8 @@ extends Node2D
 ## One mob. The server runs its behaviour; every other peer receives position,
 ## facing and state through the MultiplayerSynchronizer and only animates.
 ##
-## Wander: stand for a moment, then walk one way for a moment, staying on the
-## type's home ground (grass or sand) and within WANDER_RADIUS of where it spawned.
+## Wander: pause, then walk toward a randomized destination on the type's home
+## ground (grass or sand) within this mob's radius around its spawn point.
 ## Chase: head for the nearest player within CHASE_RADIUS, still on home
 ## ground, and give up once that player is past GIVE_UP_RADIUS or the mob is
 ## CHASE_LEASH from home.
@@ -31,7 +31,10 @@ enum State { IDLE, WALK, CHASE, HURT, DYING }
 
 const CharacterWallDraw := preload("res://Scripts/world/character_wall_draw.gd")
 
-const WANDER_RADIUS := 6 * 16  ## px from home
+const WANDER_RADIUS := 6 * 16  ## maximum px from home
+const MIN_WANDER_RADIUS := 4 * 16
+const WANDER_TARGET_ATTEMPTS := 8
+const MIN_WANDER_TRAVEL := 8.0
 const CHASE_RADIUS := 5 * 16  ## px: start chasing a player this close
 const GIVE_UP_RADIUS := 8 * 16  ## px: stop once the target is this far
 const CHASE_LEASH := 12 * 16  ## px from home: stop chasing past this
@@ -42,7 +45,6 @@ const PLAYER_SCENE := "res://Scripts/player/character_body_2d.tscn"  ## its Coll
 const HURT_TIME := 0.4  ## s of hurt row per hit: blink 0,1,0,1 at 10 fps
 const PUFF_TIME := MobCatalog.PUFF_FRAMES / MobCatalog.PUFF_FPS
 const IDLE_TIME := Vector2(1.0, 3.0)  ## seconds, min and max
-const WALK_TIME := Vector2(0.6, 1.6)
 ## No raid assigned. Same sentinel as WallBuilder.NO_WALL.
 const RAID_NONE := Vector2i(1 << 20, 0)
 const RAID_REACH := 24.0  ## px: stand and hit a target-city wall this close
@@ -72,11 +74,13 @@ const RAID_HIT_INTERVAL := 1.0  ## s between host_damage_wall calls
 @export var visible_in_uncharted := false
 
 var home := Vector2.ZERO
+var wander_radius := float(WANDER_RADIUS)
 var direction := Vector2.ZERO
 var anim_time := 0.0
 var rng := RandomNumberGenerator.new()
 var target: Node2D
 var _timer := 0.0
+var _wander_target := Vector2.INF
 var _calm := 0.0
 var _pause := 0.0
 var hp := 1
@@ -107,6 +111,7 @@ func setup(type: String, at: Vector2, rng_seed: int) -> void:
 	visible_in_uncharted = MobCatalog.TYPES[type].get("visible_in_uncharted", false)
 	rng.seed = rng_seed
 	_timer = rng.randf_range(IDLE_TIME.x, IDLE_TIME.y)
+	wander_radius = rng.randf_range(MIN_WANDER_RADIUS, WANDER_RADIUS)
 
 
 func _ready() -> void:
@@ -217,11 +222,7 @@ func think(delta: float) -> void:
 	elif _has_raid() and _calm <= 0.0:
 		_step_raid(delta)
 	elif state == State.WALK:
-		if (
-			not step(direction * float(MobCatalog.stat(mob_type, "wander_speed")) * delta)
-			or _timer <= 0.0
-		):
-			_start_idle()
+		_step_wander(delta)
 	elif _timer <= 0.0:
 		_start_walk()
 
@@ -398,11 +399,11 @@ func _chase(delta: float) -> void:
 
 func step(motion: Vector2, leash: bool = true) -> bool:
 	## Move by `motion` if the feet stay on home ground; false when blocked.
-	## With `leash`, a step may not take the mob further out past WANDER_RADIUS.
+	## With `leash`, a step outside the home area may only move closer.
 	var to := position + motion
 	if motion == Vector2.ZERO or not can_stand_at(to):
 		return false
-	if leash and to.distance_to(home) > maxf(WANDER_RADIUS, position.distance_to(home)):
+	if leash and to.distance_to(home) > maxf(wander_radius, position.distance_to(home)):
 		return false
 	position = to
 	return true
@@ -456,21 +457,39 @@ func _has_raid() -> bool:
 
 func _step_raid(delta: float) -> void:
 	## Host only, from think. The walk and the strike live in RaidStep.
+	_wander_target = Vector2.INF
 	RaidStep.step(self, delta)
 
 
 func _start_idle() -> void:
+	_wander_target = Vector2.INF
 	state = State.IDLE
 	direction = Vector2.ZERO
 	_timer = rng.randf_range(IDLE_TIME.x, IDLE_TIME.y)
 
 
 func _start_walk() -> void:
-	# Head back towards home when far out, else any of the four directions.
-	var dirs: Array = MobCatalog.FACING_VECTORS
-	direction = dirs[rng.randi_range(0, dirs.size() - 1)]
-	if position.distance_to(home) > WANDER_RADIUS * 0.5:
-		direction = MobCatalog.FACING_VECTORS[MobCatalog.facing_for(home - position)]
-	facing = MobCatalog.facing_for(direction)
-	state = State.WALK
-	_timer = rng.randf_range(WALK_TIME.x, WALK_TIME.y)
+	for _attempt in WANDER_TARGET_ATTEMPTS:
+		# Square root keeps the samples uniform across the area of the disk.
+		var radius := sqrt(rng.randf()) * wander_radius
+		var goal := home + Vector2.from_angle(rng.randf() * TAU) * radius
+		var offset := goal - position
+		if offset.length() < MIN_WANDER_TRAVEL or not can_stand_at(goal):
+			continue
+		_wander_target = goal
+		direction = offset.normalized()
+		facing = MobCatalog.facing_for(direction)
+		state = State.WALK
+		return
+	_start_idle()
+
+
+func _step_wander(delta: float) -> void:
+	if _wander_target == Vector2.INF:
+		_start_idle()
+		return
+	var offset := _wander_target - position
+	var distance := offset.length()
+	var travel := float(MobCatalog.stat(mob_type, "wander_speed")) * delta
+	if not step(offset.limit_length(travel)) or distance <= travel:
+		_start_idle()
