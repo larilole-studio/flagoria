@@ -44,6 +44,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Tool wheel](./tool-wheel.md) — hold the button beside Run for the centered tool radial; a short tap swaps back; Customize HUD can move that button (#574, #575).
 - [Shared radial menu](./radial-menu.md) — centered open ring, option explanations, confirmation, and modal input.
 - [Mobs](./mobs.md) — seeded placement, spawn rate, wander, chase, contact damage, sword hits, hidden on ungenerated ground, sounds, sync.
+- [Mob home wandering](./mob-home-wander.md) — idle mobs wander and pause around individual home anchors.
 - [Mob band](./mob-band.md) — server spawn and despawn around players, caps, late joiners see the same names.
 - [Night mobs](./night-mobs.md) — ambient caps double at night and ramp at dusk and dawn; extras leave at dawn only out of view (#559).
 - [Mob raids](./mob-raid.md) — host sends idle mobs at the nearest player city or owned tower; raids stay off until turned on (#529).
@@ -89,12 +90,16 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Sawmill animation and sound](./sawmill-animation.md) — the placed sawmill strokes its blade and plays a positional wood-cutting sound while producing (#751).
 - [Produce stone at placed mines](./mine-production.md) — each mine credits its owner one stone per minute (#723).
 - [Mine cart animation](./mine-cart.md) — producing mines animate the cart and idle mines show the parked pose (#725).
-- [Train soldier](./train-soldier.md) — train at an owned barracks for wood and stone with a tuned timer and cap (#778); Follow and Hold for every living soldier that peer owns; save/reload and multiplayer sync (#553).
+- [Train soldier](./train-soldier.md) — train at an owned barracks for wood and stone with a tuned timer and cap (#778); Follow, Hold, and Move to in the soldier radial; save/reload and multiplayer sync (#553).
+- [Long-press Move to](./soldier-move-to.md) — arm from Orders, long-press the map, and see the target marker.
 - [Command tool](./command-tool.md) — select owned soldiers with the Attack drag and send them to a map position (#779).
 - [Soldier sight and pursuit](./soldier-sight.md) — soldiers pursue enemy units and buildings, then resume their orders (#780).
 - [Soldier formations](./soldier-formations.md) — five-member squads and twenty-member companies (#781).
 - [Soldier and Command visuals](./soldier-visuals.md) — team sprites, formation badges, ground guides and attack indicators (#784).
 - [Soldier fight](./soldier-fight.md) — trained soldiers strike nearby mobs; owner hits miss, bomb hits from other peers land; multiplayer hp sync (#554).
+- [Soldier routes toward mobs](./soldier-mob-path.md) — soldiers detour around obstacles while pursuing mobs.
+- [Soldier routes around trees](./soldier-tree-path.md) — Follow and Move can detour around solid trees.
+- [Soldier routes toward enemy players and structures](./soldier-attack-path.md) — combat approaches use nearby detours.
 - [Soldier vs peer](./soldier-vs-peer.md) — trained soldiers on Follow or Hold strike living enemy players; owner is never a target; health sync (#555).
 - [Footprint rotation](./footprint-rotation.md) — rotate tower, castle, guard post and barracks footprints before placing (#493).
 - [Free-form walls](./free-form-walls.md) — connected palisade chain via Wall tip, 2 wood per block (#276, #498).

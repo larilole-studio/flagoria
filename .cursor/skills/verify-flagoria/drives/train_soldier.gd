@@ -190,20 +190,61 @@ func _check_order_disc(train: Button, soldier: Soldier) -> bool:
 	if (
 		not await wait_until(order.is_visible_in_tree, 1.0)
 		or order.size != Vector2(32, 32)
-		or order.accessibility_name != "Hold"
+		or order.accessibility_name != "Soldier orders"
 		or train.is_visible_in_tree()
 	):
-		printerr("train_soldier: expected a global Hold disc away from the barracks")
+		printerr("train_soldier: expected a global Orders disc away from the barracks")
 		return false
 	await snapshot("soldier-following")
 
-	step("switch the soldier to Hold")
+	step("explain Move to and dismiss without opening the pause menu")
+	var radial: RadialMenu = current_scene.get_node(SoldierOrderRadial.RADIAL_PATH)
 	await click(ORDER)
-	if soldier.order != "hold" or order.accessibility_name != "Follow":
-		printerr("train_soldier: Hold was not applied")
+	await _tap_order(radial, "move", 1)
+	if not radial.visible or radial.highlighted != 1 or soldier.order != "follow":
+		printerr("train_soldier: a single tap did not explain Move to")
 		return false
-	await snapshot("soldier-holding")
-	return true
+	var before := hero().position
+	await hold("ui_right", 8)
+	if not hero().position.is_equal_approx(before):
+		printerr("train_soldier: movement leaked through the radial")
+		return false
+	await snapshot("soldier-order-explanation")
+	await click(MENU_BUTTON)
+	if radial.visible or current_scene.get_node(MENU_PANEL).visible:
+		printerr("train_soldier: the dismiss tap reached the pause menu")
+		return false
+
+	step("confirm Hold and Follow")
+	for next in ["hold", "follow"]:
+		await click(ORDER)
+		await _tap_order(radial, next)
+		if soldier.order != next or radial.visible:
+			printerr("train_soldier: confirmed order was not applied: ", next)
+			return false
+		if next == "hold":
+			await snapshot("soldier-holding")
+
+	step("confirm Move to")
+	await click(ORDER)
+	await _tap_order(radial, "move")
+	var mode: SoldierMoveMode = current_scene.get_node(SoldierMoveMode.NODE_NAME)
+	await snapshot("move-to-armed")
+	return not radial.visible and mode.active and soldier.order == "follow"
+
+
+func _tap_order(radial: RadialMenu, order: String, taps := 2) -> void:
+	var index := SoldierOrderRadial.ORDERS.find(order)
+	var at := root.get_final_transform() * radial.option_position(index)
+	for i in range(taps):
+		for pressed in [true, false]:
+			var event := InputEventScreenTouch.new()
+			event.index = 1
+			event.position = at
+			event.pressed = pressed
+			Input.parse_input_event(event)
+			Input.flush_buffered_events()
+	await process_frame
 
 
 func _walk_route(map: TileMap, route: Array[Vector2i], stop := Callable()) -> bool:

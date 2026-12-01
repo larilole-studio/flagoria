@@ -2,6 +2,7 @@
 
 Drive: drives/train_soldier.gd
 Source: Scripts/mechanics/npcs/soldier_requests.gd
+Source: Scripts/ui/soldier_order_radial.gd
 Source: Scripts/mechanics/npcs/soldier_stats.gd
 Source: Scripts/ui/barracks_train_chip.gd
 
@@ -18,8 +19,10 @@ The Soldiers tuning group defaults to 8 wood, 4 stone, 4 seconds, and 20
 soldiers per barracks. Pending jobs and living soldiers count toward the cap.
 An accepted job continues after the hero leaves. If the host cannot spawn
 a soldier, it returns the resources paid for the job. Host saves preserve
-the queue, completed soldiers, and tuning overrides. The Follow/Hold disc
-is available wherever the player has living soldiers.
+the queue, completed soldiers, and tuning overrides. The Orders disc
+is available wherever the player has living soldiers. It opens the centered
+B2 radial. Tap once to see what an order does and twice to confirm. Follow and
+Hold apply to the player's living soldiers. Move to arms a long press on the map. An outside tap dismisses the picker.
 
 ## Preconditions
 
@@ -37,8 +40,9 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 - `train-ready` shows the same chip enabled after granting resources.
 - `training-paid` shows the two balances and the full-barracks reason after tapping Train.
 - `train-hidden-after-walk` shows the hero leaving while training continues.
-- `soldier-following` and `soldier-holding` show the Hold and Follow actions on
-  the troop disc away from the gate.
+- `soldier-following` and `soldier-holding` show the Orders disc away from the gate.
+- `soldier-order-explanation` shows the Move to explanation on the left.
+- `move-to-armed` shows the one-shot map mode banner and Cancel button.
 
 ## Proof
 
@@ -52,4 +56,5 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
   walking. It checks the rendered grey face, red costs, and absence of a shortage
   line for all three resource combinations and taps each disabled chip. It then
   checks payment, the full-barracks reason, the timed spawn, and the order disc
-  away from the barracks.
+  away from the barracks. It confirms all three choices, dismisses the ring,
+  and checks that the pause button and movement are blocked while it is open.
