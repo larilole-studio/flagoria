@@ -6,6 +6,9 @@ const SOLDIER_SCENE := "res://Mobs/soldier.tscn"
 const BUILDING_REACH := 17.0
 const SCAN_INTERVAL := 0.2
 const RETURN_STOP := 1.0
+const DETOUR_RADIUS := 8
+const DETOUR_RETRY := 0.3
+const CARDINAL_STEPS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT]
 const FORMATION_BLUE := {
 	1: preload("res://art/soldiers/soldier_sheet.png"),
 	5: preload("res://art/soldiers/squad_5.png"),
@@ -34,6 +37,9 @@ var member_anchors: Array[Vector2i] = []
 var spawn_seed := 0
 
 var _blocked_seconds := 0.0
+var _detour: Array[Vector2] = []
+var _detour_goal := Vector2.ZERO
+var _detour_retry_left := 0.0
 var _hold_pos := Vector2.ZERO
 var _strike_cd := 0.0
 var _hurt_cd := 0.0
@@ -165,7 +171,9 @@ func think(delta: float) -> void:
 		_scan_cd = SCAN_INTERVAL
 		_scan_targets()
 	_engaged = _engage(delta)
-	if not _engaged:
+	if _engaged:
+		_detour.clear()
+	else:
 		_step_move(delta)
 
 
@@ -187,7 +195,7 @@ func _step_move(delta: float) -> void:
 		direction = Vector2.ZERO
 		state = State.IDLE
 		return
-	_walk_toward(owner.global_position, delta, SoldierStats.FOLLOW_STOP)
+	_walk_order(owner.global_position, delta, SoldierStats.FOLLOW_STOP)
 	_hold_pos = global_position
 
 
@@ -207,15 +215,96 @@ func _walk_toward(goal: Vector2, delta: float, stop: float) -> void:
 		step(Vector2(0, motion.y), false)
 
 
+func _walk_order(goal: Vector2, delta: float, stop: float) -> bool:
+	if global_position.distance_to(goal) <= stop:
+		_detour.clear()
+		_walk_toward(goal, delta, stop)
+		return false
+	_detour_retry_left = maxf(0.0, _detour_retry_left - delta)
+	if not _detour.is_empty() and _detour_goal.distance_to(goal) > 16.0:
+		_detour.clear()
+	var before := global_position
+	if not _detour.is_empty():
+		var waypoint := _detour[0]
+		_walk_toward(waypoint, delta, 0.0)
+		if global_position.distance_to(waypoint) < 0.1:
+			_detour.pop_front()
+			return true
+		if global_position.distance_squared_to(before) > 0.0001:
+			return true
+		_detour.clear()
+
+	var to := goal - before
+	_walk_toward(goal, delta, stop)
+	if to.length() - global_position.distance_to(goal) > 0.001:
+		return true
+	if _detour_retry_left == 0.0:
+		var travel := minf(to.length(), Tuning.value(&"soldiers.walk_speed") * delta)
+		if _tree_blocks(before + to.normalized() * travel):
+			_detour_retry_left = DETOUR_RETRY
+			_detour_goal = goal
+			_find_detour(goal)
+	return not _detour.is_empty()
+
+
+func _tree_blocks(at: Vector2) -> bool:
+	if _world == null:
+		return false
+	var half: Vector2 = MobCatalog.stat(mob_type, "body") * 0.5
+	for corner in 4:
+		var cell := _feet_cell(at, half, corner)
+		if _world.has_tree(cell, true) and not _world.predicted_clear(cell):
+			return true
+	return false
+
+
+func _find_detour(goal: Vector2) -> void:
+	# Try a bounded grid around the blocked position. Each waypoint uses
+	# the same feet clearance and the same movement step as a direct walk.
+	var start := _world.local_to_map(_world.to_local(global_position))
+	var target := _world.local_to_map(_world.to_local(goal))
+	var frontier: Array[Vector2i] = [start]
+	var came_from: Dictionary[Vector2i, Vector2i] = {start: start}
+	var closest := start
+	var best := global_position.distance_squared_to(goal)
+	var cursor := 0
+	while cursor < frontier.size():
+		var cell := frontier[cursor]
+		cursor += 1
+		var distance := _cell_point(cell).distance_squared_to(goal)
+		if distance < best:
+			closest = cell
+			best = distance
+		if cell == target:
+			break
+		for step_dir: Vector2i in CARDINAL_STEPS:
+			var next := cell + step_dir
+			var offset := (next - start).abs()
+			if maxi(offset.x, offset.y) > DETOUR_RADIUS or came_from.has(next):
+				continue
+			if can_stand_at(_cell_point(next)):
+				came_from[next] = cell
+				frontier.append(next)
+	if closest == start:
+		return
+	while closest != start:
+		_detour.append(_cell_point(closest))
+		closest = came_from[closest]
+	_detour.append(_cell_point(start))
+	_detour.reverse()
+
+
+func _cell_point(cell: Vector2i) -> Vector2:
+	return _world.to_global(_world.map_to_local(cell))
+
+
 func _step_command(delta: float) -> void:
 	var to := move_target - global_position
 	if to.length() <= 0.5:
 		set_order("hold")
 		state = State.IDLE
 		return
-	_walk_toward(move_target, delta, 0.0)
-	# Sliding counts only while it makes progress toward the target.
-	if to.length() - global_position.distance_to(move_target) > 0.001:
+	if _walk_order(move_target, delta, 0.0):
 		_blocked_seconds = 0.0
 	else:
 		_blocked_seconds += delta
@@ -317,6 +406,8 @@ func move_to(destination: Vector2) -> void:
 
 func set_order(next: String) -> void:
 	order = next
+	_detour.clear()
+	_detour_retry_left = 0.0
 	if order == "hold":
 		_hold_pos = global_position
 
