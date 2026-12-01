@@ -27,8 +27,7 @@ var _formation_cd := 0.0
 var _formations := SoldierFormations.new()
 var _next_index := {}
 var _train_button: TrainChip
-var _order_button: Button
-var _order_caption: Label
+var _order_button: SoldierOrderRadial
 var _proximity := BarracksProximity.new()
 var _remote_pending: Dictionary[Vector2i, int] = {}
 
@@ -60,9 +59,6 @@ func _process(_delta: float) -> void:
 	_update_train_chip(peer)
 	_order_button.visible = _living_for_owner(peer) > 0
 	if _order_button.visible:
-		var action := "Hold" if _owner_order(peer) == "follow" else "Follow"
-		_order_button.accessibility_name = action
-		_order_caption.text = action
 		HudToolRow.place_under_status(_order_button)
 
 
@@ -136,10 +132,13 @@ func request_train(anchor: Vector2i, reported: Vector2i) -> void:
 	host_train(multiplayer.get_remote_sender_id(), anchor, reported)
 
 
-func host_set_order(peer_id: int) -> bool:
+func host_set_order(peer_id: int, next := "") -> bool:
 	if not multiplayer.is_server():
 		return false
-	var next := "hold" if _owner_order(peer_id) == "follow" else "follow"
+	if next.is_empty():
+		next = "hold" if _owner_order(peer_id) == "follow" else "follow"
+	if next not in ["follow", "hold"]:
+		return false
 	for child in get_children():
 		if child is Soldier and child.is_owned_alive(peer_id):
 			child.set_order(next)
@@ -147,11 +146,11 @@ func host_set_order(peer_id: int) -> bool:
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_order() -> void:
+func request_order(next := "") -> void:
 	if not multiplayer.is_server():
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	host_set_order(sender)
+	host_set_order(sender, next)
 
 
 func capture_training() -> Array:
@@ -464,13 +463,11 @@ func _ensure_buttons() -> void:
 	_train_button.hide()
 	_train_button.pressed.connect(_on_train_pressed)
 	hud.add_child(_train_button)
-	_order_button = Button.new()
+	_order_button = SoldierOrderRadial.new()
 	_order_button.name = "SoldierOrderButton"
 	_order_button.hide()
-	_order_button.pressed.connect(_on_order_pressed)
-	RoundHudStyle.apply_disc(_order_button, "soldier_order")
+	_order_button.choice_confirmed.connect(_on_order_confirmed)
 	hud.add_child(_order_button)
-	_order_caption = RoundHudStyle.add_action_caption(_order_button)
 	var menu := hud.get_node("InGameMenu")
 	hud.move_child(_train_button, menu.get_index())
 	hud.move_child(_order_button, menu.get_index())
@@ -491,9 +488,12 @@ func _on_train_pressed() -> void:
 		train(anchor)
 
 
-func _on_order_pressed() -> void:
-	var peer := multiplayer.get_unique_id() if multiplayer != null else 1
-	if multiplayer.is_server():
-		host_set_order(peer)
+func _on_order_confirmed(next: String) -> void:
+	if next == "move":
+		var wheel := get_node_or_null("/root/Flagoria/CanvasLayer1/ToolWheel") as ToolWheel
+		if wheel != null:
+			wheel.select(ToolWheel.Tool.COMMAND)
+	elif multiplayer.is_server():
+		host_set_order(multiplayer.get_unique_id(), next)
 	else:
-		request_order.rpc_id(1)
+		request_order.rpc_id(1, next)
