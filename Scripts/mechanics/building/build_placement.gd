@@ -368,21 +368,7 @@ func _on_buildings_toggled(on: bool) -> void:
 	_interaction.cancel_build_touch()
 	_list_open = true
 	_refresh_rotate_visible()
-	_open_picker()
-
-
-func _open_picker() -> void:
-	var entries: Array[RadialMenu.Entry] = []
-	for value in BuildToolRow.picker_tools():
-		if value != Tool.DEMOLISH:
-			entries.append(BuildToolRow.radial_entry(value))
-	_picker.open(
-		entries,
-		"Double-tap a wedge to select · Tap Demolish once",
-		true,
-		-PI * 0.75,
-		BuildToolRow.radial_entry(Tool.DEMOLISH)
-	)
+	BuildToolRow.open_picker(_picker)
 
 
 func _close_picker() -> void:
@@ -431,40 +417,7 @@ func _ensure_picker() -> void:
 	_rotate.ensure(hud, theme)
 	_rotate.connect_pressed(rotate_footprint)
 	wall.setup_hud(hud)
-	_setup_demolish_prompt(hud, theme)
-
-
-func _setup_demolish_prompt(hud: CanvasLayer, theme: Theme) -> void:
-	_demolish_prompt = PanelContainer.new()
-	_demolish_prompt.name = "DemolishPrompt"
-	_demolish_prompt.theme = theme
-	_demolish_prompt.theme_type_variation = &"KeyboardPanel"
-	_demolish_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_demolish_prompt.hide()
-	hud.add_child(_demolish_prompt)
-	_demolish_prompt.set_anchors_and_offsets_preset(
-		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 4
-	)
-	_demolish_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_demolish_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
-
-	var row := HBoxContainer.new()
-	row.name = "Actions"
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_demolish_prompt.add_child(row)
-	var hint := Label.new()
-	hint.text = "Tap an owned building to demolish"
-	hint.add_theme_font_size_override("font_size", 11)
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(hint)
-	var cancel := Button.new()
-	cancel.name = "Cancel"
-	cancel.text = "Cancel"
-	cancel.focus_mode = Control.FOCUS_NONE
-	cancel.add_theme_font_size_override("font_size", 11)
-	cancel.custom_minimum_size.y = 24
-	cancel.pressed.connect(set_tool.bind(Tool.CUT))
-	row.add_child(cancel)
+	_demolish_prompt = BuildToolRow.make_demolish_prompt(hud, theme, set_tool.bind(Tool.CUT))
 
 
 func _pick_tool(value: Tool) -> void:
@@ -490,7 +443,7 @@ func _on_tuning_changed(key: StringName) -> void:
 		_snap_valid = false
 		if _list_open and _picker.visible:
 			var highlighted := _picker.highlighted
-			_open_picker()
+			BuildToolRow.open_picker(_picker)
 			_picker.highlight(highlighted)
 
 
