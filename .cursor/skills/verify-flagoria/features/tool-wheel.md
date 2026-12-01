@@ -12,3 +12,7 @@ Hold Q and aim from the center with the mouse, scroll or use up/down, then relea
 ## Proof
 
 Run `bin/launch.sh drives/tool_wheel.gd --display` at seed 11. The drive checks touch hold, neutral release, directional selection, HUD and movement capture, and previous-tool swap. It captures `tool-closed`, `tool-open`, and `tool-selected`. The tool wheel tests cover mouse and keyboard, custom HUD layout, and the dedicated host. Expect about 15 seconds for the drive.
+
+- `test_tool_wheel_keys` covers direct keyboard selection, Q navigation and the mouse gesture.
+- `test_tool_wheel_custom_layout` covers the opener beside a customized Run button.
+- `test_tool_wheel_headless_host` covers the dedicated host omitting the wheel.
