@@ -54,6 +54,7 @@ GAMEPLAY = [
     "Scripts/player/player_camera.gd", "Scripts/player/player_hud.gd", "Scripts/player/player_wall_draw.gd",
     "Scripts/player/player_health.gd",
     "Scripts/mechanics/mobs/mob.gd", "Scripts/mechanics/mobs/mob_spawner.gd", "Scripts/mechanics/mobs/mob_catalog.gd",
+    "Scripts/mechanics/npcs/soldier.gd",
     "Scripts/world/TileMap.gd",  # chunk loading, collision, ground sync
     "Scripts/world/world_chunks.gd", "Scripts/world/world_map_params.gd", "Scripts/world/world_cell_queries.gd",
     "Scripts/world/*.gd",  # terrain shape and spawn search for the world map
@@ -213,6 +214,7 @@ def self_test() -> int:
         (["Scripts/mechanics/mobs/mob.gd", "README.md"], None, None, True),
         (["Scripts/ui/map_admin_panel.tscn"], None, None, True),
         (["Scripts/ui/radial_menu.gd"], None, None, True),
+        (["Scripts/mechanics/npcs/soldier.gd"], None, None, True),
         (["Scripts/ui/soldier_order_radial.gd"], None, None, True),
         (["Scripts/ui/soldier_move_mode.gd"], None, None, True),
         (["Scripts/player/soldier_command.gd"], None, None, True),
