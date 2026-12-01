@@ -22,6 +22,7 @@ var _placer: ConstructionPlacer
 var _remover: ConstructionRemover
 var _picker: RadialMenu
 var _buildings: Button
+var _demolish_prompt: PanelContainer
 var _list_open := false
 var _pointer_origin := Vector2.INF  ## world center of the gesture's starting cell
 var _snap_from := Vector2i.ZERO
@@ -214,7 +215,9 @@ func finish_pointer() -> void:
 func draw_preview(ci: Node2D) -> void:
 	if cells.is_empty() and reasons.is_empty():
 		return
-	BuildPreview.draw_cells(ci, _interaction, cells, cell_ok, tool == Tool.WALL)
+	BuildPreview.draw_cells(
+		ci, _interaction, cells, cell_ok, tool == Tool.WALL or tool == Tool.DEMOLISH
+	)
 	if is_footprint_tool(tool) and _snap_valid and cells.size() > 0:
 		BuildPreview.draw_footprint(
 			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns
@@ -238,7 +241,16 @@ func draw_preview(ci: Node2D) -> void:
 	)
 
 
-func refresh_wall(pointer_down: bool) -> void:
+func refresh_hud(pointer_down: bool) -> void:
+	if is_instance_valid(_demolish_prompt):
+		_demolish_prompt.visible = (
+			tool == Tool.DEMOLISH
+			and not _list_open
+			and _interaction.mode == Interaction.Mode.INTERACT
+			and _interaction.player != null
+			and not Interaction.player_dead(_interaction.player)
+			and not HudLayoutVisual.blocks_hud_actions()
+		)
 	wall.refresh(pointer_down, not _list_open)
 
 
@@ -366,7 +378,7 @@ func _open_picker() -> void:
 			entries.append(BuildToolRow.radial_entry(value))
 	_picker.open(
 		entries,
-		"Single tap explains — double tap selects",
+		"Double-tap a wedge to select · Tap Demolish once",
 		true,
 		-PI * 0.75,
 		BuildToolRow.radial_entry(Tool.DEMOLISH)
@@ -419,11 +431,45 @@ func _ensure_picker() -> void:
 	_rotate.ensure(hud, theme)
 	_rotate.connect_pressed(rotate_footprint)
 	wall.setup_hud(hud)
+	_setup_demolish_prompt(hud, theme)
+
+
+func _setup_demolish_prompt(hud: CanvasLayer, theme: Theme) -> void:
+	_demolish_prompt = PanelContainer.new()
+	_demolish_prompt.name = "DemolishPrompt"
+	_demolish_prompt.theme = theme
+	_demolish_prompt.theme_type_variation = &"KeyboardPanel"
+	_demolish_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_demolish_prompt.hide()
+	hud.add_child(_demolish_prompt)
+	_demolish_prompt.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 4
+	)
+	_demolish_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_demolish_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+	var row := HBoxContainer.new()
+	row.name = "Actions"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_demolish_prompt.add_child(row)
+	var hint := Label.new()
+	hint.text = "Tap an owned building to demolish"
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(hint)
+	var cancel := Button.new()
+	cancel.name = "Cancel"
+	cancel.text = "Cancel"
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.add_theme_font_size_override("font_size", 11)
+	cancel.custom_minimum_size.y = 24
+	cancel.pressed.connect(set_tool.bind(Tool.CUT))
+	row.add_child(cancel)
 
 
 func _pick_tool(value: Tool) -> void:
 	if (
-		(is_footprint_tool(value) or value == Tool.WALL)
+		(is_footprint_tool(value) or value == Tool.WALL or value == Tool.DEMOLISH)
 		and _interaction.mode != Interaction.Mode.INTERACT
 	):
 		_interaction.set_mode(Interaction.Mode.INTERACT)

@@ -9,38 +9,35 @@ Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/interact/interaction.gd
 Source: Scripts/ui/hud_tool_row.gd
+Source: Scripts/ui/radial_menu.gd
 
 Demolish (#701) removes one reachable plank or free-form wall cell, or the
-whole footprint of an owned tower, castle, guard post, or barracks. The
-refund is 50% of each resource's cost, rounded down independently. Starting castles and
-structures held by another peer, mobs, or nobody are protected.
-
-## Sub-features
-
-- `demolish-picker` The round Demolish button is last in Buildings and has the
-  same hit area as its siblings. The drive checks the picker and tap flow.
-- `demolish-preview` Pressing shows the red footprint and resource refund or the
-  refusal reason. A tap removes on release. A drag leaves the construction
-  in place.
-- `demolish-save` `test_construction_remove` covers ownership, protected
-  castles, refunds, restored ground and the save changes for surviving cells.
-- `demolish-sync` `test_tower_place_two_players` covers the host refusing a
-  foreign tower, applying the builder's own removal, and syncing a late joiner.
+whole footprint of an owned named construction. The refund is 50% of each
+resource's cost, rounded down independently. Starting castles and constructions
+held by another peer, mobs, or nobody are protected.
 
 ## How to get to it (user POV)
 
-1. Place or stand near a construction, then open Buildings.
-2. Tap Demolish and press the construction. Check the red preview and refund.
-3. Release without dragging. The construction disappears and the resource counters
-   increase by the quoted amount when the refund is positive.
+1. Stand near a construction and open Buildings. Tap the separate Demolish
+   control on the right once. The radial closes and the armed hint and Cancel
+   button appear at the bottom, including when you start from Sword.
+2. Press the base of a reachable construction you own. The footprint is
+   highlighted in red and shows the refund, or the reason it cannot be removed.
+3. Lift to remove the highlighted construction and collect the refund. Drag
+   away before lifting to abort the press. The tool stays armed for another
+   target. Tap Cancel to disarm.
 
 ## Driving it with verify-flagoria helpers
 
-Time cost: `test_construction_remove` about 1 s. The existing tower sync
-scenario adds one bounded step and reuses its peers. Drive under 45 s.
-
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=construction_remove,tower_place_two_players,build_picker_buttons` with scratch XDG directories.
-- **Drive (live).** `bin/launch.sh drives/demolish_construction.gd --display`. The fixture adds 10 wood. The drive places a tower with the picker, then taps Demolish and the tower using real input.
-- **Proof.** `demolish-picker` shows Demolish with the tower in place,
-  `demolish-before` shows the red footprint and `+5 wood`, and `demolish-after`
-  shows the cleared footprint and updated wood counter.
+- **Drive (live).** `bin/launch.sh drives/demolish_construction.gd --display`.
+  The drive uses the in-game wood grant, walks out of the starting castle, and
+  places a tower using the Buildings picker. It returns to Sword, arms Demolish
+  with one tap, checks Cancel and drag-to-abort, then removes the tower with a
+  touch and verifies the five-wood refund.
+- **Proof.** `demolish-armed` shows the hint and Cancel, `demolish-targeted`
+  shows the highlighted footprint and `+5 wood`, and `demolish-gone` shows
+  the cleared footprint and updated wood counter.
+- **Unit.** `test_construction_remove` covers ownership, protected castles,
+  refunds, restored ground, and save changes for surviving cells.
+- **Two peers.** `test_tower_place_two_players` covers the host refusing a
+  foreign tower, applying the builder's own removal, and syncing a late joiner.
