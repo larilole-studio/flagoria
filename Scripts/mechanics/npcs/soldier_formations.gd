@@ -5,6 +5,9 @@ extends RefCounted
 
 const SQUAD := 5
 const COMPANY := 20
+const MOVE_SEARCH_CELLS := 3
+const MOVE_COORD_LIMIT := 1 << 20
+const ATTACK_PICK_RADIUS := 24.0
 const GROUP_RADIUS := 32.0
 const SPLIT_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO,
@@ -36,6 +39,79 @@ func refresh(requests: SoldierRequests) -> void:
 
 static func single_hp() -> int:
 	return MobCatalog.stat(MobCatalog.SOLDIER, "hp")
+
+
+static func order_at(
+	requests: SoldierRequests, peer: int, names: PackedStringArray, target: Vector2, next: String
+) -> bool:
+	if not target.is_finite() or maxf(absf(target.x), absf(target.y)) > MOVE_COORD_LIMIT:
+		return false
+	var world := requests.get_parent()
+	var body := world.get_node_or_null(str(peer)) as Node2D
+	var map := world.get_node_or_null("worldMap") as TileMap
+	if body == null or Interaction.player_dead(body) or map == null:
+		return false
+	var requested := {}
+	for unit_name in names:
+		requested[unit_name] = true
+	var units := requests.soldiers().filter(
+		func(unit: Soldier) -> bool:
+			return unit.is_owned_alive(peer) and requested.has(str(unit.name))
+	)
+	match next:
+		"attack":
+			var enemy := SoldierTarget.at_point(world, target, peer, ATTACK_PICK_RADIUS)
+			if enemy.is_empty():
+				return false
+			for unit: Soldier in units:
+				unit.focus_attack(enemy)
+			return not units.is_empty()
+		"move", "guard":
+			return _assign_positions(units, map, target, next)
+	return false
+
+
+static func regroup(requests: SoldierRequests, peer: int) -> bool:
+	var world := requests.get_parent()
+	var body := world.get_node_or_null(str(peer)) as Node2D
+	var map := world.get_node_or_null("worldMap") as TileMap
+	if body == null or Interaction.player_dead(body) or map == null:
+		return false
+	var units := requests.soldiers().filter(
+		func(unit: Soldier) -> bool: return unit.is_owned_alive(peer)
+	)
+	return _assign_positions(units, map, body.global_position, "regroup", false)
+
+
+static func _assign_positions(
+	units: Array, map: TileMap, target: Vector2, next: String, include_center := true
+) -> bool:
+	var cell := map.local_to_map(map.to_local(target))
+	var offsets: Array[Vector2i] = []
+	if include_center:
+		offsets.append(Vector2i.ZERO)
+	for radius in range(1, MOVE_SEARCH_CELLS + 1):
+		for y in range(-radius, radius + 1):
+			for x in range(-radius, radius + 1):
+				if maxi(absi(x), absi(y)) == radius:
+					offsets.append(Vector2i(x, y))
+	offsets.sort_custom(
+		func(a: Vector2i, b: Vector2i) -> bool:
+			return (
+				map.to_global(map.map_to_local(cell + a)).distance_squared_to(target)
+				< (map.to_global(map.map_to_local(cell + b)).distance_squared_to(target))
+			)
+	)
+	var assigned := false
+	for unit: Soldier in units:
+		for offset in offsets:
+			var destination := map.to_global(map.map_to_local(cell + offset))
+			if unit.can_stand_at(destination):
+				unit.move_to(destination, next)
+				offsets.erase(offset)
+				assigned = true
+				break
+	return assigned
 
 
 func _merge(requests: SoldierRequests, size: int, result_size: int) -> void:
