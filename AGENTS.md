@@ -25,6 +25,11 @@ Run `python3 tools/commit_identity_hook.py install` in this checkout, including 
 
 A merge commit made by GitHub may use GitHub's committer. That committer is outside this local check. The check is not a CI gate or a security control.
 
+## Deep-work sessions
+
+Follow the [deep-work playbook](.cursor/skills/deep-work/SKILL.md).
+Only an explicitly marked lead may spawn workers. Workers and unmarked sessions work without spawning agents.
+
 ## New issue format
 
 Every new issue has a concise native GitHub title and these three body sections, in this order:
