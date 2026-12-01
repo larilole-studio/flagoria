@@ -39,6 +39,7 @@ var spawn_seed := 0
 var _blocked_seconds := 0.0
 var _detour: Array[Vector2] = []
 var _detour_goal := Vector2.ZERO
+var _detour_target := 0
 var _detour_retry_left := 0.0
 var _hold_pos := Vector2.ZERO
 var _strike_cd := 0.0
@@ -171,9 +172,8 @@ func think(delta: float) -> void:
 		_scan_cd = SCAN_INTERVAL
 		_scan_targets()
 	_engaged = _engage(delta)
-	if _engaged:
-		_detour.clear()
-	else:
+	if not _engaged:
+		_set_detour_target(0)
 		_step_move(delta)
 
 
@@ -215,7 +215,15 @@ func _walk_toward(goal: Vector2, delta: float, stop: float) -> void:
 		step(Vector2(0, motion.y), false)
 
 
-func _walk_order(goal: Vector2, delta: float, stop: float) -> bool:
+func _set_detour_target(target_id: int) -> void:
+	if _detour_target != target_id:
+		_detour_target = target_id
+		_detour.clear()
+		_detour_retry_left = 0.0
+
+
+func _walk_order(goal: Vector2, delta: float, stop: float, target_id: int = 0) -> bool:
+	_set_detour_target(target_id)
 	if global_position.distance_to(goal) <= stop:
 		_detour.clear()
 		_walk_toward(goal, delta, stop)
@@ -240,7 +248,8 @@ func _walk_order(goal: Vector2, delta: float, stop: float) -> bool:
 		return true
 	if _detour_retry_left == 0.0:
 		var travel := minf(to.length(), Tuning.value(&"soldiers.walk_speed") * delta)
-		if _tree_blocks(before + to.normalized() * travel):
+		var at := before + to.normalized() * travel
+		if _tree_blocks(at) if target_id == 0 else not can_stand_at(at):
 			_detour_retry_left = DETOUR_RETRY
 			_detour_goal = goal
 			_find_detour(goal)
@@ -334,6 +343,7 @@ func _scan_targets() -> void:
 
 func _engage(delta: float) -> bool:
 	if not _building_target.is_empty():
+		_detour.clear()
 		return _engage_building(delta)
 	if not is_instance_valid(_unit_target) or _unit_target.is_queued_for_deletion():
 		return false
@@ -345,8 +355,13 @@ func _engage(delta: float) -> bool:
 		return false
 	var target_box := mob.contact_box() if mob != null else player_box(_unit_target)
 	if not contact_box().intersects(target_box):
-		_walk_toward(target_position, delta, 0.0)
+		if mob != null and not mob is Soldier:
+			_walk_order(target_position, delta, 0.0, mob.get_instance_id())
+		else:
+			_detour.clear()
+			_walk_toward(target_position, delta, 0.0)
 		return true
+	_detour.clear()
 	_face_target(target_position)
 	if _strike_cd <= 0.0 and _hit_unit(mob):
 		_mark_strike()

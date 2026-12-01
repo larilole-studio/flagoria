@@ -96,6 +96,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier formations](./soldier-formations.md) — five-member squads and twenty-member companies (#781).
 - [Soldier and Command visuals](./soldier-visuals.md) — team sprites, formation badges, ground guides and attack indicators (#784).
 - [Soldier fight](./soldier-fight.md) — trained soldiers strike nearby mobs; owner hits miss, bomb hits from other peers land; multiplayer hp sync (#554).
+- [Soldier routes toward mobs](./soldier-mob-path.md) — soldiers detour around obstacles while pursuing mobs.
 - [Soldier routes around trees](./soldier-tree-path.md) — Follow and Move can detour around solid trees.
 - [Soldier vs peer](./soldier-vs-peer.md) — trained soldiers on Follow or Hold strike living enemy players; owner is never a target; health sync (#555).
 - [Footprint rotation](./footprint-rotation.md) — rotate tower, castle, guard post and barracks footprints before placing (#493).
