@@ -12,7 +12,7 @@ func run() -> void:
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	step("pick Tower without touching the playfield")
 	await click("CanvasLayer1/BuildingsButton")
-	await click("CanvasLayer1/BuildPicker/TowerButton")
+	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
 	if not _preview_at(interaction, origin):

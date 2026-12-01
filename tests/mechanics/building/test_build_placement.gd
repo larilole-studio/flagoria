@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Interact-mode build picker and plank preview (#225).
 
+const RadialInput := preload("res://tests/helpers/radial_input.gd")
+
 
 func _test_build_placement_snap_run() -> int:
 	## A plank drag snaps to a horizontal or vertical cell run; a diagonal
@@ -40,8 +42,7 @@ func _test_build_placement_snap_run() -> int:
 
 
 func _test_build_picker_switches_tool() -> int:
-	## The round Plank/Tower/Wall row is up from the start. Picking Plank
-	## switches the tool. Leaving interact keeps the row and resets to Cut.
+	## Buildings offers every tool and confirms Plank. Leaving interact resets to Cut.
 	## Time cost: about 0.3 s in tools/verify.sh (~2.0 s alone with
 	## --only=build_picker_switches_tool).
 	print("-- test_build_picker_switches_tool")
@@ -54,32 +55,21 @@ func _test_build_picker_switches_tool() -> int:
 	scene.get_node("CanvasLayer1").show()
 	await process_frame
 	var interaction: Interaction = scene.get_node("World/Interaction")
-	var picker: Control = scene.get_node_or_null("CanvasLayer1/BuildPicker")
-	if picker == null or picker.get_child_count() != 9 or not picker.visible:
-		printerr(
-			(
-				"FAIL build_picker_switches_tool: picker %s children %s"
-				% [picker, picker.get_child_count() if picker else null]
-			)
-		)
+	var picker: RadialMenu = scene.get_node(BuildPlacement.RADIAL_PATH)
+	var buildings: Button = scene.get_node("CanvasLayer1/BuildingsButton")
+	buildings.set_pressed(true)
+	if not picker.visible or picker.option_count() != 9:
+		printerr("FAIL build_picker_switches_tool: picker did not offer all tools")
 		fail += 1
 	interaction.set_mode(Interaction.Mode.INTERACT)
-	await process_frame
-	if picker == null or not picker.visible:
-		printerr("FAIL build_picker_switches_tool: picker hidden in interact")
-		fail += 1
 	if interaction.build.tool != BuildPlacement.Tool.CUT:
 		printerr("FAIL build_picker_switches_tool: default tool %s" % interaction.build.tool)
 		fail += 1
-	interaction.build.set_tool(BuildPlacement.Tool.PLANK)
-	if interaction.build.tool != BuildPlacement.Tool.PLANK:
-		printerr("FAIL build_picker_switches_tool: set_tool did not stick")
+	RadialInput.tap(root, picker, BuildToolRow.picker_tools().find(BuildPlacement.Tool.PLANK))
+	if interaction.build.tool != BuildPlacement.Tool.PLANK or picker.visible:
+		printerr("FAIL build_picker_switches_tool: confirmation did not arm Plank")
 		fail += 1
 	interaction.set_mode(Interaction.Mode.COMBAT)
-	await process_frame
-	if picker == null or not picker.visible:
-		printerr("FAIL build_picker_switches_tool: picker hidden after leaving interact")
-		fail += 1
 	if interaction.build.tool != BuildPlacement.Tool.CUT:
 		printerr("FAIL build_picker_switches_tool: combat did not reset to Cut")
 		fail += 1
@@ -159,18 +149,22 @@ func _test_build_preview_starts_centered_and_moves_relatively() -> int:
 	var anchor_pos := _cell_vp(interaction, map, Vector2i(10, 10))
 	var step := _cell_vp(interaction, map, Vector2i(11, 10)) - anchor_pos
 	var finger := center + Vector2(0, -60)
-	var picker: Control = ctx["scene"].get_node("CanvasLayer1/BuildPicker")
+	var picker: RadialMenu = ctx["scene"].get_node(BuildPlacement.RADIAL_PATH)
 	var buildings: Button = ctx["scene"].get_node("CanvasLayer1/BuildingsButton")
 	var failures := 0
-	for button_name in ["TowerButton", "CastleButton", "GuardButton", "BarracksButton"]:
+	for tool in [
+		BuildPlacement.Tool.TOWER,
+		BuildPlacement.Tool.CASTLE,
+		BuildPlacement.Tool.GUARD,
+		BuildPlacement.Tool.BARRACKS
+	]:
 		buildings.button_pressed = true
-		var button: Button = picker.get_node(button_name)
-		button.pressed.emit()
+		RadialInput.tap(root, picker, BuildToolRow.picker_tools().find(tool))
 		if (
 			not interaction.build.cells.has(Vector2i(10, 10))
 			or interaction.build.reasons.is_empty()
 		):
-			printerr("FAIL centered preview: %s did not preview a refusal at center" % button_name)
+			printerr("FAIL centered preview: %s did not preview a refusal at center" % tool)
 			failures += 1
 		_build_touch(viewport, finger, true)
 		_build_drag(viewport, finger, finger + step * 3)
@@ -183,7 +177,7 @@ func _test_build_preview_starts_centered_and_moves_relatively() -> int:
 				(
 					"FAIL relative preview: %s cells=%s label=%s expected=%s reasons=%s"
 					% [
-						button_name,
+						tool,
 						interaction.build.cells,
 						interaction.build.cost_viewport,
 						anchor_pos + step * 3,
@@ -712,24 +706,15 @@ func _test_build_picker_buttons() -> int:
 	var interaction: Interaction = scene.get_node("World/Interaction")
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	var buildings: Button = hud.get_node("BuildingsButton")
-	var picker: Control = hud.get_node("BuildPicker")
-	var tools := {
-		"PlankButton": BuildPlacement.Tool.PLANK,
-		"TowerButton": BuildPlacement.Tool.TOWER,
-		"CastleButton": BuildPlacement.Tool.CASTLE,
-		"GuardButton": BuildPlacement.Tool.GUARD,
-		"BarracksButton": BuildPlacement.Tool.BARRACKS,
-		"MineButton": BuildPlacement.Tool.MINE,
-		"SawmillButton": BuildPlacement.Tool.SAWMILL,
-		"WallButton": BuildPlacement.Tool.WALL,
-		"DemolishButton": BuildPlacement.Tool.DEMOLISH,
-	}
+	await process_frame
+	var picker: RadialMenu = scene.get_node(BuildPlacement.RADIAL_PATH)
+	var tools := BuildToolRow.picker_tools()
 	var peer := ENetMultiplayerPeer.new()
 	var api := SceneMultiplayer.new()
 	for online in [false, true]:
 		if online:
 			buildings.button_pressed = true
-			picker.get_node("PlankButton").pressed.emit()
+			RadialInput.tap(root, picker, tools.find(BuildPlacement.Tool.PLANK))
 			buildings.button_pressed = true
 			if peer.create_client("127.0.0.1", 1) != OK:
 				printerr("FAIL build_picker_buttons: could not start ENet client")
@@ -754,29 +739,22 @@ func _test_build_picker_buttons() -> int:
 
 
 func _check_picker_buttons(
-	buildings: Button, picker: Control, build: BuildPlacement, tools: Dictionary, online: bool
+	buildings: Button,
+	picker: RadialMenu,
+	build: BuildPlacement,
+	tools: Array[BuildPlacement.Tool],
+	online: bool
 ) -> int:
 	var fail := 0
-	buildings.button_pressed = true
-	for button_name in tools:
-		var button := picker.get_node_or_null(button_name) as Button
-		if button == null or not button.is_visible_in_tree() or button.disabled:
-			printerr(
-				"FAIL build_picker_buttons: %s unavailable (multiplayer=%s)" % [button_name, online]
-			)
-			fail += 1
-	for button_name in tools:
+	for i in tools.size():
 		buildings.button_pressed = true
-		var button := picker.get_node_or_null(button_name) as Button
-		if button == null or not button.is_visible_in_tree() or button.disabled:
-			continue
-		button.pressed.emit()
-		if build.tool != tools[button_name] or not build.tracks_pointer():
+		if not picker.visible or picker.option_count() != 9:
+			printerr("FAIL build_picker_buttons: unavailable (multiplayer=%s)" % online)
+			return fail + 1
+		RadialInput.tap(root, picker, i)
+		if build.tool != tools[i] or not build.tracks_pointer():
 			printerr(
-				(
-					"FAIL build_picker_buttons: %s did not select its tool (multiplayer=%s)"
-					% [button_name, online]
-				)
+				"FAIL build_picker_buttons: %s did not select (multiplayer=%s)" % [tools[i], online]
 			)
 			fail += 1
 	return fail

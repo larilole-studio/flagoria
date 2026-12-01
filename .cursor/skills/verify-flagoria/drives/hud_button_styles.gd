@@ -14,6 +14,7 @@ func run() -> void:
 	var buildings := current_scene.get_node(BUILDINGS) as Button
 	var attack := current_scene.get_node(ATTACK) as TouchScreenButton
 	var stick := current_scene.get_node(JOYSTICK)
+	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
 	var ok := await wait_until(
 		func() -> bool:
 			return (
@@ -25,19 +26,17 @@ func run() -> void:
 	)
 	for path in [BUILDINGS, ATTACK, JOYSTICK, TOOL_BUTTON, MENU_BUTTON, RUN_BUTTON, MAP_BUTTON]:
 		ok = current_scene.get_node(path).is_visible_in_tree() and ok
-	ok = not parchment.is_open() and not _plank().is_visible_in_tree() and ok
+	ok = not parchment.is_open() and not radial.visible and ok
 
 	step("match-start")
 	await snapshot("match-start")
 	step("build-picker")
 	await click(BUILDINGS)
-	var opened := await wait_until(func() -> bool: return _plank().is_visible_in_tree(), 2.0)
-	ok = opened and _picker_ok() and ok
+	var opened := await wait_until(func() -> bool: return radial.visible, 2.0)
+	ok = opened and radial.option_count() == 9 and ok
 	await snapshot("build-picker")
 	await click(BUILDINGS)
-	var picker_closed := await wait_until(
-		func() -> bool: return not _plank().is_visible_in_tree(), 2.0
-	)
+	var picker_closed := await wait_until(func() -> bool: return not radial.visible, 2.0)
 	ok = picker_closed and ok
 
 	step("pressed")

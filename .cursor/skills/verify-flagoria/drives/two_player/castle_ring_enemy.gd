@@ -35,7 +35,7 @@ func run() -> void:
 	step("tap the staged north palisade into a gate")
 	await tap_key(KEY_3)
 	await click("CanvasLayer1/BuildingsButton")
-	await click("CanvasLayer1/BuildPicker/WallButton")
+	await _choose_building(BuildPlacement.Tool.WALL)
 	await tap_cell(gate)
 	var opened := await wait_until(
 		func() -> bool: return _map.get_cell_atlas_coords(1, gate) in GATE_NAMES, 2.0

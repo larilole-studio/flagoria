@@ -28,7 +28,7 @@ func run() -> void:
 
 	step("build an owned barracks")
 	await click("CanvasLayer1/BuildingsButton")
-	await click("CanvasLayer1/BuildPicker/BarracksButton")
+	await _choose_building(BuildPlacement.Tool.BARRACKS)
 	var center := root.get_visible_rect().get_center()
 	var finger := root.get_final_transform() * (center + Vector2(-60, -64))
 	var from := interaction.build.cost_viewport

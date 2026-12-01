@@ -26,7 +26,7 @@ func run() -> void:
 	step("grant placement stone and place a sawmill through Buildings")
 	inventory.add(Inventory.STONE, 15)
 	await click(BUILDINGS)
-	await click(SAWMILL_BUTTON)
+	await _choose_building(BuildPlacement.Tool.SAWMILL)
 	await _drag(map, interaction, target)
 	var sawmill: Dictionary = map.structure_placement_at(target)
 	if (

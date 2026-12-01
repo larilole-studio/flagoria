@@ -88,7 +88,9 @@ static func visit_states(hud: CanvasLayer, visit: Callable, custom := false) -> 
 	var buildings: BaseButton = hud.get_node("BuildingsButton")
 	buildings.set_pressed(true)
 	await tree.process_frame
-	fail += visit.call("buildings_open", hud.get_node("BuildPicker").visible)
+	fail += visit.call(
+		"buildings_open", hud.get_parent().get_node(BuildPlacement.RADIAL_PATH).visible
+	)
 	buildings.set_pressed(false)
 	if custom:
 		return fail

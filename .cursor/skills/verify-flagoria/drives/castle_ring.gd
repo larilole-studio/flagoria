@@ -6,7 +6,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
-const PICKER := "CanvasLayer1/BuildPicker/"
 const GATE_NAMES: Array[Vector2i] = [TileCatalog.PALISADE_GATE_H, TileCatalog.PALISADE_GATE_V]
 
 var _map: TileMap
@@ -132,7 +131,7 @@ func _ready_wall(stand: Vector2i) -> bool:
 	await tap_key(KEY_1)
 	await tap_key(KEY_3)
 	await click("CanvasLayer1/BuildingsButton")
-	await click(PICKER + "WallButton")
+	await _choose_building(BuildPlacement.Tool.WALL)
 	return _interaction.build.tool == BuildPlacement.Tool.WALL
 
 

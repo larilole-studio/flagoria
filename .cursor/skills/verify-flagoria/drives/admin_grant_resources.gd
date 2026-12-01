@@ -4,7 +4,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const TOWER := "CanvasLayer1/BuildPicker/TowerButton"
 
 
 func run() -> void:
@@ -22,7 +21,7 @@ func run() -> void:
 	await snapshot("starting-wood")
 
 	await click(BUILDINGS)
-	await click(TOWER)
+	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var origin: Vector2i
 	var anchor: Vector2i

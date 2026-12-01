@@ -45,10 +45,8 @@ func run() -> void:
 		done(false)
 		return
 	await click("CanvasLayer1/BuildingsButton")
-	var tower_btn := (
-		current_scene.get_node_or_null("CanvasLayer1/BuildPicker/TowerButton") as Button
-	)
-	if not await wait_until(func() -> bool: return tower_btn != null and tower_btn.visible, 2.0):
+	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	if not radial.visible or radial.option_count() != 9:
 		printerr("tower capture: the Tower tool was not visible with a peer connected")
 		await _stop_client(pid, client_out)
 		done(false)

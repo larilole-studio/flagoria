@@ -4,7 +4,7 @@ extends RefCounted
 
 enum Tool { CUT, PLANK, TOWER, CASTLE, GUARD, WALL, BARRACKS, DEMOLISH, MINE, SAWMILL }
 
-const PICKER_PATH := "/root/Flagoria/CanvasLayer1/BuildPicker"
+const RADIAL_PATH := "BuildingRadial"
 
 var tool := Tool.CUT
 var wall := BuildWallPlacement.new()
@@ -20,10 +20,9 @@ var cost_viewport := Vector2.ZERO  ## viewport position of the snapped target
 var _interaction: Interaction
 var _placer: ConstructionPlacer
 var _remover: ConstructionRemover
-var _picker: Control
+var _picker: RadialMenu
 var _buildings: Button
 var _list_open := false
-var _buttons: Dictionary = {}  ## Tool -> Button
 var _pointer_origin := Vector2.INF  ## world center of the gesture's starting cell
 var _snap_from := Vector2i.ZERO
 var _snap_to := Vector2i.ZERO
@@ -55,7 +54,6 @@ func setup(interaction: Interaction) -> void:
 	_ensure_picker()
 	set_tool(Tool.CUT)
 	_mp_was_on = Interaction.multiplayer_on(interaction.multiplayer)
-	_refresh_picker_visible()
 
 
 static func is_footprint_tool(value: Tool) -> bool:
@@ -73,16 +71,8 @@ func set_tool(value: Tool) -> void:
 		_interaction.cancel_build_touch()
 	_rotate.reset()
 	clear_preview()
-	for t in _buttons:
-		var button: Button = _buttons[t]
-		button.set_pressed_no_signal(t == tool)
-		RoundHudStyle.refresh_toggle(button)
 	if value != Tool.CUT:
-		_list_open = false
-		if _buildings != null:
-			_buildings.set_pressed_no_signal(false)
-			RoundHudStyle.refresh_toggle(_buildings)
-	_refresh_picker_visible()
+		_close_picker()
 	_start_centered_preview()
 
 
@@ -258,7 +248,6 @@ func on_mode_changed(mode: Interaction.Mode) -> void:
 	else:
 		_start_centered_preview()
 	_mp_was_on = Interaction.multiplayer_on(_interaction.multiplayer) if _interaction else false
-	_refresh_picker_visible()
 
 
 func on_multiplayer_changed(mp_on: bool) -> void:
@@ -267,7 +256,6 @@ func on_multiplayer_changed(mp_on: bool) -> void:
 	_mp_was_on = mp_on
 	if not mp_on:
 		wall.host_disconnected()
-	_refresh_picker_visible()
 
 
 func _update_demolish_preview(viewport_pos: Vector2) -> void:
@@ -362,13 +350,47 @@ func _commit_footprint(inventory: Inventory, kind: StringName) -> bool:
 
 
 func _on_buildings_toggled(on: bool) -> void:
-	if on and HudLayoutVisual.blocks_hud_actions():
+	if not on or HudLayoutVisual.blocks_hud_actions() or not _picker.is_node_ready():
+		_close_picker()
+		return
+	_interaction.cancel_build_touch()
+	_list_open = true
+	_refresh_rotate_visible()
+	_open_picker()
+
+
+func _open_picker() -> void:
+	var entries: Array[RadialMenu.Entry] = []
+	for value in BuildToolRow.picker_tools():
+		if value != Tool.DEMOLISH:
+			entries.append(BuildToolRow.radial_entry(value))
+	_picker.open(
+		entries,
+		"Single tap explains — double tap selects",
+		true,
+		-PI * 0.75,
+		BuildToolRow.radial_entry(Tool.DEMOLISH)
+	)
+
+
+func _close_picker() -> void:
+	_list_open = false
+	if is_instance_valid(_picker) and _picker.visible:
+		_picker.dismiss()
+	if is_instance_valid(_buildings):
 		_buildings.set_pressed_no_signal(false)
 		RoundHudStyle.refresh_toggle(_buildings)
-		return
-	_list_open = on
 	_refresh_rotate_visible()
-	_refresh_picker_visible()
+
+
+func _confirm_picker(index: int) -> void:
+	_close_picker()
+	_pick_tool(BuildToolRow.picker_tools()[index])
+
+
+func _on_hud_visibility() -> void:
+	if not (_buildings.get_parent() as CanvasLayer).visible:
+		_close_picker()
 
 
 func _ensure_picker() -> void:
@@ -387,13 +409,13 @@ func _ensure_picker() -> void:
 		RoundHudStyle.apply_build(_buildings)
 		_buildings.toggled.connect(_on_buildings_toggled)
 		hud.add_child(_buildings)
-	_picker = hud.get_node_or_null("BuildPicker") as Control
-	if _picker == null:
-		_picker = Control.new()
-		_picker.name = "BuildPicker"
-		_picker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hud.add_child(_picker)
-	BuildToolRow.populate_picker(_picker, theme, _buttons, _pick_tool)
+	_picker = RadialMenu.new()
+	_picker.name = RADIAL_PATH
+	_picker.hide()
+	hud.get_parent().add_child.call_deferred(_picker)
+	_picker.confirmed.connect(_confirm_picker)
+	_picker.dismissed.connect(_close_picker)
+	hud.visibility_changed.connect(_on_hud_visibility)
 	_rotate.ensure(hud, theme)
 	_rotate.connect_pressed(rotate_footprint)
 	wall.setup_hud(hud)
@@ -408,29 +430,6 @@ func _pick_tool(value: Tool) -> void:
 	set_tool(value)
 
 
-func _refresh_picker_visible() -> void:
-	if _picker == null or _interaction == null:
-		return
-	var mp := Interaction.multiplayer_on(_interaction.multiplayer)
-	if mp and tool in BuildToolRow.MP_HIDDEN:
-		set_tool(Tool.CUT)
-		return
-	for t in _buttons:
-		var button: Button = _buttons[t]
-		var available: bool = not (mp and t in BuildToolRow.MP_HIDDEN)
-		button.set_meta(&"picker_available", available)
-		if not _list_open or not available:
-			button.hide()
-	var hud := _picker.get_parent()
-	var row := hud.get_node_or_null("HudToolRow") as HudToolRow
-	if row != null:
-		if _list_open:
-			# Opening can precede the HUD’s deferred initial layout.
-			row.relayout()
-		else:
-			row.place_build_picker(hud)
-
-
 func available_inventory() -> Inventory:
 	return _interaction.get_node_or_null(Interaction.INVENTORY_PATH) as Inventory
 
@@ -443,7 +442,10 @@ func cell_at(viewport_pos: Vector2) -> Vector2i:
 func _on_tuning_changed(key: StringName) -> void:
 	if key.begins_with("building."):
 		_snap_valid = false
-		BuildToolRow.refresh_picker_prices(_buttons)
+		if _list_open and _picker.visible:
+			var highlighted := _picker.highlighted
+			_open_picker()
+			_picker.highlight(highlighted)
 
 
 func _on_ground_changed(_cells: Rect2i) -> void:

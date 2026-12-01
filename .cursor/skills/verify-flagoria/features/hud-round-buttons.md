@@ -2,14 +2,17 @@
 
 Drive: drives/hud_round_buttons.gd
 Source: Scripts/ui/round_hud_style.gd
+Source: Scripts/ui/hud_tool_row.gd
+Source: Scripts/mechanics/building/build_placement.gd
+Source: Scripts/mechanics/building/build_tool_row.gd
 
-The match starts with the parchment map and build picker closed. Map sits left of Menu on the top edge. Attack mirrors the joystick and matches its base diameter. Run sits inward and above the wheel on the inside of Attack. Buildings sits above and outward from Attack and opens two compact rings over the dimmed playfield. Captions appear where they fit. From the top, the inner ring holds Plank, Wall and Tower, and the outer ring holds Castle, Guard post, Barracks, Mine and Demolish. The picker follows Buildings in a custom layout. Tap Buildings again, pick a tool or tap outside to close the picker. The selected tool keeps its ring when reopened.
+Map and Menu start on the top edge. Attack mirrors the joystick, with Run and the tool wheel nearby. Buildings opens the centered B2 radial. Eight wedges offer the build tools, including Plank and Wall. A separate Demolish control sits to the right. A single tap shows the name, current price and description in the left panel. Double tap confirms the selection and closes the picker. The rest of the match is blurred and dimmed.
 
 ## Sub-features
 
 - `hud-round-arc` Map sits beside Menu, and Buildings sits beside the Attack, Run and tool wheel cluster, with clear space around the tap targets (`-- test_hud_no_overlap` and live drive). Run is a smaller neighbour of the attack button.
-- `hud-build-list` Buildings opens the picker and a second tap or an outside tap closes it. Each lilac disc has its own baked-in tool icon, with Lilita One captions where space permits. Picking a building selects that tool, collapses the list and keeps the pale-yellow ring (`-- test_hud_round_buttons`, `-- test_build_picker_switches_tool`).
-- `hud-build-saved-layout` If a narrower viewport would put another HUD target over Buildings, Buildings shifts clear. The regression test restores a layout saved at 3840×1080, taps Buildings at 2400×1080, checks that all nine tools are visible within the viewport, and taps Buildings again to dismiss (`-- test_build_picker_saved_layout_tap`).
+- `hud-build-list` Buildings opens the centered picker. A single tap explains a choice, double tap confirms, and an outside tap dismisses. The fixture checks that map movement and the pause button are blocked while the picker is open (`-- test_hud_round_buttons`, `-- test_build_picker_switches_tool`).
+- `hud-build-saved-layout` If a saved layout would put another HUD target over Buildings, the opener shifts clear. The regression test loads a wide saved layout in a narrower viewport, checks that all options are accessible, and dismisses the picker (`-- test_build_picker_saved_layout_tap`).
 - `hud-no-overlap` All visible tap targets stay inside the viewport and clear of one another at phone, desktop and tablet sizes. The test opens Buildings, Scores and the tool wheel, and repeats the default and Buildings states with a saved custom layout (`-- test_hud_no_overlap`).
 - `hud-layout-golden` Stock HUD hit rectangles match the saved layout at four window sizes for the default, Buildings and Scores states (`-- test_hud_layout_golden`).
 
@@ -23,11 +26,11 @@ Preconditions: `doctor.sh` exits `0`. Time cost: `test_hud_round_buttons` is abo
 
 - **Run.** `./tools/verify.sh`, or `godot --headless --path . --script res://tests/run_tests.gd -- --only=hud_round_buttons,hud_no_overlap,build_picker_saved_layout_tap`.
 - **Proof.** `PASS test_hud_round_buttons`, `PASS test_hud_no_overlap` and `PASS test_build_picker_saved_layout_tap`.
-- **Drive (live).** `bin/launch.sh drives/hud_round_buttons.gd --seed 49 --display` captures `match-start` (parchment closed, list collapsed), `building-list` (two rings above and inward from Buildings, clear of Attack, with the playfield dimmed), `building-dismissed` (playfield clear after a second tap), `building-selected` (Plank's ring), `parchment` (full sheet open) and `interact` (chop icon on the tool button, arc still clear).
+- **Drive (live).** `bin/launch.sh drives/hud_round_buttons.gd --seed 49 --display` captures `match-start`, `building-list` with the Barracks explanation, `building-dismissed` after a blocked pause-button tap, `building-selected` after confirming Plank, `parchment`, and `interact`.
 
 ## Gotchas
 
 - Cut has no button. It is the tool while none of the Buildings picker tools is selected, and again after leaving interact mode.
 - The bright ring is the selected state. A darker face alone sits behind the icon and does not read as selected.
-- The tap target is larger than the disc. The extra pixels are not drawn, and the picker targets stay clear of each other and the other HUD buttons.
+- The Buildings opener keeps its expanded hit target and can be customized independently of the centered radial.
 - Replacing the four PNGs in `assets/ui/hud/` changes the icons with no code change. They import without mipmaps and the buttons draw them nearest-neighbour.

@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const PICKER := "CanvasLayer1/BuildPicker/"
 
 
 func run() -> void:
@@ -13,16 +12,10 @@ func run() -> void:
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	await grant_resources("AddWood")
-	step("open Buildings and show split prices")
-	await click(BUILDINGS)
-	await snapshot("buildings-picker")
-	for building in ["CastleButton", "GuardButton", "BarracksButton"]:
-		var caption: Label = current_scene.get_node(PICKER + building + "/Caption")
-		if not caption.is_visible_in_tree():
-			printerr("stone costs: missing picker price for ", building)
-			done(false)
-			return
-	await click(BUILDINGS)
+	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	if not await _review_prices(radial):
+		done(false)
+		return
 	await toggle_mode()
 	var site := await guard_site(map, interaction)
 	if site.is_empty():
@@ -30,7 +23,11 @@ func run() -> void:
 		done(false)
 		return
 	await click(BUILDINGS)
-	await click(PICKER + "GuardButton")
+	await _choose_building(BuildPlacement.Tool.GUARD)
+	if radial.visible or interaction.build.tool != BuildPlacement.Tool.GUARD:
+		printerr("stone costs: Guard Post was not selected")
+		done(false)
+		return
 	var anchor := site[1]
 	var refused := [false]
 	step("refuse a guard post with no stone")
@@ -89,9 +86,24 @@ func run() -> void:
 		return
 	await snapshot("guard-post-placed")
 
+	await _refund_guard_post(radial, interaction, map, inventory, anchor, funded)
+
+
+func _refund_guard_post(
+	radial: RadialMenu,
+	interaction: Interaction,
+	map: TileMap,
+	inventory: Inventory,
+	anchor: Vector2i,
+	funded: Vector2i
+) -> void:
 	step("demolish the guard post and refund both resources")
 	await click(BUILDINGS)
-	await click(PICKER + "DemolishButton")
+	await _choose_building(BuildPlacement.Tool.DEMOLISH)
+	if radial.visible or interaction.build.tool != BuildPlacement.Tool.DEMOLISH:
+		printerr("stone costs: Demolish was not selected")
+		done(false)
+		return
 	var refundable := [false]
 	await tap_cell(
 		anchor,
@@ -109,6 +121,26 @@ func run() -> void:
 			and (BuildCosts.balance(inventory) == funded - Vector2i(7, 3))
 		)
 	)
+
+
+func _review_prices(radial: RadialMenu) -> bool:
+	step("open Buildings and show split prices")
+	await click(BUILDINGS)
+	for tool in [
+		BuildPlacement.Tool.CASTLE, BuildPlacement.Tool.GUARD, BuildPlacement.Tool.BARRACKS
+	]:
+		await _choose_building(tool, 1)
+		var entry := radial.option_entry(radial.highlighted)
+		if not radial.visible or not entry.cost.contains("stone"):
+			printerr("stone costs: missing picker price for ", tool)
+			return false
+	await snapshot("buildings-picker")
+	step("dismiss Buildings with an outside tap")
+	await click(MENU_BUTTON)
+	if radial.visible or current_scene.get_node(MENU_PANEL).visible:
+		printerr("stone costs: outside tap did not dismiss the radial")
+		return false
+	return true
 
 
 func guard_site(map: TileMap, interaction: Interaction) -> Array[Vector2i]:

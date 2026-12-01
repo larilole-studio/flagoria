@@ -39,6 +39,7 @@ class Entry:
 
 var highlighted := -1
 var _entries: Array[Entry] = []
+var _side_entry: Entry
 var _hint := ""
 var _tap_mode := true
 var _first_angle := 0.0
@@ -81,9 +82,16 @@ void fragment() {
 	_ink.resized.connect(_refresh)
 
 
-func open(entries: Array[Entry], hint: String, tap_mode := true, first_angle := 0.0) -> void:
+func open(
+	entries: Array[Entry],
+	hint: String,
+	tap_mode := true,
+	first_angle := 0.0,
+	side_entry: Entry = null
+) -> void:
 	assert(entries.size() >= 2)
 	_entries = entries
+	_side_entry = side_entry
 	_hint = hint
 	_tap_mode = tap_mode
 	_first_angle = first_angle
@@ -107,7 +115,7 @@ func _close() -> void:
 
 
 func highlight(index: int) -> void:
-	highlighted = index if index >= 0 and index < _entries.size() else -1
+	highlighted = index if index >= 0 and index < option_count() else -1
 	_refresh()
 
 
@@ -119,7 +127,17 @@ func option_at_direction(direction: Vector2) -> int:
 	return mini(floori(angle / sector_size), _entries.size() - 1)
 
 
+func option_count() -> int:
+	return _entries.size() + int(_side_entry != null)
+
+
+func option_entry(index: int) -> Entry:
+	return _side_entry if index == _entries.size() else _entries[index]
+
+
 func option_position(index: int) -> Vector2:
+	if index == _entries.size() and _side_entry != null:
+		return _side_rect().get_center()
 	var angle := _first_angle + TAU * float(index) / _entries.size()
 	return _ink.size * 0.5 + Vector2.from_angle(angle) * CONTENT * _ring_scale()
 
@@ -155,17 +173,11 @@ func _tap(pointer: int, pressed: bool, at: Vector2) -> void:
 	_pointer = NO_POINTER
 	if at.distance_to(_down_at) > TAP_SLOP:
 		return
-	var scale := _ring_scale()
-	if scale <= 0.0:
-		return
-	var delta := (at - _ink.size * 0.5) / scale
-	var distance := delta.length()
-	if distance < HUB or distance > OUTER:
+	var index := _hit_option(at)
+	if index == -1:
 		dismiss()
 		return
-	var index := option_at_direction(delta)
-	var bearing := _first_angle + TAU * float(index) / _entries.size()
-	if delta.rotated(-bearing).abs().angle() > TAU / _entries.size() * 0.5 - asin(1.75 / distance):
+	if index == -2:
 		return
 	var now := Time.get_ticks_msec()
 	if index == highlighted and now - _last_tap <= DOUBLE_TAP_MS:
@@ -174,6 +186,30 @@ func _tap(pointer: int, pressed: bool, at: Vector2) -> void:
 	else:
 		_last_tap = now
 		highlight(index)
+
+
+func _hit_option(at: Vector2) -> int:
+	if _side_entry != null and _side_rect().has_point(at):
+		return _entries.size()
+	var scale := _ring_scale()
+	if scale <= 0.0:
+		return -2
+	var delta := (at - _ink.size * 0.5) / scale
+	var distance := delta.length()
+	if distance < HUB or distance > OUTER:
+		return -1
+	var index := option_at_direction(delta)
+	var bearing := _first_angle + TAU * float(index) / _entries.size()
+	if delta.rotated(-bearing).abs().angle() > TAU / _entries.size() * 0.5 - asin(1.75 / distance):
+		return -2
+	return index
+
+
+func _side_rect() -> Rect2:
+	var scale := _ring_scale()
+	var size := Vector2(83.0, 58.0) * scale
+	var x := _ink.size.x * 0.75 + (OUTER * scale - size.x) * 0.5
+	return Rect2(Vector2(x, (_ink.size.y - size.y) * 0.5), size)
 
 
 func _ring_scale() -> float:
@@ -208,17 +244,16 @@ func _draw_menu() -> void:
 			4.0,
 			SELECTED_FACE if selected else FACE
 		)
-		var entry := _entries[i]
-		var at := option_position(i)
-		if entry.icon != null:
-			var icon_size := Vector2.ONE * 28.0 * scale
-			var rect := Rect2(at - icon_size * 0.5 - Vector2(0, 9) * scale, icon_size)
-			_ink.draw_texture_rect(entry.icon, rect, false)
-			if selected:
-				_ink.draw_arc(rect.get_center(), 11.5 * scale, 0.0, TAU, 64, GOLD, scale)
-		_text(
-			at + Vector2(0, 11) * scale, entry.title, 11.0 * scale, GOLD if selected else OFFWHITE
-		)
+		var density := 0.84 if _entries.size() > 6 else 1.0
+		_draw_option(_entries[i], option_position(i), scale * density, selected)
+
+	if _side_entry != null:
+		var frame := _side_rect()
+		var selected := highlighted == _entries.size()
+		_ink.draw_rect(frame.grow(scale), INK)
+		_ink.draw_rect(frame, SELECTED_FACE if selected else FACE)
+		_ink.draw_rect(frame, GOLD if selected else SAGE, false, scale)
+		_draw_option(_side_entry, frame.get_center(), scale * 0.86, selected)
 
 	var hint_size := maxi(1, roundi(8.0 * scale))
 	var half_hint := (
@@ -233,6 +268,16 @@ func _draw_menu() -> void:
 
 	if _tap_mode and highlighted >= 0:
 		_draw_explanation(center, scale)
+
+
+func _draw_option(entry: Entry, at: Vector2, scale: float, selected: bool) -> void:
+	if entry.icon != null:
+		var icon_size := Vector2.ONE * 28.0 * scale
+		var rect := Rect2(at - icon_size * 0.5 - Vector2(0, 9) * scale, icon_size)
+		_ink.draw_texture_rect(entry.icon, rect, false)
+		if selected:
+			_ink.draw_arc(rect.get_center(), 11.5 * scale, 0.0, TAU, 64, GOLD, scale)
+	_text(at + Vector2(0, 11) * scale, entry.title, 11.0 * scale, GOLD if selected else OFFWHITE)
 
 
 func _sector(
@@ -275,7 +320,7 @@ func _text(center: Vector2, value: String, size: float, color: Color) -> void:
 
 
 func _draw_explanation(center: Vector2, scale: float) -> void:
-	var entry := _entries[highlighted]
+	var entry := option_entry(highlighted)
 	var width := minf(104.0 * scale, center.x - 115.0 * scale)
 	var panel_at := Vector2((center.x - OUTER * scale - width) * 0.5, center.y - 30.0 * scale)
 	var inset := 8.0 * scale

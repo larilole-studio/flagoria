@@ -91,7 +91,7 @@ func _play_joiner() -> bool:
 		return false
 	await click(BUILDINGS)
 	await snapshot("picker")
-	await click(SAWMILL_BUTTON)
+	await _choose_building(BuildPlacement.Tool.SAWMILL)
 	await _drag(map, interaction, target, func() -> void: await snapshot("preview"))
 	if not await wait_until(func() -> bool: return not _placement(map).is_empty(), 5.0):
 		return false

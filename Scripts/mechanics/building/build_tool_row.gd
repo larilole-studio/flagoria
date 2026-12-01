@@ -1,10 +1,6 @@
 class_name BuildToolRow
 extends RefCounted
-## Build picker tools: icons, tips, footprint kinds and picker buttons (#556).
-
-## Nothing stays hidden once its request exists. Plank (#297), Tower (#497)
-## and Wall (#498) stay visible. An empty list hides nothing.
-const MP_HIDDEN: Array = []
+## Build picker tools: icons, tips, footprint kinds and radial entries.
 
 const FOOTPRINT_KIND := {
 	BuildPlacement.Tool.TOWER: BuildCosts.TOWER,
@@ -26,20 +22,20 @@ const TOOL_TIPS := {
 	BuildPlacement.Tool.WALL: "Wall",
 	BuildPlacement.Tool.DEMOLISH: "Demolish",
 }
-const BUTTON_NAMES := {
-	BuildPlacement.Tool.PLANK: "PlankButton",
-	BuildPlacement.Tool.TOWER: "TowerButton",
-	BuildPlacement.Tool.CASTLE: "CastleButton",
-	BuildPlacement.Tool.GUARD: "GuardButton",
-	BuildPlacement.Tool.BARRACKS: "BarracksButton",
-	BuildPlacement.Tool.MINE: "MineButton",
-	BuildPlacement.Tool.SAWMILL: "SawmillButton",
-	BuildPlacement.Tool.WALL: "WallButton",
-	BuildPlacement.Tool.DEMOLISH: "DemolishButton",
+const DESCRIPTIONS := {
+	BuildPlacement.Tool.PLANK: "Span water with a wooden crossing.",
+	BuildPlacement.Tool.WALL: "Place a starter, then extend the wall from its tip.",
+	BuildPlacement.Tool.TOWER: "Fires at enemies within range.",
+	BuildPlacement.Tool.CASTLE: "Claim and defend nearby land.",
+	BuildPlacement.Tool.GUARD: "Protect the surrounding area.",
+	BuildPlacement.Tool.BARRACKS: "Train soldiers at the gate.",
+	BuildPlacement.Tool.MINE: "Produces stone when placed next to a rock.",
+	BuildPlacement.Tool.SAWMILL: "Produces wood when placed next to a tree.",
+	BuildPlacement.Tool.DEMOLISH: "Remove a construction you own and recover part of its cost.",
 }
 
 
-static func picker_tools() -> Array:
+static func picker_tools() -> Array[BuildPlacement.Tool]:
 	return [
 		BuildPlacement.Tool.PLANK,
 		BuildPlacement.Tool.WALL,
@@ -57,10 +53,6 @@ static func tip(tool: BuildPlacement.Tool) -> String:
 	return TOOL_TIPS[tool] as String
 
 
-static func button_name(tool: BuildPlacement.Tool) -> String:
-	return BUTTON_NAMES[tool] as String
-
-
 static func footprint_kind(tool: BuildPlacement.Tool) -> StringName:
 	return FOOTPRINT_KIND.get(tool, &"")
 
@@ -73,57 +65,17 @@ static func tracks_pointer(tool: BuildPlacement.Tool) -> bool:
 	return tool != BuildPlacement.Tool.CUT
 
 
-static func populate_picker(
-	picker: Control, theme: Theme, buttons: Dictionary, on_select: Callable
-) -> void:
-	for child in picker.get_children():
-		child.queue_free()
-	buttons.clear()
-	var tools := picker_tools()
-	for i in tools.size():
-		var t: BuildPlacement.Tool = tools[i]
-		var button := Button.new()
-		button.name = button_name(t)
-		button.set_meta(&"picker_slot", i)
-		button.toggle_mode = true
-		button.theme = theme
-		var caption := "Guard" if t == BuildPlacement.Tool.GUARD else tip(t)
-		var kind := footprint_kind(t)
-		button.tooltip_text = tip(t)
-		var sprite := "guard" if t == BuildPlacement.Tool.GUARD else tip(t).to_lower()
-		RoundHudStyle.apply_disc(
-			button, "pick_" + sprite, RoundHudStyle.HIT, RoundHudStyle.SIZE, true
-		)
-		var captured: BuildPlacement.Tool = t
-		button.pressed.connect(func() -> void: on_select.call(captured))
-		_add_picker_label(button, caption, 8 if BuildCosts.has_stone_price(kind) else 10)
-		picker.add_child(button)
-		buttons[t] = button
-	refresh_picker_prices(buttons)
-	picker.reset_size()
-
-
-static func refresh_picker_prices(buttons: Dictionary) -> void:
-	for tool: BuildPlacement.Tool in buttons:
-		var kind := footprint_kind(tool)
-		if not BuildCosts.has_stone_price(kind):
-			continue
-		var button: Button = buttons[tool]
-		var label := button.get_node("Caption") as Label
-		var caption := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
-		var amount := BuildCosts.price(kind)
-		var wood := "%d wood\n" % amount.x if amount.x > 0 else ""
-		label.text = "%s\n%s%d stone" % [caption, wood, amount.y]
-		button.tooltip_text = tip(tool) + " — " + BuildCosts.label(amount)
-
-
-static func _add_picker_label(button: Button, caption: String, font_size: int) -> void:
-	var label := Label.new()
-	label.name = "Caption"
-	RoundHudStyle.apply_label(label, font_size)
-	label.text = caption
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(label)
+static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
+	var title := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
+	var art := RoundHudStyle.texture("pick_" + title.to_lower() + "_normal")
+	var kind := footprint_kind(tool)
+	match tool:
+		BuildPlacement.Tool.PLANK:
+			kind = BuildCosts.PLANK
+		BuildPlacement.Tool.WALL:
+			kind = BuildCosts.WALL_BLOCK
+	var cost := BuildCosts.label(BuildCosts.price(kind)) if BuildCosts.has_price(kind) else ""
+	return RadialMenu.Entry.new(title, art, DESCRIPTIONS[tool], cost)
 
 
 static func snap_run(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:

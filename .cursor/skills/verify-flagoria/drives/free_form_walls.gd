@@ -15,7 +15,7 @@ func run() -> void:
 	await hold("ui_down", 12)
 	await toggle_mode()
 	await click(HUD + "BuildingsButton")
-	await click(HUD + "BuildPicker/WallButton")
+	await _choose_building(BuildPlacement.Tool.WALL)
 	var run_cells := _site(interaction, map)
 	if run_cells.size() != 3:
 		printerr("free_form_walls: no supported three-cell site in reach")

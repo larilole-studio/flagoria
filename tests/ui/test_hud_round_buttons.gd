@@ -3,6 +3,8 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const HudLayoutDump = preload("res://tools/hud_layout_dump.gd")
 
+const RadialInput := preload("res://tests/helpers/radial_input.gd")
+
 
 func _test_hud_round_buttons() -> int:
 	## Buildings toggles its picker, and picked tools keep their rings.
@@ -22,74 +24,31 @@ func _test_hud_round_buttons() -> int:
 	await process_frame
 	await process_frame
 	var buildings: Button = scene.get_node("CanvasLayer1/BuildingsButton")
-	var picker: Control = scene.get_node("CanvasLayer1/BuildPicker")
-	var plank: Button = picker.get_node("PlankButton")
-	var tower: Button = picker.get_node("TowerButton")
-	var wall: Button = picker.get_node("WallButton")
+	var picker: RadialMenu = scene.get_node(BuildPlacement.RADIAL_PATH)
 	var interaction: Interaction = scene.get_node("World/Interaction")
 	var wheel: ToolWheel = scene.get_node("CanvasLayer1/ToolWheel")
-	if (
-		interaction.build.tool != BuildPlacement.Tool.CUT
-		or plank.visible
-		or tower.visible
-		or wall.visible
-	):
-		printerr("FAIL hud_round_buttons: list starts open, tool %s" % interaction.build.tool)
+	if interaction.build.tool != BuildPlacement.Tool.CUT or picker.visible:
+		printerr("FAIL hud_round_buttons: picker starts open")
 		fail += 1
-	var build_closed := _face(buildings, "normal")
-	buildings.set_pressed(true)
-	await process_frame
-	if (
-		_face(buildings, "normal") == build_closed
-		or not plank.visible
-		or not tower.visible
-		or not wall.visible
-	):
+	_tap_sequence(buildings.get_global_rect().get_center(), ["touch_down", "touch_up"])
+	if not picker.visible or picker.option_count() != 9:
 		printerr("FAIL hud_round_buttons: Buildings did not open the picker")
 		fail += 1
-	buildings.set_pressed(false)
-	await process_frame
-	if plank.visible or tower.visible or wall.visible:
-		printerr("FAIL hud_round_buttons: second Buildings tap left the picker open")
+	var plank := BuildToolRow.picker_tools().find(BuildPlacement.Tool.PLANK)
+	RadialInput.tap(root, picker, plank, 1)
+	if interaction.build.tool != BuildPlacement.Tool.CUT or picker.highlighted != plank:
+		printerr("FAIL hud_round_buttons: a single tap did not explain Plank")
 		fail += 1
-	buildings.set_pressed(true)
-	await process_frame
-	plank.pressed.emit()
-	await process_frame
-	if (
-		interaction.build.tool != BuildPlacement.Tool.PLANK
-		or plank.visible
-		or not plank.button_pressed
-		or not _is_selected(plank)
-		or tower.button_pressed
-		or wall.button_pressed
-	):
-		printerr(
-			(
-				"FAIL hud_round_buttons: plank select tool %s open %s"
-				% [interaction.build.tool, plank.visible]
-			)
-		)
-		fail += 1
-	buildings.set_pressed(true)
-	await process_frame
-	if not plank.visible or not _is_selected(plank) or tower.button_pressed:
-		printerr("FAIL hud_round_buttons: reopened list lost the plank ring")
-		fail += 1
-	var outside := InputEventScreenTouch.new()
-	outside.position = root.get_visible_rect().get_center()
-	outside.pressed = true
-	root.push_input(outside, true)
-	outside.pressed = false
-	root.push_input(outside, true)
-	await process_frame
+	_tap_sequence(root.get_visible_rect().get_center(), ["touch_down", "touch_up"])
 	if (
 		buildings.button_pressed
-		or plank.visible
-		or interaction.build.tool != BuildPlacement.Tool.PLANK
+		or picker.visible
+		or interaction.build.tool != BuildPlacement.Tool.CUT
 	):
-		printerr("FAIL hud_round_buttons: outside tap did not close the picker or changed the tool")
+		printerr("FAIL hud_round_buttons: outside tap did not dismiss")
 		fail += 1
+	_tap_sequence(buildings.get_global_rect().get_center(), ["touch_down", "touch_up"])
+	RadialInput.tap(root, picker, plank)
 	var before := interaction.mode
 	var tool_button := wheel.get_node("ToolButton") as Button
 	var sword_face := _face(tool_button, "normal")
@@ -152,16 +111,13 @@ func _test_build_picker_saved_layout_tap() -> int:
 	hud.show()
 	await process_frame
 	var buildings: Button = hud.get_node("BuildingsButton")
-	var picker: Control = hud.get_node("BuildPicker")
+	var picker: RadialMenu = scene.get_node(BuildPlacement.RADIAL_PATH)
 	var at := buildings.get_global_rect().get_center()
 	_tap_sequence(at, ["touch_down", "touch_up"])
 	await process_frame
 	var visible_count := 0
-	for button: Button in picker.get_children():
-		if (
-			button.is_visible_in_tree()
-			and root.get_visible_rect().encloses(button.get_global_rect())
-		):
+	for i in picker.option_count():
+		if root.get_visible_rect().has_point(picker.option_position(i)):
 			visible_count += 1
 	var opened := buildings.button_pressed and visible_count == 9
 	_tap_sequence(at, ["touch_down", "touch_up"])
@@ -183,10 +139,6 @@ func _test_build_picker_saved_layout_tap() -> int:
 		return 1
 	print("PASS test_build_picker_saved_layout_tap")
 	return 0
-
-
-func _is_selected(button: Button) -> bool:
-	return button.button_pressed and _face(button, "normal") != _face(button, "hover_pressed")
 
 
 func _face(button: Button, state: String) -> Texture2D:
