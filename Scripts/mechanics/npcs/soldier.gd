@@ -39,7 +39,7 @@ var spawn_seed := 0
 var _blocked_seconds := 0.0
 var _detour: Array[Vector2] = []
 var _detour_goal := Vector2.ZERO
-var _detour_target := 0
+var _detour_target := 0  # orders: zero, units: instance ID, buildings: negative placement ID
 var _detour_retry_left := 0.0
 var _hold_pos := Vector2.ZERO
 var _strike_cd := 0.0
@@ -343,7 +343,6 @@ func _scan_targets() -> void:
 
 func _engage(delta: float) -> bool:
 	if not _building_target.is_empty():
-		_detour.clear()
 		return _engage_building(delta)
 	if not is_instance_valid(_unit_target) or _unit_target.is_queued_for_deletion():
 		return false
@@ -355,11 +354,11 @@ func _engage(delta: float) -> bool:
 		return false
 	var target_box := mob.contact_box() if mob != null else player_box(_unit_target)
 	if not contact_box().intersects(target_box):
-		if mob != null and not mob is Soldier:
-			_walk_order(target_position, delta, 0.0, mob.get_instance_id())
-		else:
+		if mob is Soldier:
 			_detour.clear()
 			_walk_toward(target_position, delta, 0.0)
+		else:
+			_walk_order(target_position, delta, 0.0, _unit_target.get_instance_id())
 		return true
 	_detour.clear()
 	_face_target(target_position)
@@ -386,8 +385,9 @@ func _engage_building(delta: float) -> bool:
 		return false
 	var target_position: Vector2 = _building_target["position"]
 	if global_position.distance_to(target_position) > BUILDING_REACH:
-		_walk_toward(target_position, delta, BUILDING_REACH)
+		_walk_order(target_position, delta, BUILDING_REACH, -id)
 		return true
+	_detour.clear()
 	_face_target(target_position)
 	if _strike_cd <= 0.0 and health.host_damage(id, strike_damage(), owner_peer):
 		_mark_strike()
