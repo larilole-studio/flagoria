@@ -22,6 +22,7 @@ var _placer: ConstructionPlacer
 var _remover: ConstructionRemover
 var _picker: RadialMenu
 var _buildings: Button
+var _demolish_prompt: PanelContainer
 var _list_open := false
 var _pointer_origin := Vector2.INF  ## world center of the gesture's starting cell
 var _snap_from := Vector2i.ZERO
@@ -214,7 +215,9 @@ func finish_pointer() -> void:
 func draw_preview(ci: Node2D) -> void:
 	if cells.is_empty() and reasons.is_empty():
 		return
-	BuildPreview.draw_cells(ci, _interaction, cells, cell_ok, tool == Tool.WALL)
+	BuildPreview.draw_cells(
+		ci, _interaction, cells, cell_ok, tool == Tool.WALL or tool == Tool.DEMOLISH
+	)
 	if is_footprint_tool(tool) and _snap_valid and cells.size() > 0:
 		BuildPreview.draw_footprint(
 			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns
@@ -238,7 +241,16 @@ func draw_preview(ci: Node2D) -> void:
 	)
 
 
-func refresh_wall(pointer_down: bool) -> void:
+func refresh_hud(pointer_down: bool) -> void:
+	if is_instance_valid(_demolish_prompt):
+		_demolish_prompt.visible = (
+			tool == Tool.DEMOLISH
+			and not _list_open
+			and _interaction.mode == Interaction.Mode.INTERACT
+			and _interaction.player != null
+			and not Interaction.player_dead(_interaction.player)
+			and not HudLayoutVisual.blocks_hud_actions()
+		)
 	wall.refresh(pointer_down, not _list_open)
 
 
@@ -355,22 +367,7 @@ func _on_buildings_toggled(on: bool) -> void:
 	_interaction.cancel_build_touch()
 	_list_open = true
 	_refresh_rotate_visible()
-	_open_picker()
-
-
-func _open_picker() -> void:
-	var entries: Array[RadialMenu.Entry] = []
-	for value in BuildToolRow.picker_tools():
-		if value != Tool.DEMOLISH:
-			entries.append(BuildToolRow.radial_entry(value))
-	_picker.open(
-		entries,
-		"Single tap explains — double tap selects",
-		true,
-		-PI * 0.75,
-		BuildToolRow.radial_entry(Tool.DEMOLISH),
-		available_inventory()
-	)
+	BuildToolRow.open_picker(_picker, available_inventory())
 
 
 func _close_picker() -> void:
@@ -419,11 +416,12 @@ func _ensure_picker() -> void:
 	_rotate.ensure(hud, theme)
 	_rotate.connect_pressed(rotate_footprint)
 	wall.setup_hud(hud)
+	_demolish_prompt = BuildToolRow.make_demolish_prompt(hud, theme, set_tool.bind(Tool.CUT))
 
 
 func _pick_tool(value: Tool) -> void:
 	if (
-		(is_footprint_tool(value) or value == Tool.WALL)
+		(is_footprint_tool(value) or value == Tool.WALL or value == Tool.DEMOLISH)
 		and _interaction.mode != Interaction.Mode.INTERACT
 	):
 		_interaction.set_mode(Interaction.Mode.INTERACT)
@@ -444,7 +442,7 @@ func _on_tuning_changed(key: StringName) -> void:
 		_snap_valid = false
 		if _list_open and _picker.visible:
 			var highlighted := _picker.highlighted
-			_open_picker()
+			BuildToolRow.open_picker(_picker, available_inventory())
 			_picker.highlight(highlighted)
 
 

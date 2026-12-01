@@ -233,7 +233,7 @@ func _tap(pointer: int, pressed: bool, at: Vector2) -> void:
 	if index == -2:
 		return
 	var now := Time.get_ticks_msec()
-	if index == highlighted and now - _last_tap <= DOUBLE_TAP_MS:
+	if index == _entries.size() or (index == highlighted and now - _last_tap <= DOUBLE_TAP_MS):
 		_close()
 		confirmed.emit(index)
 	else:

@@ -23,6 +23,7 @@ const REACH_SLACK := 24.0
 ## Most cells in one apply_sprout_cells; a bigger pass goes in several.
 const SPROUTS_PER_MESSAGE := 500
 const DRAG_START := 6.0  ## viewport px a touch moves before it is a range, not a tap
+const DEMOLISH_TAP_SLOP := 12.0  ## viewport px of finger movement allowed before canceling
 ## The invisible alternative tile a chop swaps in (kept in ChopAction).
 const HIDDEN_ALT := ChopAction.HIDDEN_ALT
 const INVENTORY_PATH := "../../Inventory"
@@ -114,7 +115,7 @@ func _process(delta: float) -> void:
 		elif _touch != -1 or build.has_pointer_origin():
 			_refresh_build_preview()
 		queue_redraw()
-	build.refresh_wall(_touch != -1)
+	build.refresh_hud(_touch != -1)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -143,7 +144,7 @@ func _refresh_build_preview() -> void:
 	if build.tool != BuildPlacement.Tool.DEMOLISH:
 		build.preview_drag(_end - _start if _touch != -1 else Vector2.ZERO, _end)
 		return
-	_dragging = _dragging or _start.distance_to(_end) > DRAG_START
+	_dragging = _dragging or _start.distance_to(_end) > DEMOLISH_TAP_SLOP
 	if _dragging:
 		build.clear_preview()
 	else:
