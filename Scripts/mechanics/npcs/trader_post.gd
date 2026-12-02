@@ -1,0 +1,161 @@
+class_name TraderPost
+extends Node2D
+## One host-placed trader, replicated through the mob scene's spawn data.
+
+const TRADER_NAME := &"Trader"
+const WOOD_PRICE := &"trader.wood_price"
+const STONE_YIELD := &"trader.stone_yield"
+const DISTANCE := &"trader.distance"
+const WALL_CAP_LAYER := 6
+const REACH := 48.0
+const PICK_BOX := Rect2(-9, -24, 18, 30)
+
+var _finger := -1
+var _start := Vector2.ZERO
+
+@onready var _map: TileMap = $"../worldMap"
+@onready var _interaction: Interaction = $"../Interaction"
+@onready var _inventory: Inventory = $"../../Inventory"
+@onready var _panel: TraderPanel = $"../../CanvasLayer1/TraderPanel"
+
+
+func _ready() -> void:
+	$MultiplayerSpawner.spawn_function = _make_trader
+	_panel.exchange_requested.connect(_buy)
+	_interaction.mode_changed.connect(func(_mode: Interaction.Mode) -> void: _panel.hide())
+
+
+func spawn_near(origin: Vector2i) -> void:
+	if not multiplayer.is_server() or trader() != null:
+		return
+	var blocked := {}
+	for entry: Array in _map.structures_for_sync(true):
+		var structure := StructurePlacer.load_named(entry[0])
+		if structure != null:
+			blocked.merge(
+				StructurePlacer.footprint(Structure.rotated(structure, entry[3]), entry[2])
+			)
+	for cell: Vector2i in _map.free_wall_cells():
+		blocked[cell] = true
+
+	var preferred := int(Tuning.value(DISTANCE))
+	var best_distance := 0
+	var best := origin
+	for cell in SpawnFinder.reachable_clear_cells(
+		_map, origin, SpawnFinder.SPAWN_MIN_REACHABLE, blocked
+	):
+		var offset := cell - origin
+		var distance := absi(offset.x) + absi(offset.y)
+		if distance > best_distance and distance <= preferred:
+			best_distance = distance
+			best = cell
+			if distance == preferred:
+				break
+	if best != origin:
+		$MultiplayerSpawner.spawn(_map.map_to_local(best))
+
+
+func trader() -> Mob:
+	return get_node_or_null(NodePath(TRADER_NAME)) as Mob
+
+
+static func offer() -> Vector2i:
+	return Vector2i(int(Tuning.value(WOOD_PRICE)), int(Tuning.value(STONE_YIELD)))
+
+
+func host_trade(peer_id: int, trader_name: StringName, quoted: Vector2i) -> String:
+	## The first trade slice is for the host's player and their local inventory.
+	if not multiplayer.is_server() or peer_id != multiplayer.get_unique_id():
+		return "Trading is available to the host."
+	var actor := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
+	if trader_name != TRADER_NAME or not _in_reach(actor, trader()):
+		return "Trader out of reach."
+	var price := offer()
+	if quoted != price:
+		return "Offer changed. Check the price."
+	if not _inventory.spend(Inventory.WOOD, price.x):
+		return "Not enough wood."
+	_inventory.add(Inventory.STONE, price.y)
+	return ""
+
+
+func _buy() -> void:
+	var quoted := _panel.quoted
+	var refusal := host_trade(multiplayer.get_unique_id(), TRADER_NAME, quoted)
+	_panel.present(offer(), refusal if not refusal.is_empty() else "Received %d stone." % quoted.y)
+
+
+func _process(_delta: float) -> void:
+	if _panel.visible and not _in_reach(_interaction.player, trader()):
+		_panel.hide()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _interaction.mode != Interaction.Mode.INTERACT:
+		_finger = -1
+		return
+	if event is InputEventScreenDrag and event.index == _finger:
+		if event.position.distance_to(_start) > Interaction.DRAG_START:
+			_finger = -1
+	if not event is InputEventScreenTouch:
+		return
+	if event.pressed:
+		_finger = -1
+		if _can_open_at(event.position):
+			_finger = event.index
+			_start = event.position
+	elif event.index == _finger:
+		_finger = -1
+		if (
+			not event.canceled
+			and event.position.distance_to(_start) <= Interaction.DRAG_START
+			and _can_open_at(event.position)
+		):
+			var is_host := multiplayer.is_server()
+			_panel.present(offer(), "" if is_host else "Trading is available to the host.")
+			_panel.set_trade_enabled(is_host)
+			_panel.show()
+			get_viewport().set_input_as_handled()
+
+
+func _can_open_at(point: Vector2) -> bool:
+	var merchant := trader()
+	return (
+		_in_reach(_interaction.player, merchant)
+		and merchant.visible
+		and not _interaction.build.tracks_pointer()
+		and not _interaction.touch_on_hud(point)
+		and PICK_BOX.has_point(merchant.to_local(_interaction.to_world(point)))
+	)
+
+
+static func _in_reach(actor: Node2D, merchant: Mob) -> bool:
+	return (
+		actor != null
+		and actor.get_node_or_null("Health") is PlayerHealth
+		and not Interaction.player_dead(actor)
+		and merchant != null
+		and merchant.mob_type == MobCatalog.TRADER
+		and not merchant.is_queued_for_deletion()
+		and actor.global_position.distance_to(merchant.global_position) <= REACH
+	)
+
+
+func _make_trader(at: Vector2) -> Node:
+	var merchant: Mob = load(MobSpawner.MOB_SCENE_PATH).instantiate()
+	merchant.name = TRADER_NAME
+	merchant.setup(MobCatalog.TRADER, at, 0)
+	var label := Label.new()
+	label.text = "Trader"
+	label.position = Vector2(-24, -26)
+	label.size.x = 48
+	label.z_as_relative = false
+	label.z_index = _map.get_layer_z_index(WALL_CAP_LAYER) + 1
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.theme = preload("res://art/ui/main_menu_theme.tres")
+	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_color_override("font_outline_color", Color("#141b1b"))
+	label.add_theme_constant_override("outline_size", 3)
+	merchant.add_child(label)
+	return merchant

@@ -45,6 +45,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Shared radial menu](./radial-menu.md) — centered open ring, option explanations, confirmation, and modal input.
 - [Mobs](./mobs.md) — seeded placement, spawn rate, wander, chase, contact damage, sword hits, hidden on ungenerated ground, sounds, sync.
 - [Mob home wandering](./mob-home-wander.md) — idle mobs wander and pause around individual home anchors.
+- [Trader NPC](./trader.md) — the host trades wood for stone with a stationary NPC in Interact mode.
 - [Mob band](./mob-band.md) — server spawn and despawn around players, caps, late joiners see the same names.
 - [Night mobs](./night-mobs.md) — ambient caps double at night and ramp at dusk and dawn; extras leave at dawn only out of view (#559).
 - [Mob raids](./mob-raid.md) — host sends idle mobs at the nearest player city or owned tower; raids stay off until turned on (#529).

@@ -108,7 +108,7 @@ func setup(type: String, at: Vector2, rng_seed: int) -> void:
 	position = at
 	home = at
 	hp = MobCatalog.stat(type, "hp")
-	visible_in_uncharted = MobCatalog.TYPES[type].get("visible_in_uncharted", false)
+	visible_in_uncharted = MobCatalog.stats(type).get("visible_in_uncharted", false)
 	rng.seed = rng_seed
 	_timer = rng.randf_range(IDLE_TIME.x, IDLE_TIME.y)
 	wander_radius = rng.randf_range(MIN_WANDER_RADIUS, WANDER_RADIUS)
@@ -194,6 +194,8 @@ func anim_name() -> String:
 
 func think(delta: float) -> void:
 	## Server only: one behaviour step.
+	if mob_type == MobCatalog.TRADER:
+		return
 	_timer -= delta
 	_calm -= delta
 	_pause -= delta
@@ -278,7 +280,7 @@ static func is_alive(player: Node) -> bool:
 func take_hit(by_peer: int = 0, damage: int = 1) -> bool:
 	## Server only: damage from player by_peer (0: unknown). Ignored
 	## while already hurt or dying, so only the killing hit pays.
-	if state == State.HURT or state == State.DYING:
+	if mob_type == MobCatalog.TRADER or state == State.HURT or state == State.DYING:
 		return false
 	hp -= damage
 	direction = Vector2.ZERO

@@ -1,0 +1,62 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Theme" path="res://art/ui/main_menu_theme.tres" id="1"]
+[ext_resource type="Script" path="res://Scripts/ui/trader_panel.gd" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_card"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.18, 0.23, 0.21, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.08, 0.11, 0.11, 1)
+anti_aliasing = false
+
+[node name="TraderPanel" type="PanelContainer" groups=["precise_hud_hit"]]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -85.0
+offset_top = 18.0
+offset_right = 85.0
+grow_horizontal = 2
+theme = ExtResource("1")
+theme_override_styles/panel = SubResource("StyleBox_card")
+script = ExtResource("2")
+
+[node name="Body" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Header" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Body/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Trader"
+
+[node name="Close" type="Button" parent="Body/Header"]
+custom_minimum_size = Vector2(26, 22)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "Close"
+
+[node name="Exchange" type="Button" parent="Body"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+
+[node name="Feedback" type="Label" parent="Body"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1

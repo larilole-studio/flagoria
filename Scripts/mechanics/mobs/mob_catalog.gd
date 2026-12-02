@@ -10,6 +10,7 @@ const SLIME := "slime"
 const CRAB := "crab"
 const PIGLET := "piglet"
 const SOLDIER := "soldier"
+const TRADER := "trader"
 
 ## Where a mob type may stand and walk.
 const HOME_GRASS := 0
@@ -62,6 +63,16 @@ const TYPES := {
 	},
 }
 
+const TRADER_STATS := {
+	"sheet": "res://art/hero/sheets/flagbearer_sheet.png",
+	"home": HOME_GRASS,
+	"wander_speed": 0.0,
+	"chase_speed": 0.0,
+	"body": Vector2(8, 6),
+	"hp": 2,
+	"hurtbox": Vector2(12, 10)
+}
+
 const HURTBOX_Y := -4.0
 
 ## Death puff shared by every type: one row of 16x16 frames.
@@ -95,12 +106,16 @@ static func names() -> Array:
 
 
 static func stat(type: String, key: String) -> Variant:
-	return TYPES[type][key]
+	return stats(type)[key]
+
+
+static func stats(type: String) -> Dictionary:
+	return TRADER_STATS if type == TRADER else TYPES[type]
 
 
 static func sheet(type: String) -> Texture2D:
 	## Loaded by path at runtime, so replacing the file needs no code change.
-	return load(TYPES[type]["sheet"])
+	return load(stat(type, "sheet"))
 
 
 static func frame(anim: String, facing: int, time: float) -> Vector2i:
