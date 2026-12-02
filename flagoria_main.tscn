@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=43 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://flagoria_main.gd" id="1_p55uv"]
 [ext_resource type="Script" path="res://addons/virtual_joystick/scripts/virtual_joystick.gd" id="2_54anv"]
@@ -28,6 +28,7 @@
 [ext_resource type="Script" path="res://Scripts/ui/parchment_map.gd" id="16_parchment"]
 [ext_resource type="Script" path="res://Scripts/mechanics/run/run_control.gd" id="19_run"]
 [ext_resource type="Script" path="res://Scripts/ui/hud_tool_row.gd" id="20_hud_row"]
+[ext_resource type="Script" path="res://Scripts/ui/soldier_controls.gd" id="20_soldier_controls"]
 [ext_resource type="Script" path="res://Scripts/mechanics/building/structure_requests.gd" id="21_requests"]
 [ext_resource type="Script" path="res://Scripts/mechanics/building/admin_resource_grants.gd" id="22_grants"]
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/land_score.gd" id="22_land"]
@@ -137,6 +138,9 @@ script = ExtResource("19_run")
 
 [node name="HudToolRow" type="Node" parent="CanvasLayer1"]
 script = ExtResource("20_hud_row")
+
+[node name="SoldierControls" type="Node" parent="CanvasLayer1"]
+script = ExtResource("20_soldier_controls")
 
 [node name="TraderPanel" parent="CanvasLayer1" instance=ExtResource("29_trader_panel")]
 

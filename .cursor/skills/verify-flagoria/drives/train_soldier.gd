@@ -182,7 +182,60 @@ func _train_and_hold(
 	if elapsed < seconds - 0.15 or soldier.owner_peer != peer or soldier.order != "follow":
 		printerr("train_soldier: unexpected trained soldier or wait of %.2f s" % elapsed)
 		return false
-	return await _check_order_disc(train, soldier)
+	return (
+		await _check_scores_at_gate(train, map, peer, walk_back.front(), chip_hidden)
+		and await _check_order_disc(train, soldier)
+	)
+
+
+func _check_scores_at_gate(
+	train: Button, map: TileMap, peer: int, gate: Vector2i, chip_hidden: Callable
+) -> bool:
+	var here := map.local_to_map(map.to_local(hero().global_position))
+	var gate_route := WalkCells.route(map, here, gate, peer)
+	if gate_route.is_empty() or not await _walk_route(map, gate_route):
+		printerr("train_soldier: could not return to the gate for the Scores check")
+		return false
+	if not await _check_score_layout(train):
+		return false
+	gate_route.reverse()
+	if not await _walk_route(map, gate_route, chip_hidden) or not chip_hidden.call():
+		printerr("train_soldier: chip stayed visible after the Scores check")
+		return false
+	return true
+
+
+func _check_score_layout(train: Button) -> bool:
+	var orders := current_scene.get_node(ORDER) as Button
+	var scores := current_scene.get_node("CanvasLayer1/ScoreboardPanel") as Control
+	var plate := current_scene.get_node("CanvasLayer1/StatusPlate") as Control
+	var rows := MENU_PANEL + "/Panel/Margin/VBox/"
+	step("open Scores with Train and Orders visible at the barracks")
+	await click(MENU_BUTTON)
+	await click(rows + "Scores")
+	if not scores.visible or not _controls_clear([train, orders], plate, scores):
+		printerr("train_soldier: a soldier control obscured Scores or the status plate")
+		return false
+	await snapshot("soldier-controls-scores")
+
+	step("close Scores and return to play")
+	await click(MENU_BUTTON)
+	await click(rows + "Resume")
+	if scores.visible or not _controls_clear([train, orders], plate, scores):
+		printerr("train_soldier: soldier controls did not clear the status plate after Scores")
+		return false
+	await snapshot("soldier-controls-closed-scores")
+	return true
+
+
+func _controls_clear(buttons: Array[Button], plate: Control, scores: Control) -> bool:
+	for button in buttons:
+		var bounds := button.get_global_rect()
+		if not button.is_visible_in_tree() or bounds.intersects(plate.get_global_rect()):
+			return false
+		if scores.visible and bounds.intersects(scores.get_global_rect()):
+			return false
+	return true
 
 
 func _check_order_disc(train: Button, soldier: Soldier) -> bool:
