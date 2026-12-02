@@ -188,11 +188,11 @@ func setup_server(params: MapGenParams, port: int = PORT, with_castle := true) -
 
 
 func spawn_mobs() -> int:
-	## Server only: place this map's mobs around the player spawn, at this
-	## host's saved mob spawn rate.
+	## Server only: place mobs and the trader near the starting area.
 	var world = get_node("World/worldMap")
 	var origin: Vector2i = world.resolve_player_spawn()
 	var rate: float = get_node("/root/GameSettings").mob_rate
+	$World/Traders.spawn_near(origin)
 	return get_node("World/Mobs").spawn_for_world(world, origin, world_params.altitude_seed, rate)
 
 

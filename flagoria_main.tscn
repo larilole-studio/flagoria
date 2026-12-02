@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=42 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://flagoria_main.gd" id="1_p55uv"]
 [ext_resource type="Script" path="res://addons/virtual_joystick/scripts/virtual_joystick.gd" id="2_54anv"]
@@ -38,6 +38,9 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/mobs/raid_director.gd" id="25_raid"]
 [ext_resource type="Script" path="res://Scripts/mechanics/npcs/soldier_requests.gd" id="26_soldiers"]
 [ext_resource type="Script" path="res://Scripts/net/tuning_sync.gd" id="27_tuning_sync"]
+
+[ext_resource type="Script" path="res://Scripts/mechanics/npcs/trader_post.gd" id="28_traders"]
+[ext_resource type="PackedScene" path="res://Scripts/ui/trader_panel.tscn" id="29_trader_panel"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_bm55c"]
 radius = 24.0
@@ -134,6 +137,8 @@ script = ExtResource("19_run")
 
 [node name="HudToolRow" type="Node" parent="CanvasLayer1"]
 script = ExtResource("20_hud_row")
+
+[node name="TraderPanel" parent="CanvasLayer1" instance=ExtResource("29_trader_panel")]
 
 [node name="InGameMenu" parent="CanvasLayer1" node_paths=PackedStringArray("resource_grants", "tuning_sync") instance=ExtResource("9_ingame_menu")]
 resource_grants = NodePath("../../AdminResourceGrants")
@@ -263,6 +268,13 @@ script = ExtResource("24_bombs")
 [node name="Mobs" type="Node2D" parent="World"]
 y_sort_enabled = true
 script = ExtResource("8_mobs")
+
+[node name="Traders" type="Node2D" parent="World"]
+y_sort_enabled = true
+script = ExtResource("28_traders")
+
+[node name="MultiplayerSpawner" type="MultiplayerSpawner" parent="World/Traders"]
+spawn_path = NodePath("..")
 
 [node name="Soldiers" type="Node2D" parent="World"]
 y_sort_enabled = true

@@ -123,6 +123,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/mechanics/npcs/soldier_saves.gd`
 - `Scripts/mechanics/npcs/soldier_stats.gd`
 - `Scripts/mechanics/npcs/soldier_target.gd`
+- `Scripts/mechanics/npcs/trader_post.gd`
 
 #### `run/`
 
@@ -221,6 +222,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/ui/soldier_order_radial.gd`
 - `Scripts/ui/status_plate_hud.gd`
 - `Scripts/ui/tool_wheel.gd`
+- `Scripts/ui/trader_panel.gd`
 - `Scripts/ui/tuning_panel.gd`
 - `Scripts/ui/world_save_preview.gd`
 

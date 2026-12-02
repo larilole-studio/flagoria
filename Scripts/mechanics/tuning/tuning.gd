@@ -9,6 +9,7 @@ const SAWMILL := "Sawmill"
 const HAND_MINING := "Hand mining"
 const CHOPPING := "Chopping"
 const SOLDIERS := "Soldiers"
+const TRADER := "Trader"
 const DEFAULT_TRAINING_WOOD := 8
 const MOVEMENT := "Movement"
 const BOMB := "Bomb"
@@ -59,6 +60,9 @@ static func _static_init() -> void:
 		_add(
 			_plant_key(plant, "wood"), CHOPPING, name + " wood", plant.amount_of(&"wood"), 1, 100, 1
 		)
+	_add(&"trader.wood_price", TRADER, "Wood price", 5, 1, 100, 1)
+	_add(&"trader.stone_yield", TRADER, "Stone received", 2, 1, 100, 1)
+	_add(&"trader.distance", TRADER, "Spawn distance (cells)", 5, 2, 10, 1)
 	_add(&"soldiers.training_wood", SOLDIERS, "Training wood", DEFAULT_TRAINING_WOOD, 1, 100, 1)
 	_add(&"soldiers.training_stone", SOLDIERS, "Training stone", 4, 0, 100, 1)
 	_add(&"soldiers.train_seconds", SOLDIERS, "Training time (s)", 4.0, 0.5, 60, 0.5, false)

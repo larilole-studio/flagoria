@@ -23,7 +23,10 @@ static func player_on_cell(map, cell: Vector2i) -> bool:
 static func mob_cells(map) -> Dictionary:
 	## The cells under any mob's feet box (Mob.cells_under World/Mobs, next to
 	## this map): a plant regrowing on one would trap that mob (#232).
-	return Mob.cells_under(map.get_parent().get_node_or_null("Mobs"))
+	var world: Node = map.get_parent()
+	var cells := Mob.cells_under(world.get_node_or_null("Mobs"))
+	cells.merge(Mob.cells_under(world.get_node_or_null("Traders")))
+	return cells
 
 
 static func ground_is_walkable(map, atlas: Vector2i) -> bool:
