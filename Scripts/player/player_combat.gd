@@ -25,20 +25,11 @@ static func throw_bomb(player, aimed_reach: Variant) -> void:
 
 
 static func swing(player, direction: String, angle: float) -> void:
-	# `direction` is Up, Down, Left or Right from an aimed attack; anything
-	# else, or none (Space, the touch button), swings in the facing direction.
-	# `angle` (radians) is the exact aim: the swing plays `direction`'s
-	# animation turned to it, and the sprite still faces `direction`. An angle
-	# that is not finite or not within 45 degrees of `direction` is rejected:
-	# the swing goes the facing direction, as for an unknown direction.
-	# Every peer, the server included, checks and swings the same way, and
-	# the server's copy still decides what the sword hits.
 	player.swing_turn = 0.0
-	if direction in AttackAimScript.DIRECTIONS:
-		var turn := 0.0 if is_nan(angle) else AttackAimScript.turn_to(direction, angle)
-		if not is_nan(turn):
-			player.lastAnimDirection = direction
-			player.swing_turn = turn
+	var turn := _requested_swing_turn(direction, angle)
+	if not is_nan(turn):
+		player.lastAnimDirection = direction
+		player.swing_turn = turn
 	player.animations.stop()
 	player.combat_sfx.play_event("swing")
 	player.animations.play("attack" + player.lastAnimDirection)
@@ -51,6 +42,16 @@ static func swing(player, direction: String, angle: float) -> void:
 	player.sword_shape.set_deferred("disabled", true)
 	player.isAttacking = false
 	player.swing_turn = 0.0
+
+
+static func _requested_swing_turn(direction: String, angle: float) -> float:
+	## An omitted angle (NAN) accepts a valid four-way direction with zero turn.
+	## Invalid direction or exact aim returns NAN to keep the player's facing.
+	if direction not in AttackAimScript.DIRECTIONS:
+		return NAN
+	if is_nan(angle):
+		return 0.0
+	return AttackAimScript.turn_to(direction, angle)
 
 
 static func turn_swing(weapon: Node2D, animations: AnimationPlayer, swing_turn: float) -> void:
