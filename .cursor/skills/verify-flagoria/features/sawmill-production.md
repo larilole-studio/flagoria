@@ -2,6 +2,7 @@
 
 Drive: drives/sawmill_production.gd
 Source: Scripts/mechanics/structures/sawmill_production.gd
+Source: Scripts/mechanics/structures/placement_production.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/structures/structure_saves.gd
 Source: Scripts/mechanics/building/structure_requests.gd
@@ -25,5 +26,7 @@ can deliver to its owner.
   still shows zero.
 - `test_sawmill_production_save` checks cycle boundaries, tree removal,
   mid-cycle save and reload, demolition, and legacy placements.
-- `test_sawmill_production_sync` uses two ENet peers to check owner-only credit,
-  host authority, and skipped cycles after disconnect.
+- `test_sawmill_production_sync` uses two ENet peers to check owner-only credit
+  and host authority. One advance after a disconnect pays the connected owner
+  for multiple cycles and retains both placements' remainders. The disconnected
+  owner receives no credit.

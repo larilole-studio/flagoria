@@ -102,10 +102,11 @@ func _check_owner_delivery(
 	client_peer.disconnect_peer(1)
 	if not await wait_until(func() -> bool: return server.get_peers().is_empty(), 5000):
 		return false
-	WorldChunks.refresh(host_map, 35.0)
+	WorldChunks.refresh(host_map, 155.0)
 	return (
-		host_inventory.count_of(Inventory.WOOD) == 1
+		host_inventory.count_of(Inventory.WOOD) == 3
 		and joiner_inventory.count_of(Inventory.WOOD) == 1
+		and _saved_elapsed(host_map, HOST_SITE) == 35.0
 		and _saved_elapsed(host_map, JOINER_SITE) == 5.0
 	)
 

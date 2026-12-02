@@ -134,6 +134,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/mechanics/structures/building_health.gd`
 - `Scripts/mechanics/structures/mine_cart.gd`
 - `Scripts/mechanics/structures/mine_production.gd`
+- `Scripts/mechanics/structures/placement_production.gd`
 - `Scripts/mechanics/structures/sawmill_anim.gd`
 - `Scripts/mechanics/structures/sawmill_production.gd`
 - `Scripts/mechanics/structures/structure.gd`
