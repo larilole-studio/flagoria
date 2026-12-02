@@ -437,6 +437,27 @@ def test_new_branch_multiref_noop_delete(root: Path) -> None:
     _ = good_tip
 
 
+def test_unknown_remote_tip_checks_local_candidates(root: Path) -> None:
+    work, bare = init_pair(root, "unknown-tip")
+    tracked = commit(work, "tracked base")
+    assert_accepted(push(work, "HEAD:refs/heads/main"), bare, "refs/heads/main", tracked)
+    git(work, "fetch", "origin")
+    known = commit(work, "known tip")
+    local = commit(work, "new work", committer_email=OTHER_EMAIL)
+    missing = "1" * len(local)
+    repo = str(work)
+
+    if hook.outgoing_shas(repo, local, missing) != [local, known]:
+        fail("unknown remote tip did not preserve the known tracking exclusion")
+    if hook.outgoing_shas(repo, local, known) != [local]:
+        fail("known remote tip did not exclude its history")
+    if hook.outgoing_shas(repo, local, local):
+        fail("same-tip update had outgoing commits")
+    errors = hook.check_push(repo, f"refs/heads/main {local} refs/heads/main {missing}\n")
+    if errors != [f"commit identity: {local[:12]} committer does not match repo-local identity"]:
+        fail("unknown remote tip did not check the outgoing committer")
+
+
 def test_signature_block_is_not_the_message(root: Path) -> None:
     del root
     raw = "\n".join([
@@ -472,6 +493,7 @@ def main() -> int:
             test_chain_forwards_every_ref_to_read_loop,
             test_external_unrelated_hooks_left_alone,
             test_new_branch_multiref_noop_delete,
+            test_unknown_remote_tip_checks_local_candidates,
             test_signature_block_is_not_the_message,
         ]
         for test in tests:
