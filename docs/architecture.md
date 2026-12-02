@@ -204,6 +204,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/ui/MapAdminPanel.gd`
 - `Scripts/ui/barracks_train_chip.gd`
 - `Scripts/ui/building_alerts.gd`
+- `Scripts/ui/building_health_display.gd`
 - `Scripts/ui/hearts_hud.gd`
 - `Scripts/ui/hud_layout.gd`
 - `Scripts/ui/hud_layout_defaults.gd`
