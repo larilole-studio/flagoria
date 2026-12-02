@@ -1,0 +1,18 @@
+Command: python3 tools/commit_identity_hook_test.py
+
+The focused test reproduced the failure on the parent commit:
+commit_identity_hook.HookFailure: commit identity: cannot list outgoing commits
+
+All hook tests passed with the change:
+ok test_matching_commit_passes
+ok test_wrong_author_and_committer
+ok test_platform_trailers_allowed
+ok test_missing_identity
+ok test_security_hook_still_runs
+ok test_in_repo_chain_preserves_security
+ok test_chain_forwards_every_ref_to_read_loop
+ok test_external_unrelated_hooks_left_alone
+ok test_new_branch_multiref_noop_delete
+ok test_unknown_remote_tip_checks_local_candidates
+ok test_signature_block_is_not_the_message
+ok 11 tests
