@@ -2,6 +2,7 @@
 
 Drive: drives/mine_production.gd
 Source: Scripts/mechanics/structures/mine_production.gd
+Source: Scripts/mechanics/structures/placement_production.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/structures/structure_saves.gd
 Source: Scripts/mechanics/building/structure_requests.gd
