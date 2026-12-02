@@ -54,12 +54,13 @@ class HookFailure(Exception):
     pass
 
 
-def git(repo: str, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+def git(repo: str, *args: str, check: bool = True, input: str | None = None) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
         ["git", *args],
         cwd=repo,
         capture_output=True,
         text=True,
+        input=input,
     )
     if check and result.returncode != 0:
         raise HookFailure("commit identity: git command failed")
@@ -229,8 +230,11 @@ def outgoing_shas(repo: str, local_sha: str, remote_sha: str) -> list[str]:
     remotes = git(repo, "for-each-ref", "--format=%(objectname)", "refs/remotes")
     excluded.extend(line.strip() for line in remotes.stdout.splitlines() if line.strip())
     if excluded:
-        command.append("--not")
-        command.extend(excluded)
+        # An advertised tip can be newer than the objects in this checkout.
+        # Skipping an unknown exclusion checks more local commits.
+        candidates = "".join(f"{sha}^{{commit}}\n" for sha in dict.fromkeys(excluded))
+        resolved = git(repo, "cat-file", "--batch-check=%(objectname)", input=candidates)
+        command.extend(f"^{sha}" for sha in resolved.stdout.splitlines() if " " not in sha)
     listed = git(repo, *command, check=False)
     if listed.returncode != 0:
         raise HookFailure("commit identity: cannot list outgoing commits")
