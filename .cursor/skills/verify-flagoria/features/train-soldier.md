@@ -5,6 +5,7 @@ Source: Scripts/mechanics/npcs/soldier_requests.gd
 Source: Scripts/ui/soldier_order_radial.gd
 Source: Scripts/mechanics/npcs/soldier_stats.gd
 Source: Scripts/ui/barracks_train_chip.gd
+Source: Scripts/ui/soldier_controls.gd
 
 ## What it does
 
@@ -40,6 +41,8 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 - `train-ready` shows the same chip enabled after granting resources.
 - `training-paid` shows the two balances and the full-barracks reason after tapping Train.
 - `train-hidden-after-walk` shows the hero leaving while training continues.
+- `soldier-controls-scores` and `soldier-controls-closed-scores` show Train and
+  Orders together at the barracks, with Scores open and then closed.
 - `soldier-following` and `soldier-holding` show the Orders disc away from the gate.
 - `soldier-order-explanation` shows the Move to explanation on the left.
 - `move-to-armed` shows the one-shot map mode banner and Cancel button.
@@ -55,6 +58,8 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 - **Drive.** `drives/train_soldier.gd` checks chip visibility before and after
   walking. It checks the rendered grey face, red costs, and absence of a shortage
   line for all three resource combinations and taps each disabled chip. It then
-  checks payment, the full-barracks reason, the timed spawn, and the order disc
-  away from the barracks. It confirms all three choices, dismisses the ring,
-  and checks that the pause button and movement are blocked while it is open.
+  checks payment, the full-barracks reason, and the timed spawn. It opens and
+  closes Scores with both controls visible and checks their bounds against the
+  status plate and open panel. Away from the barracks, it confirms Follow, Hold
+  and Move to and checks that the pause button and movement are blocked while
+  the order ring is open.

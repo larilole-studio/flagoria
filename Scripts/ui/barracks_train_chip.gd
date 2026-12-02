@@ -59,19 +59,6 @@ func place_at(gate: Vector2, hero_pos: Vector2) -> void:
 	)
 
 
-static func unavailable_reason(
-	inventory: Inventory, cost: Vector2i, full: bool, in_range: bool
-) -> String:
-	if full:
-		return "barracks full"
-	if inventory == null:
-		return "unavailable"
-	var shortage := BuildCosts.shortage(BuildCosts.balance(inventory), cost)
-	if not shortage.is_empty():
-		return shortage
-	return "" if in_range else "step closer"
-
-
 func _style(state: String, color: Color) -> void:
 	var frame := StyleBoxFlat.new()
 	frame.bg_color = color

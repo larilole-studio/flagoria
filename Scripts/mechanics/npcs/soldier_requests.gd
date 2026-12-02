@@ -2,7 +2,6 @@ class_name SoldierRequests
 extends Node2D
 ## Host pipeline for soldier training and orders.
 
-const TrainChip := preload("res://Scripts/ui/barracks_train_chip.gd")
 const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const REMOTE_TRAIN_SLACK := 4.0
 
@@ -23,8 +22,6 @@ var _jobs: Array[Dictionary] = []
 var _formation_cd := 0.0
 var _formations := SoldierFormations.new()
 var _next_index := {}
-var _train_button: TrainChip
-var _order_button: SoldierOrderRadial
 var _proximity := BarracksProximity.new()
 var _remote_pending: Dictionary[Vector2i, int] = {}
 
@@ -34,8 +31,6 @@ func _ready() -> void:
 	if spawner:
 		spawner.spawn_function = _make_soldier
 	multiplayer.peer_connected.connect(_sync_pending_to_peer)
-	if DisplayServer.get_name() != "headless":
-		_ensure_buttons()
 
 
 func _physics_process(delta: float) -> void:
@@ -47,16 +42,6 @@ func _physics_process(delta: float) -> void:
 	if _formation_cd <= 0.0:
 		_formation_cd = FORMATION_INTERVAL
 		_formations.refresh(self)
-
-
-func _process(_delta: float) -> void:
-	if _train_button == null:
-		return
-	var peer := multiplayer.get_unique_id()
-	_update_train_chip(peer)
-	_order_button.visible = _living_for_owner(peer) > 0
-	if _order_button.visible:
-		HudToolRow.place_under_status(_order_button)
 
 
 func pending_job_count() -> int:
@@ -380,30 +365,42 @@ func receive_training_refund(cost: Vector2i) -> void:
 		BuildCosts.credit(inventory, cost)
 
 
-func _update_train_chip(peer: int) -> void:
+func training_offer() -> Dictionary:
+	## Read the local training offer and pin its barracks while in range.
+	var peer := multiplayer.get_unique_id()
 	var map := _map()
 	var body := get_parent().get_node_or_null(str(peer)) as Node2D
 	if map == null or body == null or Interaction.player_dead(body):
 		_proximity.pinned_id = 0
-		_train_button.hide()
-		return
+		return {}
 	var entry := _proximity.select(map, peer, body.global_position)
-	_train_button.visible = not entry.is_empty()
 	if entry.is_empty():
-		return
+		return {}
 	var anchor: Vector2i = entry["anchor"]
 	var distance := _proximity.distance(map, entry, body.global_position)
 	var cost := _training_cost()
-	_train_button.present(cost, _train_reason(peer, anchor, distance, cost))
-	var canvas := map.get_global_transform_with_canvas()
-	var gate := canvas * map.map_to_local(anchor)
-	_train_button.place_at(gate, canvas * map.to_local(body.global_position))
+	return {
+		"anchor": anchor,
+		"player_position": body.global_position,
+		"cost": cost,
+		"reason": _train_reason(peer, anchor, distance, cost),
+	}
+
+
+func has_local_soldiers() -> bool:
+	return _living_for_owner(multiplayer.get_unique_id()) > 0
 
 
 func _train_reason(peer: int, anchor: Vector2i, distance: float, cost: Vector2i) -> String:
-	var full := _slots_used(peer, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks"))
+	if _slots_used(peer, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks")):
+		return "barracks full"
 	var inventory := get_node_or_null("../../Inventory") as Inventory
-	return TrainChip.unavailable_reason(inventory, cost, full, distance <= BarracksProximity.OPEN)
+	if inventory == null:
+		return "unavailable"
+	var shortage := BuildCosts.shortage(BuildCosts.balance(inventory), cost)
+	if not shortage.is_empty():
+		return shortage
+	return "" if distance <= BarracksProximity.OPEN else "step closer"
 
 
 func _living_for_owner(peer_id: int) -> int:
@@ -421,26 +418,7 @@ func _owner_order(peer_id: int) -> String:
 	return "follow"
 
 
-func _ensure_buttons() -> void:
-	var hud := get_node_or_null("/root/Flagoria/CanvasLayer1") as CanvasLayer
-	if hud == null:
-		return
-	_train_button = TrainChip.new()
-	_train_button.name = "TrainButton"
-	_train_button.hide()
-	_train_button.pressed.connect(_on_train_pressed)
-	hud.add_child(_train_button)
-	_order_button = SoldierOrderRadial.new()
-	_order_button.name = "SoldierOrderButton"
-	_order_button.hide()
-	_order_button.choice_confirmed.connect(_on_order_confirmed)
-	hud.add_child(_order_button)
-	var menu := hud.get_node("InGameMenu")
-	hud.move_child(_train_button, menu.get_index())
-	hud.move_child(_order_button, menu.get_index())
-
-
-func _on_train_pressed() -> void:
+func train_at_current_barracks() -> void:
 	var peer := multiplayer.get_unique_id()
 	var map := _map()
 	var body := get_parent().get_node_or_null(str(peer)) as Node2D
@@ -455,7 +433,7 @@ func _on_train_pressed() -> void:
 		train(anchor)
 
 
-func _on_order_confirmed(next: String) -> void:
+func choose_order(next: String) -> void:
 	var peer := multiplayer.get_unique_id()
 	var command := get_parent().get_node_or_null("%d/SoldierCommand" % peer) as SoldierCommand
 	if next in SoldierMoveMode.HINTS:
