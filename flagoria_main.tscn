@@ -1,4 +1,4 @@
-[gd_scene load_steps=43 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=44 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://flagoria_main.gd" id="1_p55uv"]
 [ext_resource type="Script" path="res://addons/virtual_joystick/scripts/virtual_joystick.gd" id="2_54anv"]
@@ -35,6 +35,7 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/defense/tower_guns.gd" id="23_tower_guns"]
 [ext_resource type="Script" path="res://Scripts/mechanics/building_blocks/generated_buildings.gd" id="23_buildings"]
 [ext_resource type="Script" path="res://Scripts/mechanics/structures/building_health.gd" id="24_building_health"]
+[ext_resource type="Script" path="res://Scripts/ui/building_health_display.gd" id="24_building_display"]
 [ext_resource type="Script" path="res://Scripts/mechanics/combat/bomb_throws.gd" id="24_bombs"]
 [ext_resource type="Script" path="res://Scripts/mechanics/mobs/raid_director.gd" id="25_raid"]
 [ext_resource type="Script" path="res://Scripts/mechanics/npcs/soldier_requests.gd" id="26_soldiers"]
@@ -264,6 +265,9 @@ script = ExtResource("23_buildings")
 [node name="BuildingHealth" type="Node2D" parent="World"]
 z_index = 11
 script = ExtResource("24_building_health")
+
+[node name="Display" type="Node2D" parent="World/BuildingHealth"]
+script = ExtResource("24_building_display")
 
 [node name="BombThrows" type="Node2D" parent="World"]
 z_index = 20

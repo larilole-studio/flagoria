@@ -2,6 +2,7 @@
 
 Drive: drives/building_health.gd
 Source: Scripts/mechanics/structures/building_health.gd
+Source: Scripts/ui/building_health_display.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/structures/structure_saves.gd
 Source: Scripts/mechanics/building/structure_requests.gd
@@ -21,6 +22,10 @@ HP the footprint and its collision are removed. Starting castles keep their
 footprints at zero HP. The world save keeps remaining HP and omits destroyed
 buildings. Older placements without HP start full.
 
+`World/BuildingHealth` owns damage and replication. Its `Display` child draws
+from detached placement snapshots and redraws when placement health, drawn
+ground, or HP tuning changes.
+
 ## Verification
 
 - **Unit seam.** `test_tuning_defaults_and_live_price` checks the registered
@@ -32,6 +37,8 @@ buildings. Older placements without HP start full.
   accepts a client's sword request, rejects a direct client-side damage call,
   sends remaining HP to a late joiner, and clears the whole footprint on all
   three peers after the client's bomb.
+  `test_castle_siege_two_players` checks a breached starting castle.
+  `test_building_alert_owner_only` checks alerts only reach the owner.
 - **Display drive.** Run `bin/launch.sh drives/building_health.gd --display`
   after Doctor. The fixture places a mob-owned wooden tower near spawn.
   Real mouse input aims and throws each bomb. Expect `tower-full` to show the
