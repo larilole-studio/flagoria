@@ -4,6 +4,7 @@ Drive: drives/center_build_preview.gd
 Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/build_preview.gd
 Source: Scripts/mechanics/building/build_tool_row.gd
+Source: Scripts/mechanics/building/construction_placer.gd
 Source: Scripts/mechanics/interact/interaction.gd
 
 Interact-mode build tools (#225 / #273 / #276). The build picker lists Plank,
@@ -92,7 +93,10 @@ test adds one scene boot, about 0.5 s.
   `centered-tower-warning` shows the Tower outline and wood refusal beside
   screen center before touching the playfield. `tower-after-relative-drag`
   shows both moved to the right. The drive checks the snapped anchor, the wood
-  refusal and that the held touch ends outside the footprint.
+  refusal and that the held touch ends outside the footprint. It then grants
+  wood through the menu and drags Plank west across the shore.
+  `plank-preview` shows the affordable run and `plank-placed` shows the deck.
+  The drive checks that only the green cells were placed and that each cost one wood.
 
 Plank placement and per-cell charges are covered at the
 [construction seam](./construction-placement.md). The drag test covers the 10-cell preview, placement beyond normal reach,

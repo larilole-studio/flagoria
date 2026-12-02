@@ -1,6 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
-## launch: --seed 11
-## Open Buildings and select Tower, then move the preview with a remote touch.
+## launch: --seed 42
+## Move a Tower preview, then drag and place an affordable plank run.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 
@@ -42,7 +42,53 @@ func run() -> void:
 	)
 	if not result[0]:
 		printerr("center build preview: the warning and footprint did not follow the drag delta")
-	done(result[0])
+		done(false)
+		return
+	done(await _place_plank_preview(interaction, map, center))
+
+
+func _place_plank_preview(interaction: Interaction, map: TileMap, center: Vector2) -> bool:
+	step("grant wood and select Plank beside the western shore")
+	await grant_resources()
+	await click("CanvasLayer1/BuildingsButton")
+	await _choose_building(BuildPlacement.Tool.PLANK)
+	var inventory := current_scene.get_node(INVENTORY) as Inventory
+	var wood_before := inventory.count_of(Inventory.WOOD)
+	var from := root.get_final_transform() * center
+	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
+	var shoreward := origin + Vector2i(-6, 0)
+	var delta := (
+		to_window(map, map.map_to_local(shoreward)) - to_window(map, map.map_to_local(origin))
+	)
+	var green: Array[Vector2i] = []
+	var red: Array[Vector2i] = []
+	step("drag a straight run and release to buy the green cells")
+	await BuildDrag.drag_touch(
+		self,
+		from,
+		from + delta,
+		func() -> void:
+			var build := interaction.build
+			for i in build.cells.size():
+				if build.cell_ok[i]:
+					green.append(build.cells[i])
+				else:
+					red.append(build.cells[i])
+			if build.cost != green.size():
+				green.clear()
+			await snapshot("plank-preview")
+	)
+	if (
+		green.size() < 2
+		or red.is_empty()
+		or not green.all(map.has_bridge)
+		or red.any(map.has_bridge)
+		or inventory.count_of(Inventory.WOOD) != wood_before - green.size()
+	):
+		printerr("plank preview: placed cells or wood charge differed from the green run")
+		return false
+	await snapshot("plank-placed")
+	return true
 
 
 func _preview_at(interaction: Interaction, anchor: Vector2i) -> bool:
