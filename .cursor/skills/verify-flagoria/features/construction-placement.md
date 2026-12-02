@@ -6,9 +6,10 @@ Drive: not player-facing
 `can_place(kind, cells, inventory, turns)` reports refusal reasons for the
 preview. `place(kind, cells, inventory, turns)` uses the local inventory and
 owner. In multiplayer, named footprints and walls go through
-`StructureRequests`; `Interaction` submits plank requests. Both handlers check
-reach before calling `place_for_peer(kind, cells, owner, inventory, turns)`.
-For planks, the host checks only the start cell against normal reach plus slack.
+`StructureRequests` to `ConstructionPlacer.place_for_peer`; `Interaction` submits plank requests.
+The host checks the original first plank cell against normal reach plus slack.
+`ConstructionPlacer.place_planks_for_peer` checks geometry and writes the
+normalized run, then returns its endpoints for the bridge RPC.
 The host supplies inventory for its own purchase and sends the resource
 charge after a successful remote purchase. A refused writer refunds the
 full charge. Peers apply live named placements through `apply_replica` and

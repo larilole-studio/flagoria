@@ -440,11 +440,11 @@ func host_place_planks(cells: Array[Vector2i], peer_id: int) -> bool:
 	var inventory := get_node_or_null(INVENTORY_PATH) as Inventory if local else null
 	if local and inventory == null:
 		return false
-	if not placer.place_for_peer(BuildCosts.PLANK, cells, peer_id, inventory):
+	var ends := placer.place_planks_for_peer(cells, inventory)
+	if ends.is_empty():
 		return false
 	if not local:
 		issue_charge(peer_id, Vector2i(cells.size(), 0))
-	var ends := placer.plank_ends(cells)
 	apply_bridge.rpc(ends[0], ends[1])
 	return true
 

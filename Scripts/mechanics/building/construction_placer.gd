@@ -74,17 +74,12 @@ func can_place_geometry(
 	if not _can_build(kind):
 		found[UNKNOWN_KIND] = true
 	elif kind == BuildCosts.PLANK:
-		_check_plank(cells, found)
+		_check_plank(cells, not _straight_ends(cells).is_empty(), found)
 	elif kind == BuildCosts.WALL_BLOCK:
 		_check_wall(cells, found)
 	else:
 		_check_named(kind, cells, found, quarter_turns)
 	return _ordered(found)
-
-
-func plank_ends(cells: Array[Vector2i]) -> Array[Vector2i]:
-	## `[from, to]` for a straight contiguous run, or empty when bent.
-	return _straight_ends(cells)
 
 
 func cost(kind: StringName, cells: Array) -> int:
@@ -120,17 +115,26 @@ func place_for_peer(
 ) -> bool:
 	## Host-only write after reach checks. Supply inventory for the host's own
 	## purchase; a remote buyer is charged by the request handler after success.
+	if kind == BuildCosts.PLANK:
+		return not place_planks_for_peer(cells, inventory).is_empty()
 	if not _map.multiplayer.is_server() or not _can_build(kind) or cells.is_empty():
 		return false
-	if (
-		kind == BuildCosts.PLANK
-		and inventory != null
-		and not can_place(kind, cells, inventory).is_empty()
-	):
-		return false
-	return _purchase(
-		kind, cells, inventory, owner, quarter_turns, kind != BuildCosts.PLANK or inventory == null
-	)
+	return _purchase(kind, cells, inventory, owner, quarter_turns, true)
+
+
+func place_planks_for_peer(cells: Array[Vector2i], inventory: Inventory) -> Array[Vector2i]:
+	## Return the written endpoints for publication, or empty on refusal.
+	if not _map.multiplayer.is_server() or cells.is_empty():
+		return []
+	var ends := _straight_ends(cells)
+	var found := {}
+	_check_plank(cells, not ends.is_empty(), found)
+	if not found.is_empty():
+		return []
+	var write := _write_planks.bind(ends)
+	if inventory == null:
+		return ends if write.call() else []
+	return ends if BuildCosts.buy(inventory, BuildCosts.PLANK, cells.size(), write) == "" else []
 
 
 func apply_replica(
@@ -172,8 +176,7 @@ func _purchase(
 			return false
 		match kind:
 			BuildCosts.PLANK:
-				var ends := _straight_ends(cells)
-				return not ends.is_empty() and _map.build_bridge(ends[0], ends[1])
+				return _write_planks(_straight_ends(cells))
 			BuildCosts.WALL_BLOCK:
 				return _map.place_wall_cells(cells, owner)
 			_:
@@ -186,6 +189,10 @@ func _purchase(
 	if inventory == null:
 		return write.call()
 	return BuildCosts.buy(inventory, kind, _units(kind, cells), write) == ""
+
+
+func _write_planks(ends: Array[Vector2i]) -> bool:
+	return not ends.is_empty() and _map.build_bridge(ends[0], ends[1])
 
 
 static func named_structure_file(kind: StringName) -> String:
@@ -266,7 +273,7 @@ func _check_wall(cells: Array[Vector2i], found: Dictionary) -> void:
 			found[OCCUPIED] = true
 
 
-func _check_plank(cells: Array[Vector2i], found: Dictionary) -> void:
+func _check_plank(cells: Array[Vector2i], straight: bool, found: Dictionary) -> void:
 	## Water only; an existing plank, wall or structure cell, or a player or
 	## mob overlapping a cell, is occupied (#380 item 2).
 	if cells.is_empty():
@@ -280,7 +287,7 @@ func _check_plank(cells: Array[Vector2i], found: Dictionary) -> void:
 			found[WRONG_GROUND] = true
 		elif _map.player_on_cell(cell) or _map.mob_on_cell(cell):
 			found[OCCUPIED] = true
-	if _straight_ends(cells).is_empty():
+	if not straight:
 		found[NOT_STRAIGHT] = true
 	elif not _run_touches_support(cells):
 		found[NOT_ADJACENT] = true
