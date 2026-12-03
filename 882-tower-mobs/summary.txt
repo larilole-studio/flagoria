@@ -1,0 +1,6 @@
+Defense tower regression drive, seed 11.
+The in-range screenshot shows the castle tracer reaching the enemy player.
+The out-of-range screenshot shows the enemy player clear of the tower, with no new tracer.
+
+Focused headless tests passed for player targeting, hostile mob targeting,
+and two-player tower sync including the late join after the raider despawned.
