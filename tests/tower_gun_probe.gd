@@ -4,11 +4,20 @@ extends "res://tests/helpers/probe_base.gd"
 ## The client places a tower with StructureRequests. The host pins itself
 ## from a phase file (probe_out + ".phase": "in" or "out"). No timed sleep.
 
+const RAIDER := "tower_test_raider"
+const WITNESS := "tower_test_witness"
+
 var _place_error := ""
 var _want := Vector2.INF
 var _anchor := Vector2i.ZERO
 var _chose := false
 var _placed := false
+var _raid_started := false
+var _raid_goal := Vector2i.ZERO
+var _raid_tower := -1
+var _raider_hp := -1
+var _raider_hurt := false
+var _raider_dying := false
 
 
 func _run() -> void:
@@ -55,7 +64,15 @@ func _run() -> void:
 				if FileAccess.file_exists(probe_out + ".phase")
 				else ""
 			)
-			var info := _tower_wood(world)
+			if phase == "mob_wait" and _raid_tower < 0 and _place_error.is_empty():
+				_stage_raider(world, me)
+			if phase == "mob_walk" and not _raid_started:
+				var raider: Mob = main.get_node_or_null("World/Mobs/" + RAIDER)
+				if raider != null:
+					raider.assign_raid(_raid_goal, _raid_tower)
+					raider.set_physics_process(true)
+					_raid_started = true
+			var info := _tower(world, "tower_wood")
 			if ready and not info.is_empty() and phase in ["in", "out"]:
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
@@ -98,7 +115,7 @@ func _run() -> void:
 				else:
 					_placed = true
 			elif _placed and _tower_owner(world) == main.multiplayer.get_unique_id():
-				var info := _tower_wood(world)
+				var info := _tower(world, "tower_wood")
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
 				_pin(me, centre + dir * 200.0)
@@ -110,9 +127,49 @@ func _run() -> void:
 
 func _park_mobs(main) -> void:
 	for node in main.get_node("World/Mobs").get_children():
-		if node is Mob:
+		if node is Mob and node.name != RAIDER and node.name != WITNESS:
 			node.set_physics_process(false)
 			node.global_position = Vector2(100000, 100000)
+
+
+func _stage_raider(world: TileMap, me: Node2D) -> void:
+	var anchor: Variant = _find_anchor(world)
+	if not anchor is Vector2i:
+		_place_error = "no host tower spot with a raid corridor"
+		return
+	var flag: Vector2i = anchor + Vector2i.UP
+	var centre := world.to_global(world.map_to_local(flag))
+	var dir := _away(centre, _other_flags(world, flag))
+	var start := centre + dir * 96.0
+	world.generate_chunk(world.map_to_local(anchor))
+	world.generate_chunk(world.to_local(start))
+	var one: Array[Vector2i] = [anchor]
+	_pin(me, world.to_global(world.map_to_local(anchor)) + Vector2(0, 40))
+	current_scene.get_node("Inventory").add(Inventory.WOOD, 10)
+	if not world.get_node("../StructureRequests").place(BuildCosts.TOWER, one):
+		_place_error = "host tower request rejected"
+		return
+	var tower := _tower(world, "tower_wood", 1)
+	if tower.is_empty():
+		_place_error = "host tower missing after placement"
+		return
+	_raid_tower = tower["id"]
+	_raid_goal = flag + Vector2i(dir) * 3
+	_pin(me, centre + dir.orthogonal() * 112.0)
+	var mobs: MobSpawner = world.get_node("../Mobs")
+	mobs.set_physics_process(false)
+	# This probe assigns the raid itself after the client sees the spawn.
+	# Stop the ambient director from clearing that assignment.
+	world.get_node("../RaidDirector").set_physics_process(false)
+	_spawn_mob(mobs, RAIDER, start)
+	_spawn_mob(mobs, WITNESS, centre + dir * 128.0)
+
+
+func _spawn_mob(mobs: MobSpawner, name: String, at: Vector2) -> void:
+	var mob: Mob = mobs.spawner.spawn(
+		{"name": name, "type": MobCatalog.SLIME, "pos": mobs.to_local(at), "seed": 11}
+	)
+	mob.set_physics_process(false)
 
 
 func _stop_regen(main) -> void:
@@ -151,17 +208,22 @@ func _peer_id(main) -> String:
 	return str(main.multiplayer.get_unique_id())
 
 
-func _tower_wood(world) -> Dictionary:
+func _tower(world, kind: String, wanted_owner := 0) -> Dictionary:
 	var placed: Dictionary = world.placed_structures()
 	var towers: Dictionary = world._structures.towers()
 	for id in placed.keys():
-		if str(placed[id]["name"]) == "tower_wood" and towers.has(id):
-			return {"id": int(id), "flag": towers[id][0], "owner": int(placed[id]["owner"])}
+		var owner := int(placed[id]["owner"])
+		if (
+			placed[id]["name"] == kind
+			and towers.has(id)
+			and (wanted_owner == 0 or wanted_owner == owner)
+		):
+			return {"id": int(id), "flag": towers[id][0], "owner": owner}
 	return {}
 
 
 func _tower_owner(world) -> int:
-	var info := _tower_wood(world)
+	var info := _tower(world, "tower_wood")
 	return int(info["owner"]) if not info.is_empty() else -1
 
 
@@ -260,14 +322,21 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 		return
 	var players := {}
 	var host_health := -1
+	var raider_position := Vector2.INF
 	if main != null:
+		var raider: Mob = main.get_node_or_null("World/Mobs/" + RAIDER)
+		if raider != null:
+			raider_position = raider.global_position
+		_raider_hp = raider.hp if raider != null else -1
+		_raider_hurt = _raider_hurt or _raider_hp == 1
+		_raider_dying = _raider_dying or _raider_hp == 0
 		var host: Node = main.get_node_or_null("World/1")
 		if host != null:
 			host_health = _hp(host)
 		for node in main.get_node("World").get_children():
 			if node is CharacterBody2D and str(node.name).is_valid_int():
 				players[str(node.name)] = [node.global_position.x, node.global_position.y]
-	var info := _tower_wood(world) if world != null else {}
+	var info := _tower(world, "tower_wood") if world != null else {}
 	write_result(
 		{
 			"id": _peer_id(main),
@@ -281,6 +350,12 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"held": held,
 			"dropped_outside": dropped_outside,
 			"players": players,
+			"raider_hp": _raider_hp,
+			"raider_position": str(raider_position),
+			"raid_goal": str(_raid_goal),
+			"raider_hurt": _raider_hurt,
+			"raider_dying": _raider_dying,
+			"witness": main != null and main.has_node("World/Mobs/" + WITNESS),
 			"place_error": _place_error,
 			"errors": _errors.snapshot(),
 		}

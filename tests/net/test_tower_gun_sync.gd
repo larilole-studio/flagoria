@@ -71,6 +71,7 @@ func _test_tower_gun_two_players() -> int:
 						)
 						fail = 1
 					else:
+						fail += await _check_raider(session)
 						launch.call(false, "watch")
 						if not await wait_for.call(
 							func() -> bool: return _joiner_sees(read, hurt), 30000
@@ -169,7 +170,46 @@ func _joiner_sees(read: Callable, hurt: int) -> bool:
 		and hp < 6
 		and hp >= hurt
 		and int(joiner.get("host_health", -1)) == hp
+		and joiner.get("witness", false)
+		and int(joiner.get("raider_hp", -2)) == -1
 	)
+
+
+func _check_raider(session: Dictionary) -> int:
+	# The client must receive both the full-health spawn and the two HP changes
+	# before the authority despawns this mob. The witness remains for late join.
+	var read: Callable = session["read"]
+	var wait_for: Callable = session["wait_for"]
+	var phase_path: String = session["outs"][0] + ".phase"
+	var wait_phase := FileAccess.open(phase_path, FileAccess.WRITE)
+	wait_phase.store_string("mob_wait")
+	wait_phase.close()
+	if not await wait_for.call(
+		func() -> bool:
+			return read.call(0).get("raider_hp") == 2 and read.call(1).get("raider_hp") == 2,
+		10000
+	):
+		printerr("FAIL tower_gun_two_players: missing full-health raider on host or client")
+		return 1
+	var walk_phase := FileAccess.open(phase_path, FileAccess.WRITE)
+	walk_phase.store_string("mob_walk")
+	walk_phase.close()
+	if not await wait_for.call(
+		func() -> bool: return _raider_defeated(read.call(0)) and _raider_defeated(read.call(1)),
+		10000
+	):
+		printerr(
+			(
+				"FAIL tower_gun_two_players: raider defeat host %s client %s"
+				% [read.call(0), read.call(1)]
+			)
+		)
+		return 1
+	return 0
+
+
+func _raider_defeated(peer: Dictionary) -> bool:
+	return peer.get("raider_hp") == -1 and peer.get("raider_hurt") and peer.get("raider_dying")
 
 
 func _open() -> Dictionary:
