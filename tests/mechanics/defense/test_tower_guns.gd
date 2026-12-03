@@ -4,7 +4,7 @@ extends "res://tests/helpers/test_helpers.gd"
 ## invulnerability is 0 here: the gun's cooldown is what the second tick measures.
 
 
-func _guns(label: String) -> Dictionary:
+func _guns(label: String, tower_kind := DefenseStats.WOOD, lane_cells := 4) -> Dictionary:
 	## {scene, world, guns, id, centre} with a host-owned tower_wood on clear
 	## land, or {} after a FAIL line.
 	var scene = load("res://flagoria_main.tscn").instantiate()
@@ -12,7 +12,7 @@ func _guns(label: String) -> Dictionary:
 	var guns: TowerGuns = scene.get_node("World/TowerGuns")
 	guns.set_physics_process(false)
 	var world = scene.get_node("World/worldMap")
-	var structure: Structure = StructurePlacer.load_named("tower_wood")
+	var structure: Structure = StructurePlacer.load_named(tower_kind)
 	for sv in [11, 42, 99]:
 		world.apply_map_params(_spawn_params(sv, 0.0))
 		world.generate_chunk(Vector2(0, 0))
@@ -28,7 +28,7 @@ func _guns(label: String) -> Dictionary:
 			var step := Vector2i.ZERO
 			for candidate in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 				var open := true
-				for i in range(2, 5):
+				for i in range(2, lane_cells + 1):
 					if not world.predicted_clear(flag_guess + candidate * i):
 						open = false
 						break
@@ -48,7 +48,7 @@ func _guns(label: String) -> Dictionary:
 				"flag": flag,
 				"dir": Vector2(step),
 			}
-	printerr("FAIL %s: no clear tower_wood spot near the origin on seeds 11, 42, 99" % label)
+	printerr("FAIL %s: no clear tower spot near the origin on seeds 11, 42, 99" % label)
 	scene.queue_free()
 	return {}
 
@@ -124,6 +124,34 @@ func _test_tower_guns_enemy_soldiers() -> int:
 		printerr(
 			"FAIL tower_guns_enemy_soldiers: friendly %d and enemy %d HP" % [friendly.hp, enemy.hp]
 		)
+	return 0 if correct else 1
+
+
+func _test_ballista_firing_stats() -> int:
+	print("-- test_ballista_firing_stats")
+	var t := _guns("ballista_firing_stats", DefenseStats.BALLISTA, 6)
+	if t.is_empty():
+		return 1
+	var dir: Vector2 = t["dir"]
+	var enemy := _body(t, 2, dir * 96.0)
+	var guns: TowerGuns = t["guns"]
+	var health: BuildingHealth = t["scene"].get_node("World/BuildingHealth")
+	await physics_frame
+	guns.tick(0.05)
+	var correct := (
+		guns.firing_range() == 80.0
+		and guns.firing_range(DefenseStats.BALLISTA) == 128.0
+		and health.hp(t["id"]) == 64
+		and _health(enemy) == 4
+		and is_equal_approx(guns.cooldown_remaining(t["id"]), 2.4)
+	)
+	guns.tick(1.6)
+	correct = correct and _health(enemy) == 4
+	guns.tick(0.9)
+	correct = correct and _health(enemy) == 2
+	t["scene"].queue_free()
+	if not correct:
+		printerr("FAIL ballista_firing_stats: reach, damage, cooldown or maximum health")
 	return 0 if correct else 1
 
 

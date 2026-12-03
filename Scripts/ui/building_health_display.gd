@@ -38,7 +38,7 @@ func _draw_damage(entry: Dictionary, fraction: float) -> void:
 	var cells: Array[Vector2i] = entry["cells"]
 	for cell in cells:
 		bounds = bounds.merge(Rect2i(cell, Vector2i.ONE))
-	var is_roofed_tower: bool = entry["name"] == StructureArt.TOWER
+	var is_roofed_tower := DefenseStats.TYPES.has(entry["name"])
 	if fraction <= 0.5:
 		for cell in cells:
 			# Place the cracks across the stone facade at the foot of the tower.

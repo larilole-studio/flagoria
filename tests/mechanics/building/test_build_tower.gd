@@ -92,6 +92,46 @@ func _test_tower_range_preview() -> int:
 	return 0 if correct else 1
 
 
+func _test_ballista_buy_save_refund() -> int:
+	print("-- test_ballista_buy_save_refund")
+	var ctx := await _boot_tower_scene()
+	var anchor: Variant = ctx["anchor"]
+	if not anchor is Vector2i:
+		ctx["scene"].queue_free()
+		return 1
+	var interaction: Interaction = ctx["interaction"]
+	var inventory: Inventory = ctx["inventory"]
+	var world = ctx["world"]
+	inventory.add(Inventory.STONE, 20)
+	interaction.set_mode(Interaction.Mode.INTERACT)
+	interaction.build.set_tool(BuildPlacement.Tool.BALLISTA)
+	var vp := _cell_vp(interaction, world, anchor)
+	interaction.build.update_preview(vp, vp)
+	var correct := interaction.build.price == Vector2i(0, 14)
+	correct = interaction.build.commit() and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i(0, 6)
+	var params := _spawn_params(11, 0.0)
+	var snapshot := WorldSave.new(params)
+	snapshot.structures = StructureSaves.to_changes(world)
+	var file := MapSave.save_world(snapshot, "ballista_round_trip")
+	var loaded: WorldSave = MapSave.load_world(file["path"]).get("world")
+	DirAccess.remove_absolute(file["path"])
+	world.apply_map_params(params)
+	if loaded != null:
+		StructureSaves.restore(loaded.structures, world)
+	var placement: Dictionary = world.structure_placement_at(anchor)
+	correct = correct and placement.get("name") == DefenseStats.BALLISTA
+	var remover := ConstructionRemover.new(world)
+	correct = not remover.remove(anchor, 1, inventory).is_empty() and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i(0, 13)
+	correct = correct and world.structure_placement_at(anchor).is_empty()
+	ctx["scene"].queue_free()
+	await process_frame
+	if not correct:
+		printerr("FAIL ballista_buy_save_refund: placement charge, saved type or stone refund")
+	return 0 if correct else 1
+
+
 func _test_build_tower_preview_matches_commit() -> int:
 	## Green footprint and cost 10 match what commit places; red when refused.
 	## Time cost: about 0.5 s in tools/verify.sh (~2.2 s alone with --only=).

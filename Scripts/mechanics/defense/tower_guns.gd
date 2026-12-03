@@ -63,10 +63,11 @@ func _serving() -> bool:
 	return not (Interaction.multiplayer_on(multiplayer) and not multiplayer.is_server())
 
 
-func firing_range() -> float:
-	if not _serving():
-		return _host_range
-	return get_node("/root/GameSettings").tower_range
+func firing_range(kind: String = DefenseStats.WOOD) -> float:
+	var base := _host_range
+	if _serving():
+		base = get_node("/root/GameSettings").tower_range
+	return base + float(DefenseStats.for_kind(kind)["reach"]) if base > 0.0 else 0.0
 
 
 func set_match_range(value: float) -> void:
@@ -115,7 +116,9 @@ func tick(delta: float) -> void:
 		if cells.is_empty():
 			continue
 		var centre := _centre(cells[0])
-		var target := _nearest(centre, owner, reach, targets)
+		var kind := String(placer.placement_details(id).get("name", ""))
+		var stats := DefenseStats.for_kind(kind)
+		var target := _nearest(centre, owner, reach + float(stats["reach"]), targets)
 		if target == null:
 			continue
 		var to: Vector2 = target.global_position
@@ -130,9 +133,9 @@ func tick(delta: float) -> void:
 			exclude.append(target.get_rid())
 		if not AttackAim.clear_shot(space, from, to, exclude):
 			continue  # a blocked ray does not spend the cooldown
-		if not _damage(target, owner, damage):
+		if not _damage(target, owner, damage + int(stats["damage"])):
 			continue
-		_cooldown[id] = wait
+		_cooldown[id] = wait + float(stats["cooldown"])
 		show_arrow.rpc(from, to, FLIGHT_TIME)
 	for id in _cooldown.keys():
 		if not towers.has(id):

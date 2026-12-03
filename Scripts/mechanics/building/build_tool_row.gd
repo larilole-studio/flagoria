@@ -4,6 +4,7 @@ extends RefCounted
 
 const FOOTPRINT_KIND := {
 	BuildPlacement.Tool.TOWER: BuildCosts.TOWER,
+	BuildPlacement.Tool.BALLISTA: BuildCosts.BALLISTA,
 	BuildPlacement.Tool.CASTLE: BuildCosts.CASTLE,
 	BuildPlacement.Tool.GUARD: BuildCosts.GUARD_POST,
 	BuildPlacement.Tool.BARRACKS: BuildCosts.BARRACKS,
@@ -14,6 +15,7 @@ const TOOL_TIPS := {
 	BuildPlacement.Tool.CUT: "Cut",
 	BuildPlacement.Tool.PLANK: "Plank",
 	BuildPlacement.Tool.TOWER: "Tower",
+	BuildPlacement.Tool.BALLISTA: "Ballista",
 	BuildPlacement.Tool.CASTLE: "Castle",
 	BuildPlacement.Tool.GUARD: "Guard post",
 	BuildPlacement.Tool.BARRACKS: "Barracks",
@@ -26,6 +28,7 @@ const DESCRIPTIONS := {
 	BuildPlacement.Tool.PLANK: "Span water with a wooden crossing.",
 	BuildPlacement.Tool.WALL: "Place a starter, then extend the wall from its tip.",
 	BuildPlacement.Tool.TOWER: "Fires at enemies within range.",
+	BuildPlacement.Tool.BALLISTA: "A stone tower with longer range and heavier shots.",
 	BuildPlacement.Tool.CASTLE: "Claim and defend nearby land.",
 	BuildPlacement.Tool.GUARD: "Protect the surrounding area.",
 	BuildPlacement.Tool.BARRACKS: "Train soldiers at the gate.",
@@ -45,6 +48,7 @@ static func picker_tools() -> Array[BuildPlacement.Tool]:
 		BuildPlacement.Tool.BARRACKS,
 		BuildPlacement.Tool.MINE,
 		BuildPlacement.Tool.SAWMILL,
+		BuildPlacement.Tool.BALLISTA,
 		BuildPlacement.Tool.DEMOLISH,
 	]
 
@@ -67,7 +71,8 @@ static func tracks_pointer(tool: BuildPlacement.Tool) -> bool:
 
 static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
 	var title := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
-	var art := RoundHudStyle.texture("pick_" + title.to_lower() + "_normal")
+	var icon := "tower" if tool == BuildPlacement.Tool.BALLISTA else title.to_lower()
+	var art := RoundHudStyle.texture("pick_" + icon + "_normal")
 	var kind := footprint_kind(tool)
 	match tool:
 		BuildPlacement.Tool.PLANK:

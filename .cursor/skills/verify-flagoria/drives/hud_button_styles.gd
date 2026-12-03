@@ -33,7 +33,7 @@ func run() -> void:
 	step("build-picker")
 	await click(BUILDINGS)
 	var opened := await wait_until(func() -> bool: return radial.visible, 2.0)
-	ok = opened and radial.option_count() == 9 and ok
+	ok = opened and radial.option_count() == 10 and ok
 	await snapshot("build-picker")
 	await click(BUILDINGS)
 	var picker_closed := await wait_until(func() -> bool: return not radial.visible, 2.0)

@@ -29,7 +29,24 @@ static var _overrides: Dictionary[StringName, float] = {}
 static func _static_init() -> void:
 	_add(&"building.plank_wood", BUILDING, "Plank wood", 1, 0, 100, 1)
 	_add(&"building.wall_block_wood", BUILDING, "Palisade wall block wood", 2, 0, 100, 1)
-	_add(&"building.tower_wood", BUILDING, "Wooden tower wood", 10, 0, 100, 1)
+	_add(
+		&"building.tower_wood",
+		BUILDING,
+		"Wooden tower wood",
+		DefenseStats.TYPES[DefenseStats.WOOD]["cost"].x,
+		0,
+		100,
+		1
+	)
+	_add(
+		&"building.ballista_stone",
+		BUILDING,
+		"Stone ballista stone",
+		DefenseStats.TYPES[DefenseStats.BALLISTA]["cost"].y,
+		0,
+		100,
+		1
+	)
 	_add(&"building.castle_wood", BUILDING, "Castle wood", 35, 0, 100, 1)
 	_add(&"building.guard_post_wood", BUILDING, "Guard post wood", 14, 0, 100, 1)
 	_add(&"building.barracks_wood", BUILDING, "Barracks wood", 20, 0, 100, 1)
@@ -41,7 +58,24 @@ static func _static_init() -> void:
 	_add(&"building.refund_share", BUILDING, "Demolish refund share", 0.5, 0, 1, 0.05, false)
 	_add(&"building_hp.castle", BUILDINGS, "Castle health", 60, 1, 300, 1)
 	_add(&"building_hp.barracks", BUILDINGS, "Barracks health", 30, 1, 300, 1)
-	_add(&"building_hp.tower_wood", BUILDINGS, "Wooden tower health", 40, 1, 300, 1)
+	_add(
+		&"building_hp.tower_wood",
+		BUILDINGS,
+		"Wooden tower health",
+		DefenseStats.TYPES[DefenseStats.WOOD]["health"],
+		1,
+		300,
+		1
+	)
+	_add(
+		&"building_hp.tower_ballista",
+		BUILDINGS,
+		"Stone ballista health",
+		DefenseStats.TYPES[DefenseStats.BALLISTA]["health"],
+		1,
+		300,
+		1
+	)
 	_add(&"building_hp.guard_post", BUILDINGS, "Guard post health", 40, 1, 300, 1)
 	_add(&"building_hp.mine", BUILDINGS, "Mine health", 25, 1, 300, 1)
 	_add(&"building_hp.sawmill", BUILDINGS, "Sawmill health", 25, 1, 300, 1)
