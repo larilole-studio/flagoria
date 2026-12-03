@@ -213,3 +213,187 @@ func _formation_agrees(read: Callable, count: int) -> bool:
 		if peer.get("formation_counts", []) != [5.0]:
 			return false
 	return true
+
+
+func _test_soldier_orders_two_players() -> int:
+	print("-- test_soldier_orders_two_players")
+	var session := _open("orders")
+	if session.is_empty():
+		return 1
+	var launch: Callable = session["launch"]
+	var read: Callable = session["read"]
+	launch.call(false, "orders")
+	var stage := "client troop spawned"
+	var ok := await wait_until(func() -> bool: return _orders_agree(read, 2, "hold"), 12000)
+	var start := _order_position(read, 0)
+	if ok:
+		launch.call(false, "orders_observer")
+		ok = await wait_until(func() -> bool: return _orders_agree(read, 3, "hold"), 10000)
+	if ok:
+		stage = "enemy replicated"
+		ok = await _order_step(
+			session,
+			0,
+			"enemy",
+			func() -> bool:
+				return [0, 1, 2].all(
+					func(i: int) -> bool: return _orders_at(read, i).get("enemy_alive", false)
+				)
+		)
+	if ok:
+		stage = "Attack moved, struck, and stopped on all peers"
+		ok = await _order_step(session, 1, "attack", _attack_agrees.bind(read, start))
+	var attack_end := _order_position(read, 0)
+	if ok:
+		stage = "Guard reached the post on all peers"
+		ok = await _order_step(
+			session,
+			1,
+			"guard",
+			func() -> bool:
+				return (
+					_orders_arrived(read, "guard")
+					and _order_position(read, 0).distance_to(attack_end) > 32.0
+				)
+		)
+	var guard_end := _order_position(read, 0)
+	if ok:
+		stage = "foreign orders rejected after reliable round trip"
+		ok = await _order_step(
+			session, 2, "foreign", _guard_unchanged.bind(read, guard_end, 2, {"1": false})
+		)
+	if ok:
+		stage = "invalid targets and order rejected after reliable round trip"
+		ok = await _order_step(
+			session,
+			1,
+			"invalid",
+			_guard_unchanged.bind(read, guard_end, 1, {"1": false, "2": false, "3": false})
+		)
+	if ok:
+		stage = "Regroup reached the client on all peers"
+		ok = await _order_step(session, 1, "regroup", _regroup_agrees.bind(read, guard_end))
+	if ok:
+		stage = "client Follow switched to explicit Hold"
+		ok = await _order_step(
+			session, 1, "follow", func() -> bool: return _orders_agree(read, 3, "follow")
+		)
+		if ok:
+			ok = await _order_step(
+				session, 1, "hold", func() -> bool: return _orders_agree(read, 3, "hold")
+			)
+	if ok:
+		stage = "late join sees the client Hold position"
+		var held := _order_position(read, 0)
+		launch.call(false, "watch")
+		ok = await wait_until(
+			func() -> bool:
+				return (
+					_orders_agree(read, 4, "hold")
+					and _order_position(read, 3).distance_to(held) <= 1.0
+				),
+			10000
+		)
+		if ok:
+			print("  late join Hold at %s" % _order_position(read, 3))
+	if ok:
+		stage = "host rejects order with no owned troops"
+		ok = _orders_at(read, 0).get("empty_order_rejected", false)
+	for i in session["outs"].size():
+		var peer: Dictionary = read.call(i)
+		if not peer.get("errors", []).is_empty() or not peer.get("place_error", "").is_empty():
+			ok = false
+	if not ok:
+		for i in session["outs"].size():
+			printerr("FAIL soldier_orders_two_players: %s peer %d %s" % [stage, i, read.call(i)])
+	await _close(session)
+	if ok:
+		print("PASS test_soldier_orders_two_players")
+	return 0 if ok else 1
+
+
+func _guard_unchanged(read: Callable, at: Vector2, peer: int, results: Dictionary) -> bool:
+	return (
+		_orders_at(read, peer).get("results") == results
+		and _orders_arrived(read, "guard")
+		and _order_position(read, 0).distance_to(at) <= 1.0
+	)
+
+
+func _attack_agrees(read: Callable, start: Vector2) -> bool:
+	if not _orders_agree(read, 3, "hold") or _order_position(read, 0).distance_to(start) <= 32.0:
+		return false
+	for i in 3:
+		var row := _orders_at(read, i)
+		if (
+			row.get("attacks", 0) < 1
+			or row.get("enemy_alive", true)
+			or not row["seen"].has("attack")
+		):
+			return false
+	return true
+
+
+func _regroup_agrees(read: Callable, guard_end: Vector2) -> bool:
+	if not _orders_arrived(read, "hold"):
+		return false
+	var pos := _order_position(read, 0)
+	var client := str(read.call(1).get("id", ""))
+	var owner_pos := _order_vector(read.call(0).get("peers", {}).get(client, []))
+	return (
+		pos.distance_to(guard_end) > 16.0
+		and pos.distance_to(owner_pos) <= 24.0
+		and [0, 1, 2].all(func(i: int) -> bool: return _orders_at(read, i)["seen"].has("regroup"))
+	)
+
+
+func _order_step(session: Dictionary, peer: int, command: String, agreed: Callable) -> bool:
+	var read: Callable = session["read"]
+	if not publish_probe_command(session["outs"][peer] + ".step", command):
+		return false
+	var ok := await wait_until(
+		func() -> bool: return _orders_at(read, peer).get("step") == command and agreed.call(), 9000
+	)
+	if ok:
+		var row := _orders_at(read, 0)
+		print(
+			(
+				"  %s %s at %s, replies %s"
+				% [command, row["order"], row["pos"], _orders_at(read, peer)["results"]]
+			)
+		)
+	return ok
+
+
+func _orders_agree(read: Callable, count: int, order: String) -> bool:
+	var owner := int(read.call(1).get("id", "0"))
+	var at := _order_position(read, 0)
+	for i in count:
+		var peer: Dictionary = read.call(i)
+		var row: Dictionary = peer.get("orders", {})
+		if not peer.get("ready", false) or row.get("owner") != owner or row.get("order") != order:
+			return false
+		if _order_position(read, i).distance_to(at) > 1.0:
+			return false
+	return true
+
+
+func _orders_arrived(read: Callable, order: String) -> bool:
+	if not _orders_agree(read, 3, order):
+		return false
+	for i in 3:
+		if _order_position(read, i).distance_to(_order_vector(_orders_at(read, i)["target"])) > 1.0:
+			return false
+	return true
+
+
+func _orders_at(read: Callable, peer: int) -> Dictionary:
+	return read.call(peer).get("orders", {})
+
+
+func _order_position(read: Callable, peer: int) -> Vector2:
+	return _order_vector(_orders_at(read, peer).get("pos", []))
+
+
+func _order_vector(values: Array) -> Vector2:
+	return Vector2(values[0], values[1]) if values.size() == 2 else Vector2.INF

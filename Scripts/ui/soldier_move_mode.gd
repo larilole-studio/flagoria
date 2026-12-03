@@ -72,6 +72,11 @@ func cancel() -> void:
 	_disarm()
 
 
+func complete_destination() -> void:
+	# Acknowledgement can arrive before release. Keep the pointer captured.
+	_disarm()
+
+
 func _disarm() -> void:
 	active = false
 	set_process(false)
@@ -130,8 +135,7 @@ func _process(delta: float) -> void:
 	if _remaining <= 0.0:
 		set_process(false)
 		if send_destination.call(_pressed_at):
-			# Keep the triggering pointer captured until its release.
-			_disarm()
+			complete_destination()
 
 
 func _notification(what: int) -> void:

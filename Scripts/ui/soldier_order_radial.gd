@@ -8,6 +8,7 @@ const RADIAL_PATH := "SoldierRadial"
 const ORDERS: PackedStringArray = ["follow", "move", "hold", "attack", "guard", "regroup"]
 
 var _radial: RadialMenu
+var _current_order := ""
 var _entries: Array[RadialMenu.Entry] = []
 
 
@@ -38,9 +39,23 @@ func _entry(title: String, icon: String, detail: String) -> RadialMenu.Entry:
 	return RadialMenu.Entry.new(title, RoundHudStyle.texture(icon + "_normal"), detail)
 
 
+func show_current_order(order: String) -> void:
+	if order == _current_order:
+		return
+	_current_order = order
+	var index := ORDERS.find(order)
+	var label := "Mixed orders" if order == "mixed" else order.capitalize()
+	if index >= 0:
+		label = _entries[index].title
+	tooltip_text = "Soldier orders · " + label
+	accessibility_name = tooltip_text
+
+
 func _open() -> void:
 	if _radial.is_node_ready() and not HudLayoutVisual.blocks_hud_actions():
-		_radial.open(_entries, "Single tap explains — double tap orders", true, -PI * 0.5)
+		_radial.open(
+			_entries, tooltip_text + " · Single tap explains — double tap orders", true, -PI * 0.5
+		)
 
 
 func _close() -> void:

@@ -2,6 +2,8 @@ class_name SoldierRequests
 extends Node2D
 ## Host pipeline for soldier training and orders.
 
+signal map_order_result(sequence: int, accepted: bool)
+
 const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const REMOTE_TRAIN_SLACK := 4.0
 
@@ -117,16 +119,21 @@ func request_train(anchor: Vector2i, reported: Vector2i) -> void:
 func host_set_order(peer_id: int, next := "") -> bool:
 	if not multiplayer.is_server():
 		return false
+	var body := get_parent().get_node_or_null(str(peer_id))
+	if body == null or Interaction.player_dead(body):
+		return false
 	if next.is_empty():
 		next = "hold" if _owner_order(peer_id) == "follow" else "follow"
 	if next == "regroup":
 		return SoldierFormations.regroup(self, peer_id)
 	if next not in ["follow", "hold"]:
 		return false
-	for child in get_children():
-		if child is Soldier and child.is_owned_alive(peer_id):
-			child.set_order(next)
-	return true
+	var applied := false
+	for unit: Soldier in soldiers():
+		if unit.is_owned_alive(peer_id):
+			unit.set_order(next)
+			applied = true
+	return applied
 
 
 @rpc("any_peer", "reliable", "call_remote")
@@ -179,9 +186,18 @@ func host_move(peer_id: int, names: PackedStringArray, target: Vector2, next := 
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_move(names: PackedStringArray, target: Vector2, next := "move") -> void:
-	if multiplayer.is_server():
-		host_move(multiplayer.get_remote_sender_id(), names, target, next)
+func request_move(names: PackedStringArray, target: Vector2, next := "move", sequence := 0) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	var accepted := host_move(sender, names, target, next)
+	if sequence > 0:
+		receive_map_order_result.rpc_id(sender, sequence, accepted)
+
+
+@rpc("authority", "reliable", "call_remote")
+func receive_map_order_result(sequence: int, accepted: bool) -> void:
+	map_order_result.emit(sequence, accepted)
 
 
 func spawn_saved(row: Dictionary) -> Soldier:
@@ -387,8 +403,15 @@ func training_offer() -> Dictionary:
 	}
 
 
-func has_local_soldiers() -> bool:
-	return _living_for_owner(multiplayer.get_unique_id()) > 0
+func local_order() -> String:
+	var peer := multiplayer.get_unique_id()
+	var order := ""
+	for unit: Soldier in soldiers():
+		if unit.is_owned_alive(peer):
+			if not order.is_empty() and order != unit.order:
+				return "mixed"
+			order = unit.order
+	return order
 
 
 func _train_reason(peer: int, anchor: Vector2i, distance: float, cost: Vector2i) -> String:
@@ -401,14 +424,6 @@ func _train_reason(peer: int, anchor: Vector2i, distance: float, cost: Vector2i)
 	if not shortage.is_empty():
 		return shortage
 	return "" if distance <= BarracksProximity.OPEN else "step closer"
-
-
-func _living_for_owner(peer_id: int) -> int:
-	var n := 0
-	for child in get_children():
-		if child is Soldier and child.owner_peer == peer_id and child.state != Soldier.State.DYING:
-			n += 1
-	return n
 
 
 func _owner_order(peer_id: int) -> String:

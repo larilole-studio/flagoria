@@ -27,6 +27,11 @@ var _marker := Vector2.ZERO
 var _marker_left := 0.0
 var _saw_move := false
 var _move_mode: SoldierMoveMode
+var _request_sequence := 0
+var _pending_sequence := 0
+var _pending_target := Vector2.ZERO
+var _pending_names := PackedStringArray()
+var _pending_aimed := false
 
 @onready var _player = get_parent()
 @onready var _aim: AttackAim = _player.get_node("AttackAim")
@@ -37,6 +42,8 @@ var _move_mode: SoldierMoveMode
 func _ready() -> void:
 	z_index = 3
 	texture_filter = TEXTURE_FILTER_NEAREST
+	if _requests != null:
+		_requests.map_order_result.connect(_map_order_result)
 
 
 func arm_move_to(order := "move") -> void:
@@ -53,6 +60,7 @@ func arm_move_to(order := "move") -> void:
 		hud.visibility_changed.connect(_check_move_hud.bind(hud))
 		tree_exiting.connect(_remove_move_mode)
 	_cancel_gesture()
+	_pending_sequence = 0
 	_move_mode.send_destination = _move_owned_to.bind(order)
 	_move_mode.arm(order)
 
@@ -75,17 +83,11 @@ func _remove_move_mode() -> void:
 func _move_owned_to(at: Vector2, order: String) -> bool:
 	var target := get_canvas_transform().affine_inverse() * at
 	var peer := multiplayer.get_unique_id()
-	if order == "attack" and not multiplayer.is_server():
-		var enemy := SoldierTarget.at_point(
-			_requests.get_parent(), target, peer, SoldierFormations.ATTACK_PICK_RADIUS
-		)
-		if enemy.is_empty():
-			return false
 	var names := PackedStringArray()
 	for unit: Soldier in _requests.soldiers():
 		if unit.is_owned_alive(peer):
 			names.append(str(unit.name))
-	return _send_move(target, names, order)
+	return _send_move(target, names, order, true)
 
 
 static func names_in_range(
@@ -257,19 +259,41 @@ func _on_hud(pos: Vector2) -> bool:
 	return _zoom != null and _zoom.starts_on_hud(pos)
 
 
-func _send_move(target: Vector2, names: PackedStringArray, order := "move") -> bool:
+func _send_move(target: Vector2, names: PackedStringArray, order := "move", aimed := false) -> bool:
 	if names.is_empty():
 		return false
 	if multiplayer.is_server():
 		if not _requests.host_move(multiplayer.get_unique_id(), names, target, order):
 			return false
-	else:
-		_requests.request_move.rpc_id(1, names, target, order)
+		_show_marker(target, names)
+		return true
+	_request_sequence += 1
+	_pending_sequence = _request_sequence
+	_pending_target = target
+	_pending_names = names.duplicate()
+	_pending_aimed = aimed
+	_requests.request_move.rpc_id(1, names, target, order, _pending_sequence)
+	return false
+
+
+func _map_order_result(sequence: int, accepted: bool) -> void:
+	if sequence != _pending_sequence:
+		return
+	_pending_sequence = 0
+	if not accepted or _player.health.is_dead():
+		return
+	if _pending_aimed:
+		if not is_instance_valid(_move_mode) or not _move_mode.active:
+			return
+		_move_mode.complete_destination()
+	_show_marker(_pending_target, _pending_names)
+
+
+func _show_marker(target: Vector2, names: PackedStringArray) -> void:
 	_ordered = names.duplicate()
 	_marker = target
 	_marker_left = Tuning.value(&"command.marker_seconds")
 	_saw_move = false
-	return true
 
 
 func _draw() -> void:
