@@ -415,9 +415,12 @@ func _write(main, world, me: Node2D) -> void:
 		var ids: Array = node.cities.keys()
 		ids.sort()
 		for id in ids:
-			cities.append(
-				[int(id), node.cities[id]["walls"].size(), node.cities[id]["interior"].size()]
-			)
+			var city: Dictionary = node.cities[id]
+			var ring: Array = city["walls"].keys()
+			var interior: Array = city["interior"].keys()
+			ring.sort()
+			interior.sort()
+			cities.append([int(id), world.placed_structures()[id]["owner"], ring, interior])
 	var inventory: Inventory = main.get_node("Inventory") if main != null else null
 	write_result(
 		{

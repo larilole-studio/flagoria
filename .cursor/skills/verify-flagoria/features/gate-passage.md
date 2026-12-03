@@ -1,6 +1,7 @@
 # Gate passage
 
 Drive: drives/gate_passage.gd
+Also driven by: drives/two_player/construction_passage.gd
 Source: Scripts/player/player_input.gd
 Source: Scripts/mechanics/npcs/soldier.gd
 
@@ -17,3 +18,5 @@ wall HP on its first strike. Screens show each position.
 The test_gate_passage_two_players scenario drives a host-owned hero and
 an opponent into the same gate in sequence. Both peers see the owner
 across and the other hero stopped at the wall.
+
+The [paired construction drive](./build-sync.md) also walks a remote owner through the gate that player built. The headless scenario checks the client position on both peers.

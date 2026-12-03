@@ -98,7 +98,7 @@ func _place_fixture(map: WorldMap) -> bool:
 func _approach(player: CharacterBody2D, map: TileMap, center: Vector2, host: bool) -> String:
 	if host:
 		var north := _gate + Vector2i.UP
-		if not await Walk.walk(self, map, player, north):
+		if not await cross_gate(self, map, player, _gate):
 			return "owner blocked"
 		var clear := await Walk.walk(self, map, player, north + Vector2i.LEFT * 2)
 		return "owner crossed" if clear else "owner could not clear the approach"
@@ -106,6 +106,12 @@ func _approach(player: CharacterBody2D, map: TileMap, center: Vector2, host: boo
 	var stalled := await _wait_for_barrier(player, center.y)
 	Input.action_release("ui_down")
 	return "enemy blocked" if stalled else "enemy did not stop at gate"
+
+
+static func cross_gate(
+	tree: SceneTree, map: TileMap, player: CharacterBody2D, gate: Vector2i
+) -> bool:
+	return await Walk.walk(tree, map, player, gate + Vector2i.UP)
 
 
 func _wait_for_barrier(player: CharacterBody2D, gate_y: float) -> bool:

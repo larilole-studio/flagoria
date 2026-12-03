@@ -28,7 +28,9 @@ static func walk(tree: SceneTree, map: TileMap, hero: CharacterBody2D, cell: Vec
 	return true
 
 
-static func route(map: TileMap, start: Vector2i, finish: Vector2i, owner: int) -> Array[Vector2i]:
+static func route(
+	map: TileMap, start: Vector2i, finish: Vector2i, owner: int, occupied: Array[Vector2i] = []
+) -> Array[Vector2i]:
 	var grid := AStarGrid2D.new()
 	grid.region = Rect2i(start, Vector2i.ONE).expand(finish).grow(8)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
@@ -42,5 +44,8 @@ static func route(map: TileMap, start: Vector2i, finish: Vector2i, owner: int) -
 				and map.predict_cell(cell)[1] != TileCatalog.WALL_GATE_H_OPEN
 			):
 				grid.set_point_solid(cell)
+	for cell in occupied:
+		if grid.region.has_point(cell):
+			grid.set_point_solid(cell)
 	grid.set_point_solid(start, false)
 	return grid.get_id_path(start, finish)
