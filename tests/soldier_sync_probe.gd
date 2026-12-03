@@ -1,11 +1,19 @@
 extends "res://tests/helpers/probe_base.gd"
-## One peer of a barracks soldier sync session (#553). Modes place, move, formation, watch.
+## One peer of a soldier sync session. The HUD mode supplies a fixture host.
+
+const ORDER_UNIT := "command_probe"
+const ORDER_ENEMY := "orders_enemy"
+const ORDER_LANE_CELLS := 9
 
 var _place_error := ""
 var _training_charge := Vector2i.ZERO
 var _training_complete := false
 var _saw_move := false
 var _issued: Array = []
+var _order_step := ""
+var _order_trace := {}
+var _empty_order_rejected := false
+var _order_results := {}
 
 
 func _run() -> void:
@@ -31,13 +39,21 @@ func _run() -> void:
 		host_listening()
 	else:
 		await join_game(main)
-	if mode == "place":
+	if mode in ["place", "orders", "orders_observer"]:
 		install_round_trip(main)
+	if mode == "place":
 		if host:
 			main.get_node("World/Mobs").set_physics_process(false)
 			park_mobs(main)
 	var world = main.get_node("World/worldMap")
 	var requests: SoldierRequests = main.get_node("World/Soldiers")
+	if mode in ["orders", "orders_observer"]:
+		requests.map_order_result.connect(
+			func(seq: int, accepted: bool) -> void: _order_results[str(seq)] = accepted
+		)
+	if mode == "hud":
+		main.get_node("World/Mobs").set_physics_process(false)
+		park_mobs(main)
 	var phase := "idle"
 	var deadline := Time.get_ticks_msec() + 90000
 	while game_active(main, deadline):
@@ -71,13 +87,27 @@ func _run() -> void:
 			if main.multiplayer.get_peers().size() == 1:
 				_spawn_formation_fixture(main, requests)
 				phase = "done"
+		if ready and mode == "orders" and host and phase == "idle":
+			if main.multiplayer.get_peers().size() == 1:
+				var client: int = main.multiplayer.get_peers()[0]
+				main.get_node("World/Mobs").set_physics_process(false)
+				park_mobs(main)
+				_place_error = _spawn_move_fixture(world, requests, client, ORDER_LANE_CELLS)
+				_empty_order_rejected = not requests.host_set_order(1, "hold")
+				phase = "done"
+		if ready and mode in ["orders", "orders_observer"]:
+			await _orders_step(main, me, requests, host)
+		if ready and host and mode == "hud":
+			_hud_fixture(requests, main.multiplayer.get_peers())
 		if snapshot_due(main):
 			_write(main, world, me, requests)
 		await process_frame
 	finish(main, func() -> void: _write(main, world, local_player(main), requests))
 
 
-func _spawn_move_fixture(world: TileMap, requests: SoldierRequests, owner: int) -> String:
+func _spawn_move_fixture(
+	world: TileMap, requests: SoldierRequests, owner: int, lane_cells := 5
+) -> String:
 	# Command movement is checked away from the spawn fight.
 	var spawn: Vector2i = world.resolve_player_spawn()
 	var health := requests.get_node("../BuildingHealth") as BuildingHealth
@@ -87,7 +117,7 @@ func _spawn_move_fixture(world: TileMap, requests: SoldierRequests, owner: int) 
 		func(cell: Vector2i) -> bool:
 			if cell.distance_to(spawn) < 18.0:
 				return false
-			for i in 5:
+			for i in lane_cells:
 				var lane := cell + Vector2i(i, 0)
 				if not world.predicted_clear(lane) or world.has_wall(lane):
 					return false
@@ -111,6 +141,111 @@ func _spawn_move_fixture(world: TileMap, requests: SoldierRequests, owner: int) 
 		)
 	)
 	return ""
+
+
+func _orders_step(main: Node, me: Node2D, requests: SoldierRequests, host: bool) -> void:
+	var unit := requests.get_node_or_null(ORDER_UNIT) as Soldier
+	if unit == null:
+		return
+	var command := (
+		FileAccess.get_file_as_string(probe_out + ".step")
+		if FileAccess.file_exists(probe_out + ".step")
+		else ""
+	)
+	if command.is_empty() or command == _order_step:
+		return
+	var names := PackedStringArray([ORDER_UNIT])
+	var target := Vector2(unit.global_position)
+	match command:
+		"enemy":
+			requests.spawn_saved(
+				{
+					"name": ORDER_ENEMY,
+					"owner": 1,
+					"order": "hold",
+					"pos": target + Vector2(128, 0),
+					"hp": 1
+				}
+			)
+		"attack":
+			var enemy := requests.get_node_or_null(ORDER_ENEMY) as Soldier
+			if enemy == null:
+				return
+			requests.request_move.rpc_id(1, names, enemy.global_position, "attack")
+		"guard":
+			requests.request_move.rpc_id(1, names, target + Vector2(-48, 0), "guard")
+		"regroup":
+			var post := target + Vector2(-48, 0)
+			_place_error = await _wait_host_position(main, me, post, 5000)
+			if not _place_error.is_empty():
+				return
+			requests.choose_order("regroup")
+		"follow", "hold":
+			requests.choose_order(command)
+		"foreign":
+			requests.request_move.rpc_id(1, names, target + Vector2(48, 0), "guard", 1)
+			requests.choose_order("follow")
+		"invalid":
+			requests.request_move.rpc_id(1, names, Vector2.INF, "guard", 1)
+			requests.request_move.rpc_id(1, names, target, "attack", 2)
+			requests.request_move.rpc_id(1, names, Vector2(2097152, 0), "guard", 3)
+			requests.choose_order("unknown")
+	if not host and not await wait_for_round_trip(main):
+		_place_error = "no host round trip for " + command
+	_order_step = command
+
+
+func _hud_fixture(requests: SoldierRequests, peers: PackedInt32Array) -> void:
+	var path := probe_out + ".step"
+	if peers.size() != 1 or not FileAccess.file_exists(path):
+		return
+	var command: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not command is Dictionary or command.get("step", "") == _order_step:
+		return
+	_order_step = command["step"]
+	if _order_step == "squad":
+		var index := 0
+		for pos: Array in command["positions"]:
+			requests.spawn_saved(
+				{
+					"name": "orders_%d" % index,
+					"owner": peers[0],
+					"pos": Vector2(pos[0], pos[1]),
+					"order": "hold"
+				}
+			)
+			index += 1
+	elif _order_step == "target":
+		var pos: Array = command["positions"][0]
+		requests.spawn_saved(
+			{
+				"name": ORDER_ENEMY,
+				"owner": 1,
+				"pos": Vector2(pos[0], pos[1]),
+				"order": "hold",
+				"hp": 8
+			}
+		)
+
+
+func _orders_snapshot(requests: SoldierRequests) -> Dictionary:
+	var unit := requests.get_node_or_null(ORDER_UNIT) as Soldier
+	if unit == null:
+		return {}
+	var enemy := requests.get_node_or_null(ORDER_ENEMY) as Soldier
+	_order_trace[unit.order] = true
+	return {
+		"step": _order_step,
+		"results": _order_results,
+		"owner": unit.owner_peer,
+		"order": unit.order,
+		"seen": _order_trace,
+		"pos": _coords(unit.global_position),
+		"target": _coords(unit.move_target),
+		"attacks": unit.attacks,
+		"enemy_alive": is_instance_valid(enemy) and enemy.hp > 0,
+		"empty_order_rejected": _empty_order_rejected,
+	}
 
 
 func _spawn_formation_fixture(main: Node, requests: SoldierRequests) -> void:
@@ -359,6 +494,7 @@ func _write(main, world, me: Node2D, requests: SoldierRequests) -> void:
 			"training_charge": [_training_charge.x, _training_charge.y],
 			"issued": _issued,
 			"command": _command_snapshot(requests) if requests != null else {},
+			"orders": _orders_snapshot(requests),
 			"formation_counts": _formation_counts(requests) if requests != null else [],
 			"pending_jobs": requests.pending_job_count() if requests != null else 0,
 			"errors": _errors.snapshot(),

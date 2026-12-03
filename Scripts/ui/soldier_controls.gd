@@ -44,6 +44,8 @@ func _process(_delta: float) -> void:
 		var gate := canvas * _map.map_to_local(offer["anchor"])
 		_train_button.place_at(gate, canvas * _map.to_local(offer["player_position"]))
 
-	_order_button.visible = _requests.has_local_soldiers()
+	var order := _requests.local_order()
+	_order_button.visible = not order.is_empty()
 	if _order_button.visible:
+		_order_button.show_current_order(order)
 		HudToolRow.place_under_status(_order_button)
