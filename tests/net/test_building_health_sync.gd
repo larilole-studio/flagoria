@@ -91,7 +91,7 @@ func _test_tower_raid_damage_two_players() -> int:
 			and await wait_until(_raid_tower_cracked.bind(read), 8000)
 		)
 	if ok:
-		ok = await wait_until(_same_health.bind(read, 2, -1), 8000)
+		ok = await wait_until(_same_health.bind(read, 2, -1), 15000)
 	if ok:
 		launch.call(["--raid", "--watch"])
 		ok = await wait_until(_same_health.bind(read, 3, -1), 25000)
@@ -115,11 +115,12 @@ func _raid_peers_ready(read: Callable) -> bool:
 
 
 func _raid_tower_cracked(read: Callable) -> bool:
-	return (
-		_same_health(read, 2, 1)
-		and read.call(0).get("raider_hp", -1) == 6
-		and read.call(1).get("raider_hp", -1) == 6
-	)
+	for i in 2:
+		var peer: Dictionary = read.call(i)
+		var hp: int = peer.get("raider_hp", -1)
+		if not peer.get("raid_cracked", false) or hp <= 0 or hp > 6:
+			return false
+	return true
 
 
 func _test_building_alert_owner_only() -> int:

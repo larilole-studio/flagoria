@@ -11,6 +11,7 @@ const RAIDER := "tower_raid_probe"
 var _command := ""
 var _client_write_refused := false
 var _raid := false
+var _raid_cracked := false
 var _captured: Dictionary = {}
 
 
@@ -24,6 +25,10 @@ func _run() -> void:
 		return
 	var map: WorldMap = main.get_node("World/worldMap")
 	var buildings: BuildingHealth = main.get_node("World/BuildingHealth")
+	if _raid:
+		buildings.building_damaged.connect(
+			func(_id: int, _owner: int, hp: int) -> void: _raid_cracked = _raid_cracked or hp == 1
+		)
 	main.get_node("CanvasLayer2/MainMenu").hide()
 	if host:
 		var error := host_saved_game(
@@ -135,6 +140,7 @@ func _write(main: Node, buildings: BuildingHealth, map: WorldMap, ready: bool) -
 			"footprint_clear": clear,
 			"client_write_refused": _client_write_refused,
 			"raider_hp": raider.hp if raider != null else -1,
+			"raid_cracked": _raid_cracked,
 			"errors": _errors.snapshot(),
 		}
 	)
