@@ -48,7 +48,7 @@ func show_current_order(order: String) -> void:
 	if index >= 0:
 		label = _entries[index].title
 	tooltip_text = "Soldier orders · " + label
-	accessibility_name = tooltip_text
+	accessibility_description = label
 
 
 func _open() -> void:
