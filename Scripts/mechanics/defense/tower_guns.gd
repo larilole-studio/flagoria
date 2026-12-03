@@ -63,11 +63,11 @@ func _serving() -> bool:
 	return not (Interaction.multiplayer_on(multiplayer) and not multiplayer.is_server())
 
 
-func firing_range(kind: String = DefenseStats.WOOD) -> float:
+func firing_range(kind: String = DefenseStats.WOOD, level := 0) -> float:
 	var base := _host_range
 	if _serving():
 		base = get_node("/root/GameSettings").tower_range
-	return base + float(DefenseStats.for_kind(kind)["reach"]) if base > 0.0 else 0.0
+	return base + float(DefenseStats.for_kind(kind, level)["reach"]) if base > 0.0 else 0.0
 
 
 func set_match_range(value: float) -> void:
@@ -116,8 +116,8 @@ func tick(delta: float) -> void:
 		if cells.is_empty():
 			continue
 		var centre := _centre(cells[0])
-		var kind := String(placer.placement_details(id).get("name", ""))
-		var stats := DefenseStats.for_kind(kind)
+		var placement := placer.placement_details(id)
+		var stats := DefenseStats.for_kind(placement["name"], placement.get("upgrade_level", 0))
 		var target := _nearest(centre, owner, reach + float(stats["reach"]), targets)
 		if target == null:
 			continue

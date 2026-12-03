@@ -83,6 +83,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build sync](./build-sync.md) — plank bridges decided by the host and synced to every peer; late joiner gets the list (#297).
 - [Build tower](./build-tower.md) — roofed bastion for 10 wood, land only, builder-owned flag; multiplayer asks the host (#273, #497).
 - [Build a stone ballista](./build-ballista.md) — a stone-cost defense with a longer firing radius, heavier shot and slower cooldown (#892).
+- [Upgrade a tower in place](./defense-upgrades.md) — one wood-and-stone upgrade for each owned tower or ballista (#894).
 - [Build castle](./build-castle.md) — extra `castle.txt` for 35 wood and 15 stone with rotation, save/reload and multiplayer sync (#527).
 - [Build guard post](./build-guard-post.md) — `guard_post.txt` for 14 wood and 6 stone from the build picker, save/reload and multiplayer sync (#528).
 - [Demolish construction](./demolish-construction.md) — host and client removal, footprint clearance, and resource refunds.

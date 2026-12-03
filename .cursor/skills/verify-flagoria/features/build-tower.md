@@ -82,3 +82,5 @@ Staged screenshot harness about 3 s under xvfb.
   or occupied footprint is all red with cost 0.
 - Peer sync of a placed tower goes through `StructureRequests` (#497). Do not
   write the tower on the client.
+
+Owned towers can also receive a [tower upgrade](./defense-upgrades.md).

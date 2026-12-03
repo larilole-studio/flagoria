@@ -12,6 +12,26 @@ const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const PALISADE := "palisade"
 
 
+static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
+	var out := []
+	var ids := placements.keys()
+	ids.sort()
+	for id in ids:
+		var placement: Dictionary = placements[id]
+		var turns := int(placement.get("rotation", 0))
+		var row := [placement["name"], placement["owner"], placement["anchor"]]
+		if include_identity:
+			row.append_array([turns, id, placement.get("start_castle", false)])
+			if placement.has("hp"):
+				row.append(placement["hp"])
+			if placement.has("upgrade_level"):
+				row.append(placement["upgrade_level"])
+		elif turns != 0:
+			row.append(turns)
+		out.append(row)
+	return out
+
+
 static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 	## The map's placements and free-form walls as world.structures entries.
 	var out: Dictionary[String, Dictionary] = {}
@@ -22,6 +42,8 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 			cell_data["rotation"] = int(entry[3])
 		if entry.size() >= 7:
 			cell_data["hp"] = entry[6]
+		if entry.size() >= 8:
+			cell_data["upgrade_level"] = entry[7]
 		if entry[0] == BuildCosts.NAMED_STRUCTURES[BuildCosts.CASTLE]:
 			cell_data["start_castle"] = entry[5]
 		if entry[0] == MineProduction.STRUCTURE_NAME:
@@ -73,7 +95,8 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						turns,
 						entry.get("start_castle"),
 						entry.get("production_elapsed"),
-						entry.get("hp")
+						entry.get("hp"),
+						entry.get("upgrade_level", 0)
 					]
 				)
 			elif (
@@ -96,7 +119,7 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			# Older saves recorded the starting castle as the owner's first castle.
 			starting = bool(p[5]) if p[5] != null else not castle_owners.has(p[2])
 			castle_owners[p[2]] = true
-		list.append([p[1], p[2], p[3], p[4], 0, starting, p[7]])
+		list.append([p[1], p[2], p[3], p[4], 0, starting, p[7], p[8]])
 	var count: int = map.replace_structures(list) if not list.is_empty() else 0
 	for p: Array in placed:
 		if p[1] == MineProduction.STRUCTURE_NAME:

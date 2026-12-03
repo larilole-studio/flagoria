@@ -26,7 +26,8 @@ var _arrow_saved := false
 var _late_arrow_seen := false
 var _preview_range := 0.0
 var _ballista_preview_range := 0.0
-var _ballista_saved := false
+var _captured_ballista: Dictionary = {}
+var _upgrade_sent := false
 var _soldier_staged := false
 var _soldier_moving := false
 var _soldier_goal := Vector2.ZERO
@@ -166,6 +167,8 @@ func _run() -> void:
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
 				_pin(me, centre + dir * 200.0)
+				if mode == "ballista" and not _upgrade_sent:
+					_try_ballista_upgrade(main, info["id"])
 		if snapshot_due(main):
 			_write(main, world, me, held, dropped_outside)
 		_observe_arrows(guns)
@@ -188,6 +191,18 @@ func _read_preview(interaction: Interaction, tool: BuildPlacement.Tool) -> float
 	interaction.build.set_tool(BuildPlacement.Tool.CUT)
 	interaction.set_mode(before)
 	return radius
+
+
+func _try_ballista_upgrade(main: Node, id: int) -> void:
+	if not FileAccess.file_exists(probe_out + ".upgrade"):
+		return
+	_upgrade_sent = true
+	var inventory := main.get_node("Inventory") as Inventory
+	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.STONE, 8)
+	var upgrades := main.get_node("World/DefenseUpgrades") as DefenseUpgrades
+	upgrades.upgrade(id)
+	upgrades.upgrade(id)
 
 
 func _stage_raider(world: TileMap, me: Node2D) -> void:
@@ -494,8 +509,17 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 				players[str(node.name)] = [node.global_position.x, node.global_position.y]
 	var info := _tower(world, "tower_wood") if world != null else {}
 	var ballista := _tower(world, DefenseStats.BALLISTA) if world != null else {}
+	var level := 0
+	var ballista_hp := 0
+	var upgrade_range := 0.0
 	if me != null and not ballista.is_empty():
-		_capture_ballista()
+		_capture_ballista("--ballista-shot")
+		var placement: Dictionary = world.structure_placement_at(ballista["flag"])
+		level = placement.get("upgrade_level", 0)
+		ballista_hp = main.get_node("World/BuildingHealth").hp(ballista["id"])
+		upgrade_range = main.get_node("World/TowerGuns").firing_range(DefenseStats.BALLISTA, level)
+		if level == 1:
+			_capture_ballista("--upgrade-shot")
 	write_result(
 		{
 			"id": _peer_id(main),
@@ -521,7 +545,11 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"preview_range": _preview_range,
 			"ballista_preview_range": _ballista_preview_range,
 			"ballista_owner": int(ballista.get("owner", -1)),
+			"ballista_upgrade": level,
+			"ballista_hp": ballista_hp,
+			"ballista_range": upgrade_range,
 			"stone": main.get_node("Inventory").count_of(Inventory.STONE) if main != null else -1,
+			"wood": main.get_node("Inventory").count_of(Inventory.WOOD) if main != null else -1,
 			"soldier_hp": soldier_hp,
 			"soldier_hurt": _soldier_hurt,
 			"soldier_dying": _soldier_dying,
@@ -531,10 +559,10 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 	)
 
 
-func _capture_ballista() -> void:
-	var path := option("--ballista-shot")
-	if _ballista_saved or path.is_empty() or DisplayServer.get_name() == "headless":
+func _capture_ballista(key: String) -> void:
+	var path := option(key)
+	if _captured_ballista.has(key) or path.is_empty() or DisplayServer.get_name() == "headless":
 		return
-	_ballista_saved = true
+	_captured_ballista[key] = true
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(path)

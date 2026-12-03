@@ -135,8 +135,11 @@ func _test_ballista_placement_two_players() -> int:
 		publish_probe_command(session["outs"][1] + ".go", "go")
 		correct = await wait_until(_ballista_seen.bind(read, 2), 15000)
 	if correct:
+		publish_probe_command(session["outs"][1] + ".upgrade", "upgrade")
+		correct = await wait_until(_upgrade_seen.bind(read, 2), 8000)
+	if correct:
 		launch.call(false, "watch")
-		correct = await wait_until(_ballista_seen.bind(read, 3), 25000)
+		correct = await wait_until(_upgrade_seen.bind(read, 3), 25000)
 	if not correct:
 		for i in session["outs"].size():
 			printerr("FAIL ballista_placement_two_players: peer %d %s" % [i, read.call(i)])
@@ -157,6 +160,20 @@ func _ballista_seen(read: Callable, count: int) -> bool:
 			or peer.get("ballista_preview_range") != 136.0
 			or peer.get("errors", []) != []
 			or not peer.get("place_error", "").is_empty()
+		):
+			return false
+	return true
+
+
+func _upgrade_seen(read: Callable, count: int) -> bool:
+	if not _ballista_seen(read, count) or read.call(1).get("wood", -1) != 0:
+		return false
+	for i in count:
+		var peer: Dictionary = read.call(i)
+		if (
+			peer.get("ballista_upgrade") != 1
+			or peer.get("ballista_hp") != 84
+			or peer.get("ballista_range") != 152.0
 		):
 			return false
 	return true
@@ -309,15 +326,18 @@ func _open() -> Dictionary:
 	var shot_dir := OS.get_environment("FLAGORIA_TOWER_ARROW_SHOTS")
 	var soldier_shot_dir := OS.get_environment("FLAGORIA_TOWER_SOLDIER_SHOTS")
 	var ballista_shot_dir := OS.get_environment("FLAGORIA_BALLISTA_SHOTS")
+	var upgrade_shot_dir := OS.get_environment("FLAGORIA_UPGRADE_SHOTS")
 	var launch := func(as_host: bool, peer_mode: String) -> void:
 		outs.append(dir.path_join("p%d.json" % outs.size()))
 		var args: Array = ["--port=%d" % port, "--mode=" + peer_mode]
 		if as_host:
 			args.append("--host")
 			args.append("--save=" + ProjectSettings.globalize_path(saved["path"]))
-		var display := not ballista_shot_dir.is_empty()
-		if display:
+		var display := not ballista_shot_dir.is_empty() or not upgrade_shot_dir.is_empty()
+		if not ballista_shot_dir.is_empty():
 			args.append("--ballista-shot=" + ballista_shot_dir.path_join(peer_mode + ".png"))
+		if not upgrade_shot_dir.is_empty():
+			args.append("--upgrade-shot=" + upgrade_shot_dir.path_join(peer_mode + ".png"))
 		if peer_mode != "watch":
 			if not shot_dir.is_empty():
 				args.append("--arrow-shot=" + shot_dir.path_join(peer_mode + ".png"))

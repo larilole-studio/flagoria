@@ -48,9 +48,14 @@ func run() -> void:
 	)
 	if ok:
 		await snapshot("ballista-placed")
+		ok = await after_place(map, anchor)
 	else:
 		printerr("ballista: preview, placement or stone charge differed")
 	done(ok)
+
+
+func after_place(_map: TileMap, _anchor: Vector2i) -> bool:
+	return true
 
 
 func _placement_site(map: TileMap, interaction: Interaction, origin: Vector2i) -> Vector2i:
