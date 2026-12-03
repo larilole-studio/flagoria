@@ -1,0 +1,15 @@
+Client barracks training verification
+
+Revision: 013529ce3dbde6b561d00bdb612757b6d0d0968f
+Godot 4.7.2.stable.official
+Command: python3 tools/stress_netcode.py --only test_soldier_train_two_players --runs 4 --jobs 1
+Result: 4/4 passed; worst run 13.7 s; no retries.
+
+The host charges the requesting client and enforces the capped pending and
+living soldier slots. The host, client and late joiner agree on who owns
+the soldier. Destroying the barracks leaves the trained soldier in play.
+A lethal hit removes it from the host and both clients.
+
+The local repository check passed the expanded training scenario.
+The existing mob sync and regrowth sync tests failed in the full suite and
+passed in isolation.
