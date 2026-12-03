@@ -1,0 +1,14 @@
+Multiplayer construction passage verification
+
+Revision: b612104c6a82aec1f43464e7073a5a7d821c7529
+Godot 4.7.2.stable.official
+New stress scenario: 4/4 passed; worst run 20.4 s; no retries.
+
+The client placed joined bridge runs, added a branch, removed the branch,
+and crossed the bridge. The host crossed the same bridge. The client built
+a wall, converted its center to an owned gate, and crossed that gate.
+The host damaged and broke a different wall cell. The connected peers
+agreed after each change and the late joiner saw the resulting state.
+
+The paired client and host display drives passed. Reviewed screenshots
+show the temporary junction and the client and host views of the gate.
