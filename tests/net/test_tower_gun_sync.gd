@@ -72,6 +72,7 @@ func _test_tower_gun_two_players() -> int:
 						fail = 1
 					else:
 						fail += await _check_raider(session)
+						fail += await _check_soldier(session)
 						launch.call(false, "watch")
 						if not await wait_for.call(
 							func() -> bool: return _joiner_sees(read, hurt), 30000
@@ -183,6 +184,7 @@ func _joiner_sees(read: Callable, hurt: int) -> bool:
 		and read.call(1).get("late_arrow_seen", false)
 		and not joiner.get("late_arrow_seen", true)
 		and joiner.get("preview_range") == 88.0
+		and joiner.get("soldier_hp", -2) == -1
 	)
 
 
@@ -223,6 +225,32 @@ func _raider_defeated(peer: Dictionary) -> bool:
 	return peer.get("raider_hp") == -1 and peer.get("raider_hurt") and peer.get("raider_dying")
 
 
+func _check_soldier(session: Dictionary) -> int:
+	var read: Callable = session["read"]
+	var wait_for: Callable = session["wait_for"]
+	var path: String = session["outs"][0] + ".phase"
+	publish_probe_command(path, "soldier_wait")
+	if not await wait_for.call(
+		func() -> bool:
+			return read.call(0).get("soldier_hp") == 4 and read.call(1).get("soldier_hp") == 4,
+		10000
+	):
+		printerr("FAIL tower soldier spawn: host %s client %s" % [read.call(0), read.call(1)])
+		return 1
+	publish_probe_command(path, "soldier_walk")
+	if not await wait_for.call(
+		func() -> bool: return _soldier_defeated(read.call(0)) and _soldier_defeated(read.call(1)),
+		15000
+	):
+		printerr("FAIL tower soldier defeat: host %s client %s" % [read.call(0), read.call(1)])
+		return 1
+	return 0
+
+
+func _soldier_defeated(peer: Dictionary) -> bool:
+	return peer.get("soldier_hp") == -1 and peer.get("soldier_hurt") and peer.get("soldier_dying")
+
+
 func _open() -> Dictionary:
 	var port := _free_udp_port()
 	if port == 0:
@@ -239,16 +267,20 @@ func _open() -> Dictionary:
 	var outs: Array[String] = []
 	var probes: Array[Dictionary] = []
 	var shot_dir := OS.get_environment("FLAGORIA_TOWER_ARROW_SHOTS")
+	var soldier_shot_dir := OS.get_environment("FLAGORIA_TOWER_SOLDIER_SHOTS")
 	var launch := func(as_host: bool, peer_mode: String) -> void:
 		outs.append(dir.path_join("p%d.json" % outs.size()))
 		var args: Array = ["--port=%d" % port, "--mode=" + peer_mode]
 		if as_host:
 			args.append("--host")
 			args.append("--save=" + ProjectSettings.globalize_path(saved["path"]))
-		if shot_dir.is_empty() or peer_mode == "watch":
+		if (shot_dir.is_empty() and soldier_shot_dir.is_empty()) or peer_mode == "watch":
 			probes.append(spawn_probe(PROBE, outs[-1], args))
 		else:
-			args.append("--arrow-shot=" + shot_dir.path_join(peer_mode + ".png"))
+			if not shot_dir.is_empty():
+				args.append("--arrow-shot=" + shot_dir.path_join(peer_mode + ".png"))
+			if not soldier_shot_dir.is_empty():
+				args.append("--soldier-shot=" + soldier_shot_dir.path_join(peer_mode + ".png"))
 			args.append("--out=" + outs[-1])
 			var command := [
 				"--path",

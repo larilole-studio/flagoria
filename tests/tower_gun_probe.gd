@@ -6,6 +6,7 @@ extends "res://tests/helpers/probe_base.gd"
 
 const RAIDER := "tower_test_raider"
 const WITNESS := "tower_test_witness"
+const SOLDIER := "soldier_1_0"
 const LATE_ARROW_START := Vector2(-500, -500)
 
 var _place_error := ""
@@ -24,6 +25,12 @@ var _arrow_cleared := false
 var _arrow_saved := false
 var _late_arrow_seen := false
 var _preview_range := 0.0
+var _soldier_staged := false
+var _soldier_moving := false
+var _soldier_goal := Vector2.ZERO
+var _tower_lane := Vector2.ZERO
+var _soldier_hurt := false
+var _soldier_dying := false
 
 
 func _run() -> void:
@@ -91,10 +98,19 @@ func _run() -> void:
 					raider.assign_raid(_raid_goal, _raid_tower)
 					raider.set_physics_process(true)
 					_raid_started = true
+			if phase == "soldier_wait" and not _soldier_staged and _place_error.is_empty():
+				_place_error = _stage_soldier(world, me)
+			if phase == "soldier_walk" and not _soldier_moving:
+				var soldier := _probe_soldier(main)
+				if soldier != null:
+					soldier.move_to(_soldier_goal, "regroup")
+					soldier.set_physics_process(true)
+					_soldier_moving = true
 			var info := _tower(world, "tower_wood")
 			if ready and not info.is_empty() and phase in ["in", "out"]:
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
+				_tower_lane = dir
 				var at := centre + dir * (48.0 if phase == "in" else 128.0)
 				_pin(me, at)
 				var hp := _hp(me)
@@ -200,6 +216,59 @@ func _spawn_mob(mobs: MobSpawner, name: String, at: Vector2) -> void:
 		{"name": name, "type": MobCatalog.SLIME, "pos": mobs.to_local(at), "seed": 11}
 	)
 	mob.set_physics_process(false)
+
+
+func _stage_soldier(world: TileMap, me: Node2D) -> String:
+	# Build a host barracks, then use the regular training and spawn path.
+	var placer := ConstructionPlacer.new(world)
+	var anchor := Vector2i.MAX
+	var origin: Vector2i = world.resolve_player_spawn()
+	for x in range(-15, 16):
+		for y in range(-15, 16):
+			var site := origin + Vector2i(x, y)
+			if placer.can_place_geometry(BuildCosts.BARRACKS, [site]).is_empty():
+				anchor = site
+				break
+		if anchor != Vector2i.MAX:
+			break
+	if anchor == Vector2i.MAX:
+		return "no barracks site"
+	var centre := world.to_global(world.map_to_local(anchor))
+	world.generate_chunk(world.to_local(centre))
+	var parked := me.global_position
+	_pin(me, centre + Vector2(0, 48))
+	var inventory: Inventory = current_scene.get_node("Inventory")
+	inventory.add(Inventory.WOOD, 30)
+	inventory.add(Inventory.STONE, 20)
+	var structures := world.get_node("../StructureRequests") as StructureRequests
+	if not structures.place(BuildCosts.BARRACKS, [anchor]):
+		return (
+			"host barracks placement refused: %s"
+			% [placer.can_place_geometry(BuildCosts.BARRACKS, [anchor])]
+		)
+	var soldiers: SoldierRequests = world.get_node("../Soldiers")
+	_pin(me, centre + Vector2(0, 24))
+	soldiers.train(anchor)
+	soldiers.advance(Tuning.value(&"soldiers.train_seconds"))
+	_pin(me, parked)
+	var soldier := _probe_soldier(current_scene)
+	if soldier == null:
+		return "host soldier did not train"
+	var enemy_tower := _tower(world, "tower_wood")
+	var flag: Vector2i = enemy_tower["flag"]
+	var tower_centre := world.to_global(world.map_to_local(flag))
+	var start := tower_centre + _tower_lane * 96.0
+	_pin(me, tower_centre + _tower_lane * 128.0)
+	world.generate_chunk(world.to_local(start))
+	soldier.set_physics_process(false)
+	soldier.global_position = start
+	_soldier_goal = tower_centre + _tower_lane * 64.0
+	_soldier_staged = true
+	return ""
+
+
+func _probe_soldier(main: Node) -> Soldier:
+	return main.get_node_or_null("World/Soldiers/" + SOLDIER) as Soldier
 
 
 func _stop_regen(main) -> void:
@@ -361,6 +430,19 @@ func _observe_arrows(guns: TowerGuns) -> void:
 		var image := guns.get_viewport().get_texture().get_image()
 		if image != null:
 			_arrow_saved = image.save_png(shot) == OK
+	var soldier_shot := option("--soldier-shot")
+	var soldier := _probe_soldier(current_scene)
+	if (
+		not soldier_shot.is_empty()
+		and not FileAccess.file_exists(soldier_shot)
+		and soldier != null
+		and soldier.sprite.visible
+		and arrow.to.distance_to(soldier.global_position) < 8.0
+		and arrow.elapsed >= 0.06
+	):
+		var image := guns.get_viewport().get_texture().get_image()
+		if image != null:
+			image.save_png(soldier_shot)
 
 
 func _gate_late_join(main: Node, guns: TowerGuns, gate: String) -> void:
@@ -384,7 +466,13 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 	var players := {}
 	var host_health := -1
 	var raider_position := Vector2.INF
+	var soldier_hp := -1
 	if main != null:
+		var soldier := _probe_soldier(main)
+		if soldier != null:
+			soldier_hp = soldier.hp
+			_soldier_hurt = _soldier_hurt or soldier_hp == 3
+			_soldier_dying = _soldier_dying or soldier_hp == 0
 		var raider: Mob = main.get_node_or_null("World/Mobs/" + RAIDER)
 		if raider != null:
 			raider_position = raider.global_position
@@ -421,6 +509,9 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"arrow_cleared": _arrow_cleared,
 			"late_arrow_seen": _late_arrow_seen,
 			"preview_range": _preview_range,
+			"soldier_hp": soldier_hp,
+			"soldier_hurt": _soldier_hurt,
+			"soldier_dying": _soldier_dying,
 			"place_error": _place_error,
 			"errors": _errors.snapshot(),
 		}
