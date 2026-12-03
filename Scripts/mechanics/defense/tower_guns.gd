@@ -12,6 +12,7 @@ const FLIGHT_TIME := 0.32
 const LOS_LEAD := 12.0
 const ARROW_COLOR := Color(1.0, 0.9, 0.46)
 const ARROW_LENGTH := 12.0
+const RANGE_COLOR := Color(0.38, 0.91, 1.0, 0.94)
 
 
 class Arrow:
@@ -39,6 +40,7 @@ class Arrow:
 var arrows: Array[Arrow] = []
 ## Placement id -> seconds left before that tower may shoot again.
 var _cooldown: Dictionary = {}
+var _host_range := 0.0
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 @onready var _mobs: MobSpawner = get_node_or_null("../Mobs")
 
@@ -57,6 +59,25 @@ func _serving() -> bool:
 	return not (Interaction.multiplayer_on(multiplayer) and not multiplayer.is_server())
 
 
+func firing_range() -> float:
+	if not _serving():
+		return _host_range
+	return get_node("/root/GameSettings").tower_range
+
+
+func set_match_range(value: float) -> void:
+	_host_range = value
+
+
+static func draw_range(canvas: Node2D, centre: Vector2, radius: float) -> void:
+	if radius <= 0.0:
+		return
+	const DASHES := 32
+	for index in DASHES:
+		var angle := float(index) * TAU / DASHES
+		canvas.draw_arc(centre, radius, angle, angle + 0.11, 4, RANGE_COLOR, 2.0, true)
+
+
 func tick(delta: float) -> void:
 	## One server step. A client does nothing: damage arrives on the health RPC.
 	if _map == null or _map._structures == null:
@@ -66,7 +87,7 @@ func tick(delta: float) -> void:
 	var settings := get_node_or_null("/root/GameSettings")
 	if settings == null:
 		return
-	var reach: float = settings.tower_range
+	var reach := firing_range()
 	var damage: int = int(settings.tower_damage)
 	var wait: float = settings.tower_cooldown
 	var placer: StructurePlacer = _map._structures

@@ -116,6 +116,15 @@ func ring_radius_px() -> float:
 	return float(range_cells) * tile
 
 
+func selected_firing_range() -> float:
+	if selected_tower < 0 or _map == null or _map._structures == null:
+		return 0.0
+	if _map._structures.owner_of(selected_tower) != multiplayer.get_unique_id():
+		return 0.0
+	var guns := get_node_or_null("../TowerGuns") as TowerGuns
+	return guns.firing_range() if guns != null else 0.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	## A tap on a flag cell selects that tower. Other touches are left alone,
 	## so a swing or a build drag still happens.
@@ -140,6 +149,7 @@ func _draw() -> void:
 	var radius := ring_radius_px()
 	draw_circle(centre, radius, RING_FILL)
 	draw_arc(centre, radius, 0.0, TAU, 64, RING, 2.0, true)
+	TowerGuns.draw_range(self, centre, selected_firing_range())
 
 
 func _tower_at(cell: Vector2i) -> int:

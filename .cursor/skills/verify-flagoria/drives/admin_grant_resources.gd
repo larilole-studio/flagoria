@@ -77,12 +77,23 @@ func run() -> void:
 	await snapshot("wood-after-grant")
 
 	step("place the same tower")
-	await _drag_tower(map, center, origin, anchor, func() -> void: await snapshot("tower-preview"))
+	var showed_range := [false]
+	await _drag_tower(
+		map,
+		center,
+		origin,
+		anchor,
+		func() -> void:
+			showed_range[0] = interaction.build.firing_range_preview() == 80.0
+			await snapshot("tower-preview")
+	)
 	var placed: bool = (
 		map.placed_structures().size() == placements + 1
 		and not map.structure_placement_at(anchor).is_empty()
 		and inventory.count_of(Inventory.WOOD) == 90
 		and hud.label.text == "90"
+		and showed_range[0]
+		and interaction.build.firing_range_preview() == 0.0
 	)
 	if placed:
 		await snapshot("tower-placed")

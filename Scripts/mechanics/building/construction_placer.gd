@@ -210,6 +210,18 @@ func _load_named(kind: StringName) -> Structure:
 	return _named[kind]
 
 
+func flag_for(kind: StringName, anchor: Vector2i, turns: int) -> Variant:
+	var structure := _load_named(kind)
+	if structure == null:
+		return null
+	var footprint := StructurePlacer.footprint(Structure.rotated(structure, turns), anchor)
+	for cell in footprint:
+		var object: Dictionary = footprint[cell][1]
+		if String(object.get("tile", "")).begins_with("PROP_FLAG_"):
+			return cell
+	return null
+
+
 func footprint_of(
 	kind: StringName, anchor_cell: Vector2i, quarter_turns: int = 0
 ) -> Array[Vector2i]:

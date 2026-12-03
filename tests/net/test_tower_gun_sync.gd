@@ -131,6 +131,8 @@ func _tower_up(read: Callable) -> bool:
 		and int(client.get("tower_owner", -1)) == cid
 		and int(client.get("self_health", -1)) == 6
 		and int(host.get("host_health", -1)) == 6
+		and host.get("preview_range") == 88.0
+		and client.get("preview_range") == 88.0
 	)
 
 
@@ -180,6 +182,7 @@ func _joiner_sees(read: Callable, hurt: int) -> bool:
 		and host.get("late_arrow_seen", false)
 		and read.call(1).get("late_arrow_seen", false)
 		and not joiner.get("late_arrow_seen", true)
+		and joiner.get("preview_range") == 88.0
 	)
 
 

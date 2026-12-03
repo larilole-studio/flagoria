@@ -15,6 +15,8 @@ with #37 and #280.
 
 ## Sub-features
 
+- `tower-range-preview` a dashed blue ring follows the flag during placement. Cancelling or placing clears the preview. Selecting an owned flag shows the same firing range beside the solid gold land-coverage ring. The firing ring uses the host setting, including on clients and late joiners.
+
 - `build-guard-picker` Guard post button appears in the build picker with
   Plank, Tower, Castle and Wall, stays visible while multiplayer is on, and
   switches `BuildPlacement.tool` to Guard.
@@ -43,6 +45,7 @@ under xvfb.
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_placement,guard_post_save_round_trip,build_picker_buttons,guard_build_two_players,building_seam_host_sync`, or the full `tools/verify.sh`.
 - **Proof.** `PASS test_building_seam_placement`, `PASS test_guard_post_save_round_trip`, `PASS test_build_picker_buttons`, `PASS test_guard_build_two_players` and `PASS test_building_seam_host_sync` with no `FAIL` after them.
 - **Drive (live).** `bin/launch.sh drives/build_guard_post.gd --seed 11 --display`.
+  `guard-preview.png` shows the dashed blue firing ring at the flag. The ring clears in `guard-placed.png`.
 
 ## Gotchas
 

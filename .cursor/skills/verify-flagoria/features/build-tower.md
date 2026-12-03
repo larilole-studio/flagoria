@@ -2,6 +2,7 @@
 
 Drive: drives/admin_grant_resources.gd
 Source: Scripts/mechanics/building/build_preview.gd
+Source: Scripts/mechanics/building/build_placement.gd
 
 The roofed bastion costs 10 wood (#273, #827). Tower sits in the inner Buildings ring and uses a pointed-roof pictogram. The tool previews the 3×3 `tower_wood` footprint and a translucent bastion at
 the snapped screen center: all green and "10 wood" when `commit` will place, all red with a
@@ -17,6 +18,8 @@ rotations. The facing arrow follows the anchor and the banner takes the
 owner's color.
 
 ## Sub-features
+
+- `tower-range-preview` a dashed blue ring follows the flag during placement. Cancelling or placing clears the preview. Selecting an owned flag shows the same firing range beside the solid gold land-coverage ring. The firing ring uses the host setting, including on clients and late joiners.
 
 - `build-tower-picker` Tower appears in the Buildings picker,
   stays visible while multiplayer is on (#497), and switches `BuildPlacement.tool` to Tower.
@@ -48,6 +51,7 @@ Preconditions: `doctor.sh` exits `0`. Placement and charge use the shared
 Staged screenshot harness about 3 s under xvfb.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_placement,building_seam_refund,build_picker_buttons,build_tower_preview_matches_commit,build_tower_tap_places,build_tower_out_of_reach,construction_tower_cached`, or the full `tools/verify.sh`.
+- **Range proof.** `test_tower_range_preview` checks both build tools, cancellation and owned selection. The `test_tower_gun_two_players` fixture sets the host range to 88 px and both clients’ local settings to 48 px, then checks every preview uses 88 px.
 - **Proof.** Headers `-- test_building_seam_placement`,
   `-- test_building_seam_refund`,
   `-- test_build_picker_buttons`,
@@ -61,7 +65,7 @@ Staged screenshot harness about 3 s under xvfb.
 - **Drive (live).** Run `bin/launch.sh drives/admin_grant_resources.gd --display`.
   `tower-preview-refused.png` shows the bastion over the red plot and the wood
   refusal. After granting wood from the Menu, `tower-preview.png` shows the
-  bastion over a green plot with the cost. `tower-placed.png` shows the solid
+  bastion over a green plot with the cost and a dashed blue range ring. `tower-placed.png` shows the solid
   blue bastion and the remaining wood.
 - **Visual (staged).** Run
   `bin/drive-build-tower-screenshot.sh`: it sets up clear land and 10 wood,

@@ -33,6 +33,7 @@ var _snap_balance := Vector2i(-1, -1)
 var _snap_player_pos := Vector2(INF, INF)
 var _snap_map_rev := -1
 var _snap_rotation := -1
+var _preview_flag: Variant
 var _map_rev := 0
 var _mp_was_on := false
 var _rotate := BuildPlacementRotate.new()
@@ -85,6 +86,7 @@ func clear_preview() -> void:
 	cost_viewport = Vector2.ZERO
 	_pointer_origin = Vector2.INF
 	_snap_valid = false
+	_preview_flag = null
 	_refresh_rotate_visible()
 
 
@@ -222,6 +224,9 @@ func draw_preview(ci: Node2D) -> void:
 		BuildPreview.draw_footprint(
 			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns
 		)
+		if _preview_flag is Vector2i:
+			var centre := ci.to_local(_interaction.cell_center(_preview_flag))
+			TowerGuns.draw_range(ci, centre, firing_range_preview())
 	var label := ", ".join(PackedStringArray(reasons))
 	if tool == Tool.DEMOLISH and reasons.is_empty():
 		label = BuildCosts.label(price, "+")
@@ -239,6 +244,13 @@ func draw_preview(ci: Node2D) -> void:
 	BuildPreview.draw_label(
 		ci, label_at, label, not reasons.is_empty() or not wall.refusal.is_empty()
 	)
+
+
+func firing_range_preview() -> float:
+	if not _preview_flag is Vector2i:
+		return 0.0
+	var guns := _interaction.get_node_or_null("../TowerGuns") as TowerGuns
+	return guns.firing_range() if guns != null else 0.0
 
 
 func refresh_hud(pointer_down: bool) -> void:
@@ -319,6 +331,8 @@ func _update_footprint_preview(
 		return
 	_remember_preview_inputs(anchor, anchor, inventory)
 	cells = _placer.footprint_of(kind, anchor, _rotate.quarter_turns)
+	if kind == BuildCosts.TOWER or kind == BuildCosts.GUARD_POST:
+		_preview_flag = _placer.flag_for(kind, anchor, _rotate.quarter_turns)
 	cell_ok.clear()
 	var one: Array[Vector2i] = [anchor]
 	reasons = _placer.can_place_geometry(kind, one, _rotate.quarter_turns)
