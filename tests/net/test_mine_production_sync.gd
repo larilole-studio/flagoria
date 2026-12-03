@@ -175,8 +175,13 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 		printerr("production chains: late replica must join at 24 seconds with no output")
 		return false
 
-	WorldChunks.refresh(requests.map, 120.0)
-	WorldChunks.refresh(late_requests.map, 120.0)
+	return await _finish_production_chains(replicas, sites)
+
+
+func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
+	var map: TileMap = replicas[0].map
+	for replica: StructureRequests in replicas.slice(1):
+		WorldChunks.refresh(replica.map, 120.0)
 	if not _chain_phase(replicas, sites, 24.0) or not _chain_balances(replicas, 0):
 		printerr("production chains: client clocks changed phase or granted output")
 		return false
