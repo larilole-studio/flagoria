@@ -1,0 +1,15 @@
+Late-join world state verification
+
+Revision: 41b4765262d6cc81b187955065a4de3ce143de91
+Engine: Godot 4.7.2.stable.official
+Command: python3 tools/stress_netcode.py --only test_late_join_state --runs 4 --jobs 2
+Result: 4/4 passed. Worst run: 7.0 s. No retries.
+
+The seeded listen host and late client matched on buildings, cuts, day/night,
+flags, health, planks, production, soldiers, towers, tuning, and walls.
+Day/night elapsed time was checked within two seconds.
+The host delivered both production resources before the late join.
+
+Negative control: temporarily omit the generated-building join snapshot.
+Result: FAIL late join buildings. The other ten feature comparisons passed.
+The snapshot call was restored before committing.
