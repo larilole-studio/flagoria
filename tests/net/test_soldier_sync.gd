@@ -1,5 +1,5 @@
 extends "res://tests/helpers/test_helpers.gd"
-## Barracks soldier training sync between peers and a late joiner (#553).
+## Barracks soldier training sync between peers and a late joiner (#888).
 
 const PROBE := "res://tests/soldier_sync_probe.gd"
 const SEED := 11
@@ -10,63 +10,56 @@ func _test_soldier_train_two_players() -> int:
 	var session := _open()
 	if session.is_empty():
 		return 1
-	var fail := 0
-	var read: Callable = session["read"]
 	var launch: Callable = session["launch"]
-	var wait_for: Callable = session["wait_for"]
-	if not await wait_for.call(func() -> bool: return read.call(0).get("ready", false), 30000):
-		printerr("FAIL soldier_train_two_players: host did not start: %s" % read.call(0))
-		fail = 1
-	else:
+	var read: Callable = session["read"]
+	var stage := "host ready"
+	var ok := await wait_until(func() -> bool: return read.call(0).get("ready", false), 10000)
+	var host_balance: Array = read.call(0).get("balance", [])
+	if ok:
+		stage = "client trained at the cap"
 		launch.call(false, "place")
-		if not await wait_for.call(func() -> bool: return read.call(1).get("ready", false), 30000):
-			printerr("FAIL soldier_train_two_players: client did not join: %s" % read.call(1))
-			fail = 1
-		elif not await wait_for.call(func() -> bool: return _trained(read), 25000):
-			printerr(
-				(
-					"FAIL soldier_train_two_players: after train host %s client %s"
-					% [read.call(0), read.call(1)]
-				)
-			)
-			fail += 1
-		elif not await wait_for.call(func() -> bool: return _order_is(read, "hold"), 25000):
-			printerr("FAIL soldier_train_two_players: hold order %s" % read.call(1).get("soldiers"))
-			fail += 1
-		else:
-			launch.call(false, "watch")
-			if not await wait_for.call(
-				func() -> bool:
-					return (
-						read.call(2).get("ready", false)
-						and read.call(2).get("soldiers") == read.call(0).get("soldiers")
-						and _order_is(read, "hold", 3)
-					),
-				30000
-			):
-				printerr(
-					(
-						"FAIL soldier_train_two_players: late joiner host %s joiner %s"
-						% [read.call(0), read.call(2)]
-					)
-				)
-				fail += 1
+		ok = await wait_until(_trained.bind(read, host_balance), 20000)
+	var soldiers: Array = read.call(0).get("soldiers", [])
+	if ok:
+		stage = "late join snapshot"
+		launch.call(false, "watch")
+		ok = await wait_until(_barracks_state_agrees.bind(read, 1, soldiers), 10000)
+	var command: String = session["outs"][0] + ".step"
+	if ok:
+		stage = "soldier survives host destruction of the barracks"
+		ok = (
+			publish_probe_command(command, "destroy")
+			and await wait_until(_barracks_state_agrees.bind(read, 0, soldiers), 5000)
+		)
+	if ok:
+		stage = "host kills soldier and all peers despawn it"
+		ok = (
+			publish_probe_command(command, "kill")
+			and await wait_until(_barracks_state_agrees.bind(read, 0, []), 5000)
+		)
+	for i in session["outs"].size():
+		var peer: Dictionary = read.call(i)
+		if not peer.get("errors", []).is_empty() or peer.get("place_error", "") != "":
+			ok = false
+	if not ok:
 		for i in session["outs"].size():
-			if (
-				not read.call(i).get("errors", []).is_empty()
-				or str(read.call(i).get("place_error", "")) != ""
-			):
-				printerr(
-					(
-						"FAIL soldier_train_two_players: peer %d errors %s place %s"
-						% [i, read.call(i).get("errors", []), read.call(i).get("place_error", "")]
-					)
-				)
-				fail += 1
+			printerr("FAIL soldier_train_two_players: %s peer %d %s" % [stage, i, read.call(i)])
 	await _close(session)
-	if fail == 0:
+	if ok:
 		print("PASS test_soldier_train_two_players")
-	return fail
+	return 0 if ok else 1
+
+
+func _barracks_state_agrees(read: Callable, barracks: int, soldiers: Array) -> bool:
+	for i in 3:
+		var peer: Dictionary = read.call(i)
+		if (
+			not peer.get("ready", false)
+			or peer.get("barracks") != barracks
+			or peer.get("soldiers") != soldiers
+		):
+			return false
+	return true
 
 
 func _test_soldier_move_two_players() -> int:
@@ -126,27 +119,23 @@ func _move_agrees(read: Callable, other: int) -> bool:
 	)
 
 
-func _trained(read: Callable) -> bool:
+func _trained(read: Callable, host_balance: Array) -> bool:
 	var host: Dictionary = read.call(0)
 	var client: Dictionary = read.call(1)
-	if (
-		host.get("soldiers") != client.get("soldiers")
-		or client.get("training_charge") != [8.0, 5.0]
-	):
-		return false
+	var builder: String = client.get("id", "0")
+	var charges: Dictionary = host.get("issued_charges", {})
 	var rows: Array = host.get("soldiers", [])
-	if rows.is_empty():
-		return false
-	var builder := int(client.get("id", "0"))
-	return str(rows[0][0]).begins_with("soldier_%d" % builder) and int(rows[0][1]) == builder
-
-
-func _order_is(read: Callable, want: String, peer_count: int = 2) -> bool:
-	for i in peer_count:
-		var rows: Array = read.call(i).get("soldiers", [])
-		if rows.is_empty() or str(rows[0][2]) != want:
-			return false
-	return true
+	return (
+		client.get("training_complete", false)
+		and client.get("training_charge") == [8.0, 5.0]
+		# The host ledger includes the 20 wood and 10 stone spent on construction.
+		and charges == {builder: [28.0, 15.0]}
+		and host.get("balance") == host_balance
+		and host.get("pending_jobs") == 0
+		and rows.size() == 1
+		and int(rows[0][1]) == int(builder)
+		and rows == client.get("soldiers")
+	)
 
 
 func _open(mode := "place") -> Dictionary:
@@ -158,6 +147,8 @@ func _open(mode := "place") -> Dictionary:
 	var params := _spawn_params(SEED, 0.0)
 	var world := WorldSave.new(params)
 	world.tuning_overrides = {"soldiers.training_stone": 5}
+	if mode == "place":
+		world.tuning_overrides["soldiers.cap_per_barracks"] = 1
 	var saved := MapSave.save_world(world, "test_soldier_sync_%d_%d" % [OS.get_process_id(), port])
 	if saved["error"] != "":
 		printerr("FAIL soldier sync could not save the map: %s" % saved["error"])

@@ -308,8 +308,6 @@ tests/saves/test_world_save.gd	max-line-length	Max allowed line length (100) exc
 tests/soldier_fight_probe.gd	max-returns	Function "_do_place" has more than 6 return statements
 tests/soldier_fight_probe.gd	unused-argument	unused function argument 'world'
 tests/soldier_player_probe.gd	unused-argument	unused function argument 'world'
-tests/soldier_sync_probe.gd	max-returns	Function "_do_place" has more than 6 return statements
-tests/soldier_sync_probe.gd	unused-argument	unused function argument 'world'
 tests/ui/test_ingame_menu.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/ui/test_ingame_menu.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/ui/test_letter_keyboard.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"

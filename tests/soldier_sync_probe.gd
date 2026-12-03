@@ -3,7 +3,7 @@ extends "res://tests/helpers/probe_base.gd"
 
 var _place_error := ""
 var _training_charge := Vector2i.ZERO
-var _train_anchor := Vector2i.ZERO
+var _training_complete := false
 var _saw_move := false
 var _issued: Array = []
 
@@ -31,6 +31,11 @@ func _run() -> void:
 		host_listening()
 	else:
 		await join_game(main)
+	if mode == "place":
+		install_round_trip(main)
+		if host:
+			main.get_node("World/Mobs").set_physics_process(false)
+			park_mobs(main)
 	var world = main.get_node("World/worldMap")
 	var requests: SoldierRequests = main.get_node("World/Soldiers")
 	var phase := "idle"
@@ -43,7 +48,10 @@ func _run() -> void:
 		if not host and mode == "place" and phase == "idle" and ready:
 			phase = "working"
 			_place_error = await _do_place(main, world, me, requests)
+			_training_complete = _place_error.is_empty()
 			phase = "done"
+		if ready and host and mode == "place":
+			phase = _host_removal_step(main, world, requests, phase)
 		if ready and mode == "move" and phase == "idle":
 			if host and main.multiplayer.get_peers().size() == 1:
 				var client: int = main.multiplayer.get_peers()[0]
@@ -160,28 +168,59 @@ func _do_place(main, world, me: Node2D, requests: SoldierRequests) -> String:
 	if not structure_requests.place(BuildCosts.BARRACKS, one, 0):
 		return "place was not sent"
 	var builder: int = main.multiplayer.get_unique_id()
-	if not await _until(func() -> bool: return _barracks_count(world, builder) >= 1, 8000):
+	if not await wait_for_state(func() -> bool: return _barracks_count(world, builder) >= 1, 8000):
 		return "built barracks was not applied"
 	err = await _ready_to_build(main, me, interaction.cell_center(land) + Vector2(0, 24))
 	if err != "":
 		return err
-	inventory.add(Inventory.WOOD, 8)
-	inventory.add(Inventory.STONE, 5)
+	return await _train_at_barracks(main, requests, inventory, land)
+
+
+func _train_at_barracks(
+	main: Node, requests: SoldierRequests, inventory: Inventory, land: Vector2i
+) -> String:
+	# Keep enough resources for every request so only the cap can reject it.
+	inventory.add(Inventory.WOOD, 24)
+	inventory.add(Inventory.STONE, 15)
 	var before := BuildCosts.balance(inventory)
 	requests.train(land)
-	if not await _until(func() -> bool: return _soldier_rows(requests).size() >= 1, 15000):
-		return "soldier did not spawn"
-	_training_charge = before - BuildCosts.balance(inventory)
-	if not main.multiplayer.is_server():
-		requests.request_order.rpc_id(1)
-	if not await _until(
-		func() -> bool:
-			var rows := _soldier_rows(requests)
-			return not rows.is_empty() and str(rows[0][2]) == "hold",
-		8000
+	requests.train(land)
+	if not await wait_for_round_trip(main):
+		return "host did not acknowledge the pending training requests"
+	if not await wait_for_state(
+		func() -> bool: return host_snapshot().get("pending_jobs") == 1, 3000
 	):
-		return "hold order did not sync"
+		return "host did not report one pending job at the cap"
+	if not await wait_for_state(func() -> bool: return requests.soldiers().size() == 1, 10000):
+		return "soldier did not spawn"
+	requests.train(land)
+	if not await wait_for_round_trip(main):
+		return "host did not acknowledge the request at the living soldier cap"
+	_training_charge = before - BuildCosts.balance(inventory)
 	return ""
+
+
+func _host_removal_step(main, world, requests: SoldierRequests, phase: String) -> String:
+	var path := probe_out + ".step"
+	if not FileAccess.file_exists(path):
+		return phase
+	var command := FileAccess.get_file_as_string(path)
+	if command == "destroy" and phase == "idle":
+		var structures: Dictionary = world.placed_structures()
+		for id: int in structures:
+			if structures[id]["name"] == "barracks":
+				var health: BuildingHealth = main.get_node("World/BuildingHealth")
+				if not health.host_damage(id, 100000, 1):
+					_place_error = "host could not destroy client barracks"
+				return "destroyed"
+		_place_error = "no barracks to destroy"
+		return "failed"
+	if command == "kill" and phase == "destroyed":
+		var soldiers := requests.soldiers()
+		if soldiers.size() != 1 or not soldiers[0].take_hit(1, 100000):
+			_place_error = "host could not kill the client's soldier"
+		return "done"
+	return phase
 
 
 func _ready_to_build(main, me: Node2D, where: Vector2) -> String:
@@ -275,6 +314,14 @@ func _soldier_rows(requests: SoldierRequests) -> Array:
 	return rows
 
 
+func _soldier_ownership(requests: SoldierRequests) -> Array:
+	var rows: Array = []
+	for unit: Soldier in requests.soldiers():
+		rows.append([str(unit.name), unit.owner_peer])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return str(a) < str(b))
+	return rows
+
+
 func _write(main, world, me: Node2D, requests: SoldierRequests) -> void:
 	if probe_out == "":
 		return
@@ -286,13 +333,29 @@ func _write(main, world, me: Node2D, requests: SoldierRequests) -> void:
 		for child in world_root.get_children():
 			if child is CharacterBody2D and str(child.name).is_valid_int():
 				peers[str(child.name)] = [child.global_position.x, child.global_position.y]
+	var inventory: Inventory = main.get_node("Inventory")
+	var balance := BuildCosts.balance(inventory)
+	var charges := {}
+	if main.multiplayer.is_server():
+		for peer in peers:
+			var amount := inventory.issued_charges(int(peer))
+			if amount != Vector2i.ZERO:
+				charges[peer] = [amount.x, amount.y]
+	var barracks := 0
+	for entry in world.placed_structures().values():
+		if entry["name"] == "barracks":
+			barracks += 1
 	write_result(
 		{
 			"id": _peer_id(main),
 			"ready": main != null and main.world_params != null and me != null,
 			"place_error": _place_error,
 			"peers": peers,
-			"soldiers": _soldier_rows(requests),
+			"soldiers": _soldier_ownership(requests),
+			"barracks": barracks,
+			"balance": [balance.x, balance.y],
+			"issued_charges": charges,
+			"training_complete": _training_complete,
 			"training_charge": [_training_charge.x, _training_charge.y],
 			"issued": _issued,
 			"command": _command_snapshot(requests) if requests != null else {},
