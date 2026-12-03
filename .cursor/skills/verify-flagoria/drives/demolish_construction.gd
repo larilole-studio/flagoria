@@ -8,12 +8,18 @@ const CANCEL := PROMPT + "/Actions/Cancel"
 
 
 func run() -> void:
-	if not await start_game():
+	if not await start_session():
 		return
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
+	var opening_wood := inventory.count_of(Inventory.WOOD)
 	await grant_resources("AddWood")
+	if not await wait_until(
+		func() -> bool: return inventory.count_of(Inventory.WOOD) == opening_wood + 100, 5.0
+	):
+		_fail("demolish: wood grant did not arrive")
+		return
 	var initial := inventory.count_of(Inventory.WOOD)
 	await hold("ui_down", 12)
 	var anchor: Variant = tower_anchor(map, interaction)
@@ -31,10 +37,20 @@ func run() -> void:
 	var origin := to_window(map, map.map_to_local(start_cell))
 	var finger := root.get_final_transform() * (center + Vector2(0, -64))
 	await BuildDrag.drag_touch(self, finger, finger + target - origin)
-	if not has_tower(map) or inventory.count_of(Inventory.WOOD) != initial - 10:
+	if not await wait_until(
+		func() -> bool:
+			return has_tower(map) and inventory.count_of(Inventory.WOOD) == initial - 10,
+		5.0
+	):
 		printerr("demolish: placing the tower failed")
 		done(false)
 		return
+	await demonstrate_demolition(map, interaction, inventory, anchor, initial)
+
+
+func demonstrate_demolition(
+	map: TileMap, interaction: Interaction, inventory: Inventory, anchor: Vector2i, initial: int
+) -> void:
 	await click(TOOL_BUTTON)
 	var started_in_sword := interaction.mode == Interaction.Mode.COMBAT
 
@@ -85,8 +101,17 @@ func run() -> void:
 			)
 			await snapshot("demolish-targeted")
 	)
+	var removed := await wait_until(
+		func() -> bool:
+			return not has_tower(map) and inventory.count_of(Inventory.WOOD) == initial - 5,
+		5.0
+	)
 	await snapshot("demolish-gone")
-	done(preview[0] and not has_tower(map) and inventory.count_of(Inventory.WOOD) == initial - 5)
+	done(preview[0] and removed)
+
+
+func start_session() -> bool:
+	return await start_game()
 
 
 func arm_demolish() -> void:

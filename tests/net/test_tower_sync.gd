@@ -35,7 +35,7 @@ func _test_tower_place_two_players() -> int:
 			fail = 1
 		elif (
 			not publish_probe_command(session["outs"][0] + ".demolish", "place host tower")
-			or not await wait_for.call(func() -> bool: return _demolished(read), 15000)
+			or not await _exercise_demolition(session)
 		):
 			printerr("FAIL tower demolition: host %s client %s" % [read.call(0), read.call(1)])
 			fail = 1
@@ -47,6 +47,7 @@ func _test_tower_place_two_players() -> int:
 						read.call(2).get("ready", false)
 						and _same_place(read.call(2), read.call(0))
 						and _same_points(read.call(2), read.call(0))
+						and _cleared(read.call(2), ["tower", "guard", "wall"])
 					),
 				30000
 			):
@@ -75,12 +76,124 @@ func _test_tower_place_two_players() -> int:
 	return fail
 
 
+func _exercise_demolition(session: Dictionary) -> bool:
+	var read: Callable = session["read"]
+	var wait_for: Callable = session["wait_for"]
+	var watch: String = session["watch"]
+	var peer := str(_peer_id(read.call(1)))
+	if not await wait_for.call(_position_synced.bind(read, peer, "far"), 3500):
+		return false
+	if (
+		not publish_probe_command(watch + ".step", "build")
+		or not await wait_for.call(_guard_built.bind(read, int(peer)), 3500)
+		or not publish_probe_command(watch + ".step", "wall")
+		or not await wait_for.call(_wall_built.bind(read), 3500)
+	):
+		return false
+	var data: Dictionary = read.call(1)["demolition"]
+	var targets := {
+		"tower": data["footprints"][peer + "tower_wood"],
+		"guard": data["footprints"][peer + "guard_post"],
+		"wall": [data["wall"]],
+	}
+	if not publish_probe_command(watch, JSON.stringify(targets)):
+		return false
+	if not await wait_for.call(
+		func() -> bool:
+			for index in [0, 1]:
+				var checks: Dictionary = read.call(index).get("demolition", {}).get("checks", {})
+				for label in targets:
+					var cell_counts: Array = checks.get(label, [0, 0])
+					if cell_counts[0] != targets[label].size() or cell_counts[1] <= 0:
+						return false
+			return true,
+		3500
+	):
+		return false
+	return (
+		await _remove_wall_and_guard(read, wait_for, watch)
+		and publish_probe_command(watch + ".step", "return")
+		and await wait_for.call(_position_synced.bind(read, peer, "near"), 3500)
+		and publish_probe_command(watch + ".step", "remove tower")
+		and await wait_for.call(func() -> bool: return _demolished(read), 3500)
+	)
+
+
+func _guard_built(read: Callable, peer: int) -> bool:
+	var host: Dictionary = read.call(0)
+	var client: Dictionary = read.call(1)
+	return (
+		_tower_count(host) == 2
+		and _owner_named(host, "guard_post") == peer
+		and _same_place(host, client)
+		and _balance_is(client, 2, 0)
+		and _balance_is(host, 0, 0)
+	)
+
+
+func _wall_built(read: Callable) -> bool:
+	var client: Dictionary = read.call(1)
+	var wall: Array = client.get("demolition", {}).get("wall", [])
+	return (
+		_balance_is(client, 0, 0)
+		and wall in client.get("demolition", {}).get("walls", [])
+		and wall in read.call(0).get("demolition", {}).get("walls", [])
+	)
+
+
+func _remove_wall_and_guard(read: Callable, wait_for: Callable, watch: String) -> bool:
+	for removal in [["wall", 1, 0], ["guard", 8, 3]]:
+		if not publish_probe_command(watch + ".step", "remove " + removal[0]):
+			return false
+		if not await wait_for.call(
+			func() -> bool:
+				return (
+					_cleared(read.call(0), [removal[0]])
+					and _cleared(read.call(1), [removal[0]])
+					and _balance_is(read.call(1), removal[1], removal[2])
+					and _balance_is(read.call(0), 0, 0)
+				),
+			3500
+		):
+			return false
+	return true
+
+
+func _position_synced(read: Callable, peer: String, stage: String) -> bool:
+	var client: Dictionary = read.call(1).get("demolition", {})
+	var host: Dictionary = read.call(0).get("demolition", {})
+	if client.get("stage") != stage:
+		return false
+	var local: Array = client.get("positions", {}).get(peer, [])
+	var remote: Array = host.get("positions", {}).get(peer, [])
+	return (
+		local.size() == 2
+		and remote.size() == 2
+		and Vector2(local[0], local[1]).distance_to(Vector2(remote[0], remote[1])) < 4.0
+	)
+
+
+func _cleared(data: Dictionary, targets: Array) -> bool:
+	var checks: Dictionary = data.get("demolition", {}).get("checks", {})
+	for label in targets:
+		var counts: Array = checks.get(label, [])
+		if counts.size() != 2 or counts[0] != 0 or counts[1] != 0:
+			return false
+	return true
+
+
+func _balance_is(data: Dictionary, wood: int, stone: int) -> bool:
+	return int(data.get("wood", -1)) == wood and int(data.get("stone", -1)) == stone
+
+
 func _demolished(read: Callable) -> bool:
 	var host: Dictionary = read.call(0)
 	var client: Dictionary = read.call(1)
 	return (
-		int(client.get("wood", -1)) == 5
-		and int(host.get("wood", -1)) == 0
+		_balance_is(client, 13, 3)
+		and _balance_is(host, 0, 0)
+		and _cleared(host, ["tower", "guard", "wall"])
+		and _cleared(client, ["tower", "guard", "wall"])
 		and _tower_count(host) == 1
 		and _owner_named(host, "tower_wood") == 1
 		and _same_place(client, host)
@@ -310,11 +423,14 @@ func _open(mode: String) -> Dictionary:
 	if saved["error"] != "":
 		printerr("FAIL tower sync could not save the map: %s" % saved["error"])
 		return {}
+	var watch := dir.path_join("demolition.json") if mode == "place" else ""
 	var outs: Array[String] = []
 	var probes: Array[Dictionary] = []
 	var launch := func(as_host: bool, peer_mode: String) -> void:
 		outs.append(dir.path_join("p%d.json" % outs.size()))
 		var args: Array = ["--port=%d" % port, "--mode=" + peer_mode]
+		if not watch.is_empty():
+			args.append("--demolish-watch=" + watch)
 		if as_host:
 			args.append("--host")
 			args.append("--save=" + ProjectSettings.globalize_path(saved["path"]))
@@ -324,6 +440,7 @@ func _open(mode: String) -> Dictionary:
 	launch.call(true, mode)
 	return {
 		"dir": dir,
+		"watch": watch,
 		"outs": outs,
 		"probes": probes,
 		"saved": saved["path"],
