@@ -1,6 +1,7 @@
 # Demolish construction
 
 Drive: drives/demolish_construction.gd
+Also driven by: drives/two_player/demolish_client.gd and drives/two_player/demolish_host.gd
 Source: Scripts/mechanics/building/construction_remover.gd
 Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/build_tool_row.gd
@@ -39,5 +40,21 @@ held by another peer, mobs, or nobody are protected.
   the cleared footprint and updated wood counter.
 - **Unit.** `test_construction_remove` covers ownership, protected castles,
   refunds, restored ground, and save changes for surviving cells.
-- **Two peers.** `test_tower_place_two_players` covers the host refusing a
-  foreign tower, applying the builder's own removal, and syncing a late joiner.
+- **Client drive.** Set `FLAGORIA_DEMOLISH_PORT` to the same unused UDP port in
+  both terminals. Launch `drives/two_player/demolish_host.gd`, wait for
+  `VERIFY_READY`, then launch `drives/two_player/demolish_client.gd --display`.
+  The client plays the same input sequence and captures the same three screens.
+  The host waits for the client's tower to appear and checks that every cell
+  of its footprint clears after the client lifts.
+- **Two peers.** `test_tower_place_two_players` sends a client demolition
+  request while the builder is out of range and verifies that the tower and
+  balances survive. It then checks removal of a free-form wall cell, a guard
+  post, and the builder's tower. It measures footprint and map collision on
+  both live peers, verifies each wood and stone refund goes to the builder,
+  checks the host's own balance stays unchanged, and verifies that a third
+  peer joins with all three targets absent. A separate tower owned by the
+  host survives the client's in-range request.
+- **Construction state.** `ConstructionPlacer._purchase` writes completed
+  structures or wall cells immediately. `BuildWallPlacement` keeps the
+  starter and extension previews local until the placement request succeeds.
+  There is no replicated in-progress construction to demolish.

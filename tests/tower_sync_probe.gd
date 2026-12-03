@@ -10,6 +10,10 @@ var _refused_wood := -1
 var _aside := false
 var _shot := false
 var _place_error := ""
+var _demolition_stage := ""
+var _demolition_origin := Vector2.ZERO
+var _demolition_site := Vector2i.MAX
+var _demolition_wall := Vector2i.MAX
 
 
 func _run() -> void:
@@ -72,15 +76,8 @@ func _run() -> void:
 			if host and FileAccess.file_exists(probe_out + ".demolish"):
 				demolish_started = true
 				_place_error = _place_host_tower(main, world, me)
-			elif not host and phase == "done":
-				var towers := _tower_anchors(world)
-				var peer: int = main.multiplayer.get_unique_id()
-				if towers.has(1) and towers.has(peer):
-					demolish_started = true
-					var requests: StructureRequests = main.get_node("World/StructureRequests")
-					# These reach the host in order. The refund is the barrier for both.
-					requests.request_demolish.rpc_id(1, towers[1])
-					requests.request_demolish.rpc_id(1, towers[peer])
+		if not host and mode == "place" and phase == "done" and ready:
+			_advance_demolition(main, world, me)
 		if host and mode == "capture" and ready:
 			if not capture_done and FileAccess.file_exists(probe_out + ".capture"):
 				capture_done = true
@@ -196,6 +193,128 @@ func _place_host_tower(main, world, me: Node2D) -> String:
 	var inventory: Inventory = main.get_node("Inventory")
 	inventory.add(Inventory.WOOD, 10)
 	return "" if requests.host_place(BuildCosts.TOWER, [anchor], 1) else "host tower refused"
+
+
+func _advance_demolition(main, world, me: Node2D) -> void:
+	var requests: StructureRequests = main.get_node("World/StructureRequests")
+	var interaction: Interaction = main.get_node("World/Interaction")
+	var inventory: Inventory = main.get_node("Inventory")
+	var watch := option("--demolish-watch")
+	var command := FileAccess.get_file_as_string(watch + ".step")
+	var towers := _tower_anchors(world)
+	var peer: int = main.multiplayer.get_unique_id()
+	match [_demolition_stage, command]:
+		["", _]:
+			if not towers.has(1) or not towers.has(peer):
+				return
+			var placer := ConstructionPlacer.new(world)
+			var tower_pos := interaction.cell_center(towers[peer])
+			var land: Variant = _search(
+				world,
+				func(cell: Vector2i) -> bool:
+					var distance := interaction.cell_center(cell).distance_to(tower_pos)
+					return (
+						distance > Interaction.REACH + Interaction.REACH_SLACK + 64
+						and distance < Interaction.REACH + Interaction.REACH_SLACK + 144
+						and placer.can_place_geometry(BuildCosts.GUARD_POST, [cell]).is_empty()
+						and world.is_clear_ground(cell + Vector2i.DOWN * 2)
+					)
+			)
+			if land == null:
+				_place_error = "no out-of-range guard post site"
+				_demolition_stage = "failed"
+				return
+			_demolition_origin = me.global_position
+			_demolition_site = land
+			me.global_position = interaction.cell_center(land + Vector2i.DOWN * 2)
+			_demolition_stage = "far"
+		["far", "build"]:
+			inventory.add(Inventory.WOOD, 16)
+			inventory.add(Inventory.STONE, 6)
+			requests.demolish(towers[peer])
+			# Same reliable channel: applying the guard post proves the earlier
+			# out-of-range request was handled before we read the balances.
+			requests.place(BuildCosts.GUARD_POST, [_demolition_site])
+			_demolition_stage = "guard"
+		["guard", "wall"]:
+			var placer := ConstructionPlacer.new(world)
+			var wall: Variant = _search(
+				world,
+				func(cell: Vector2i) -> bool:
+					return (
+						interaction.in_reach(cell)
+						and cell.distance_to(_demolition_site) <= 4
+						and placer.can_place_geometry(BuildCosts.WALL_BLOCK, [cell]).is_empty()
+					)
+			)
+			if wall == null:
+				_place_error = "no reachable wall site"
+				_demolition_stage = "failed"
+				return
+			_demolition_wall = wall
+			requests.place(BuildCosts.WALL_BLOCK, [_demolition_wall])
+			_demolition_stage = "wall"
+		["wall", "remove wall"]:
+			requests.demolish(_demolition_wall)
+			_demolition_stage = "wall removed"
+		["wall removed", "remove guard"]:
+			requests.demolish(_demolition_site)
+			_demolition_stage = "guard removed"
+		["guard removed", "return"]:
+			me.global_position = _demolition_origin
+			_demolition_stage = "near"
+		["near", "remove tower"]:
+			# The owner's refund is the barrier for the preceding foreign request.
+			requests.demolish(towers[1])
+			requests.demolish(towers[peer])
+			_demolition_stage = "done"
+
+
+func _cell_pair(cell: Vector2i) -> Array[int]:
+	return [cell.x, cell.y]
+
+
+func _demolition_snapshot(main, world) -> Dictionary:
+	var watch := option("--demolish-watch")
+	if watch.is_empty() or main.world_params == null:
+		return {}
+	var positions := {}
+	for body in world.get_parent().get_children():
+		if body is CharacterBody2D and str(body.name).is_valid_int():
+			positions[str(body.name)] = [body.global_position.x, body.global_position.y]
+	var footprints := {}
+	for placement: Dictionary in world.placed_structures().values():
+		if placement["name"] not in ["tower_wood", "guard_post"]:
+			continue
+		var anchor: Vector2i = placement["anchor"]
+		var cells: Array[Vector2i] = world.structure_placement_at(anchor)["cells"]
+		footprints[str(placement["owner"]) + placement["name"]] = cells.map(_cell_pair)
+	var checks := {}
+	if FileAccess.file_exists(watch):
+		var targets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(watch))
+		for label in targets:
+			var present := 0
+			var collision := 0
+			for pair in targets[label]:
+				var cell := Vector2i(int(pair[0]), int(pair[1]))
+				if world.has_wall(cell) or not world.structure_placement_at(cell).is_empty():
+					present += 1
+				var query := PhysicsPointQueryParameters2D.new()
+				query.position = world.to_global(world.map_to_local(cell))
+				for hit in world.get_world_2d().direct_space_state.intersect_point(query):
+					if hit["collider"] == world:
+						collision += 1
+						break
+			checks[label] = [present, collision]
+	return {
+		"stage": _demolition_stage,
+		"positions": positions,
+		"site": _cell_pair(_demolition_site),
+		"wall": _cell_pair(_demolition_wall),
+		"walls": world.free_wall_cells().map(_cell_pair),
+		"footprints": footprints,
+		"checks": checks,
+	}
 
 
 func _tower_anchors(world) -> Dictionary:
@@ -326,6 +445,8 @@ func _write(main, world, me: Node2D) -> void:
 			"ready": main != null and main.world_params != null and me != null,
 			"wood": inventory.count_of(Inventory.WOOD) if inventory != null else -1,
 			"refused_wood": _refused_wood,
+			"stone": inventory.count_of(Inventory.STONE) if inventory != null else -1,
+			"demolition": _demolition_snapshot(main, world) if main != null else {},
 			"aside": _aside,
 			"shot": _shot,
 			"place_error": _place_error,

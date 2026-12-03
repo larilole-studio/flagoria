@@ -84,7 +84,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build tower](./build-tower.md) — roofed bastion for 10 wood, land only, builder-owned flag; multiplayer asks the host (#273, #497).
 - [Build castle](./build-castle.md) — extra `castle.txt` for 35 wood and 15 stone with rotation, save/reload and multiplayer sync (#527).
 - [Build guard post](./build-guard-post.md) — `guard_post.txt` for 14 wood and 6 stone from the build picker, save/reload and multiplayer sync (#528).
-- [Demolish construction](./demolish-construction.md)
+- [Demolish construction](./demolish-construction.md) — host and client removal, footprint clearance, and resource refunds.
 - [Build barracks](./build-barracks.md) — `barracks.txt` for 20 wood and 10 stone from the build picker, save/reload and multiplayer sync (#556).
 - [Place a mine](./place-mine.md) — a 3×2 mine costs 15 wood and needs an orthogonally adjacent live rock (#722).
 - [Place a sawmill](./place-sawmill.md) — a 3×2 sawmill costs 15 stone and needs an orthogonally adjacent live tree or pine (#749).
