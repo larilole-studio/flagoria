@@ -145,6 +145,12 @@ func _test_points_discovery_two_players() -> int:
 	var points: Points = scene.get_node("Points")
 	var hud: ScoreHud = _hud_on_canvas(scene, "ScoreHud") as ScoreHud
 	var land: LandScore = scene.get_node("World/LandScore")
+	var discovery := {}
+	points.total_changed.connect(
+		func(peer: int, _total: int, amount: int, reason: String) -> void:
+			if reason == "discovery":
+				discovery[peer] = int(discovery.get(peer, 0)) + amount
+	)
 	scene.add_player_joined(port)
 	var fail := 0
 	var me := 0
@@ -153,15 +159,14 @@ func _test_points_discovery_two_players() -> int:
 	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
 		me = scene.multiplayer.get_unique_id()
 		covered = land.covered_of(me) if me > 1 else 0
-		# The castle's land is part of the total. Discovery still pays once.
-		if me > 1 and covered > 0 and points.total_of(me) == Points.DISCOVERY_POINTS + covered:
+		if me > 1 and covered > 0 and discovery.get(me, 0) >= Points.DISCOVERY_POINTS:
 			break
 		await process_frame
-	if covered <= 0 or points.total_of(me) != Points.DISCOVERY_POINTS + covered:
+	if covered <= 0 or discovery.get(me, 0) != Points.DISCOVERY_POINTS:
 		printerr(
 			(
-				"FAIL points_discovery_two_players client total %s, want %s plus land %s"
-				% [points.total_of(me), Points.DISCOVERY_POINTS, covered]
+				"FAIL points_discovery_two_players client discovery %s, want %s with land %s"
+				% [discovery.get(me, 0), Points.DISCOVERY_POINTS, covered]
 			)
 		)
 		fail += 1
@@ -170,13 +175,13 @@ func _test_points_discovery_two_players() -> int:
 		while Time.get_ticks_msec() < until:
 			await process_frame
 		if (
-			points.total_of(me) != Points.DISCOVERY_POINTS + covered
+			discovery.get(me, 0) != Points.DISCOVERY_POINTS
 			or hud.text != "%d" % points.total_of(me)
 		):
 			printerr(
 				(
-					"FAIL points_discovery_two_players standing still: total %s, counter '%s'"
-					% [points.total_of(me), hud.text]
+					"FAIL points_discovery_two_players idle: discovery %s, total %s, counter '%s'"
+					% [discovery.get(me, 0), points.total_of(me), hud.text]
 				)
 			)
 			fail += 1
