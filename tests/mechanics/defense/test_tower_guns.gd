@@ -91,6 +91,42 @@ func _mob(t: Dictionary, kind: String, distance: float) -> Mob:
 	return mob
 
 
+func _soldier(t: Dictionary, owner: int, distance: float) -> Soldier:
+	var soldier: Soldier = load(Soldier.SOLDIER_SCENE).instantiate()
+	(
+		soldier
+		. setup_soldier(
+			{
+				"owner": owner,
+				"pos": t["centre"] + t["dir"] * distance,
+				"hp": 4,
+			}
+		)
+	)
+	t["scene"].get_node("World/Soldiers").add_child(soldier)
+	soldier.set_physics_process(false)
+	return soldier
+
+
+func _test_tower_guns_enemy_soldiers() -> int:
+	print("-- test_tower_guns_enemy_soldiers")
+	var t := _guns("tower_guns_enemy_soldiers")
+	if t.is_empty():
+		return 1
+	var friendly := _soldier(t, 1, 32.0)
+	var enemy := _soldier(t, 2, 48.0)
+	await physics_frame
+	var guns: TowerGuns = t["guns"]
+	guns.tick(0.05)
+	var correct := friendly.hp == 4 and enemy.hp == 3
+	t["scene"].queue_free()
+	if not correct:
+		printerr(
+			"FAIL tower_guns_enemy_soldiers: friendly %d and enemy %d HP" % [friendly.hp, enemy.hp]
+		)
+	return 0 if correct else 1
+
+
 func _test_tower_guns_hostile_mobs() -> int:
 	print("-- test_tower_guns_hostile_mobs")
 	var t := _guns("tower_guns_hostile_mobs")

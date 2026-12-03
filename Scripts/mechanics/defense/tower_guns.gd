@@ -1,6 +1,6 @@
 class_name TowerGuns
 extends Node2D
-## Player-owned flag towers shoot enemy players and hostile mobs. The host ticks.
+## Player-owned flag towers shoot hostile mobs, enemy soldiers and enemy players.
 ## The host applies each hit immediately. Every peer draws the arrow locally.
 ## The owner is read live each tick, so a capture shoots for the new peer.
 ## Cooldown and arrow flight are transient.
@@ -43,6 +43,7 @@ var _cooldown: Dictionary = {}
 var _host_range := 0.0
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 @onready var _mobs: MobSpawner = get_node_or_null("../Mobs")
+@onready var _soldiers: SoldierRequests = get_node_or_null("../Soldiers")
 
 
 func _ready() -> void:
@@ -144,6 +145,10 @@ func _living_targets() -> Array[Node2D]:
 				and not mob.is_queued_for_deletion()
 			):
 				out.append(mob)
+	if _soldiers != null:
+		for soldier: Soldier in _soldiers.soldiers():
+			if soldier.state != Mob.State.DYING:
+				out.append(soldier)
 	return out
 
 
@@ -152,6 +157,8 @@ func _nearest(centre: Vector2, owner: int, reach: float, targets: Array[Node2D])
 	var best_d := reach
 	for node in targets:
 		if node is CharacterBody2D and str(node.name).to_int() == owner:
+			continue
+		if node is Soldier and node.owner_peer == owner:
 			continue
 		var d: float = node.global_position.distance_to(centre)
 		if d <= best_d:
