@@ -113,7 +113,9 @@ func local_player(main) -> Node2D:
 	return main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
 
 
-func write_result(data: Dictionary) -> void:
+func write_result(data: Dictionary, include_errors := false) -> void:
+	if include_errors:
+		data["errors"] = _errors.snapshot()
 	var tmp := probe_out + ".tmp"
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
