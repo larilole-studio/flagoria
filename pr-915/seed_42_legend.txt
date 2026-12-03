@@ -1,0 +1,22 @@
+seed=42 preset=home biome_frequency=0.003 area=4096x4096 tiles step=8
+left to right: biome map, terrain (water/sand/swamp/grass/hills), plants (tree #0b2e12, bushy tree #8be04a, pine #00e0c0, bush #d9a521, flower #ff4fd8, stones #6e6a80, bare land #cfc9b0), swatches top to bottom
+bottom row: 256-tile close-up per biome with plants drawn, left to right in swatch order (other biomes dimmed)
+OCEANIC            #1d4e89  22.34%
+TEMPERATE          #6dbf4b  27.59%
+CONTINENTAL        #b5853f  27.60%
+ARCHIPELAGO_DENSE  #e05aa8  22.47%
+land mix per biome (share of that biome's land samples):
+OCEANIC            land=  2.84% sand= 22.4% swamp= 10.6% grass= 67.0%
+TEMPERATE          land=  7.61% sand=  5.3% swamp= 45.5% grass= 49.2%
+CONTINENTAL        land=  9.37% sand=  2.7% swamp= 18.3% grass= 79.1%
+ARCHIPELAGO_DENSE  land=  6.57% sand=  9.3% swamp= 73.4% grass= 17.3%
+plant mix per biome (share of that biome's land samples):
+OCEANIC            tree=  1.9% birch=  0.0% bushy=  0.3% pine=  0.0% bush=  1.3% flower=  0.0% stones=  6.7%
+TEMPERATE          tree=  3.6% birch=  0.0% bushy=  0.0% pine=  0.0% bush=  2.8% flower=  0.2% stones=  0.0%
+CONTINENTAL        tree= 16.0% birch=  4.5% bushy=  0.9% pine=  8.9% bush=  2.7% flower=  0.9% stones=  1.9%
+ARCHIPELAGO_DENSE  tree=  0.3% birch=  0.1% bushy=  2.4% pine=  0.0% bush=  8.8% flower=  0.0% stones=  0.0%
+trees + bushy trees + pines + bushes per biome (wide samples + close-up land cells):
+OCEANIC            wide=57 of 1665 land  close_up=403 of 11947 land
+TEMPERATE          wide=354 of 5503 land  close_up=1612 of 20695 land
+CONTINENTAL        wide=1935 of 6782 land  close_up=6210 of 25611 land
+ARCHIPELAGO_DENSE  wide=442 of 3870 land  close_up=3692 of 31163 land
