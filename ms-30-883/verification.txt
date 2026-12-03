@@ -1,0 +1,16 @@
+Client demolition verification
+
+Revision: ec6c50a622850de23ea39a51d51dfcec43463bec
+Godot 4.7.2.stable.official; visual host seed 11
+Command: python3 tools/stress_netcode.py --only test_tower_place_two_players --runs 8 --jobs 1
+Result: 8/8 passed; worst run 25.0 s; no retries.
+
+The scenario verifies the out-of-range request leaves the tower and balances
+intact. It checks that the client can remove a placed wall cell, guard post,
+and tower, the host's own tower and inventory are unchanged, and the client
+receives its wood and stone refund. Both live peers and the late joiner have
+no occupied footprint or map collision at the removed construction cells.
+
+The standalone drive and paired host and client drives passed.
+Reviewed screenshots show the armed hint and Cancel button, the highlighted
+tower with +5 wood, then the cleared footprint with the wood count at 95.
