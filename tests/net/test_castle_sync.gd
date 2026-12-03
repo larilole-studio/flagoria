@@ -200,31 +200,99 @@ func _test_castle_siege_two_players() -> int:
 	var read: Callable = session["read"]
 	launch.call(session["host_args"])
 	launch.call([])
-	var ok := await wait_until(_siege_state.bind(read, 1, 60, false), 25000)
-	var attacker := int(read.call(1).get("peer", 0))
-	if ok and publish_probe_command(session["probes"][0]["out"] + ".siege", "breach"):
-		ok = await wait_until(_siege_state.bind(read, 1, 0, true), 5000)
-	else:
-		ok = false
-	if ok and publish_probe_command(session["probes"][1]["out"] + ".siege", "capture"):
-		ok = await wait_until(_siege_state.bind(read, attacker, 60, false), 12000)
-	else:
-		ok = false
+	var ok := await _client_siege(session)
 	if not ok:
-		printerr("FAIL castle_siege_two_players: host %s client %s" % [read.call(0), read.call(1)])
+		for i in session["probes"].size():
+			printerr("FAIL castle_siege_two_players: peer %d %s" % [i, read.call(i)])
 	await close_probe_session(session)
 	if ok:
 		print("PASS test_castle_siege_two_players")
 	return 0 if ok else 1
 
 
-func _siege_state(read: Callable, owner: int, hp: int, dropped: bool) -> bool:
-	for i in 2:
+func _client_siege(session: Dictionary) -> bool:
+	var read: Callable = session["read"]
+	var probes: Array = session["probes"]
+	var host_command: String = probes[0]["out"] + ".siege"
+	var client_command: String = probes[1]["out"] + ".siege"
+	if not await wait_until(
+		_siege_state.bind(read, 1, 60, TileCatalog.PROP_FLAG_BLUE, false), 20000
+	):
+		return false
+	var attacker := int(read.call(1).get("peer", 0))
+	if attacker <= 1 or not await wait_until(_siege_scores.bind(read, attacker, 15, 15), 4000):
+		return false
+	# Each command starts only after both replicas reach the previous state.
+	for stage in [
+		["damage", 1, 50, TileCatalog.PROP_FLAG_BLUE, 5000],
+		["breach", 1, 0, Vector2i(-1, -1), 8000],
+		["capture", attacker, 60, TileCatalog.PROP_FLAG_RED, 10000],
+	]:
+		if (
+			not publish_probe_command(client_command, stage[0])
+			or not await wait_until(
+				_siege_state.bind(read, stage[1], stage[2], stage[3], true), stage[4]
+			)
+		):
+			printerr("castle siege failed at the ", stage[0], " stage")
+			return false
+	if not await wait_until(_siege_scores.bind(read, attacker, 0, 30), 4000):
+		return false
+	if (
+		not publish_probe_command(host_command, "pay")
+		or not await wait_until(_siege_scores.bind(read, attacker, 0, 30, 2), 4000)
+	):
+		return false
+	session["launch"].call(["--watch"])
+	return await wait_until(
+		func() -> bool:
+			return (
+				_siege_state(read, attacker, 60, TileCatalog.PROP_FLAG_RED, true, 3)
+				and _siege_scores(read, attacker, 0, 30, 2, 3)
+			),
+		12000
+	)
+
+
+func _siege_state(
+	read: Callable, owner: int, hp: int, flag: Vector2i, owner_alert: bool, count := 2
+) -> bool:
+	for i in count:
 		var snapshot: Dictionary = read.call(i)
 		if not snapshot.get("ready", false) or not snapshot.get("errors", []).is_empty():
 			return false
 		if snapshot.get("owner") != owner or snapshot.get("hp") != hp:
 			return false
-		if snapshot.get("dropped") != dropped:
+		var tile: Array = snapshot.get("flag", [])
+		if tile.size() != 2 or Vector2i(int(tile[0]), int(tile[1])) != flag:
 			return false
+		if snapshot.get("alert") != (owner_alert and i == 0):
+			return false
+	return true
+
+
+func _siege_scores(
+	read: Callable, attacker: int, host_land: int, attacker_land: int, held := 0, count := 2
+) -> bool:
+	var totals := {1: host_land, attacker: attacker_land + held}
+	var land := {1: host_land, attacker: attacker_land}
+	if count == 3:
+		var late := int(read.call(2).get("peer", 0))
+		if late <= 1 or late == attacker:
+			return false
+		totals[late] = 15
+		land[late] = 15
+	for i in count:
+		var state: Dictionary = read.call(i)
+		var board: Array = state.get("board", [])
+		if board.size() != count:
+			return false
+		var board_totals := {}
+		for row: Array in board:
+			board_totals[int(row[0])] = int(row[1])
+		if board_totals != totals:
+			return false
+		for peer: int in land:
+			if int(state.get("land", {}).get(str(peer), 0)) != land[peer]:
+				return false
 	return true
