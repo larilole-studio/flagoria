@@ -1,0 +1,15 @@
+Client castle siege verification
+
+Revision: 3c91534d402a4318ca22f7bf33a33ab976a0eba6
+Godot 4.7.2.stable.official
+Command: python3 tools/stress_netcode.py --only=test_castle_siege_two_players --runs 4 --jobs 1
+Result: 4/4 passed, worst run 29.1 s, no retries.
+
+The client damages and breaches the host castle, bringing it from 60 HP
+through 50 HP to zero. The owner receives the alert. The client's capture
+raises the red flag and restores 60 HP. Host, client, and late joiner agree
+on ownership, the flag, land totals, and the held-flag payout.
+
+The paired client drive, castle siege, tower capture, and scoreboard drives
+passed under xvfb. Reviewed screenshots show the host alert, lowered flag,
+restored red flag, and the client scoreboard.
