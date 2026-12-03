@@ -66,6 +66,23 @@ func _health(body: Node) -> int:
 	return (body.get_node("Health") as PlayerHealth).health
 
 
+func _test_tower_arrow_flight() -> int:
+	print("-- test_tower_arrow_flight")
+	var arrow := TowerGuns.Arrow.new(Vector2(4, 8), Vector2(36, 24), TowerGuns.FLIGHT_TIME)
+	var passed := arrow.tip() == Vector2(4, 8)
+	passed = arrow.advance(0.16) and arrow.tip().is_equal_approx(Vector2(20, 16)) and passed
+	passed = arrow.advance(0.12) and arrow.opacity() < 1.0 and passed
+	passed = (
+		not arrow.advance(0.08)
+		and arrow.tip() == Vector2(36, 24)
+		and arrow.opacity() == 0.0
+		and passed
+	)
+	if not passed:
+		printerr("FAIL tower_arrow_flight: wrong duration, position or opacity")
+	return 0 if passed else 1
+
+
 func _mob(t: Dictionary, kind: String, distance: float) -> Mob:
 	var mob: Mob = load(MobSpawner.MOB_SCENE_PATH).instantiate()
 	mob.setup(kind, t["centre"] + t["dir"] * distance, 11)

@@ -1,22 +1,44 @@
 class_name TowerGuns
 extends Node2D
 ## Player-owned flag towers shoot enemy players and hostile mobs. The host ticks.
-## Neutral and mob owners do not. There is no projectile: a hit is
-## applied through the target's health path, then a 0.2 s tracer. The owner is read live
-## each tick, so a capture shoots for the new peer on the next tick.
-## Cooldown is not saved and is not sent to a joiner. The tracer is cosmetic.
+## The host applies each hit immediately. Every peer draws the arrow locally.
+## The owner is read live each tick, so a capture shoots for the new peer.
+## Cooldown and arrow flight are transient.
 ## Range, damage and cooldown come from the host's GameSettings.
 
-const TRACER_TIME := 0.2
+const FLIGHT_TIME := 0.32
 ## A ray that starts on the flag hits the tower ring. Begin this far out,
 ## toward the target, so the shot can leave the ring.
 const LOS_LEAD := 12.0
-const TRACER_COLOR := Color(1.0, 0.92, 0.45, 0.95)
-const TRACER_WIDTH := 2.0
+const ARROW_COLOR := Color(1.0, 0.9, 0.46)
+const ARROW_LENGTH := 12.0
 
+
+class Arrow:
+	var from: Vector2
+	var to: Vector2
+	var duration: float
+	var elapsed := 0.0
+
+	func _init(start: Vector2, target: Vector2, flight_time: float) -> void:
+		from = start
+		to = target
+		duration = flight_time
+
+	func advance(delta: float) -> bool:
+		elapsed = minf(elapsed + delta, duration)
+		return elapsed < duration
+
+	func tip() -> Vector2:
+		return from.lerp(to, elapsed / duration)
+
+	func opacity() -> float:
+		return 1.0 - smoothstep(0.75, 1.0, elapsed / duration)
+
+
+var arrows: Array[Arrow] = []
 ## Placement id -> seconds left before that tower may shoot again.
 var _cooldown: Dictionary = {}
-var _tracers: Array[Dictionary] = []
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 @onready var _mobs: MobSpawner = get_node_or_null("../Mobs")
 
@@ -26,7 +48,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_fade(delta)
+	_advance_arrows(delta)
 	if _serving():
 		tick(delta)
 
@@ -82,7 +104,7 @@ func tick(delta: float) -> void:
 		if not _damage(target, owner, damage):
 			continue
 		_cooldown[id] = wait
-		pulse.rpc(from, to)
+		show_arrow.rpc(from, to, FLIGHT_TIME)
 	for id in _cooldown.keys():
 		if not towers.has(id):
 			_cooldown.erase(id)
@@ -128,29 +150,33 @@ func _centre(cell: Vector2i) -> Vector2:
 	return _map.to_global(_map.map_to_local(cell))
 
 
-func _fade(delta: float) -> void:
-	if _tracers.is_empty():
+func _advance_arrows(delta: float) -> void:
+	if arrows.is_empty():
 		return
-	var keep: Array[Dictionary] = []
-	for t in _tracers:
-		var left: float = float(t["left"]) - delta
-		if left > 0.0:
-			t["left"] = left
-			keep.append(t)
-	_tracers = keep
+	for i in range(arrows.size() - 1, -1, -1):
+		if not arrows[i].advance(delta):
+			arrows.remove_at(i)
 	queue_redraw()
 
 
 @rpc("authority", "call_local", "reliable")
-func pulse(from: Vector2, to: Vector2) -> void:
-	## A line from the lead point to the target. Ignored unless the host sent it.
+func show_arrow(from: Vector2, to: Vector2, flight_time: float) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if sender != 0 and sender != 1:
+	if (sender != 0 and sender != 1) or flight_time <= 0.0:
 		return
-	_tracers.append({"from": from, "to": to, "left": TRACER_TIME})
+	arrows.append(Arrow.new(from, to, flight_time))
 	queue_redraw()
 
 
 func _draw() -> void:
-	for t in _tracers:
-		draw_line(to_local(t["from"]), to_local(t["to"]), TRACER_COLOR, TRACER_WIDTH)
+	for arrow in arrows:
+		var tip := to_local(arrow.tip())
+		var direction := to_local(arrow.from).direction_to(to_local(arrow.to))
+		var tail := tip - direction * ARROW_LENGTH
+		var shoulders := tip - direction * 4.0
+		var side := direction.orthogonal() * 2.5
+		var color := Color(ARROW_COLOR, arrow.opacity())
+		draw_line(tail, tip, color, 1.5, true)
+		draw_polyline(
+			PackedVector2Array([shoulders - side, tip, shoulders + side]), color, 1.5, true
+		)

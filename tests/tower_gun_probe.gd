@@ -6,6 +6,7 @@ extends "res://tests/helpers/probe_base.gd"
 
 const RAIDER := "tower_test_raider"
 const WITNESS := "tower_test_witness"
+const LATE_ARROW_START := Vector2(-500, -500)
 
 var _place_error := ""
 var _want := Vector2.INF
@@ -18,6 +19,10 @@ var _raid_tower := -1
 var _raider_hp := -1
 var _raider_hurt := false
 var _raider_dying := false
+var _arrow_path: Array = []
+var _arrow_cleared := false
+var _arrow_saved := false
+var _late_arrow_seen := false
 
 
 func _run() -> void:
@@ -34,6 +39,8 @@ func _run() -> void:
 		quit(1)
 		return
 	main.get_node("CanvasLayer2/MainMenu").hide()
+	var guns: TowerGuns = main.get_node("World/TowerGuns")
+	var late_gate := probe_out.get_base_dir().path_join("p2.json")
 	if host:
 		var error := host_saved_game(main, save)
 		if error != "":
@@ -44,6 +51,13 @@ func _run() -> void:
 		_stop_regen(main)
 		host_listening()
 	else:
+		if mode == "watch":
+			FileAccess.open(late_gate + ".loaded", FileAccess.WRITE).close()
+			if not await wait_for_state(
+				func() -> bool: return FileAccess.file_exists(late_gate + ".admit"), 10000
+			):
+				quit(1)
+				return
 		await join_game(main)
 	var world = main.get_node("World/worldMap")
 	var outside_since := 0
@@ -57,6 +71,7 @@ func _run() -> void:
 		var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
 		var ready := main.world_params != null and me != null
 		if host:
+			_gate_late_join(main, guns, late_gate)
 			_park_mobs(main)
 			_stop_regen(main)
 			var phase := (
@@ -121,6 +136,7 @@ func _run() -> void:
 				_pin(me, centre + dir * 200.0)
 		if snapshot_due(main):
 			_write(main, world, me, held, dropped_outside)
+		_observe_arrows(guns)
 		await process_frame
 	finish(main, func() -> void: _write(main, world, local_player(main), held, dropped_outside))
 
@@ -317,6 +333,37 @@ func _clear_of(at: Vector2, others: Array, gap: float) -> bool:
 	return true
 
 
+func _observe_arrows(guns: TowerGuns) -> void:
+	if guns.arrows.is_empty():
+		_arrow_cleared = _arrow_cleared or not _arrow_path.is_empty()
+		return
+	var arrow := guns.arrows[0]
+	for active in guns.arrows:
+		_late_arrow_seen = _late_arrow_seen or active.from == LATE_ARROW_START
+	if _arrow_path.is_empty():
+		_arrow_path = [str(arrow.from), str(arrow.to), arrow.duration]
+	var shot := option("--arrow-shot")
+	if not _arrow_saved and not shot.is_empty() and arrow.elapsed >= 0.12:
+		var image := guns.get_viewport().get_texture().get_image()
+		if image != null:
+			_arrow_saved = image.save_png(shot) == OK
+
+
+func _gate_late_join(main: Node, guns: TowerGuns, gate: String) -> void:
+	if not FileAccess.file_exists(gate + ".loaded"):
+		return
+	if not FileAccess.file_exists(gate + ".admit"):
+		# Hold this cosmetic flight until the late peer connects. The two
+		# peers already in the match receive the one live RPC.
+		guns.set_physics_process(false)
+		guns.show_arrow.rpc(
+			LATE_ARROW_START, LATE_ARROW_START + Vector2(32, 0), TowerGuns.FLIGHT_TIME
+		)
+		FileAccess.open(gate + ".admit", FileAccess.WRITE).close()
+	elif main.multiplayer.get_peers().size() >= 2:
+		guns.set_physics_process(true)
+
+
 func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 	if probe_out == "":
 		return
@@ -356,6 +403,9 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"raider_hurt": _raider_hurt,
 			"raider_dying": _raider_dying,
 			"witness": main != null and main.has_node("World/Mobs/" + WITNESS),
+			"arrow_path": _arrow_path,
+			"arrow_cleared": _arrow_cleared,
+			"late_arrow_seen": _late_arrow_seen,
 			"place_error": _place_error,
 			"errors": _errors.snapshot(),
 		}

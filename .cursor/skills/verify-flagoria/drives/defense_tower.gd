@@ -34,6 +34,13 @@ func run() -> void:
 		printerr("defense tower: the body in range did not lose health (%s)" % health.health)
 		done(false)
 		return
+	var guns: TowerGuns = current_scene.get_node("World/TowerGuns")
+	if not await wait_until(
+		func() -> bool: return not guns.arrows.is_empty() and guns.arrows[0].elapsed >= 0.12, 1.0
+	):
+		printerr("defense tower: no visible arrow after the hit")
+		done(false)
+		return
 	await snapshot("tower-in-range")
 	step("out-of-range")
 	var seen := health.health
