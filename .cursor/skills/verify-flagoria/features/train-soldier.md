@@ -53,8 +53,12 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
   covers the tighter range and the 512 px rejection, no charge with a wood, stone, or combined
   shortage, the tuned cap, saving remaining time, and refunding a failed spawn.
 - **Net.** `PASS test_soldier_train_two_players` in `tests/net/test_soldier_sync.gd`
-  uses `tests/soldier_sync_probe.gd`. The requesting client pays both resources
-  at the host's saved price and the soldier reaches both peers and a late joiner.
+  uses `tests/soldier_sync_probe.gd`. The host records both charges against
+  the requesting client at the saved price, the client pays both costs, and the
+  host's own balance stays the same. The host rejects requests above the cap
+  while training is pending and after the soldier spawns. The host, client, and
+  late joiner see the same soldier and owner. The soldier survives destruction
+  of its barracks on the host and despawns on every peer after a lethal hit.
 - **Drive.** `drives/train_soldier.gd` checks chip visibility before and after
   walking. It checks the rendered grey face, red costs, and absence of a shortage
   line for all three resource combinations and taps each disabled chip. It then
