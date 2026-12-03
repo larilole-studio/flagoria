@@ -6,7 +6,7 @@ extends SceneTree
 ## Every helper goes through the path a player uses: pointer clicks and touch
 ## taps at positions read from the nodes at run time, and the input actions
 ## the game reads. A drive may read state to decide when to go on, but never
-## sets game state (see SKILL.md, Drive).
+## sets game state (see tools/drive_lint.py).
 ##
 ## Lines on stdout, read by bin/launch.sh:
 ##   VERIFY_READY pid=<pid> scene=<scene>  a game is hosted and the hero exists
@@ -15,7 +15,7 @@ extends SceneTree
 ##   VERIFY_IDLE pid=<pid>                  the drive stays up for an agent
 ##
 ## snapshot(label) writes evidence to $VERIFY_EVIDENCE_DIR, which launch.sh
-## sets to artifacts/out/runs/<run-id>/ (see SKILL.md, Evidence).
+## sets to artifacts/out/runs/<run-id>/ (see bin/collect-evidence.sh).
 
 const MAIN := "res://flagoria_main.tscn"
 const MENU_ROOT := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer"
