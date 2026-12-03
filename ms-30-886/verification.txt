@@ -1,0 +1,12 @@
+Client soldier orders verification
+
+Revision: 6ecd01a394acf58c2a4330e3805da0eba6d7cf15
+Godot: 4.7.2.stable.official
+
+Before the fix, the three-peer scenario reported that the host accepted
+Hold for a requester with no troops. After the fix, four focused stress
+runs passed with no retries. The worst run was 15.5 s.
+
+The tactical client fixture drive completed Guard, Hold, Regroup, and Attack
+under xvfb. Screenshots show the squad at its Guard positions, Attack armed
+after rejection, and the banner cleared after the host accepted the target.
