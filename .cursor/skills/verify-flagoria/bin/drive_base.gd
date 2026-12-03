@@ -81,6 +81,37 @@ func start_game() -> bool:
 	return true
 
 
+func _join_from_menu(port: int) -> bool:
+	if change_scene_to_file(MAIN) != OK:
+		return _fail("cannot load " + MAIN)
+	if not await wait_until(menu_root_visible, START_TIMEOUT_S):
+		return _fail("join: main menu did not open")
+	await click(MULTIPLAYER_BUTTON)
+	step("join the host")
+	await click(MULTIPLAYER_VIEW + "/Actions/AddressEntry")
+	var address := "127.0.0.1:" + str(port)
+	var keyboard := current_scene.get_node("CanvasLayer2/MainMenu/LetterKeyboard") as Control
+	var punctuation := {".": "Point", ":": "Colon"}
+	for character in address:
+		var name: String = punctuation.get(character, "Digit" + character)
+		var key := keyboard.find_child(name, true, false)
+		if key == null:
+			return _fail("join: missing address key " + name)
+		await click(str(current_scene.get_path_to(key)))
+	var confirm := keyboard.find_child("OK", true, false)
+	if confirm == null or current_scene.address_entry.text != address:
+		return _fail("join: could not enter the host address")
+	await click(str(current_scene.get_path_to(confirm)))
+	await click(JOIN_BUTTON)
+	if not await wait_until(
+		func() -> bool: return hero() != null and current_scene.world_params != null,
+		START_TIMEOUT_S
+	):
+		return _fail("join: join did not finish")
+	print("VERIFY_READY pid=%d scene=%s" % [OS.get_process_id(), MAIN])
+	return true
+
+
 func menu_root_visible() -> bool:
 	var view := current_scene.get_node_or_null(MENU_ROOT) as Control if current_scene else null
 	return view != null and view.is_visible_in_tree()

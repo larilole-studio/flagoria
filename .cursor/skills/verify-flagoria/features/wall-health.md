@@ -35,3 +35,5 @@ alone; stress runs it at the job's tier.
 - Only the host applies sword damage to free-form walls; clients still swing locally.
 - Damage overlays apply to plain `PALISADE_H` and `PALISADE_V` only; corners and posts keep their solved piece until removal.
 - Breaking the last cell of a city loop must use `host_erase_wall`, not a local erase.
+
+The [construction passage scenario](./build-sync.md) reverses the roles. The host damages a client-built wall with sword swings. Both peers see 2 HP and then removal, and a late joiner sees the remaining wall run and gate.
