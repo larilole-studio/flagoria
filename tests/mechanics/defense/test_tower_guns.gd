@@ -66,6 +66,60 @@ func _health(body: Node) -> int:
 	return (body.get_node("Health") as PlayerHealth).health
 
 
+func _mob(t: Dictionary, kind: String, distance: float) -> Mob:
+	var mob: Mob = load(MobSpawner.MOB_SCENE_PATH).instantiate()
+	mob.setup(kind, t["centre"] + t["dir"] * distance, 11)
+	t["scene"].get_node("World/Mobs").add_child(mob)
+	mob.set_physics_process(false)
+	return mob
+
+
+func _test_tower_guns_hostile_mobs() -> int:
+	print("-- test_tower_guns_hostile_mobs")
+	var t := _guns("tower_guns_hostile_mobs")
+	if t.is_empty():
+		return 1
+	var dir: Vector2 = t["dir"]
+	var owner := _body(t, 1, dir * 10.0)
+	var enemy := _body(t, 2, dir * 64.0)
+	var trader := _mob(t, MobCatalog.TRADER, 40.0)
+	var near := _mob(t, MobCatalog.SLIME, 48.0)
+	var far := _mob(t, MobCatalog.SLIME, 112.0)
+	var wall: Vector2i = t["flag"] + Vector2i(dir) * 2
+	t["world"].generate_chunk(t["world"].map_to_local(wall))
+	var blocked: Array[Vector2i] = [wall]
+	var placed: bool = t["world"].place_wall_cells(blocked)
+	await physics_frame
+	var guns: TowerGuns = t["guns"]
+	guns.tick(0.05)
+	var blocked_hit := near.hp != 2 or _health(enemy) != 6
+	t["world"].erase_wall_cells(blocked)
+	await physics_frame
+	guns.tick(0.05)
+	var nearest_hit := near.hp == 1 and trader.hp == 2 and _health(enemy) == 6
+	near.queue_free()
+	guns.tick(0.05)
+	var cooldown_held := _health(enemy) == 6
+	far.global_position = t["centre"] + dir * 72.0
+	guns.tick(2.0)
+	var nearer_player_hit := _health(enemy) == 5 and far.hp == 2
+	enemy.queue_free()
+	far.global_position = t["centre"] + dir * 112.0
+	await process_frame
+	guns.tick(2.0)
+	var passed := placed and not blocked_hit and nearest_hit and cooldown_held and nearer_player_hit
+	passed = passed and far.hp == 2 and _health(owner) == 6
+	t["scene"].queue_free()
+	if not passed:
+		printerr(
+			(
+				"FAIL tower_guns_hostile_mobs: wall=%s blocked_hit=%s mob_hit=%s cooldown=%s player_hit=%s"
+				% [placed, blocked_hit, nearest_hit, cooldown_held, nearer_player_hit]
+			)
+		)
+	return 0 if passed else 1
+
+
 func _test_tower_guns() -> int:
 	## Owner ignored even when closer. Outside range, no shot. Two ticks inside
 	## the cooldown drop health once. A wall between the ring and the target

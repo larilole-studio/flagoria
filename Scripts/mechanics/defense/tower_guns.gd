@@ -1,8 +1,8 @@
 class_name TowerGuns
 extends Node2D
-## Player-owned flag towers shoot other players (#37). The host ticks.
+## Player-owned flag towers shoot enemy players and hostile mobs. The host ticks.
 ## Neutral and mob owners do not. There is no projectile: a hit is
-## PlayerHealth.take_damage, then a 0.2 s tracer. The owner is read live
+## applied through the target's health path, then a 0.2 s tracer. The owner is read live
 ## each tick, so a capture shoots for the new peer on the next tick.
 ## Cooldown is not saved and is not sent to a joiner. The tracer is cosmetic.
 ## Range, damage and cooldown come from the host's GameSettings.
@@ -18,6 +18,7 @@ const TRACER_WIDTH := 2.0
 var _cooldown: Dictionary = {}
 var _tracers: Array[Dictionary] = []
 @onready var _map: TileMap = get_node_or_null("../worldMap")
+@onready var _mobs: MobSpawner = get_node_or_null("../Mobs")
 
 
 func _ready() -> void:
@@ -48,7 +49,7 @@ func tick(delta: float) -> void:
 	var wait: float = settings.tower_cooldown
 	var placer: StructurePlacer = _map._structures
 	var towers := placer.towers()
-	var players := _living_players()
+	var targets := _living_targets()
 	var space := get_world_2d().direct_space_state if is_inside_tree() else null
 	for id: int in towers:
 		var left: float = float(_cooldown.get(id, 0.0)) - delta
@@ -63,7 +64,7 @@ func tick(delta: float) -> void:
 		if cells.is_empty():
 			continue
 		var centre := _centre(cells[0])
-		var target := _nearest(centre, owner, reach, players)
+		var target := _nearest(centre, owner, reach, targets)
 		if target == null:
 			continue
 		var to: Vector2 = target.global_position
@@ -73,11 +74,12 @@ func tick(delta: float) -> void:
 		var from := centre + aim.normalized() * LOS_LEAD
 		# The target's own body sits on the terrain layer. It is not cover:
 		# the ray is the gap between the ring and that body.
-		var self_rid := (target as CollisionObject2D).get_rid()
-		if not AttackAim.clear_shot(space, from, to, [self_rid]):
+		var exclude := []
+		if target is CollisionObject2D:
+			exclude.append(target.get_rid())
+		if not AttackAim.clear_shot(space, from, to, exclude):
 			continue  # a blocked ray does not spend the cooldown
-		var health := target.get_node_or_null("Health") as PlayerHealth
-		if health == null or not health.take_damage(damage):
+		if not _damage(target, owner, damage):
 			continue
 		_cooldown[id] = wait
 		pulse.rpc(from, to)
@@ -86,29 +88,40 @@ func tick(delta: float) -> void:
 			_cooldown.erase(id)
 
 
-func _living_players() -> Array:
-	var out: Array = []
-	var world := get_parent()
-	if world == null:
-		return out
-	for node in world.get_children():
+func _living_targets() -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	for node in get_parent().get_children():
 		if node is CharacterBody2D and Mob.is_alive(node) and str(node.name).is_valid_int():
 			out.append(node)
+	if _mobs != null:
+		for mob: Mob in _mobs.mobs():
+			if (
+				mob.mob_type != MobCatalog.TRADER
+				and mob.state != Mob.State.DYING
+				and not mob.is_queued_for_deletion()
+			):
+				out.append(mob)
 	return out
 
 
-func _nearest(centre: Vector2, owner: int, reach: float, players: Array) -> Node2D:
-	## The closest living player other than `owner` within `reach` px.
+func _nearest(centre: Vector2, owner: int, reach: float, targets: Array[Node2D]) -> Node2D:
 	var best: Node2D = null
 	var best_d := reach
-	for node in players:
-		if int(str(node.name)) == owner:
+	for node in targets:
+		if node is CharacterBody2D and str(node.name).to_int() == owner:
 			continue
 		var d: float = node.global_position.distance_to(centre)
 		if d <= best_d:
 			best = node
 			best_d = d
 	return best
+
+
+func _damage(target: Node2D, owner: int, damage: int) -> bool:
+	if target is Mob:
+		return target.take_hit(owner, damage)
+	var health := target.get_node_or_null("Health") as PlayerHealth
+	return health != null and health.take_damage(damage)
 
 
 func _centre(cell: Vector2i) -> Vector2:
