@@ -30,7 +30,7 @@ var _checks: Dictionary = {}
 
 func _ready() -> void:
 	var params: MapGenParams = get_node("/root/MapGen").params
-	_island_size = _add_choice("IslandSize", "Island size", MapGenParams.SIZE_LABELS)
+	_island_size = _add_choice("IslandSize", "Island size", MapGenParams.ISLAND_SIZE_LABELS)
 	_biome_size = _add_choice("BiomeSize", "Biome size", MapGenParams.SIZE_LABELS)
 	_spawn_biome = _add_choice(
 		"SpawnBiome",
@@ -104,13 +104,14 @@ func _toggle_advanced(enabled: bool) -> void:
 
 
 func _show_simple_values() -> void:
-	_show_size_choice(_island_size, _draft.island_size_choice())
-	_show_size_choice(_biome_size, _draft.biome_size_choice())
+	_show_size_choice(
+		_island_size, _draft.island_size_choice(), MapGenParams.ISLAND_SIZE_LABELS.size()
+	)
+	_show_size_choice(_biome_size, _draft.biome_size_choice(), MapGenParams.SIZE_LABELS.size())
 	_spawn_biome.select(clampi(_draft.spawn_biome + 1, 0, _spawn_biome.item_count - 1))
 
 
-func _show_size_choice(option: OptionButton, choice: int) -> void:
-	var preset_count := MapGenParams.SIZE_LABELS.size()
+func _show_size_choice(option: OptionButton, choice: int, preset_count: int) -> void:
 	if choice < 0:
 		if option.item_count == preset_count:
 			option.add_item("Custom")
@@ -330,8 +331,8 @@ func _on_random_specs_pressed() -> void:
 		params.randomize_specs()
 	else:
 		params.randomize_seeds()
-		params.set_island_size(randi() % MapGenParams.SIZE_LABELS.size())
-		params.set_biome_size(randi() % MapGenParams.SIZE_LABELS.size())
+		params.set_island_size(randi() % MapGenParams.ISLAND_PRESETS.size())
+		params.set_biome_size(randi() % MapGenParams.BIOME_FREQUENCIES.size())
 		params.spawn_biome = randi_range(
 			MapGenParams.ANY_SPAWN_BIOME, BiomeCatalog.ARCHIPELAGO_DENSE
 		)

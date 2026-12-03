@@ -18,9 +18,18 @@ func _test_map_settings_simple_choices() -> int:
 		)
 		panel.queue_free()
 		return 1
-	var params: MapGenParams = root.get_node("MapGen").params.duplicate_params()
+	var params := MapGenParams.make_world_defaults()
 	panel.load_from_params(params)
 	var failures := 0
+	if (
+		island.selected != 3
+		or island.item_count != 4
+		or island.get_item_text(3) != "Home Island"
+		or biome.selected != 1
+		or biome.item_count != 3
+	):
+		printerr("FAIL map_settings_simple_choices: wrong island or biome defaults")
+		failures += 1
 	for size in 3:
 		spawn.select(size + 1)
 		spawn.item_selected.emit(size + 1)
@@ -44,6 +53,23 @@ func _test_map_settings_simple_choices() -> int:
 		):
 			printerr("FAIL map_settings_simple_choices: wrong preset for size ", size)
 			failures += 1
+	island.select(3)
+	island.item_selected.emit(3)
+	panel.apply_to_params(params)
+	if params.home_island_radius != 40 or params.island_size_choice() != 3:
+		printerr("FAIL map_settings_simple_choices: Home Island was not applied")
+		failures += 1
+	params.archipelago_spacing += 1
+	params.biome_frequency = 0.004
+	panel.load_from_params(params)
+	if (
+		island.selected != 4
+		or biome.selected != 3
+		or island.get_item_text(4) != "Custom"
+		or biome.get_item_text(3) != "Custom"
+	):
+		printerr("FAIL map_settings_simple_choices: Custom appeared at the wrong index")
+		failures += 1
 	panel.queue_free()
 	return failures
 
