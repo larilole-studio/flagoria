@@ -24,7 +24,7 @@ const MILL_FEET := [
 	[Vector2(10, 10), Vector2(9, 24)],
 ]
 
-const TOWER := "tower_wood"
+const TOWER := DefenseStats.WOOD
 const TOWER_ELEVATION := 16.0
 const TOWER_BLUE := preload("res://art/structures/tower_bastion_blue.png")
 const TOWER_RED := preload("res://art/structures/tower_bastion_red.png")
@@ -48,8 +48,9 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 	match kind:
 		"castle":
 			_attach_castle(id, top_left, owner, turns)
-		TOWER:
+		TOWER, DefenseStats.BALLISTA:
 			_attach_tower(id, top_left, owner)
+			_sprites[id].modulate = tower_tint(kind)
 		"mine", "sawmill":
 			_remember_production(id, kind == "mine", top_left, turns)
 
@@ -117,6 +118,10 @@ static func tower_texture(owner: int) -> Texture2D:
 			return TOWER_MOBS
 		_:
 			return TOWER_RED
+
+
+static func tower_tint(kind: String) -> Color:
+	return Color(0.64, 0.83, 1.0) if kind == DefenseStats.BALLISTA else Color.WHITE
 
 
 static func tower_position(map: TileMap, top_left: Vector2i) -> Vector2:

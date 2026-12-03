@@ -75,7 +75,7 @@ func paint_object(cell: Vector2i) -> void:
 	var atlas := object_at(cell)
 	if atlas != _WorldMap.NO_PLANT:
 		var id := placement_at(cell)
-		var is_tower: bool = _placed[id]["name"] == StructureArt.TOWER
+		var is_tower: bool = DefenseStats.TYPES.has(_placed[id]["name"])
 		var elevated := _art.has_sprite(id) and (_auto.has(cell) or is_tower)
 		var hidden := _production_sprites.has(id) or elevated
 		var alternative := INVISIBLE_COLLISION_TILE if hidden else 0
@@ -379,7 +379,7 @@ func _write(
 	var foot := footprint(placed, anchor_cell)
 	var is_mine := structure.name == MineProduction.STRUCTURE_NAME
 	var is_sawmill := structure.name == SawmillProduction.STRUCTURE_NAME
-	var is_tower := structure.name == StructureArt.TOWER
+	var is_tower := DefenseStats.TYPES.has(structure.name)
 	var occupied: Array[Vector2i] = []
 	var flags: Array[Vector2i] = []
 	for cell: Vector2i in foot:
@@ -474,7 +474,7 @@ func set_owner(id: int, owner: int) -> void:
 	if not _placed.has(id):
 		return
 	_placed[id]["owner"] = owner
-	_art.update_owner(id, owner, _placed[id]["name"] == StructureArt.TOWER)
+	_art.update_owner(id, owner, DefenseStats.TYPES.has(_placed[id]["name"]))
 	var flag := _atlas(OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG))
 	for cell: Vector2i in _flags.get(id, []):
 		_cells[cell][1] = flag

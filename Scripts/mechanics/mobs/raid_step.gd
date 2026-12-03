@@ -59,7 +59,7 @@ static func _strike_defense(mob: Mob, delta: float) -> bool:
 	var id: int = placement.get("id", 0)
 	if id != mob._raid_id or int(placement.get("owner", 0)) <= 0:
 		return false
-	if placement["name"] not in ["tower_wood", "guard_post"]:
+	if not DefenseStats.TYPES.has(placement["name"]) and placement["name"] != "guard_post":
 		return false
 	var health := mob.get_node_or_null("../../BuildingHealth") as BuildingHealth
 	if health == null or health.hp(id) <= 0:

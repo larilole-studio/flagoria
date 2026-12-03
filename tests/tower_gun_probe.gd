@@ -25,6 +25,8 @@ var _arrow_cleared := false
 var _arrow_saved := false
 var _late_arrow_seen := false
 var _preview_range := 0.0
+var _ballista_preview_range := 0.0
+var _ballista_saved := false
 var _soldier_staged := false
 var _soldier_moving := false
 var _soldier_goal := Vector2.ZERO
@@ -80,7 +82,9 @@ func _run() -> void:
 		var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
 		var ready := main.world_params != null and me != null
 		if ready and _preview_range == 0.0:
-			_preview_range = _read_preview(main.get_node("World/Interaction"))
+			var interaction: Interaction = main.get_node("World/Interaction")
+			_preview_range = _read_preview(interaction, BuildPlacement.Tool.TOWER)
+			_ballista_preview_range = _read_preview(interaction, BuildPlacement.Tool.BALLISTA)
 		if host:
 			_gate_late_join(main, guns, late_gate)
 			_park_mobs(main)
@@ -129,7 +133,9 @@ func _run() -> void:
 					outside_since = 0
 					outside_health = -1
 					held = false
-		elif mode == "place" and ready and _place_error == "":
+		elif mode in ["place", "ballista"] and ready and _place_error == "":
+			var kind := BuildCosts.BALLISTA if mode == "ballista" else BuildCosts.TOWER
+			var name: String = BuildCosts.NAMED_STRUCTURES[kind]
 			if not _castles_seen(world, main.multiplayer.get_unique_id()):
 				pass
 			elif not _chose:
@@ -143,14 +149,20 @@ func _run() -> void:
 					_place_error = "no tower spot far from the castles"
 			elif not _placed and FileAccess.file_exists(probe_out + ".go"):
 				var inventory: Inventory = main.get_node("Inventory")
-				inventory.add(Inventory.WOOD, 10)
+				if mode == "ballista":
+					inventory.add(Inventory.STONE, 14)
+				else:
+					inventory.add(Inventory.WOOD, 10)
 				var one: Array[Vector2i] = [_anchor]
-				if not main.get_node("World/StructureRequests").place(BuildCosts.TOWER, one):
+				if not main.get_node("World/StructureRequests").place(kind, one):
 					_place_error = "place was not sent"
 				else:
 					_placed = true
-			elif _placed and _tower_owner(world) == main.multiplayer.get_unique_id():
-				var info := _tower(world, "tower_wood")
+			elif (
+				_placed
+				and int(_tower(world, name).get("owner", -1)) == main.multiplayer.get_unique_id()
+			):
+				var info := _tower(world, name)
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
 				_pin(me, centre + dir * 200.0)
@@ -168,10 +180,10 @@ func _park_mobs(main) -> void:
 			node.global_position = Vector2(100000, 100000)
 
 
-func _read_preview(interaction: Interaction) -> float:
+func _read_preview(interaction: Interaction, tool: BuildPlacement.Tool) -> float:
 	var before := interaction.mode
 	interaction.set_mode(Interaction.Mode.INTERACT)
-	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
+	interaction.build.set_tool(tool)
 	var radius := BuildPreview.firing_range(interaction)
 	interaction.build.set_tool(BuildPlacement.Tool.CUT)
 	interaction.set_mode(before)
@@ -319,11 +331,6 @@ func _tower(world, kind: String, wanted_owner := 0) -> Dictionary:
 		):
 			return {"id": int(id), "flag": towers[id][0], "owner": owner}
 	return {}
-
-
-func _tower_owner(world) -> int:
-	var info := _tower(world, "tower_wood")
-	return int(info["owner"]) if not info.is_empty() else -1
 
 
 func _other_flags(world, except: Vector2i) -> Array:
@@ -486,6 +493,9 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			if node is CharacterBody2D and str(node.name).is_valid_int():
 				players[str(node.name)] = [node.global_position.x, node.global_position.y]
 	var info := _tower(world, "tower_wood") if world != null else {}
+	var ballista := _tower(world, DefenseStats.BALLISTA) if world != null else {}
+	if me != null and not ballista.is_empty():
+		_capture_ballista()
 	write_result(
 		{
 			"id": _peer_id(main),
@@ -509,6 +519,9 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"arrow_cleared": _arrow_cleared,
 			"late_arrow_seen": _late_arrow_seen,
 			"preview_range": _preview_range,
+			"ballista_preview_range": _ballista_preview_range,
+			"ballista_owner": int(ballista.get("owner", -1)),
+			"stone": main.get_node("Inventory").count_of(Inventory.STONE) if main != null else -1,
 			"soldier_hp": soldier_hp,
 			"soldier_hurt": _soldier_hurt,
 			"soldier_dying": _soldier_dying,
@@ -516,3 +529,12 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"errors": _errors.snapshot(),
 		}
 	)
+
+
+func _capture_ballista() -> void:
+	var path := option("--ballista-shot")
+	if _ballista_saved or path.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	_ballista_saved = true
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)

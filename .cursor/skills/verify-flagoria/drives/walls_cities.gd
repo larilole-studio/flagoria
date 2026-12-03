@@ -40,7 +40,7 @@ func run() -> void:
 		return
 	await click("CanvasLayer1/BuildingsButton")
 	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
-	if not radial.visible or radial.option_count() != 9:
+	if not radial.visible or radial.option_count() != 10:
 		printerr("walls cities: the Wall tool was not visible with a peer connected")
 		await _stop_client(pid, client_out)
 		done(false)

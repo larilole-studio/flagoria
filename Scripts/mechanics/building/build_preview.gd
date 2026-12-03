@@ -67,18 +67,20 @@ static func draw_footprint(
 ) -> void:
 	var map: TileMap = interaction.world_map
 	var transform := canvas.global_transform.affine_inverse() * map.global_transform
-	if tool == BuildPlacement.Tool.TOWER:
+	var build_kind := BuildToolRow.footprint_kind(tool)
+	var name := String(BuildCosts.NAMED_STRUCTURES.get(build_kind, ""))
+	if DefenseStats.TYPES.has(name):
 		var owner := interaction.multiplayer.get_unique_id()
 		canvas.draw_set_transform_matrix(transform)
 		canvas.draw_texture(
 			StructureArt.tower_texture(owner),
 			StructureArt.tower_position(map, top_left),
-			Color(1, 1, 1, 0.55)
+			Color(StructureArt.tower_tint(name), 0.55)
 		)
 		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 	var radius := firing_range(interaction)
 	if radius > 0.0:
-		var flag: Variant = placer.flag_for(BuildToolRow.footprint_kind(tool), anchor, turns)
+		var flag: Variant = placer.flag_for(build_kind, anchor, turns)
 		if flag is Vector2i:
 			TowerGuns.draw_range(canvas, canvas.to_local(interaction.cell_center(flag)), radius)
 	var is_mine := tool == BuildPlacement.Tool.MINE
@@ -103,7 +105,8 @@ static func firing_range(interaction: Interaction) -> float:
 	if interaction.build.cells.is_empty():
 		return 0.0
 	var tool := interaction.build.tool
-	if tool != BuildPlacement.Tool.TOWER and tool != BuildPlacement.Tool.GUARD:
+	var kind := BuildToolRow.footprint_kind(tool)
+	if kind not in [BuildCosts.TOWER, BuildCosts.BALLISTA, BuildCosts.GUARD_POST]:
 		return 0.0
 	var guns := interaction.get_node_or_null("../TowerGuns") as TowerGuns
-	return guns.firing_range() if guns != null else 0.0
+	return guns.firing_range(BuildCosts.NAMED_STRUCTURES[kind]) if guns != null else 0.0

@@ -98,7 +98,8 @@ func _wall_blocks_west(gate: Vector2i) -> bool:
 	await tap_key(KEY_3)
 	await click(BUILDINGS)
 	await _choose_building(BuildPlacement.Tool.WALL)
-	await _drag_to(outside)
+	await tap_cell(outside)
+	await click("CanvasLayer1/WallAction")
 	if not _map.has_wall(outside):
 		printerr("building_exits: could not place the west palisade at ", outside)
 		return false

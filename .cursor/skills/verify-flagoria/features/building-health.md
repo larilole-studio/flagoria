@@ -17,7 +17,7 @@ damages a building once if its ellipse covers a footprint cell center. Your
 own buildings take zero damage. In Tuning, the Buildings group sets HP per
 type and sword damage. Bombs use their usual damage value.
 
-Raiding mobs hit the target tower or guard post when they reach its footprint. Enemy soldiers use the same building health path. A tower continues shooting while it has HP. A damaged building shows a short team-colored health bar above its footprint.
+Raiding mobs hit the target tower, ballista or guard post when they reach its footprint. Enemy soldiers use the same building health path. A tower continues shooting while it has HP. A damaged building shows a short team-colored health bar above its footprint.
 Cracks appear at half health and become heavier at quarter health. At zero
 HP the footprint and its collision are removed. Starting castles keep their
 footprints at zero HP. The world save keeps remaining HP and omits destroyed

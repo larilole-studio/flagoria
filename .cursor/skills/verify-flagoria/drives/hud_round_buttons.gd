@@ -38,7 +38,7 @@ func run() -> void:
 
 	step("building-list")
 	await click(BUILDINGS)
-	ok = ok and radial.visible and radial.option_count() == 9
+	ok = ok and radial.visible and radial.option_count() == 10
 	await _choose_building(BuildPlacement.Tool.BARRACKS, 1)
 	var barracks := BuildToolRow.picker_tools().find(BuildPlacement.Tool.BARRACKS)
 	ok = ok and radial.highlighted == barracks and interaction.build.tool == BuildPlacement.Tool.CUT

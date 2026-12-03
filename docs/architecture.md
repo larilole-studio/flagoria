@@ -92,6 +92,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 
 #### `defense/`
 
+- `Scripts/mechanics/defense/defense_stats.gd`
 - `Scripts/mechanics/defense/tower_guns.gd`
 
 #### `interact/`
