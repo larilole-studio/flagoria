@@ -34,3 +34,6 @@ default price. The price can be changed under Building costs in Tuning.
 - `test_sawmill_save_and_demolish` checks the named save path after chopping,
   owner and starting-castle protection, refunds, and ground atlas equality
   before placement and after placement, reload and demolition (under 1 s).
+
+- The paired `drives/sawmill_anim.gd` shows the client picker and preview,
+  then waits for the host-confirmed placement and verifies the client pays 15.

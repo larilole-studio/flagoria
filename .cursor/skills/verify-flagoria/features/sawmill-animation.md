@@ -14,8 +14,8 @@ Demolition removes the artwork and sound together.
 
 - The display drive starts a localhost joiner, opens Buildings and places a
   sawmill via the preview. Inspect both idle picker and preview, the raised
-  and lowered sash during production, and the joiner's view of that same mill.
-  The host then captures the idle pose after the joiner leaves and again after
+  and lowered sash on both peers, and the joiner's wood HUD rising from 999
+  to 1000 after a full production cycle. The host then captures the idle pose after the joiner leaves and again after
   saving and reloading through Worlds.
 - `test_sawmill_animation_lifecycle` checks footprint alignment, invisible
   collision tiles, animation, sound, and removal through construction.

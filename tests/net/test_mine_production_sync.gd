@@ -105,3 +105,168 @@ func _add_body(requests: StructureRequests, peer: int, site: Vector2i) -> void:
 	body.name = str(peer)
 	requests.world.add_child(body)
 	body.global_position = requests.interaction.cell_center(site)
+
+
+func _test_client_production_chains_late_join() -> int:
+	var host := mount_main_scene()
+	var client := mount_main_scene()
+	var late := mount_main_scene()
+	host.name = "Flagoria"
+	for scene in [host, client, late]:
+		set_multiplayer(SceneMultiplayer.new(), scene.get_path())
+		scene.get_node("World/worldMap").set_process(false)
+	var port := _free_udp_port()
+	var ok: bool = (
+		port != 0
+		and host.setup_server(_spawn_params(11, 0.003), port, false) == OK
+		and await _join_production_world(host, client, port)
+		and await _check_production_chains(host, client, late, port)
+	)
+	for scene in [late, client, host]:
+		var path: NodePath = scene.get_path()
+		var peer: MultiplayerPeer = scene.multiplayer.multiplayer_peer
+		if peer != null:
+			peer.close()
+		scene.queue_free()
+		await process_frame
+		set_multiplayer(null, path)
+	return 0 if ok else 1
+
+
+func _join_production_world(host: Node, client: Node, port: int) -> bool:
+	var peer := ENetMultiplayerPeer.new()
+	if peer.create_client("127.0.0.1", port) != OK:
+		return false
+	client.multiplayer.multiplayer_peer = peer
+	return await wait_until(
+		func() -> bool:
+			return (
+				peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+				and peer.get_unique_id() in host.multiplayer.get_peers()
+				and client.world_params != null
+				and client.has_node("World/%d" % peer.get_unique_id())
+			),
+		5000
+	)
+
+
+func _check_production_chains(host: Node, client: Node, late: Node, port: int) -> bool:
+	var host_requests: StructureRequests = host.get_node("World/StructureRequests")
+	var requests: StructureRequests = client.get_node("World/StructureRequests")
+	var sites: Array[Vector2i] = [JOINER_SITE, Vector2i(31, -60)]
+	if not await _place_client_chains(host_requests, requests, sites):
+		return false
+	var map := host_requests.map
+
+	var late_requests: StructureRequests = late.get_node("World/StructureRequests")
+	var replicas := [host_requests, requests, late_requests]
+	if not _chain_balances(replicas, 0):
+		printerr("production chains: starting balances differ after placement")
+		return false
+	WorldChunks.refresh(map, 24.0)
+	if not await wait_until(_chain_phase.bind(replicas.slice(0, 2), sites, 24.0), 5000):
+		printerr("production chains: live replica must show 24 seconds and active art")
+		return false
+	if (
+		not await _join_production_world(host, late, port)
+		or not await wait_until(_chain_phase.bind(replicas, sites, 24.0), 5000)
+		or not _chain_balances(replicas, 0)
+	):
+		printerr("production chains: late replica must join at 24 seconds with no output")
+		return false
+
+	return await _finish_production_chains(replicas, sites)
+
+
+func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
+	var map: TileMap = replicas[0].map
+	for replica: StructureRequests in replicas.slice(1):
+		WorldChunks.refresh(replica.map, 120.0)
+	if not _chain_phase(replicas, sites, 24.0) or not _chain_balances(replicas, 0):
+		printerr("production chains: client clocks changed phase or granted output")
+		return false
+	WorldChunks.refresh(map, 35.5)
+	if (
+		not await wait_until(_chain_phase.bind(replicas, sites, 59.5), 5000)
+		or not _chain_balances(replicas, 0)
+	):
+		printerr("production chains: output arrived before the cycle completed or phase stalled")
+		return false
+	WorldChunks.refresh(map, 0.5)
+	var paid := await wait_until(
+		func() -> bool: return _chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, 1),
+		5000
+	)
+	if not paid:
+		printerr("production chains: cycle must reset and pay only the client owner")
+	return paid
+
+
+func _place_client_chains(
+	host_requests: StructureRequests, requests: StructureRequests, sites: Array[Vector2i]
+) -> bool:
+	var builder := host_requests.world.get_node(str(requests.multiplayer.get_unique_id())) as Node2D
+	var local := requests.world.get_node(str(builder.name)) as Node2D
+	local.set_physics_process(false)
+	var map := host_requests.map
+	var saw_site := sites[1]
+	map.generate_chunk(map.map_to_local(saw_site))
+	map.set_cell(1, saw_site + Vector2i.DOWN, TileCatalog.SOURCE_ID, TileCatalog.TREE)
+	requests.inventory.add(Inventory.WOOD, 15)
+	requests.inventory.add(Inventory.STONE, 15)
+	for i in sites.size():
+		var site := sites[i]
+		var kind: StringName = [BuildCosts.MINE, BuildCosts.SAWMILL][i]
+		var point := host_requests.interaction.cell_center(site + Vector2i(0, -3))
+		local.global_position = point
+		if not await wait_until(func() -> bool: return builder.global_position == point, 5000):
+			printerr("production chains: client position did not replicate for ", kind)
+			return false
+		if (
+			not requests.place(kind, [site])
+			or not await wait_until(
+				func() -> bool: return not requests.map.structure_placement_at(site).is_empty(),
+				5000
+			)
+			or requests.map.structure_placement_at(site).get("owner") != int(str(builder.name))
+		):
+			printerr("production chains: client placement failed for ", kind)
+			return false
+	return true
+
+
+func _chain_phase(peers: Array, sites: Array[Vector2i], elapsed: float) -> bool:
+	for requests: StructureRequests in peers:
+		var map := requests.map
+		var mine := map.structure_placement_at(sites[0])
+		var mill := map.structure_placement_at(sites[1])
+		if mine.is_empty() or mill.is_empty():
+			return false
+		var cart := map.get_node_or_null("MineCart_%d" % mine["id"]) as AnimatedSprite2D
+		var saw := map.get_node_or_null("SawmillAnim_%d" % mill["id"]) as AnimatedSprite2D
+		if (
+			map.mine_production.elapsed(mine["id"]) != elapsed
+			or map.sawmill_production.elapsed(mill["id"]) != elapsed
+			or not map.mine_production.is_producing(mine["id"])
+			or not map.sawmill_production.is_producing(mill["id"])
+			or cart == null
+			or not cart.is_visible_in_tree()
+			or not cart.is_playing()
+			or saw == null
+			or not saw.is_visible_in_tree()
+			or not saw.is_playing()
+		):
+			return false
+	return true
+
+
+func _chain_balances(peers: Array, owner_output: int) -> bool:
+	for i in peers.size():
+		var inventory: Inventory = peers[i].inventory
+		var expected := owner_output if i == 1 else 0
+		if (
+			inventory.count_of(Inventory.STONE) != expected
+			or inventory.count_of(Inventory.WOOD) != expected
+		):
+			return false
+	return true

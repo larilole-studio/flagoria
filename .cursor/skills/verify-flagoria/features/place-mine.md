@@ -34,3 +34,6 @@ save path and stay in place after a nearby rock disappears. Demolish returns
   rock is gone, demolition ownership, starting castle protection and refund.
   It also compares ground atlases in and around the footprint, including the
   track apron, before placement and after placement, reload and demolition.
+
+- The paired `drives/mine_cart.gd` shows the client picker and preview,
+  then waits for the host-confirmed placement and verifies the client pays 15.

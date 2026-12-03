@@ -25,3 +25,14 @@ can deliver to its owner.
   saving mid-cycle, loading a legacy placement and stopping on demolition.
 - `test_mine_production_sync` checks staggered mines with two ENet peers,
   owner-only delivery, no production on the joiner clock and a disconnected owner's cycle.
+
+Replicas receive the host's elapsed phase on join, about once per second
+during production, and at cycle completion. Placement starts production
+automatically. Each completed cycle credits the owner directly.
+
+- `test_client_production_chains_late_join` places both structures through client
+  requests and checks host, client and late-join phases at 24 seconds, 59.5
+  seconds and payout. Local replica ticks grant nothing. Both outputs go to the
+  building client, while the host and late joiner retain their starting balances.
+- The paired `drives/mine_cart.gd` takes client HUD snapshots before and
+  after a full cycle (0 to 1 stone) and verifies that the host receives no stone.
