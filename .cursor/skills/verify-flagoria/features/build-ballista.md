@@ -3,7 +3,6 @@
 Drive: drives/build_ballista.gd
 Source: Scripts/mechanics/defense/defense_stats.gd
 Source: Scripts/mechanics/building/build_tool_row.gd
-Source: structures/tower_ballista.txt
 
 The Ballista in Buildings costs 14 stone. It uses a cool-tinted bastion and the same 3×3 plot as the wooden tower. The preview and selected flag show its firing range. A placed ballista is saved, captured and demolished through the normal named-building paths. At the default refund rate, demolishing your ballista returns 7 stone.
 
