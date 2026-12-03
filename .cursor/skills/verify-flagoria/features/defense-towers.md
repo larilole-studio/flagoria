@@ -22,6 +22,7 @@ cracks. At zero health the sprite clears with the plot.
 - `tower-guns-target` the nearest other living player inside the range is hit; the owner is ignored even when closer; outside the range there is no shot.
 - `tower-guns-cooldown` two ticks inside the cooldown drop health once.
 - `tower-guns-sight` a wall between the ring and the target suppresses the shot and does not spend the cooldown.
+- `tower-guns-destruction` a standing tower fires while damaged. When health reaches zero, the host clears its cooldown and stops firing. See the [building health checks](./building-health.md).
 - `tower-guns-owners` owners 0 and -1 do not shoot.
 - `tower-guns-hostile-mobs` the unit test checks that a hostile mob can win over a farther enemy player, while the closer trader and owner are safe. It checks that cover and the cooldown prevent shots and that the tower ignores a mob outside its range.
 - `tower-guns-enemy-soldiers` the unit test checks that a nearer friendly soldier is safe while the enemy takes the hit. The peer test trains a host soldier, orders it into a client tower’s range, observes damage and defeat on both peers, and checks the late joiner sees it removed.

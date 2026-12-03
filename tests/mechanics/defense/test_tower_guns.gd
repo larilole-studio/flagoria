@@ -127,6 +127,38 @@ func _test_tower_guns_enemy_soldiers() -> int:
 	return 0 if correct else 1
 
 
+func _test_destroyed_tower_stops_firing() -> int:
+	print("-- test_destroyed_tower_stops_firing")
+	var t := _guns("destroyed_tower_stops_firing")
+	if t.is_empty():
+		return 1
+	var dir: Vector2 = t["dir"]
+	var foe := _body(t, 2, dir * 48.0)
+	var guns: TowerGuns = t["guns"]
+	var health: BuildingHealth = t["scene"].get_node("World/BuildingHealth")
+	await physics_frame
+	var soldier := _soldier(t, 2, 32.0)
+	var wall: Vector2 = t["centre"] + dir * 16.0
+	soldier.focus_attack({"building": {"id": t["id"], "position": wall}, "position": wall})
+	soldier.think(0.05)
+	var correct := health.hp(t["id"]) == 39
+	soldier.queue_free()
+	guns.tick(0.05)
+	correct = correct and _health(foe) == 5 and guns.cooldown_remaining(t["id"]) > 0.0
+	correct = (
+		health.host_damage(t["id"], 100, StructurePlacer.OWNER_MOBS)
+		and guns.cooldown_remaining(t["id"]) == 0.0
+		and correct
+	)
+	await physics_frame
+	guns.tick(2.0)
+	correct = correct and _health(foe) == 5
+	t["scene"].queue_free()
+	if not correct:
+		printerr("FAIL destroyed_tower_stops_firing: incorrect damage, shot or cooldown")
+	return 0 if correct else 1
+
+
 func _test_tower_guns_hostile_mobs() -> int:
 	print("-- test_tower_guns_hostile_mobs")
 	var t := _guns("tower_guns_hostile_mobs")

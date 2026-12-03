@@ -2,11 +2,11 @@ class_name RaidStep
 extends RefCounted
 ## How a raiding mob walks and strikes (#529). Mob.think calls step.
 ## No can_stand_at and no wander leash: a raid has to leave home ground.
-## No pathfinder. A free-form wall of the target city within RAID_REACH is
-## struck once per RAID_HIT_INTERVAL. Otherwise step on the larger axis when
+## No pathfinder. A free-form wall of the target city or a target defense
+## within RAID_REACH is struck once per RAID_HIT_INTERVAL. Otherwise step on the larger axis when
 ## that cell is walkable and not a free-form wall. Both axes blocked by a
-## free-form wall: damage the primary one. A structure wall on the way: stop,
-## and do not pass it to host_damage_wall.
+## free-form wall: damage the primary one. A structure wall on the way stops
+## the raider unless it is part of the raid's target defense.
 
 
 static func step(mob: Mob, delta: float) -> void:
@@ -14,13 +14,10 @@ static func step(mob: Mob, delta: float) -> void:
 		return
 	var strike := _strike_cell(mob)
 	if strike != Mob.RAID_NONE:
-		mob.state = Mob.State.IDLE
-		mob.direction = Vector2.ZERO
-		mob.facing = MobCatalog.facing_for(_cell_centre(mob, strike) - mob.position)
-		mob._raid_cool -= delta
-		if mob._raid_cool <= 0.0:
-			mob._raid_cool = Mob.RAID_HIT_INTERVAL
+		if _ready_to_strike(mob, _cell_centre(mob, strike), delta):
 			_strike_wall(mob, strike)
+		return
+	if _strike_defense(mob, delta):
 		return
 	var here := mob._world.local_to_map(mob._world.to_local(mob.global_position))
 	if here == mob._raid_cell:
@@ -44,6 +41,42 @@ static func step(mob: Mob, delta: float) -> void:
 	mob.position += motion
 	mob.facing = MobCatalog.facing_for(motion)
 	mob.state = Mob.State.WALK
+
+
+static func _ready_to_strike(mob: Mob, at: Vector2, delta: float) -> bool:
+	mob.state = Mob.State.IDLE
+	mob.direction = Vector2.ZERO
+	mob.facing = MobCatalog.facing_for(at - mob.position)
+	mob._raid_cool -= delta
+	if mob._raid_cool > 0.0:
+		return false
+	mob._raid_cool = Mob.RAID_HIT_INTERVAL
+	return true
+
+
+static func _strike_defense(mob: Mob, delta: float) -> bool:
+	var placement: Dictionary = mob._world.structure_placement_at(mob._raid_cell)
+	var id: int = placement.get("id", 0)
+	if id != mob._raid_id or int(placement.get("owner", 0)) <= 0:
+		return false
+	if placement["name"] not in ["tower_wood", "guard_post"]:
+		return false
+	var health := mob.get_node_or_null("../../BuildingHealth") as BuildingHealth
+	if health == null or health.hp(id) <= 0:
+		return false
+	var nearest := Vector2.INF
+	var reach := Mob.RAID_REACH * Mob.RAID_REACH
+	for cell: Vector2i in placement["cells"]:
+		var position := _cell_centre(mob, cell)
+		var distance := mob.position.distance_squared_to(position)
+		if distance <= reach:
+			nearest = position
+			reach = distance
+	if not nearest.is_finite():
+		return false
+	if _ready_to_strike(mob, nearest, delta):
+		health.host_damage(id, 1, StructurePlacer.OWNER_MOBS)
+	return true
 
 
 static func _strike_cell(mob: Mob) -> Vector2i:

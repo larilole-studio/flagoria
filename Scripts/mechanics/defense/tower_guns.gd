@@ -44,10 +44,13 @@ var _host_range := 0.0
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 @onready var _mobs: MobSpawner = get_node_or_null("../Mobs")
 @onready var _soldiers: SoldierRequests = get_node_or_null("../Soldiers")
+@onready var _buildings: BuildingHealth = get_node_or_null("../BuildingHealth")
 
 
 func _ready() -> void:
 	z_index = 12
+	if _buildings != null:
+		_buildings.building_zeroed.connect(func(id: int) -> void: _cooldown.erase(id))
 
 
 func _physics_process(delta: float) -> void:
@@ -68,6 +71,10 @@ func firing_range() -> float:
 
 func set_match_range(value: float) -> void:
 	_host_range = value
+
+
+func cooldown_remaining(id: int) -> float:
+	return _cooldown.get(id, 0.0)
 
 
 static func draw_range(canvas: Node2D, centre: Vector2, radius: float) -> void:
@@ -102,7 +109,7 @@ func tick(delta: float) -> void:
 			continue
 		_cooldown.erase(id)
 		var owner := placer.owner_of(id)
-		if owner <= 0:
+		if owner <= 0 or (_buildings != null and _buildings.hp(id) <= 0):
 			continue
 		var cells: Array = towers[id]
 		if cells.is_empty():

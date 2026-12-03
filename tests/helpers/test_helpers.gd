@@ -865,17 +865,21 @@ func make_probe_dir(label: String) -> String:
 	return dir
 
 
-func spawn_probe(script: String, out: String, args: Array) -> Dictionary:
+func spawn_probe(script: String, out: String, args: Array, display := false) -> Dictionary:
 	# The child inherits FLAGORIA_VERIFY_RUN and the runner's isolated user dirs.
-	var command := [
-		"--headless",
-		"--path",
-		ProjectSettings.globalize_path("res://"),
-		"--script",
-		script,
-		"--",
-		"--out=" + out
-	]
+	var command := ["--headless"]
+	if display:
+		command = ["--rendering-driver", "opengl3", "--resolution", "960x540", "--max-fps", "30"]
+	command.append_array(
+		[
+			"--path",
+			ProjectSettings.globalize_path("res://"),
+			"--script",
+			script,
+			"--",
+			"--out=" + out
+		]
+	)
 	command.append_array(args)
 	return {"pid": OS.create_process(OS.get_executable_path(), command), "out": out}
 
@@ -935,7 +939,7 @@ func stop_probes(probes: Array[Dictionary], timeout_ms: int) -> void:
 
 
 func saved_probe_session(
-	label: String, script: String, params: MapGenParams, args: Array
+	label: String, script: String, params: MapGenParams, args: Array, display := false
 ) -> Dictionary:
 	var port := _free_udp_port()
 	if port == 0:
@@ -952,7 +956,8 @@ func saved_probe_session(
 		var peer_args := ["--port=%d" % port]
 		peer_args.append_array(args)
 		peer_args.append_array(extra)
-		probes.append(spawn_probe(script, dir.path_join("p%d.json" % probes.size()), peer_args))
+		var out := dir.path_join("p%d.json" % probes.size())
+		probes.append(spawn_probe(script, out, peer_args, display and not extra.has("--watch")))
 	return {
 		"dir": dir,
 		"saved": saved["path"],
