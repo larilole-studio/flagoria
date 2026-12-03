@@ -329,8 +329,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 		world.structures_for_sync(true),
 		world.bridges_for_sync(),
 		_player_spots(),
-		world.resolve_player_spawn(),
-		get_node("World/TowerGuns").firing_range()
+		world.resolve_player_spawn()
 	)
 	var requests := get_node_or_null("World/StructureRequests")
 	if requests != null:
@@ -356,12 +355,10 @@ func receive_map_params(
 	placements: Array,
 	bridges: Array = [],
 	spots: Dictionary = {},
-	spawn_cell: Vector2i = Vector2i.ZERO,
-	tower_range := 0.0
+	spawn_cell: Vector2i = Vector2i.ZERO
 ) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return  # only the host sends the map; the rpc mode already refuses others
-	get_node("World/TowerGuns").set_match_range(tower_range)
 	var params = MapGenParams.new()
 	params.from_dict(data)
 	world_params = params

@@ -55,6 +55,12 @@ func _cell_vp(interaction: Interaction, world, cell: Vector2i) -> Vector2:
 func _test_tower_range_preview() -> int:
 	print("-- test_tower_range_preview")
 	var ctx := await _boot_tower_scene()
+	var site: Variant = ctx["anchor"]
+	if not site is Vector2i:
+		printerr("FAIL tower_range_preview: no tower site")
+		ctx["scene"].queue_free()
+		await process_frame
+		return 1
 	var interaction: Interaction = ctx["interaction"]
 	var land: LandScore = ctx["scene"].get_node("World/LandScore")
 	var settings := root.get_node("GameSettings")
@@ -62,15 +68,15 @@ func _test_tower_range_preview() -> int:
 	settings.set_tower_range(112.0, false)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
-	var vp := _cell_vp(interaction, ctx["world"], ctx["anchor"])
+	var vp := _cell_vp(interaction, ctx["world"], site)
 	interaction.build.update_preview(vp, vp)
-	var correct := interaction.build.firing_range_preview() == 112.0
+	var correct := BuildPreview.firing_range(interaction) == 112.0
 	interaction.build.set_tool(BuildPlacement.Tool.GUARD)
 	interaction.build.update_preview(vp, vp)
-	correct = correct and interaction.build.firing_range_preview() == 112.0
+	correct = correct and BuildPreview.firing_range(interaction) == 112.0
 	interaction.build.set_tool(BuildPlacement.Tool.CUT)
-	correct = correct and interaction.build.firing_range_preview() == 0.0
-	var anchor: Vector2i = ctx["anchor"]
+	correct = correct and BuildPreview.firing_range(interaction) == 0.0
+	var anchor: Vector2i = site
 	var flag := anchor + Vector2i.UP
 	var tower := StructurePlacer.load_named("tower_wood")
 	var id: int = ctx["world"].place_structure(tower, anchor, 1)

@@ -62,7 +62,8 @@ static func draw_footprint(
 	top_left: Vector2i,
 	anchor: Vector2i,
 	tool: BuildPlacement.Tool,
-	turns: int
+	turns: int,
+	placer: ConstructionPlacer
 ) -> void:
 	var map: TileMap = interaction.world_map
 	var transform := canvas.global_transform.affine_inverse() * map.global_transform
@@ -75,6 +76,11 @@ static func draw_footprint(
 			Color(1, 1, 1, 0.55)
 		)
 		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var radius := firing_range(interaction)
+	if radius > 0.0:
+		var flag: Variant = placer.flag_for(BuildToolRow.footprint_kind(tool), anchor, turns)
+		if flag is Vector2i:
+			TowerGuns.draw_range(canvas, canvas.to_local(interaction.cell_center(flag)), radius)
 	var is_mine := tool == BuildPlacement.Tool.MINE
 	if not is_mine and tool != BuildPlacement.Tool.SAWMILL:
 		var mark := canvas.to_local(interaction.cell_center(anchor))
@@ -91,3 +97,13 @@ static func draw_footprint(
 	var center := MineCart.FOOTPRINT_CENTER if is_mine else SawmillAnim.FOOTPRINT_CENTER
 	canvas.draw_texture(still, -center, Color(1, 1, 1, 0.8))
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+static func firing_range(interaction: Interaction) -> float:
+	if interaction.build.cells.is_empty():
+		return 0.0
+	var tool := interaction.build.tool
+	if tool != BuildPlacement.Tool.TOWER and tool != BuildPlacement.Tool.GUARD:
+		return 0.0
+	var guns := interaction.get_node_or_null("../TowerGuns") as TowerGuns
+	return guns.firing_range() if guns != null else 0.0

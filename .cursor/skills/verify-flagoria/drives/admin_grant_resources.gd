@@ -84,7 +84,7 @@ func run() -> void:
 		origin,
 		anchor,
 		func() -> void:
-			showed_range[0] = interaction.build.firing_range_preview() == 80.0
+			showed_range[0] = BuildPreview.firing_range(interaction) == 80.0
 			await snapshot("tower-preview")
 	)
 	var placed: bool = (
@@ -93,7 +93,7 @@ func run() -> void:
 		and inventory.count_of(Inventory.WOOD) == 90
 		and hud.label.text == "90"
 		and showed_range[0]
-		and interaction.build.firing_range_preview() == 0.0
+		and BuildPreview.firing_range(interaction) == 0.0
 	)
 	if placed:
 		await snapshot("tower-placed")

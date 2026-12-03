@@ -44,7 +44,7 @@ func run() -> void:
 	if (
 		it.build.price != Vector2i(14, 6)
 		or not it.build.reasons.is_empty()
-		or it.build.firing_range_preview() != 80.0
+		or BuildPreview.firing_range(it) != 80.0
 	):
 		printerr("build_guard_post: preview refused %s cost %s" % [it.build.reasons, it.build.cost])
 		done(false)
@@ -59,7 +59,7 @@ func run() -> void:
 		if str(p["name"]) == "guard_post":
 			found = true
 			break
-	if not found or it.build.firing_range_preview() != 0.0:
+	if not found or BuildPreview.firing_range(it) != 0.0:
 		printerr("build_guard_post: placements %s" % map.placed_structures())
 		done(false)
 		return

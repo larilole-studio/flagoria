@@ -156,7 +156,7 @@ func _read_preview(interaction: Interaction) -> float:
 	var before := interaction.mode
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
-	var radius := interaction.build.firing_range_preview()
+	var radius := BuildPreview.firing_range(interaction)
 	interaction.build.set_tool(BuildPlacement.Tool.CUT)
 	interaction.set_mode(before)
 	return radius
