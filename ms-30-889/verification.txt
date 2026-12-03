@@ -1,0 +1,14 @@
+Client mine and sawmill production verification
+
+Revision: 5e0a4f63a2cd6070959e95f54fdf7f13705a785f
+Godot 4.7.2.stable.official
+Final focused stress: 4/4 passed, no retries, 5.4 s worst.
+
+Before the fix, the scenario reported that the live and late clients did not
+show the host's 24-second phase. After the fix both saw the building
+animations active and agreed with the host at 24 s and after payout.
+
+Client screenshots from successful local display runs show stone increasing
+from 0 to 1 after mine production, and wood increasing from 999 to 1000 after
+sawmill production. Both drives also checked that the host balance was
+unchanged and that the inactive installation survived reload.
