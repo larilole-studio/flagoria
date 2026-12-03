@@ -39,7 +39,9 @@ ground, or HP tuning changes.
   accepts a client's sword request, rejects a direct client-side damage call,
   sends remaining HP to a late joiner, and clears the whole footprint on all
   three peers after the client's bomb.
-  `test_castle_siege_two_players` checks a breached starting castle.
+  `test_castle_siege_two_players` checks the client's sword damage, the host's
+  owner-only alert, and the restored health that the live peers and a late
+  joiner see after capture.
   `test_building_alert_owner_only` checks alerts only reach the owner.
 - **Display drive.** Run `bin/launch.sh drives/building_health.gd --display`
   after Doctor. The fixture places a mob-owned wooden tower near spawn.
