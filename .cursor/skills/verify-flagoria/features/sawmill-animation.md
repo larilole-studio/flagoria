@@ -4,7 +4,6 @@ Drive: drives/sawmill_anim.gd
 Source: Scripts/mechanics/structures/sawmill_anim.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/building/build_preview.gd
-Source: .cursor/skills/verify-flagoria/bin/production_pair.gd
 
 The Buildings picker and preview use the idle pose. The placed sawmill uses a
 transparent 48 × 32 sprite over the generated ground. When the sawmill can

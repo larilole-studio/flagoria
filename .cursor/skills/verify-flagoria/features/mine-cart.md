@@ -8,7 +8,6 @@ Source: Scripts/mechanics/building/build_preview.gd
 Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/build_tool_row.gd
 Source: Scripts/ui/round_hud_style.gd
-Source: .cursor/skills/verify-flagoria/bin/production_pair.gd
 
 The mine’s boulder and short timber frame stand 28 px tall on a 3×2 plot.
 The cart runs along the southern row. The picker and placement preview use
