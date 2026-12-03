@@ -122,8 +122,10 @@ func selected_firing_range() -> float:
 	if _map._structures.owner_of(selected_tower) != multiplayer.get_unique_id():
 		return 0.0
 	var guns := get_node_or_null("../TowerGuns") as TowerGuns
-	var kind := String(_map._structures.placement_details(selected_tower).get("name", ""))
-	return guns.firing_range(kind) if guns != null else 0.0
+	var placement: Dictionary = _map._structures.placement_details(selected_tower)
+	if guns == null or placement.is_empty():
+		return 0.0
+	return guns.firing_range(placement["name"], placement.get("upgrade_level", 0))
 
 
 func _unhandled_input(event: InputEvent) -> void:

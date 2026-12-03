@@ -1,4 +1,5 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
+## launch: --seed 11
 ## The host's castle is a player-owned flag tower. A body named "2" stands in
 ## range, then out of range. Snapshots: tower-in-range, tower-out-of-range.
 

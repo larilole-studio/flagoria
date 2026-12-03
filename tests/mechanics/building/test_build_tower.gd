@@ -92,6 +92,48 @@ func _test_tower_range_preview() -> int:
 	return 0 if correct else 1
 
 
+func _test_tower_upgrade_purchase_and_save() -> int:
+	print("-- test_tower_upgrade_purchase_and_save")
+	var ctx := await _boot_tower_scene()
+	var anchor: Variant = ctx["anchor"]
+	if not anchor is Vector2i:
+		ctx["scene"].queue_free()
+		return 1
+	var world = ctx["world"]
+	var inventory: Inventory = ctx["inventory"]
+	var tower := StructurePlacer.load_named(DefenseStats.WOOD)
+	var id: int = world.place_structure(tower, anchor, 1)
+	var health: BuildingHealth = ctx["scene"].get_node("World/BuildingHealth")
+	var upgrades: DefenseUpgrades = ctx["scene"].get_node("World/DefenseUpgrades")
+	var guns: TowerGuns = ctx["scene"].get_node("World/TowerGuns")
+	inventory.add(Inventory.WOOD, 20)
+	inventory.add(Inventory.STONE, 20)
+	health.host_damage(id, 3, 2)
+	var correct := not upgrades.host_upgrade(id, 2) and upgrades.upgrade(id)
+	correct = not upgrades.upgrade(id) and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i(10, 12)
+	correct = correct and health.hp(id) == 57 and health.max_hp(id) == 60
+	correct = correct and guns.firing_range(DefenseStats.WOOD, 1) == 96.0
+	var params := _spawn_params(11, 0.0)
+	var snapshot := WorldSave.new(params)
+	snapshot.structures = StructureSaves.to_changes(world)
+	var file := MapSave.save_world(snapshot, "tower_upgrade_round_trip")
+	var loaded: WorldSave = MapSave.load_world(file["path"]).get("world")
+	DirAccess.remove_absolute(file["path"])
+	world.apply_map_params(params)
+	if loaded != null:
+		StructureSaves.restore(loaded.structures, world)
+	await process_frame
+	var placement: Dictionary = world.structure_placement_at(anchor)
+	correct = correct and placement.get("upgrade_level") == 1 and placement.get("hp") == 57
+	correct = correct and ctx["scene"].find_child("UpgradeMarker", true, false) != null
+	ctx["scene"].queue_free()
+	await process_frame
+	if not correct:
+		printerr("FAIL tower_upgrade_purchase_and_save: cost, duplicate, range or saved level")
+	return 0 if correct else 1
+
+
 func _test_ballista_buy_save_refund() -> int:
 	print("-- test_ballista_buy_save_refund")
 	var ctx := await _boot_tower_scene()

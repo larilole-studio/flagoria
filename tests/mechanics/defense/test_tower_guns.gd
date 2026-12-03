@@ -127,6 +127,29 @@ func _test_tower_guns_enemy_soldiers() -> int:
 	return 0 if correct else 1
 
 
+func _test_upgraded_tower_fire() -> int:
+	print("-- test_upgraded_tower_fire")
+	var t := _guns("upgraded_tower_fire", DefenseStats.WOOD, 6)
+	if t.is_empty():
+		return 1
+	var dir: Vector2 = t["dir"]
+	var enemy := _body(t, 2, dir * 88.0)
+	var guns: TowerGuns = t["guns"]
+	var upgrades: DefenseUpgrades = t["scene"].get_node("World/DefenseUpgrades")
+	var inventory: Inventory = t["scene"].get_node("Inventory")
+	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.STONE, 8)
+	await physics_frame
+	guns.tick(0.05)
+	var correct := _health(enemy) == 6 and upgrades.upgrade(t["id"])
+	guns.tick(0.05)
+	correct = correct and _health(enemy) == 4
+	t["scene"].queue_free()
+	if not correct:
+		printerr("FAIL upgraded_tower_fire: enemy outside the original radius did not lose 2 HP")
+	return 0 if correct else 1
+
+
 func _test_ballista_firing_stats() -> int:
 	print("-- test_ballista_firing_stats")
 	var t := _guns("ballista_firing_stats", DefenseStats.BALLISTA, 6)

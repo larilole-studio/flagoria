@@ -171,6 +171,15 @@ func clear() -> void:
 	health_display_changed.emit()
 
 
+func set_upgrade_level(id: int, level: int, hp: int) -> bool:
+	if not _placed.has(id) or not DefenseStats.TYPES.has(_placed[id]["name"]) or level != 1:
+		return false
+	_placed[id]["upgrade_level"] = level
+	_art.mark_upgraded(id)
+	set_building_hp(id, hp)
+	return true
+
+
 func auto_cells() -> Dictionary:
 	return _auto
 
@@ -305,25 +314,7 @@ func place_from_host(
 
 
 func to_sync(include_identity := false) -> Array:
-	## Compact rows contain name, owner, anchor and nonzero rotation.
-	## Join rows also carry the ID, starting castle flag, and any remaining HP.
-	var out := []
-	var ids := _placed.keys()
-	ids.sort()
-	for id in ids:
-		var p: Dictionary = _placed[id]
-		var turns: int = int(p.get("rotation", 0))
-		if include_identity:
-			out.append(
-				[p["name"], p["owner"], p["anchor"], turns, id, p.get("start_castle", false)]
-			)
-			if p.has("hp"):
-				out.back().append(p["hp"])
-		elif turns == 0:
-			out.append([p["name"], p["owner"], p["anchor"]])
-		else:
-			out.append([p["name"], p["owner"], p["anchor"], turns])
-	return out
+	return StructureSaves.sync_rows(_placed, include_identity)
 
 
 func replace_from_host(list: Array) -> int:
@@ -350,7 +341,8 @@ func replace_from_host(list: Array) -> int:
 			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
 				var hp := int(entry[6])
 				if hp > 0 or (hp == 0 and _placed[placed_id].get("start_castle", false)):
-					set_building_hp(placed_id, hp)
+					if entry.size() < 8 or entry[7] != 1 or not set_upgrade_level(placed_id, 1, hp):
+						set_building_hp(placed_id, hp)
 	return _placed.size()
 
 

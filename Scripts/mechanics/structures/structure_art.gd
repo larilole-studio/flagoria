@@ -98,6 +98,21 @@ func has_sprite(id: int) -> bool:
 	return _sprites.has(id)
 
 
+func mark_upgraded(id: int) -> void:
+	if not _sprites.has(id) or _sprites[id].has_node("UpgradeMarker"):
+		return
+	var marker := Label.new()
+	marker.name = "UpgradeMarker"
+	marker.text = "+"
+	marker.position = Vector2(29, -4)
+	marker.z_index = 2
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.add_theme_font_size_override("font_size", 12)
+	marker.add_theme_color_override("font_color", Color(0.5, 1.0, 1.0))
+	marker.add_theme_constant_override("outline_size", 3)
+	_sprites[id].add_child(marker)
+
+
 func update_owner(id: int, owner: int, is_tower: bool) -> void:
 	if not _sprites.has(id):
 		return

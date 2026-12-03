@@ -19,7 +19,7 @@ func hp(placement_id: int) -> int:
 
 func max_hp(placement_id: int) -> int:
 	var entry := _map._structures.placement_details(placement_id)
-	return 0 if entry.is_empty() else Tuning.building_max_hp(entry["name"])
+	return 0 if entry.is_empty() else _maximum(entry)
 
 
 func damage_display_entries() -> Array[Dictionary]:
@@ -31,7 +31,7 @@ func damage_display_entries() -> Array[Dictionary]:
 		if not placement.has("hp") or not _map.is_drawn(placement["anchor"]):
 			continue
 		var entry := _map._structures.placement_details(id)
-		var fraction := float(_remaining_hp(entry)) / Tuning.building_max_hp(entry["name"])
+		var fraction := float(_remaining_hp(entry)) / _maximum(entry)
 		if fraction < 1.0:
 			entry["fraction"] = fraction
 			entry.make_read_only()
@@ -137,5 +137,14 @@ func _apply_damage(placement_id: int, remaining: int, owner: int) -> void:
 func _remaining_hp(entry: Dictionary) -> int:
 	if entry.is_empty():
 		return 0
-	var maximum := Tuning.building_max_hp(entry["name"])
+	var maximum := _maximum(entry)
 	return clampi(entry.get("hp", maximum), 0, maximum)
+
+
+func _maximum(entry: Dictionary) -> int:
+	var kind: String = entry["name"]
+	var level: int = entry.get("upgrade_level", 0)
+	var bonus: int = (
+		DefenseStats.for_kind(kind, level)["health"] - DefenseStats.for_kind(kind)["health"]
+	)
+	return Tuning.building_max_hp(kind) + bonus
