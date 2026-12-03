@@ -30,3 +30,14 @@ can deliver to its owner.
   and host authority. One advance after a disconnect pays the connected owner
   for multiple cycles and retains both placements' remainders. The disconnected
   owner receives no credit.
+
+Replicas receive the host's elapsed phase on join, about once per second
+during production, and at cycle completion. Placement starts production
+automatically. Each completed cycle credits the owner directly.
+
+- `test_client_production_chains_late_join` places both structures through client
+  requests and checks host, client and late-join phases at 24 seconds, 59.5
+  seconds and payout. Local replica ticks grant nothing. Both outputs go to the
+  building client, while the host and late joiner retain their starting balances.
+- The paired `drives/sawmill_anim.gd` takes client HUD snapshots before and
+  after a full cycle (999 to 1000 wood) and verifies that the host receives no wood.

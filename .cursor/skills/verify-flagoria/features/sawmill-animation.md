@@ -4,6 +4,7 @@ Drive: drives/sawmill_anim.gd
 Source: Scripts/mechanics/structures/sawmill_anim.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/building/build_preview.gd
+Source: .cursor/skills/verify-flagoria/bin/production_pair.gd
 
 The Buildings picker and preview use the idle pose. The placed sawmill uses a
 transparent 48 × 32 sprite over the generated ground. When the sawmill can
@@ -14,8 +15,8 @@ Demolition removes the artwork and sound together.
 
 - The display drive starts a localhost joiner, opens Buildings and places a
   sawmill via the preview. Inspect both idle picker and preview, the raised
-  and lowered sash during production, and the joiner's view of that same mill.
-  The host then captures the idle pose after the joiner leaves and again after
+  and lowered sash on both peers, and the joiner's wood HUD rising from 999
+  to 1000 after a full production cycle. The host then captures the idle pose after the joiner leaves and again after
   saving and reloading through Worlds.
 - `test_sawmill_animation_lifecycle` checks footprint alignment, invisible
   collision tiles, animation, sound, and removal through construction.

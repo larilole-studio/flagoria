@@ -308,6 +308,9 @@ func sync_to_peer(peer_id: int) -> void:
 		return
 	var snap := _wall_snapshot()
 	apply_wall_state.rpc_id(peer_id, snap[0], snap[1])
+	# The placement list has already been sent on the same reliable channel.
+	map.mine_production.sync_phases(peer_id)
+	map.sawmill_production.sync_phases(peer_id)
 
 
 func _publish() -> void:
@@ -385,6 +388,17 @@ func apply_structure(
 	ConstructionPlacer.new(map).apply_replica(
 		structure_name, anchor, owner, quarter_turns, placement_id, start_castle
 	)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _apply_production_phases(resource: StringName, phases: Dictionary) -> void:
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+	match resource:
+		Inventory.STONE:
+			map.mine_production.apply_phases(phases)
+		Inventory.WOOD:
+			map.sawmill_production.apply_phases(phases)
 
 
 @rpc("authority", "reliable", "call_remote")

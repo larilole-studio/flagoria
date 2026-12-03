@@ -1,12 +1,15 @@
 extends RefCounted
 ## Advances each registered placement on the host's world clock.
 
+const PHASE_SYNC_INTERVAL := 1.0
+
 var _map: TileMap
 var _cycle_key: StringName
 var _output_key: StringName
 var _resource: StringName
 var _peer_grant_rpc: StringName
 var _elapsed: Dictionary[int, float] = {}
+var _phase_sync_remaining := PHASE_SYNC_INTERVAL
 
 
 func _init(
@@ -33,6 +36,7 @@ func _remove_placement(id: int) -> void:
 
 func clear() -> void:
 	_elapsed.clear()
+	_phase_sync_remaining = PHASE_SYNC_INTERVAL
 
 
 func elapsed(id: int) -> float:
@@ -61,6 +65,7 @@ func advance(seconds: float) -> void:
 		return
 	var cycle := Tuning.value(_cycle_key)
 	var amount_per_cycle := int(Tuning.value(_output_key))
+	var completed_cycle := false
 	for id in _elapsed:
 		var total := _elapsed[id] + seconds
 		if total < cycle:
@@ -69,6 +74,28 @@ func advance(seconds: float) -> void:
 		var amount := floori(total / cycle) * amount_per_cycle
 		_elapsed[id] = fmod(total, cycle)
 		_deliver(_map._structures.owner_of(id), amount)
+		completed_cycle = true
+	_phase_sync_remaining -= seconds
+	if completed_cycle or _phase_sync_remaining <= 0.0:
+		sync_phases()
+		_phase_sync_remaining = PHASE_SYNC_INTERVAL
+
+
+func sync_phases(peer_id := 0) -> void:
+	## Replicate host samples periodically, at payout, and after a join's placement list.
+	var api := _map.multiplayer
+	if _elapsed.is_empty() or not api.is_server() or api.get_peers().is_empty():
+		return
+	var requests := _map.get_node_or_null("../StructureRequests") as StructureRequests
+	if requests != null:
+		requests.rpc_id(peer_id, &"_apply_production_phases", _resource, _elapsed)
+
+
+func apply_phases(phases: Dictionary) -> void:
+	## Replica phases are read-only samples. Only advance() can grant output.
+	for id in phases:
+		if _elapsed.has(id):
+			_elapsed[id] = phases[id]
 
 
 func _owner_connected(owner: int) -> bool:
