@@ -38,6 +38,8 @@ cracks. At zero health the sprite clears with the plot.
 
 ## Driving it with verify-flagoria helpers
 
+The [wave defense drive](./wave-defense.md) shows a two-tower base during a raid on the host and a connected client.
+
 Preconditions: `doctor.sh` exits `0`.
 
 - **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
