@@ -156,6 +156,10 @@ func _held(read: Callable, hurt: int) -> bool:
 		and hp >= hurt
 		and int(client.get("host_health", -1)) == hp
 		and int(client.get("self_health", -1)) == 6
+		and not (host.get("arrow_path", []) as Array).is_empty()
+		and host.get("arrow_path") == client.get("arrow_path")
+		and host.get("arrow_cleared", false)
+		and client.get("arrow_cleared", false)
 	)
 
 
@@ -172,6 +176,10 @@ func _joiner_sees(read: Callable, hurt: int) -> bool:
 		and int(joiner.get("host_health", -1)) == hp
 		and joiner.get("witness", false)
 		and int(joiner.get("raider_hp", -2)) == -1
+		and joiner.get("arrow_path") != host.get("arrow_path")
+		and host.get("late_arrow_seen", false)
+		and read.call(1).get("late_arrow_seen", false)
+		and not joiner.get("late_arrow_seen", true)
 	)
 
 
@@ -227,13 +235,35 @@ func _open() -> Dictionary:
 		return {}
 	var outs: Array[String] = []
 	var probes: Array[Dictionary] = []
+	var shot_dir := OS.get_environment("FLAGORIA_TOWER_ARROW_SHOTS")
 	var launch := func(as_host: bool, peer_mode: String) -> void:
 		outs.append(dir.path_join("p%d.json" % outs.size()))
 		var args: Array = ["--port=%d" % port, "--mode=" + peer_mode]
 		if as_host:
 			args.append("--host")
 			args.append("--save=" + ProjectSettings.globalize_path(saved["path"]))
-		probes.append(spawn_probe(PROBE, outs[-1], args))
+		if shot_dir.is_empty() or peer_mode == "watch":
+			probes.append(spawn_probe(PROBE, outs[-1], args))
+		else:
+			args.append("--arrow-shot=" + shot_dir.path_join(peer_mode + ".png"))
+			args.append("--out=" + outs[-1])
+			var command := [
+				"--path",
+				".",
+				"--rendering-driver",
+				"opengl3",
+				"--resolution",
+				"960x540",
+				"--max-fps",
+				"30",
+				"--script",
+				PROBE,
+				"--"
+			]
+			command.append_array(args)
+			probes.append(
+				{"pid": OS.create_process(OS.get_executable_path(), command), "out": outs[-1]}
+			)
 	var read := read_probe_at.bind(probes)
 	var wait_for := wait_until
 	launch.call(true, "host")
