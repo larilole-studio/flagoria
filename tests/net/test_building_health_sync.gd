@@ -68,6 +68,61 @@ func _same_health(read: Callable, count: int, hp: int) -> bool:
 	return true
 
 
+func _test_tower_raid_damage_two_players() -> int:
+	print("-- test_tower_raid_damage_two_players")
+	var session := saved_probe_session(
+		"tower_raid_damage_two_players",
+		"res://tests/building_health_probe.gd",
+		_spawn_params(11, 0.0),
+		["--raid"],
+		OS.has_environment("FLAGORIA_TOWER_RAID_SHOTS")
+	)
+	if session.is_empty():
+		return 1
+	var launch: Callable = session["launch"]
+	var read: Callable = session["read"]
+	launch.call(session["host_args"])
+	launch.call(["--raid"])
+	var ok := await wait_until(_raid_peers_ready.bind(read), 25000)
+	if ok:
+		var path: String = session["probes"][0]["out"] + ".attack"
+		ok = (
+			publish_probe_command(path, "raid")
+			and await wait_until(_raid_tower_cracked.bind(read), 8000)
+		)
+	if ok:
+		ok = await wait_until(_same_health.bind(read, 2, -1), 15000)
+	if ok:
+		launch.call(["--raid", "--watch"])
+		ok = await wait_until(_same_health.bind(read, 3, -1), 25000)
+	for i in session["probes"].size():
+		ok = read.call(i).get("errors", []) == [] and ok
+	if not ok:
+		for i in session["probes"].size():
+			printerr("FAIL tower_raid_damage_two_players: peer %d %s" % [i, read.call(i)])
+	await close_probe_session(session)
+	return 0 if ok else 1
+
+
+func _raid_peers_ready(read: Callable) -> bool:
+	var client: Dictionary = read.call(1)
+	var marks := {"1": [280.0, 56.0], client.get("id", ""): [168.0, 140.0]}
+	return (
+		_same_health(read, 2, 3)
+		and read.call(0).get("peers") == marks
+		and client.get("peers") == marks
+	)
+
+
+func _raid_tower_cracked(read: Callable) -> bool:
+	for i in 2:
+		var peer: Dictionary = read.call(i)
+		var hp: int = peer.get("raider_hp", -1)
+		if not peer.get("raid_cracked", false) or hp <= 0 or hp > 6:
+			return false
+	return true
+
+
 func _test_building_alert_owner_only() -> int:
 	print("-- test_building_alert_owner_only")
 	var session := saved_probe_session(
