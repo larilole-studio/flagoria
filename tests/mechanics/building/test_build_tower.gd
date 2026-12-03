@@ -52,6 +52,46 @@ func _cell_vp(interaction: Interaction, world, cell: Vector2i) -> Vector2:
 	return interaction.get_canvas_transform() * world.to_global(world.map_to_local(cell))
 
 
+func _test_tower_range_preview() -> int:
+	print("-- test_tower_range_preview")
+	var ctx := await _boot_tower_scene()
+	var site: Variant = ctx["anchor"]
+	if not site is Vector2i:
+		printerr("FAIL tower_range_preview: no tower site")
+		ctx["scene"].queue_free()
+		await process_frame
+		return 1
+	var interaction: Interaction = ctx["interaction"]
+	var land: LandScore = ctx["scene"].get_node("World/LandScore")
+	var settings := root.get_node("GameSettings")
+	var before: float = settings.tower_range
+	settings.set_tower_range(112.0, false)
+	interaction.set_mode(Interaction.Mode.INTERACT)
+	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
+	var vp := _cell_vp(interaction, ctx["world"], site)
+	interaction.build.update_preview(vp, vp)
+	var correct := BuildPreview.firing_range(interaction) == 112.0
+	interaction.build.set_tool(BuildPlacement.Tool.GUARD)
+	interaction.build.update_preview(vp, vp)
+	correct = correct and BuildPreview.firing_range(interaction) == 112.0
+	interaction.build.set_tool(BuildPlacement.Tool.CUT)
+	correct = correct and BuildPreview.firing_range(interaction) == 0.0
+	var anchor: Vector2i = site
+	var flag := anchor + Vector2i.UP
+	var tower := StructurePlacer.load_named("tower_wood")
+	var id: int = ctx["world"].place_structure(tower, anchor, 1)
+	correct = correct and id > 0 and land.select_cell(flag) == id
+	correct = correct and land.selected_firing_range() == 112.0
+	land.select_cell(anchor + Vector2i(6, 0))
+	correct = correct and land.selected_firing_range() == 0.0
+	settings.set_tower_range(before, false)
+	ctx["scene"].queue_free()
+	await process_frame
+	if not correct:
+		printerr("FAIL tower_range_preview: wrong radius for preview, selection, or cancellation")
+	return 0 if correct else 1
+
+
 func _test_build_tower_preview_matches_commit() -> int:
 	## Green footprint and cost 10 match what commit places; red when refused.
 	## Time cost: about 0.5 s in tools/verify.sh (~2.2 s alone with --only=).

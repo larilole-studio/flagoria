@@ -41,10 +41,15 @@ func run() -> void:
 	it.build.update_preview(vp, vp)
 	for _j in 8:
 		await process_frame
-	if it.build.price != Vector2i(14, 6) or it.build.reasons.size() > 0:
+	if (
+		it.build.price != Vector2i(14, 6)
+		or not it.build.reasons.is_empty()
+		or BuildPreview.firing_range(it) != 80.0
+	):
 		printerr("build_guard_post: preview refused %s cost %s" % [it.build.reasons, it.build.cost])
 		done(false)
 		return
+	await snapshot("guard-preview")
 	step("place")
 	it.build.commit()
 	for i in 20:
@@ -54,7 +59,7 @@ func run() -> void:
 		if str(p["name"]) == "guard_post":
 			found = true
 			break
-	if not found:
+	if not found or BuildPreview.firing_range(it) != 0.0:
 		printerr("build_guard_post: placements %s" % map.placed_structures())
 		done(false)
 		return

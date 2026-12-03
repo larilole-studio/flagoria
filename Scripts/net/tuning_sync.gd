@@ -42,7 +42,9 @@ func reset_all() -> void:
 
 
 func sync_to_peer(peer_id: int) -> void:
-	_receive_snapshot.rpc_id(peer_id, Tuning.overrides())
+	_receive_snapshot.rpc_id(
+		peer_id, Tuning.overrides(), get_node("/root/GameSettings").tower_range
+	)
 
 
 func _edit(operation: int, key: StringName = &"", value := 0.0) -> void:
@@ -83,12 +85,15 @@ func _on_value_changed(key: StringName) -> void:
 
 
 @rpc("authority", "reliable", "call_remote")
-func _receive_snapshot(snapshot: Dictionary) -> void:
+func _receive_snapshot(snapshot: Dictionary, tower_range: float) -> void:
 	if multiplayer.get_remote_sender_id() == 1:
 		if not _received_snapshot:
 			_local_overrides = Tuning.overrides()
 			_received_snapshot = true
 		Tuning.replace_overrides(snapshot)
+		var guns := get_node_or_null("../World/TowerGuns") as TowerGuns
+		if guns != null:
+			guns.set_match_range(tower_range)
 
 
 @rpc("authority", "reliable", "call_remote")

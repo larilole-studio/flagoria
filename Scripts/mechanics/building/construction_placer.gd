@@ -42,6 +42,7 @@ const _REASON_ORDER := [
 
 var _map: _WorldMap
 var _named: Dictionary = {}  ## Kind -> parsed Structure, loaded once per placer.
+var _flag_offsets: Dictionary = {}
 
 
 func _init(map: _WorldMap) -> void:
@@ -208,6 +209,26 @@ func _load_named(kind: StringName) -> Structure:
 	if not _named.has(kind):
 		_named[kind] = StructurePlacer.load_named(named_structure_file(kind))
 	return _named[kind]
+
+
+func flag_for(kind: StringName, anchor: Vector2i, turns: int) -> Variant:
+	var key := [kind, turns]
+	if not _flag_offsets.has(key):
+		_flag_offsets[key] = _flag_offset(kind, turns)
+	var offset: Variant = _flag_offsets[key]
+	return anchor + offset if offset is Vector2i else null
+
+
+func _flag_offset(kind: StringName, turns: int) -> Variant:
+	var structure := _load_named(kind)
+	if structure == null:
+		return null
+	var footprint := StructurePlacer.footprint(Structure.rotated(structure, turns), Vector2i.ZERO)
+	for cell in footprint:
+		var object: Dictionary = footprint[cell][1]
+		if String(object.get("tile", "")).begins_with("PROP_FLAG_"):
+			return cell
+	return null
 
 
 func footprint_of(

@@ -23,6 +23,7 @@ var _arrow_path: Array = []
 var _arrow_cleared := false
 var _arrow_saved := false
 var _late_arrow_seen := false
+var _preview_range := 0.0
 
 
 func _run() -> void:
@@ -41,6 +42,7 @@ func _run() -> void:
 	main.get_node("CanvasLayer2/MainMenu").hide()
 	var guns: TowerGuns = main.get_node("World/TowerGuns")
 	var late_gate := probe_out.get_base_dir().path_join("p2.json")
+	root.get_node("GameSettings").set_tower_range(88.0 if host else 48.0, false)
 	if host:
 		var error := host_saved_game(main, save)
 		if error != "":
@@ -70,6 +72,8 @@ func _run() -> void:
 			break
 		var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
 		var ready := main.world_params != null and me != null
+		if ready and _preview_range == 0.0:
+			_preview_range = _read_preview(main.get_node("World/Interaction"))
 		if host:
 			_gate_late_join(main, guns, late_gate)
 			_park_mobs(main)
@@ -146,6 +150,16 @@ func _park_mobs(main) -> void:
 		if node is Mob and node.name != RAIDER and node.name != WITNESS:
 			node.set_physics_process(false)
 			node.global_position = Vector2(100000, 100000)
+
+
+func _read_preview(interaction: Interaction) -> float:
+	var before := interaction.mode
+	interaction.set_mode(Interaction.Mode.INTERACT)
+	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
+	var radius := BuildPreview.firing_range(interaction)
+	interaction.build.set_tool(BuildPlacement.Tool.CUT)
+	interaction.set_mode(before)
+	return radius
 
 
 func _stage_raider(world: TileMap, me: Node2D) -> void:
@@ -406,6 +420,7 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"arrow_path": _arrow_path,
 			"arrow_cleared": _arrow_cleared,
 			"late_arrow_seen": _late_arrow_seen,
+			"preview_range": _preview_range,
 			"place_error": _place_error,
 			"errors": _errors.snapshot(),
 		}

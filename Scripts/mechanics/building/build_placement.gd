@@ -220,7 +220,7 @@ func draw_preview(ci: Node2D) -> void:
 	)
 	if is_footprint_tool(tool) and _snap_valid and cells.size() > 0:
 		BuildPreview.draw_footprint(
-			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns
+			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns, _placer
 		)
 	var label := ", ".join(PackedStringArray(reasons))
 	if tool == Tool.DEMOLISH and reasons.is_empty():
