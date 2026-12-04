@@ -1,0 +1,21 @@
+Mob sync wait and process stalls
+
+The original movement wait failed after an 11-second pause during a
+10-second budget. A direct check of the shared capped wait resumed after
+an 11-second pause and reached the next predicate poll.
+
+A controlled mob sync comparison used a 2-second movement deadline so an
+identical 2.20-second process pause remained within the connected peer
+timeout. The old wall-clock wait failed, and the shared capped wait
+passed and observed movement for the 13-mob roster.
+
+An 11-second pause can also disconnect the transport. The wait change
+does not alter peer handling or ENet timeouts.
+
+Focused stress with ordinary connected peers
+Mob sync to peer      8/8   8.0 s worst
+Night mob sync        8/8   8.3 s worst
+
+Eight related mob, join, shutdown, building merge, soldier movement, and
+cut-save scenarios passed twice each. The slowest was the host-quit
+rejoin scenario at 13.8 seconds.
