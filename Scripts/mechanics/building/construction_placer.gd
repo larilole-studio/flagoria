@@ -278,7 +278,7 @@ func _check_wall(cells: Array[Vector2i], found: Dictionary) -> void:
 			found[OCCUPIED] = true
 			continue
 		var p: Array = _map.predict_cell(cell)
-		if not _map.ground_is_walkable(p[0]) or _map.has_bridge(cell):
+		if not WorldCellQueries.on_land(_map, cell):
 			found[WRONG_GROUND] = true
 			continue
 		if (
@@ -386,14 +386,9 @@ func _run_touches_support(cells: Array[Vector2i]) -> bool:
 	## 2026-11-02): no floating planks.
 	for cell in cells:
 		for n in _neighbours(cell):
-			if _map.has_bridge(n) or _is_land(n):
+			if WorldCellQueries.on_land(_map, n, true):
 				return true
 	return false
-
-
-func _is_land(cell: Vector2i) -> bool:
-	## Walkable generated ground that is not already a plank.
-	return not _map.has_bridge(cell) and _map.ground_is_walkable(_map.predict_cell(cell)[0])
 
 
 func _straight_ends(cells: Array[Vector2i]) -> Array[Vector2i]:

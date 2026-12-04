@@ -193,7 +193,13 @@ func initial_position(peer_id: int, fallback: Vector2, host_progress: Dictionary
 	if peer_id != 1 and not record.is_empty():
 		_inventory.set_peer_balance(peer_id, PlayerSave.balance_of(record))
 	var saved: Variant = PlayerSave.position_of(record)
-	return saved if saved is Vector2 else fallback
+	var map := _world.get_node("worldMap") as TileMap
+	if (
+		saved is Vector2
+		and WorldCellQueries.position_on_land(map, map.get_parent().to_global(saved))
+	):
+		return saved
+	return fallback
 
 
 func sync_to_peer(peer_id: int) -> void:

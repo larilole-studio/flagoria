@@ -251,15 +251,11 @@ func _orders_snapshot(requests: SoldierRequests) -> Dictionary:
 func _spawn_formation_fixture(main: Node, requests: SoldierRequests) -> void:
 	main.get_node("World/Mobs").set_physics_process(false)
 	park_mobs(main)
+	var map: TileMap = main.get_node("World/worldMap")
+	var at := map.map_to_local(map.resolve_player_spawn())
 	for i in 5:
 		requests.spawn_saved(
-			{
-				"name": "squad_probe_%d" % i,
-				"owner": 1,
-				"order": "hold",
-				"pos": Vector2(4096 + 2 * i, 4096),
-				"seed": i
-			}
+			{"name": "squad_probe_%d" % i, "owner": 1, "order": "hold", "pos": at, "seed": i}
 		)
 
 

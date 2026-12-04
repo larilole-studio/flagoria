@@ -65,9 +65,23 @@ func join_session(main: Node) -> void:
 		write_result({"error": "join did not settle"}, true)
 		return
 	if has_option("--late"):
+		# The host body's own state reply can arrive after the join round trip.
+		# Still publish the actual values on timeout so the test reports the mismatch.
+		await wait_for_state(_has_host_health.bind(main), WAIT_MS)
 		publish_state(main)
 	else:
 		write_result({"joined": true}, true)
+
+
+func _has_host_health(main: Node) -> bool:
+	var body_health := main.get_node_or_null("World/1/Health") as PlayerHealth
+	if body_health == null:
+		return false
+	var host: Dictionary = host_snapshot().get("state", {})
+	for row: Array in host.get("health", []):
+		if row[0] == "player" and row[1] == "1":
+			return body_health.health == int(row[2])
+	return false
 
 
 func join_ready(main: Node) -> bool:
@@ -424,12 +438,23 @@ func stage_features(main: Node) -> String:
 	var player_health: PlayerHealth = builder.health
 	if not player_health.take_damage(1):
 		return "player health"
-	var origin: Vector2i = world_map.resolve_player_spawn()
+	var origin := _generated_origin()
 	var buildings: GeneratedBuildings = main.get_node("World/GeneratedBuildings")
-	if not buildings.generate(origin + Vector2i(12, 2), 6, 6, 11, 0):
+	if origin == Vector2i.MAX or not buildings.generate(origin, 6, 6, 11, 0):
 		return "generated building"
 	Tuning.set_value(&"building.castle_wood", 39)
 	return "" if clock().seek_phase("night") else "night clock"
+
+
+func _generated_origin() -> Vector2i:
+	var spawn: Vector2i = world_map.resolve_player_spawn()
+	return find_cell(
+		func(cell: Vector2i) -> bool:
+			return (
+				cell.distance_squared_to(spawn) >= 100
+				and WorldCellQueries.area_on_land(world_map, cell, Vector2i(6, 6))
+			)
+	)
 
 
 func stage_cuts() -> bool:

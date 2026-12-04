@@ -79,6 +79,8 @@ func _paint_and_button() -> int:
 		await process_frame
 	var world: TileMap = scene.get_node("World/worldMap")
 	world.set_process(false)
+	world.apply_map_params(_spawn_params(11, 0.0))
+	var land := _land_site(world)
 	var buildings: GeneratedBuildings = scene.get_node("World/GeneratedBuildings")
 	var menu_button: Button = scene.get_node(
 		"CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MapSettings"
@@ -99,7 +101,7 @@ func _paint_and_button() -> int:
 		)
 		player.name = "1"
 		scene.get_node("World").add_child(player)
-		player.position = world.map_to_local(Vector2i(10, 8))
+		player.position = world.map_to_local(land + Vector2i(3, 2))
 		button.pressed.emit()
 		await process_frame
 		if buildings.record_count() != 1 or buildings.grid_of(0).size() != 5:
@@ -114,7 +116,7 @@ func _paint_and_button() -> int:
 			fail += 1
 		else:
 			fail += await _painted(world, buildings)
-			player.position = world.map_to_local(Vector2i(24, 8))
+			player.position = world.map_to_local(land + Vector2i(11, 2))
 			var key := InputEventKey.new()
 			key.keycode = KEY_B
 			key.physical_keycode = KEY_B
@@ -157,6 +159,16 @@ func _paint_and_button() -> int:
 	await process_frame
 	root.get_node("/root/MapGen").params = saved
 	return fail
+
+
+func _land_site(map: TileMap) -> Vector2i:
+	var spawn: Vector2i = map.resolve_player_spawn()
+	for y in range(-24, 25):
+		for x in range(-24, 25):
+			var cell := spawn + Vector2i(x, y)
+			if WorldCellQueries.area_on_land(map, cell, Vector2i(14, 5)):
+				return cell
+	return Vector2i.MAX
 
 
 func _painted(world: TileMap, buildings: GeneratedBuildings) -> int:

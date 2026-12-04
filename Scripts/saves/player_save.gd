@@ -58,7 +58,14 @@ static func apply(game: Node, body: Node, data: Dictionary) -> void:
 	_apply_found(game, data.get("discovered", {}))
 	if body is Node2D:
 		var at: Variant = position_of(data)
-		if at is Vector2:
+		var map := game.get_node_or_null("World/worldMap") as TileMap
+		if (
+			at is Vector2
+			and (
+				map == null
+				or WorldCellQueries.position_on_land(map, map.get_parent().to_global(at))
+			)
+		):
 			body.position = at
 			body.reset_physics_interpolation()
 		var health := body.get_node_or_null("Health")

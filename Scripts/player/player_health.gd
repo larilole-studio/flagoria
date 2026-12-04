@@ -93,8 +93,10 @@ func respawn() -> void:
 	## Server only: full health at the spawn point, then invulnerable_time.
 	if not is_multiplayer_authority():
 		return
+	var at := _spawn_position()
 	_respawn_left = -1.0
-	_do_respawn.rpc(_spawn_position(), respawn_count + 1)
+	if at.is_finite():
+		_do_respawn.rpc(at, respawn_count + 1)
 
 
 func advance(delta: float) -> void:

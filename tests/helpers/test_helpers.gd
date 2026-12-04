@@ -102,6 +102,14 @@ func _spawn_params(seed_value: int, biome_frequency: float) -> MapGenParams:
 	return params
 
 
+func _inland_params(seed_value: int) -> MapGenParams:
+	var params := _spawn_params(seed_value, 0.0)
+	params.island_radius = 0
+	params.archipelago_spacing = 0
+	params.water_max_alt = -1.0
+	return params
+
+
 ## How long _spawn_session waits for every peer's copies to match their
 ## owners before it checks them.
 const SYNC_WAIT_MS := 10000

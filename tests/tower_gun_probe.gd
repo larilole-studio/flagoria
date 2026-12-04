@@ -407,6 +407,9 @@ func _find_anchor(world) -> Variant:
 					. is_empty()
 				):
 					continue
+				var stance: Vector2 = world.to_global(world.map_to_local(anchor)) + Vector2(0, 40)
+				if not WorldCellQueries.position_on_land(world, stance):
+					continue
 				var flag := anchor + Vector2i(0, -1)
 				var centre: Vector2 = world.to_global(world.map_to_local(flag))
 				var others := _other_flags(world, flag)

@@ -192,7 +192,7 @@ func _close(session: Dictionary) -> void:
 func _test_castle_siege_two_players() -> int:
 	print("-- test_castle_siege_two_players")
 	var session := saved_probe_session(
-		"castle_siege_two_players", "res://tests/castle_siege_probe.gd", _spawn_params(11, 0.0), []
+		"castle_siege_two_players", "res://tests/castle_siege_probe.gd", _inland_params(11), []
 	)
 	if session.is_empty():
 		return 1
