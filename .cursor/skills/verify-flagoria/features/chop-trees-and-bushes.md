@@ -5,6 +5,8 @@ Source: Scripts/mechanics/interactables/chop_sprites.gd
 Source: Scripts/mechanics/interactables/interactable_catalog.gd
 Source: Scripts/mechanics/interactables/interactable_type.gd
 
+Resources: `data/interactables/tree.tres`, `data/interactables/pine.tres`, `data/interactables/bush.tres`
+
 Tests:
 - `test_catalog_resolves_cells`
 - `test_checklist_fixtures_fail`
