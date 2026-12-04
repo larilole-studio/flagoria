@@ -4,7 +4,7 @@ Drive: drives/defense_tower.gd
 Source: Scripts/mechanics/defense/tower_guns.gd
 Source: Scripts/mechanics/structures/structure_art.gd
 
-A player-owned flag tower shoots enemy players (#37), hostile mobs (#882) and enemy soldiers (#887). Wooden towers, castles and guard posts place and capture. `World/TowerGuns` (`Scripts/mechanics/defense/tower_guns.gd`) ticks on the host only. A tower picks the nearest living target in range, excluding its owner, friendly soldiers and neutral traders, then checks line of sight. Player damage uses `PlayerHealth.take_damage` and mob damage uses `Mob.take_hit`. A 0.32 s arrow follows a hit. The host sends the cosmetic flight to connected peers, which animate and fade it locally. Neutral (`0`) and mob (`-1`) owners do not shoot. The owner is read live, so a captured tower shoots for the new peer on the next tick. Existing replication carries player health, mob health and mob despawns to peers. Cooldown stays local to the host.
+A player-owned flag tower shoots enemy players (#37), hostile mobs (#882) and enemy soldiers (#887). Wooden towers, castles and guard posts place and capture. `World/TowerGuns` (`Scripts/mechanics/defense/tower_guns.gd`) ticks on the host only. A tower picks the nearest living target in range, excluding its owner, friendly soldiers and neutral traders, then checks line of sight. Player damage uses `PlayerHealth.take_damage` and mob damage uses `Mob.take_hit`. A 0.32 s silver-tipped pixel bolt follows a hit. The host sends the cosmetic flight to connected peers, which animate and fade it locally. Neutral (`0`) and mob (`-1`) owners do not shoot. The owner is read live, so a captured tower shoots for the new peer on the next tick. Existing replication carries player health, mob health and mob despawns to peers. Cooldown stays local to the host.
 
 The ray starts 12 px out from the flag toward the target. A ray that starts on the flag hits the tower ring. The target's own body is not cover. A wall on the ray does not spend the cooldown.
 
@@ -37,6 +37,8 @@ cracks. At zero health the sprite clears with the plot.
 3. Build a bastion from the build picker. It shoots for you. After someone captures it, it shoots for them.
 
 ## Driving it with verify-flagoria helpers
+
+The [wave defense drive](./wave-defense.md) shows a two-tower base during a raid on the host and a connected client.
 
 Preconditions: `doctor.sh` exits `0`.
 

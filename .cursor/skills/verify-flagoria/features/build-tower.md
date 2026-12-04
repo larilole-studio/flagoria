@@ -19,7 +19,7 @@ owner's color.
 
 ## Sub-features
 
-- `tower-range-preview` a dashed blue ring follows the flag during placement. Cancelling or placing clears the preview. Selecting an owned flag shows the same firing range beside the solid gold land-coverage ring. The firing ring uses the host setting, including on clients and late joiners.
+- `tower-range-preview` a dithered stone ring with survey ticks follows the flag during placement. Cancelling or placing clears the preview. Selecting an owned flag shows the same firing range beside the solid gold land-coverage ring. The firing ring uses the host setting, including on clients and late joiners.
 
 - `build-tower-picker` Tower appears in the Buildings picker,
   stays visible while multiplayer is on (#497), and switches `BuildPlacement.tool` to Tower.
@@ -65,7 +65,7 @@ Staged screenshot harness about 3 s under xvfb.
 - **Drive (live).** Run `bin/launch.sh drives/admin_grant_resources.gd --display`.
   `tower-preview-refused.png` shows the bastion over the red plot and the wood
   refusal. After granting wood from the Menu, `tower-preview.png` shows the
-  bastion over a green plot with the cost and a dashed blue range ring. `tower-placed.png` shows the solid
+  bastion over a green plot with the cost and a dithered stone range ring. `tower-placed.png` shows the solid
   blue bastion and the remaining wood.
 - **Visual (staged).** Run
   `bin/drive-build-tower-screenshot.sh`: it sets up clear land and 10 wood,

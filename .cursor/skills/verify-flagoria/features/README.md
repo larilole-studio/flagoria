@@ -41,6 +41,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Match HUD](./hud-direction-c.md) — thumb control layout and floating status row.
 - [Player health](./player-health.md) — hearts, HUD, regen, death, respawn hold, rejoin, health sync.
 - [Combat and aiming](./combat-and-aiming.md) — swing, 30 px reach, mid-swing hitbox, mouse and touch aim, exact-angle swing, cone, cancel, wall line-of-sight; live `combat_hud` drive.
+- [Client combat](./client-combat.md) — listen-host sword aim, mob damage, client death and respawn, and per-player inventory retention (#895).
 - [Bomb throw](./bomb-throw.md) — clay pot arc, fuse, and host-resolved blast; live `ranged_bow` drive.
 - [Tool wheel](./tool-wheel.md) — hold the button beside Run for the centered tool radial; a short tap swaps back; Customize HUD can move that button (#574, #575).
 - [Shared radial menu](./radial-menu.md) — centered open ring, option explanations, confirmation, and modal input.
@@ -145,6 +146,8 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Cities](./cities.md) — closed wall loop around a flag tower makes a city; world tint and parchment walls; capture transfers; the host decides in multiplayer (#277, #498).
 - [Tower capture](./tower-capture.md) — flag towers taken by a lone other side or mobs standing by the flag for 5 s; the host decides, peers receive owner and progress (#274, #497).
 - [Defense towers](./defense-towers.md) — a player-owned flag tower shoots the nearest other living player in range; the host applies damage and a short tracer (#37).
+- [Stone Survey defense overlays](./stone-survey-defense.md) — stone range ticks and a silver-tipped bolt (#916).
+- [Defend a base against a raid wave](./wave-defense.md) — a displayed host, client and late-join defense check (#896).
 - [Flags held points](./flags-held-points.md) — 1 point per owned flag tower every 5 s (`flags_held`); the host awards, peers share the totals (#275, #497). The live timer is off while land score is on.
 - [Land score](./land-score.md) — score is interior city cells inside an owned flag's range; the host sets it, the scoreboard shows it, a tap draws the ring (#279).
 - [Conquest sync](./conquest-sync.md) — host-owned tower placement, capture progress and flag points in multiplayer; a late joiner matches (#497).
