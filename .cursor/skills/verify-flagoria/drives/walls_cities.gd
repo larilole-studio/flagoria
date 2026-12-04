@@ -6,6 +6,8 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const CLIENT_JOIN_S := 40.0
 const CLIENT_SHOT_S := 25.0
 
+var _reported_peers: Dictionary = {}
+
 
 func run() -> void:
 	step("start")
@@ -23,9 +25,7 @@ func run() -> void:
 		printerr("walls cities: the client process did not start")
 		done(false)
 		return
-	if not await wait_until(
-		func() -> bool: return _client(client_out).get("ready", false), CLIENT_JOIN_S
-	):
+	if not await wait_until(_client_ready.bind(client_out), CLIENT_JOIN_S):
 		printerr("walls cities: the client did not join: %s" % _client(client_out))
 		await _stop_client(pid, client_out)
 		done(false)
@@ -74,6 +74,25 @@ func run() -> void:
 		return
 	await _stop_client(pid, client_out)
 	done(true)
+
+
+func _client_ready(path: String) -> bool:
+	## Publish the host's replica positions while the client stages its build.
+	var peers := {}
+	for id in get_multiplayer().get_peers():
+		var body := current_scene.get_node_or_null("World/%d" % id) as Node2D
+		if body != null:
+			peers[str(id)] = [body.global_position.x, body.global_position.y]
+	if peers != _reported_peers:
+		var out := path.get_base_dir().path_join("p0.json")
+		var temporary := out + ".tmp"
+		var file := FileAccess.open(temporary, FileAccess.WRITE)
+		if file != null:
+			file.store_string(JSON.stringify({"peers": peers}))
+			file.close()
+			if DirAccess.rename_absolute(temporary, out) == OK:
+				_reported_peers = peers
+	return _client(path).get("ready", false)
 
 
 func _city_ready(path: String) -> bool:

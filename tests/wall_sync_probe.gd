@@ -2,7 +2,6 @@ extends "res://tests/helpers/probe_base.gd"
 ## One peer of a wall and city sync session (#498).
 ## Host: --host --save --port --out --mode. Client: --port --out --mode [--shot].
 
-const PLACE_REPLICATE_FRAMES := 12
 const PLACE_FRAMES := 480
 const PLACE_RESEND_EVERY := 15
 
@@ -158,7 +157,7 @@ func _place_city(
 		return "no 5x5 clear ring"
 	var anchor: Vector2i = spot["anchor"]
 	_gap = spot["gap"]
-	var err := await _ready_to_build(main, me, interaction.cell_center(spot["stand"]), mode)
+	var err := await _wait_host_position(main, me, interaction.cell_center(spot["stand"]), 5000)
 	if err != "":
 		return err
 	var tower_cell: Array[Vector2i] = [anchor]
@@ -167,7 +166,7 @@ func _place_city(
 	if not await wait_for_state(func() -> bool: return _tower_id(world) >= 0, 8000):
 		return "tower was not applied"
 	var flag: Vector2i = _tower_flag(world)
-	err = await _ready_to_build(main, me, interaction.cell_center(flag), mode)
+	err = await _wait_host_position(main, me, interaction.cell_center(flag), 5000)
 	if err != "":
 		return err
 	for side in spot["sides"]:
@@ -205,26 +204,6 @@ func _place_wall_side_until_applied(me: Node2D, requests, world, run: Array[Vect
 	if not sent:
 		return "wall side was not sent"
 	return "wall side was not applied after %d physics frames" % frames
-
-
-func _ready_to_build(main, me: Node2D, where: Vector2, mode: String) -> String:
-	## Stress peers publish positions in the host probe's status file. The live
-	## drive hosts from the game itself, which does not write that file.
-	if mode == "drive":
-		# Drive hosts from the game itself and does not publish the host
-		# probe file, so wait on physics frames after the teleport instead
-		# of a wall-clock settle that starves under load.
-		await _drive_settle(me, where, PLACE_REPLICATE_FRAMES)
-		return ""
-	return await _wait_host_position(main, me, where, 5000)
-
-
-func _drive_settle(me: Node2D, where: Vector2, frames: int) -> void:
-	## Bounded settle for the screenshot drive only. Stress mode does not call this.
-	var tree := me.get_tree()
-	for _i in frames:
-		_pin(me, where)
-		await tree.physics_frame
 
 
 func _wait_host_position(main, me: Node2D, where: Vector2, ms: int) -> String:
