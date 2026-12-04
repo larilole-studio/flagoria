@@ -2,7 +2,7 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Interact-mode Tower picker, preview and place (#273).
 
 
-func _clear_tower_anchor(world) -> Dictionary:
+func _clear_tower_site(world) -> Dictionary:
 	var s: Structure = StructurePlacer.load_named("tower_wood")
 	if s == null:
 		return {}
@@ -27,7 +27,7 @@ func _boot_tower_scene() -> Dictionary:
 	menu.set_process_unhandled_input(false)
 	scene.get_node("CanvasLayer1").show()
 	var world = scene.get_node("World/worldMap")
-	var site := _clear_tower_anchor(world)
+	var site := _clear_tower_site(world)
 	var anchor: Variant = site.get("anchor")
 	await process_frame
 	var interaction: Interaction = scene.get_node("World/Interaction")
@@ -416,7 +416,7 @@ func _test_construction_tower_cached() -> int:
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
 	world.set_process(false)
-	var anchor = _clear_tower_anchor(world)
+	var anchor: Variant = _clear_tower_site(world).get("anchor")
 	if anchor == null:
 		printerr("FAIL construction_tower_cached: no clear anchor")
 		scene.queue_free()
