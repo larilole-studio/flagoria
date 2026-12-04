@@ -1,5 +1,5 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
-## launch: --seed 4
+## launch: --seed 11
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const WorldChunks := preload("res://Scripts/world/world_chunks.gd")

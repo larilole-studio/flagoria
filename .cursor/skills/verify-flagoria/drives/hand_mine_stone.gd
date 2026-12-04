@@ -1,6 +1,8 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
-## launch: --seed 4
+## launch: --seed 11
 
+const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
+const SIDES := [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]
 const ATTACK := "CanvasLayer1/TouchScreenButton"
 
 
@@ -12,7 +14,7 @@ func run() -> void:
 	var inventory := current_scene.get_node(INVENTORY) as Inventory
 
 	step("approach-rock")
-	var cell := await _approach_rock(map, it)
+	var cell := await _approach_rock(map)
 	if cell == Vector2i.MAX:
 		printerr("mine: no walkable rock reached")
 		done(false)
@@ -75,33 +77,26 @@ func _mine_rock(
 	return true
 
 
-func _approach_rock(map: TileMap, it: Interaction) -> Vector2i:
-	for attempt in 28:
-		var closest := Vector2i.MAX
-		var best := 160.0
-		for cell in map.get_used_cells(GROUND_DECOR_LAYER):
-			if not map.mineable_rock(cell):
-				continue
-			var distance := hero().global_position.distance_to(it.cell_center(cell))
-			if distance < best:
-				closest = cell
-				best = distance
-		if closest == Vector2i.MAX:
-			await hold("ui_down", 15)
+func _approach_rock(map: TileMap) -> Vector2i:
+	var feet: Node2D = hero().get_node("CollisionShape2D")
+	var start := map.local_to_map(map.to_local(feet.global_position))
+	var rock := Vector2i.MAX
+	var best_route: Array[Vector2i] = []
+	for cell in map.get_used_cells(GROUND_DECOR_LAYER):
+		if cell.distance_squared_to(start) > 100 or not map.mineable_rock(cell):
 			continue
-		if best > 12.0 and best < 27.0:
-			return closest
-		var offset := it.cell_center(closest) - hero().global_position
-		if best <= 12.0:
-			offset = -offset if best > 0.1 else Vector2.UP
-		await hold(_move_action(offset), 8 if best > 40.0 else 4)
-	return Vector2i.MAX
-
-
-func _move_action(offset: Vector2) -> String:
-	if absf(offset.x) > absf(offset.y):
-		return "ui_right" if offset.x > 0.0 else "ui_left"
-	return "ui_down" if offset.y > 0.0 else "ui_up"
+		for offset in SIDES:
+			var stand: Vector2i = cell + offset
+			if not map.predicted_clear(stand):
+				continue
+			var route := Walk.route(map, start, stand, get_multiplayer().get_unique_id())
+			if not route.is_empty() and (best_route.is_empty() or route.size() < best_route.size()):
+				best_route = route
+				rock = cell
+	for waypoint in best_route.slice(1):
+		if not await Walk.walk(self, map, hero(), waypoint):
+			return Vector2i.MAX
+	return rock
 
 
 func _aim_attack(offset: Vector2) -> void:
