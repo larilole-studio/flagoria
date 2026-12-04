@@ -91,17 +91,17 @@ func request_toggle_wall_gate(cell: Vector2i) -> void:
 
 
 func place(
-	kind: StringName, cells: Array[Vector2i], quarter_turns: int = 0, wall_starter_id: int = 0
+	kind: StringName, cells: Array[Vector2i], quarter_turns: int = 0, wall_request_id: int = 0
 ) -> bool:
 	## Alone, ConstructionPlacer spends and writes. With peers, the host decides
 	## and a client only sends the request. A connecting client sends nothing.
 	if cells.is_empty():
 		return false
-	if not Interaction.multiplayer_on(multiplayer):
+	if multiplayer.is_server() and not Interaction.multiplayer_on(multiplayer):
 		if inventory == null:
 			return false
 		return ConstructionPlacer.new(map).place(kind, cells, inventory, quarter_turns)
-	if not BuildCosts.is_requestable(kind):
+	if kind != BuildCosts.PLANK and not BuildCosts.is_requestable(kind):
 		return false
 	if multiplayer.is_server():
 		return host_place(kind, cells, multiplayer.get_unique_id(), quarter_turns)
@@ -111,10 +111,10 @@ func place(
 	# Each peer owns its inventory. Include processed debits so the host can
 	# subtract every charge it has issued, including ones still in transit.
 	var reported := Vector2i.ZERO
-	if BuildCosts.has_stone_price(kind) and inventory != null:
+	if inventory != null:
 		reported = BuildCosts.balance(inventory) + inventory.processed_charges
 	return (
-		rpc_id(1, &"request_place", String(kind), cells, quarter_turns, reported, wall_starter_id)
+		rpc_id(1, &"request_place", String(kind), cells, quarter_turns, reported, wall_request_id)
 		== OK
 	)
 
@@ -135,33 +135,45 @@ func _host_place(
 	## Accept a request or return a refusal without charging the builder.
 	if (
 		not multiplayer.is_server()
-		or not BuildCosts.is_requestable(kind)
+		or inventory == null
+		or (kind != BuildCosts.PLANK and not BuildCosts.is_requestable(kind))
 		or cells.is_empty()
 		or (BuildCosts.NAMED_STRUCTURES.has(kind) and cells.size() != 1)
 	):
 		return BuildCosts.NOT_PLACED
-	var reach_refusal := _placement_reach_refusal(peer_id, cells)
+	var reach_refusal := _placement_reach_refusal(
+		peer_id, cells.slice(0, 1) if kind == BuildCosts.PLANK else cells
+	)
 	if not reach_refusal.is_empty():
 		return reach_refusal
 	var local := peer_id == multiplayer.get_unique_id()
 	var placer := ConstructionPlacer.new(map)
 	var amount := placer.price(kind, cells)
-	if inventory == null and (local or amount.y > 0):
-		return BuildCosts.NOT_PLACED
-	if not local and amount.y > 0:
+	if not local:
 		var charged := inventory.issued_charges(peer_id)
 		var why := BuildCosts.shortage(reported.max(charged) - charged, amount)
 		if not why.is_empty():
-			receive_place_shortage.rpc_id(peer_id, String(kind), cells[0], why)
 			return why
-	if not placer.place_for_peer(kind, cells, peer_id, inventory if local else null, quarter_turns):
+	var payer := inventory if local else null
+	var ends: Array[Vector2i] = []
+	if kind == BuildCosts.PLANK:
+		ends = placer.place_planks_for_peer(cells, payer)
+	var placed := (
+		not ends.is_empty()
+		if kind == BuildCosts.PLANK
+		else placer.place_for_peer(kind, cells, peer_id, payer, quarter_turns)
+	)
+	if not placed:
 		var reasons := placer.can_place_geometry(kind, cells, quarter_turns)
 		return (
 			BuildCosts.NOT_PLACED if reasons.is_empty() else ", ".join(PackedStringArray(reasons))
 		)
 	if not local:
 		interaction.issue_charge(peer_id, amount)
-	if kind == BuildCosts.WALL_BLOCK:
+	if kind == BuildCosts.PLANK:
+		if not multiplayer.get_peers().is_empty():
+			interaction.apply_bridge.rpc(ends[0], ends[1])
+	elif kind == BuildCosts.WALL_BLOCK:
 		_publish()
 	else:
 		var anchor := cells[0]
@@ -198,20 +210,26 @@ func demolish(cell: Vector2i) -> bool:
 
 
 func host_demolish(cell: Vector2i, peer_id: int) -> bool:
-	if not multiplayer.is_server():
-		return false
+	return _host_demolish(cell, peer_id).is_empty()
+
+
+func _host_demolish(cell: Vector2i, peer_id: int) -> String:
+	var local := peer_id == multiplayer.get_unique_id()
+	if not multiplayer.is_server() or (local and inventory == null):
+		return BuildCosts.NOT_PLACED
 	var body := world.get_node_or_null(str(peer_id)) as Node2D
 	if body == null or Interaction.player_dead(body):
-		return false
-	var local := peer_id == multiplayer.get_unique_id()
+		return "builder unavailable"
 	var reach := Interaction.REACH if local else Interaction.REACH + Interaction.REACH_SLACK
 	if body.global_position.distance_to(interaction.cell_center(cell)) > reach:
-		return false
-	if local and inventory == null:
-		return false
-	var target := ConstructionRemover.new(map).remove(cell, peer_id, inventory if local else null)
+		return "out of reach"
+	var remover := ConstructionRemover.new(map)
+	var why: String = remover.target_at(cell, peer_id)["reason"]
+	if not why.is_empty():
+		return why
+	var target := remover.remove(cell, peer_id, inventory if local else null)
 	if target.is_empty():
-		return false
+		return BuildCosts.NOT_PLACED
 	var online := not multiplayer.get_peers().is_empty()
 	match target["kind"]:
 		BuildCosts.PLANK:
@@ -223,7 +241,7 @@ func host_demolish(cell: Vector2i, peer_id: int) -> bool:
 			publish_structure_removed(target["id"])
 	if not local and target["refund"] != Vector2i.ZERO:
 		receive_refund.rpc_id(peer_id, target["refund"])
-	return true
+	return ""
 
 
 func publish_structure_removed(placement_id: int) -> void:
@@ -236,7 +254,12 @@ func publish_structure_removed(placement_id: int) -> void:
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_demolish(cell: Vector2i) -> void:
-	host_demolish(cell, multiplayer.get_remote_sender_id())
+	if not multiplayer.is_server():
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	var refusal := _host_demolish(cell, peer)
+	if not refusal.is_empty():
+		receive_build_refusal.rpc_id(peer, &"demolish", cell, refusal)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -339,7 +362,7 @@ func request_place(
 	cells: Array,
 	quarter_turns: int = 0,
 	reported := Vector2i.ZERO,
-	wall_starter_id: int = 0
+	wall_request_id: int = 0
 ) -> void:
 	if not multiplayer.is_server():
 		return
@@ -348,29 +371,28 @@ func request_place(
 		if cell is Vector2i:
 			parsed.append(cell)
 	var peer := multiplayer.get_remote_sender_id()
-	if wall_starter_id == 0:
-		host_place(StringName(kind), parsed, peer, quarter_turns, reported)
-		return
 	var refusal := BuildCosts.NOT_PLACED
-	if StringName(kind) == BuildCosts.WALL_BLOCK and cells.size() == 1 and parsed.size() == 1:
-		refusal = _host_place(BuildCosts.WALL_BLOCK, parsed, peer, 0, reported)
-	_receive_wall_starter_result.rpc_id(peer, wall_starter_id, refusal)
+	var build_kind := StringName(kind)
+	if (
+		parsed.size() == cells.size()
+		and (wall_request_id == 0 or build_kind == BuildCosts.WALL_BLOCK)
+	):
+		refusal = _host_place(build_kind, parsed, peer, quarter_turns, reported)
+	if wall_request_id != 0:
+		_receive_wall_result.rpc_id(peer, wall_request_id, refusal)
+	elif not parsed.is_empty() and not refusal.is_empty():
+		receive_build_refusal.rpc_id(peer, build_kind, parsed[0], refusal)
 
 
 @rpc("authority", "reliable", "call_remote")
-func _receive_wall_starter_result(request_id: int, refusal: String) -> void:
+func _receive_wall_result(request_id: int, refusal: String) -> void:
 	if multiplayer.get_remote_sender_id() == 1 and interaction != null:
-		interaction.build.wall.receive_starter_result(request_id, refusal)
+		interaction.build.wall.receive_wall_result(request_id, refusal)
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_place_shortage(kind: String, cell: Vector2i, reason: String) -> void:
-	if BuildToolRow.footprint_kind(interaction.build.tool) != StringName(kind):
-		return
-	var point := interaction.get_canvas_transform() * interaction.cell_center(cell)
-	interaction.build.update_preview(point, point)
-	interaction.build.reasons.assign([reason])
-	interaction.build.cell_ok.fill(false)
+func receive_build_refusal(kind: StringName, cell: Vector2i, reason: String) -> void:
+	BuildPreview.show_refusal(interaction, kind, cell, reason)
 
 
 @rpc("authority", "reliable", "call_remote")

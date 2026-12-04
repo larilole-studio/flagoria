@@ -46,7 +46,7 @@ func decor_at(cell: Vector2i) -> Vector2i:
 
 func pick(cell: Vector2i) -> bool:
 	## Pick the flower on `cell`. False when it holds none or is already gone.
-	if decor_at(cell) != TileCatalog.FLOWER:
+	if has_removed(cell) or decor_at(cell) != TileCatalog.FLOWER:
 		return false
 	_mark_removed(cell)
 	return true
@@ -246,7 +246,10 @@ func replace_with(cuts: TreeCuts, changes: Dictionary) -> int:
 	return cuts.replace(changes) + replace(changes)
 
 
-func pick_flowers_in_arc(origin: Vector2, direction: float, reach: float, arc: float) -> void:
+func pick_flowers_in_arc(
+	origin: Vector2, direction: float, reach: float, arc: float
+) -> Array[Vector2i]:
+	var picks: Array[Vector2i] = []
 	var half := arc * 0.5
 	var cell_px: float = float(_map.tile_set.tile_size.x) * _map.global_scale.x
 	var radius := int(ceil(reach / cell_px)) + 1
@@ -259,4 +262,6 @@ func pick_flowers_in_arc(origin: Vector2, direction: float, reach: float, arc: f
 				continue
 			if absf(angle_difference(direction, offset.angle())) > half:
 				continue
-			pick(cell)
+			if pick(cell):
+				picks.append(cell)
+	return picks

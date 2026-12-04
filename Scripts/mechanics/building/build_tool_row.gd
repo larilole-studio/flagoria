@@ -69,16 +69,22 @@ static func tracks_pointer(tool: BuildPlacement.Tool) -> bool:
 	return tool != BuildPlacement.Tool.CUT
 
 
+static func placement_kind(tool: BuildPlacement.Tool) -> StringName:
+	match tool:
+		BuildPlacement.Tool.PLANK:
+			return BuildCosts.PLANK
+		BuildPlacement.Tool.WALL:
+			return BuildCosts.WALL_BLOCK
+		BuildPlacement.Tool.DEMOLISH:
+			return &"demolish"
+	return footprint_kind(tool)
+
+
 static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
 	var title := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
 	var icon := "tower" if tool == BuildPlacement.Tool.BALLISTA else title.to_lower()
 	var art := RoundHudStyle.texture("pick_" + icon + "_normal")
-	var kind := footprint_kind(tool)
-	match tool:
-		BuildPlacement.Tool.PLANK:
-			kind = BuildCosts.PLANK
-		BuildPlacement.Tool.WALL:
-			kind = BuildCosts.WALL_BLOCK
+	var kind := placement_kind(tool)
 	var cost := BuildCosts.price(kind) if BuildCosts.has_price(kind) else Vector2i.ZERO
 	return RadialMenu.Entry.new(title, art, DESCRIPTIONS[tool], cost)
 
