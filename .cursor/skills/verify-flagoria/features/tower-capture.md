@@ -32,6 +32,8 @@ Preconditions: `doctor.sh` exits `0`. Time cost: the eight tests in `tests/mecha
 - **Two-peer drive.** `bin/launch.sh drives/tower_capture.gd --display`. A client probe places a tower and moves aside. The host uses movement input to walk one cell south from spawn, east along a clear row, then south to capture range at the tower's north edge. The drive advances the capture clock in fixed steps. `red-before-capture.png` shows the red banner on the bastion. `host-captured.png` and `client-captured.png` both show the banner after it turns blue.
 - **Look.** `docs/screenshots/tower-capture.png` shows the four flag colours and two bars (red over the host's tower, purple over a neutral one).
 
+- **Client siege drive.** Follow [Client capture and scoreboard drive](./castle-siege.md#client-capture-and-scoreboard-drive) to take the host's starting flag from the client. Both peers show the captured red flag after the live capture interval.
+
 ## Gotchas
 
 - Placed structures store their owner in world saves (`Scripts/mechanics/structures/structure_saves.gd`), so captured flags retain their owner on reload.

@@ -55,6 +55,11 @@ placer tests already in `tools/verify.sh` add nothing new there.
 - **Proof.** `PASS test_tower_place_two_players` and `PASS test_tower_capture_two_players`, with no `FAIL` after them. The place test fails unless the refused request leaves the client on 10 wood, the accepted tower is owned by the builder's peer id on every peer including a late joiner, the host's total is one point for its castle, and the builder's total is one point for their castle plus one for the tower. The capture test fails unless 8 ticks of 0.5 s leave progress 4 and the builder as owner on the host, the client and a late joiner, and 2 further ticks make the owner the host and the progress 0 on all three.
 - **Drive (live).** `bin/launch.sh drives/tower_capture.gd --seed 7 --display`. It hosts, a client builds a tower through the request path and steps aside, the host runs one capture, and the drive snapshots `tower-tool` (Tower visible with a peer connected) and `host-captured` (the flag now the host's). The client writes `client-captured.png` in the same evidence directory.
 
+- **Client breach and capture.** `test_castle_siege_two_players` checks the
+  host's blue flag dropping and returning red after the client's attack and
+  capture. Both live peers and a late joiner see the new owner, restored HP,
+  transferred land score, and flags-held award. See [Castle siege](./castle-siege.md).
+
 ## Gotchas
 
 - Inventories stay local. The host charges the placer with `receive_charge` after it accepts, the same as a plank. It does not spend the host's wood for a client's tower.
