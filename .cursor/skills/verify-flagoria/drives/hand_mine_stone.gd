@@ -93,7 +93,7 @@ func _approach_rock(map: TileMap) -> Vector2i:
 			if not route.is_empty() and (best_route.is_empty() or route.size() < best_route.size()):
 				best_route = route
 				rock = cell
-	for waypoint in best_route.slice(1):
+	for waypoint in best_route:
 		if not await Walk.walk(self, map, hero(), waypoint):
 			return Vector2i.MAX
 	return rock
