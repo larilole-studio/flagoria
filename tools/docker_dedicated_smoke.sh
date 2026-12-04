@@ -100,7 +100,7 @@ workdir="$(mktemp -d)"
 cat >"${workdir}/join.gd" <<'EOF'
 extends SceneTree
 
-const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
+const WaitBudget = preload("wait_budget.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -197,10 +197,11 @@ run_client() {
 	shift 2
 	docker compose -p "$project" run -d --no-deps --name "$name" \
 		--entrypoint godot \
-		-v "${workdir}/join.gd:/tmp/join.gd:ro" \
+		-v "${workdir}/join.gd:/opt/smoke/join.gd:ro" \
+		-v "${ROOT}/tests/helpers/wait_budget.gd:/opt/smoke/wait_budget.gd:ro" \
 		"$@" \
 		dedicated \
-		--headless --path /opt/flagoria --script /tmp/join.gd >/dev/null
+		--headless --path /opt/flagoria --script /opt/smoke/join.gd >/dev/null
 }
 
 echo "== default port, join on the compose network, SIGTERM =="
