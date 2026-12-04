@@ -1,0 +1,15 @@
+Host land validation
+
+Unmodified game:
+- On seeds 5, 11 and 49, a saved soldier, a mob and a generated building were placed on a void tile.
+- A wooden tower built through the regular named placement path already refused the same void anchor.
+
+Updated game:
+- The three-seed negative test rejects invalid hero progress, every normal mob type, a raid mob, a trader, a saved soldier, a barracks spawn, walls, and all named and generated building footprints.
+- In a two-player run, the client attempted an in-range wooden tower on void, kept its wood, and saw no new placement. The host also returned the client to its last land position after it sent the void pose.
+- An existing bridge is a valid unit surface.
+
+Visual checks:
+- The paired tower-raid capture shows both heroes, the raid mob and the cracked wooden tower on land.
+- The defense drive shows the host castle and both player bodies on land before impact.
+- The raid drive shows the raider on land next to the cracked palisade.
