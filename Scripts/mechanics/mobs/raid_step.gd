@@ -31,14 +31,15 @@ static func step(mob: Mob, delta: float) -> void:
 		return
 	var dest := _cell_centre(mob, next)
 	var to := dest - mob.position
-	if to.length() <= 0.5:
-		mob.position = dest
-		return
 	var speed := float(MobCatalog.stat(mob.mob_type, "chase_speed"))
 	var motion := to.normalized() * speed * delta
 	if motion.length() > to.length():
 		motion = to
-	mob.position += motion
+	var at := mob.position + motion
+	var map := mob._world
+	if not WorldCellQueries.valid_position(map, map.to_local(mob.get_parent().to_global(at))):
+		return
+	mob.position = at
 	mob.facing = MobCatalog.facing_for(motion)
 	mob.state = Mob.State.WALK
 
@@ -153,8 +154,7 @@ static func _kind(mob: Mob, cell: Vector2i) -> String:
 		return "free"
 	if _structure_wall(mob, cell):
 		return "structure"
-	var ground: Vector2i = mob._world.predict_cell(cell)[0]
-	if mob._world.ground_is_walkable(ground):
+	if WorldCellQueries.is_standable(mob._world, cell):
 		return "open"
 	return "blocked"
 

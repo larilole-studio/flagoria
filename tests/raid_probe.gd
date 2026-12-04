@@ -72,8 +72,12 @@ func _arm(main) -> void:
 	var origin := Vector2i(19, -19)
 	_cell = Vector2i(22, -13)
 	world.generate_chunk(world.map_to_local(anchor))
+	var stand := anchor + Vector2i(0, 2)
+	if not WorldCellQueries.is_standable(world, stand):
+		_note = "seed-11 builder mark is off land"
+		return
 	var spawn := player.global_position
-	player.global_position = world.to_global(world.map_to_local(anchor + Vector2i(0, 2)))
+	player.global_position = world.to_global(world.map_to_local(stand))
 	inventory.add(Inventory.WOOD, 10)
 	var placed := requests.place(BuildCosts.TOWER, [anchor])
 	player.global_position = spawn
@@ -94,19 +98,15 @@ func _arm(main) -> void:
 	mobs.set_physics_process(false)
 	mobs.clear_mobs()
 	var mob := (
-		(
-			mobs
-			. spawner
-			. spawn(
-				{
-					"name": "raid_fixture",
-					"type": MobCatalog.SLIME,
-					"seed": 11,
-					"pos": world.map_to_local(Vector2i(22, -12)),
-				}
-			)
+		mobs
+		. spawn_unit(
+			{
+				"name": "raid_fixture",
+				"type": MobCatalog.SLIME,
+				"seed": 11,
+				"pos": world.map_to_local(Vector2i(22, -12)),
+			}
 		)
-		as Mob
 	)
 	if mob == null:
 		_note = "could not spawn raider"

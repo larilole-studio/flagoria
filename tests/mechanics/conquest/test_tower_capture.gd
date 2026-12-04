@@ -394,7 +394,7 @@ func _test_start_castle_requires_breach() -> int:
 	var world = scene.get_node("World/worldMap")
 	var capture: TowerCapture = scene.get_node("World/TowerCapture")
 	var health: BuildingHealth = scene.get_node("World/BuildingHealth")
-	var anchor := Vector2i(18, 24)
+	var anchor := Vector2i(-11, -29)
 	var flag := anchor + Vector2i.UP
 	world.apply_map_params(_spawn_params(11, 0.0))
 	world.generate_chunk(world.map_to_local(flag))

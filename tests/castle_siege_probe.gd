@@ -1,7 +1,7 @@
 extends "res://tests/helpers/probe_base.gd"
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
-const CASTLE := Vector2i(18, 24)
+const CASTLE := Vector2i(-11, -29)
 const FLAG := CASTLE + Vector2i.UP
 
 
@@ -18,7 +18,8 @@ func _run() -> void:
 			main,
 			option("--save"),
 			func() -> String:
-				map.replace_structures([["castle", 1, CASTLE, 0, 1, true]])
+				if map.replace_structures([["castle", 1, CASTLE, 0, 1, true]]) != 1:
+					return "siege castle footprint is off land"
 				return ""
 		)
 		if not error.is_empty():
@@ -40,9 +41,13 @@ func _run() -> void:
 				if FileAccess.file_exists(path)
 				else ""
 			)
-			var below := map.map_to_local(FLAG + Vector2i(0, 6))
+			var mark := FLAG if command == "capture" else FLAG + Vector2i(0, 6)
+			if not WorldCellQueries.is_standable(map, mark):
+				printerr("siege probe: hero mark is off land ", mark)
+				quit(1)
+				return
 			me.set_physics_process(false)
-			me.position = map.map_to_local(FLAG) if command == "capture" else below
+			me.position = map.map_to_local(mark)
 			if host and command == "breach" and last_command != command:
 				buildings.host_damage(1, 60, 2)
 			last_command = command

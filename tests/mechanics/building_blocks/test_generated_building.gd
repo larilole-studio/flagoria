@@ -1,4 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
+
+const LandFixture = preload("res://tests/helpers/land_fixture.gd")
 ## On-demand building: same seed paints the same tiles, on layer 7 (#26).
 
 const ORIGIN := Vector2i(4, -3)
@@ -79,6 +81,7 @@ func _paint_and_button() -> int:
 		await process_frame
 	var world: TileMap = scene.get_node("World/worldMap")
 	world.set_process(false)
+	world.apply_map_params(LandFixture.params())
 	var buildings: GeneratedBuildings = scene.get_node("World/GeneratedBuildings")
 	var menu_button: Button = scene.get_node(
 		"CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MapSettings"

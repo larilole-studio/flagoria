@@ -143,8 +143,8 @@ func _run() -> void:
 				var anchor: Variant = _find_anchor(world)
 				if anchor is Vector2i:
 					_anchor = anchor
-					_want = main.get_node("World/Interaction").cell_center(anchor) + Vector2(0, 40)
-					_pin(me, _want)
+					var mark: Vector2 = world.to_global(world.map_to_local(anchor)) + Vector2(0, 40)
+					_want = _pin(me, mark)
 					_chose = true
 				else:
 					_place_error = "no tower spot far from the castles"
@@ -179,8 +179,7 @@ func _run() -> void:
 func _park_mobs(main) -> void:
 	for node in main.get_node("World/Mobs").get_children():
 		if node is Mob and node.name != RAIDER and node.name != WITNESS:
-			node.set_physics_process(false)
-			node.global_position = Vector2(100000, 100000)
+			node.queue_free()
 
 
 func _read_preview(interaction: Interaction, tool: BuildPlacement.Tool) -> float:
@@ -239,9 +238,12 @@ func _stage_raider(world: TileMap, me: Node2D) -> void:
 
 
 func _spawn_mob(mobs: MobSpawner, name: String, at: Vector2) -> void:
-	var mob: Mob = mobs.spawner.spawn(
+	var mob: Mob = mobs.spawn_unit(
 		{"name": name, "type": MobCatalog.SLIME, "pos": mobs.to_local(at), "seed": 11}
 	)
+	if mob == null:
+		_place_error = "raider spawn is off land"
+		return
 	mob.set_physics_process(false)
 
 
@@ -287,6 +289,8 @@ func _stage_soldier(world: TileMap, me: Node2D) -> String:
 	var start := tower_centre + _tower_lane * 96.0
 	_pin(me, tower_centre + _tower_lane * 128.0)
 	world.generate_chunk(world.to_local(start))
+	if not WorldCellQueries.valid_position(world, world.to_local(start)):
+		return "soldier mark is off land"
 	soldier.set_physics_process(false)
 	soldier.global_position = start
 	_soldier_goal = tower_centre + _tower_lane * 64.0
@@ -315,12 +319,22 @@ func _stop_regen(main) -> void:
 				timer.stop()
 
 
-func _pin(body: Node2D, at: Vector2) -> void:
+func _pin(body: Node2D, at: Vector2) -> Vector2:
+	var world: TileMap = body.get_node("../worldMap")
+	if not WorldCellQueries.valid_position(world, world.to_local(at)):
+		var land: Variant = WorldCellQueries.nearest_land(
+			world, world.local_to_map(world.to_local(at))
+		)
+		if land == null:
+			_place_error = "no land for hero mark"
+			return body.global_position
+		at = world.to_global(world.map_to_local(land))
 	body.set_physics_process(false)
 	var shape := body.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape:
 		shape.disabled = true
 	body.global_position = at
+	return at
 
 
 func _hp(body: Node) -> int:

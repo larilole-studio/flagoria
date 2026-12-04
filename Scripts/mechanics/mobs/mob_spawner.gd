@@ -59,7 +59,7 @@ func _ready() -> void:
 
 static func is_home_cell(world: TileMap, cell: Vector2i, home: int) -> bool:
 	## Clear ground of the mob's home kind: sand for HOME_SAND, grass otherwise.
-	if not world.predicted_clear(cell):
+	if not WorldCellQueries.is_standable(world, cell) or not world.predicted_clear(cell):
 		return false
 	var ground: Vector2i = world.predict_cell(cell)[0]
 	if home == MobCatalog.HOME_SAND:
@@ -391,19 +391,8 @@ func spawn_for_world(
 	clear_mobs()
 	var plans := plan(world, origin, seed_value, rate)
 	for i in plans.size():
-		var p: Dictionary = plans[i]
-		(
-			spawner
-			. spawn(
-				{
-					"name": "mob_%d" % i,
-					"type": p["type"],
-					"pos": world.map_to_local(p["cell"]),
-					"seed": hash(Vector2i(seed_value, i)),
-				}
-			)
-		)
-	return plans.size()
+		_spawn_planned("mob_%d" % i, plans[i], hash(Vector2i(seed_value, i)))
+	return mobs().size()
 
 
 func clear_mobs() -> void:
@@ -464,19 +453,8 @@ func run_ambient_tick() -> Dictionary:
 		if node is Mob and not (node as Mob).is_queued_for_deletion():
 			node.queue_free()
 	for item in plan["spawn"]:
-		var cell: Vector2i = item["cell"]
 		var index := int(str(item["name"]).trim_prefix("mob_a_"))
-		(
-			spawner
-			. spawn(
-				{
-					"name": item["name"],
-					"type": item["type"],
-					"pos": world.map_to_local(cell),
-					"seed": hash(Vector2i(_map_seed(), index)),
-				}
-			)
-		)
+		_spawn_planned(item["name"], item, hash(Vector2i(_map_seed(), index)))
 	return plan
 
 
@@ -528,7 +506,25 @@ func _existing_for_plan(world: TileMap) -> Array:
 	return out
 
 
+func _spawn_planned(unit_name: String, item: Dictionary, seed_value: int) -> void:
+	var at := _world().map_to_local(item["cell"])
+	spawn_unit({"name": unit_name, "type": item["type"], "pos": at, "seed": seed_value})
+
+
+func _valid_spawn(at: Vector2) -> bool:
+	var map := _world()
+	return map != null and WorldCellQueries.valid_position(map, map.to_local(to_global(at)))
+
+
+func spawn_unit(data: Dictionary) -> Mob:
+	if not multiplayer.is_server() or not _valid_spawn(data["pos"]):
+		return null
+	return spawner.spawn(data) as Mob
+
+
 func _make_mob(data: Dictionary) -> Node:
+	if multiplayer.is_server() and not _valid_spawn(data["pos"]):
+		return null
 	var mob: Mob = load(MOB_SCENE_PATH).instantiate()
 	mob.name = data["name"]
 	mob.setup(data["type"], data["pos"], data["seed"])

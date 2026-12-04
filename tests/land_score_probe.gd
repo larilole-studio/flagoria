@@ -84,9 +84,7 @@ func _peer_ready(main) -> bool:
 
 
 func _park_mobs(main) -> void:
-	for node in main.get_node("World/Mobs").get_children():
-		if node is Mob:
-			node.global_position = Vector2(100000, 100000)
+	park_mobs(main)
 
 
 func _write(main, world, me: Node2D) -> void:

@@ -3,14 +3,14 @@
 build_barracks.gd	global_position write	1
 build_castle.gd	global_position write	1
 build_guard_post.gd	global_position write	1
-castle_sync.gd	global_position write	2
+castle_sync.gd	global_position write	1
 chop_trees.gd	global_position write	1
 chop_trees.gd	set_cell	2
 cities.gd	global_position write	1
 cities.gd	inventory write	1
 combat_hud.gd	global_position write	2
 combat_hud.gd	set_cell	3
-defense_tower.gd	global_position write	4
+defense_tower.gd	global_position write	2
 footprint_rotation.gd	global_position write	1
 footprint_rotation.gd	inventory write	1
 mob_raid.gd	global_position write	2
@@ -21,8 +21,7 @@ object_removals_save.gd	global_position write	1
 object_removals_save.gd	set_cell	3
 sky_islands.gd	global_position write	1
 soldier_fight.gd	global_position write	3
-tower_capture.gd	global_position write	2
 wall_collar_sides.gd	global_position write	1
 wall_health.gd	global_position write	2
 wall_junctions.gd	global_position write	1
-walls_cities.gd	global_position write	2
+walls_cities.gd	global_position write	1

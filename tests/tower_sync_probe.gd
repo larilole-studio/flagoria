@@ -45,9 +45,7 @@ func _run() -> void:
 			main.get_node("World/LandScore").set_physics_process(false)
 			main.get_node("FlagsHeldPoints").set_physics_process(false)
 			main.get_node("Discovery").set_physics_process(false)
-			for node in main.get_node("World/Mobs").get_children():
-				if node is Mob:
-					node.global_position = Vector2(100000, 100000)
+			park_mobs(main)
 		host_listening()
 	else:
 		await join_game(main)
@@ -334,9 +332,7 @@ func _scripted_ticks(main, world, text: String) -> void:
 	var info := _tower_wood(world)
 	if info.is_empty():
 		return
-	for node in main.get_node("World/Mobs").get_children():
-		if node is Mob:
-			node.global_position = Vector2(100000, 100000)
+	park_mobs(main)
 	if main.multiplayer == null:
 		return
 	var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))

@@ -118,7 +118,7 @@ static func from_changes(changes: Dictionary, map: _WorldMap) -> Array:
 				or cell == null
 			):
 				continue
-			if map.predict_cell(cell)[0] != TileCatalog.WATER:
+			if not WorldCellQueries.is_buildable(map, cell, true):
 				continue
 			var atlas: Vector2i = atlases[str(entry["tile"])]
 			out.append([cell.x, cell.y, atlas.x, atlas.y])
@@ -149,7 +149,7 @@ func build_bridge(from: Vector2i, to: Vector2i) -> bool:
 	var step := Vector2i.RIGHT if from.y == to.y else Vector2i.DOWN
 	for i in length:
 		var c := first + step * i
-		if _bridge_cells.has(c) or _map.predict_cell(c)[0] != TileCatalog.WATER:
+		if not WorldCellQueries.is_buildable(_map, c, true):
 			return false
 	for i in length:
 		var c := first + step * i
@@ -233,7 +233,7 @@ func _neighbour(cell: Vector2i) -> String:
 	## rope belongs on a shore, not on the cell where two placements meet.
 	if _bridge_cells.has(cell):
 		return "bridge"
-	if _map.ground_is_walkable(_map.predict_cell(cell)[0]):
+	if WorldCellQueries.is_buildable(_map, cell):
 		return "land"
 	return "open"
 

@@ -51,7 +51,7 @@ func spawn_near(origin: Vector2i) -> void:
 			best = cell
 			if distance == preferred:
 				break
-	if best != origin:
+	if best != origin and WorldCellQueries.is_standable(_map, best):
 		$MultiplayerSpawner.spawn(_map.map_to_local(best))
 
 
@@ -142,6 +142,11 @@ static func _in_reach(actor: Node2D, merchant: Mob) -> bool:
 
 
 func _make_trader(at: Vector2) -> Node:
+	if (
+		multiplayer.is_server()
+		and not WorldCellQueries.valid_position(_map, _map.to_local(to_global(at)))
+	):
+		return null
 	var merchant: Mob = load(MobSpawner.MOB_SCENE_PATH).instantiate()
 	merchant.name = TRADER_NAME
 	merchant.setup(MobCatalog.TRADER, at, 0)

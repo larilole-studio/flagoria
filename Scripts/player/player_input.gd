@@ -76,7 +76,11 @@ static func _move_with_building_exits(player: CharacterBody2D, delta: float) -> 
 			if map.is_hero_exit(map.get_coords_for_body_rid(obstacle), peer_id):
 				PhysicsServer2D.body_add_collision_exception(body, obstacle)
 				ignored.append(obstacle)
+	var before := player.global_position
 	player.move_and_slide()
+	if not WorldCellQueries.valid_position(map, map.to_local(player.global_position)):
+		player.global_position = before
+		player.velocity = Vector2.ZERO
 	for obstacle in ignored:
 		PhysicsServer2D.body_remove_collision_exception(body, obstacle)
 

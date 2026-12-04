@@ -23,9 +23,7 @@ func _run() -> void:
 			printerr("generated_building_probe: could not host: " + error)
 			quit(1)
 			return
-		for node in main.get_node("World/Mobs").get_children():
-			if node is Mob:
-				node.global_position = Vector2(100000, 100000)
+		park_mobs(main)
 		host_listening()
 	else:
 		await join_game(main)

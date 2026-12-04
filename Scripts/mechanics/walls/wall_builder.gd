@@ -100,7 +100,7 @@ func place_cells(cells: Array[Vector2i], owner := 0) -> bool:
 	if cells.is_empty():
 		return false
 	for cell in cells:
-		if _wall_cells.has(cell):
+		if _wall_cells.has(cell) or not WorldCellQueries.is_buildable(_map, cell):
 			return false
 	for cell in cells:
 		_wall_cells[cell] = _entry(owner, false)
@@ -182,9 +182,14 @@ func replace_from_host(rows: Array) -> void:
 	## Reconcile host topology and HP together. Plain cells are legacy walls.
 	var keep := {}
 	for row in rows:
-		if row is Vector2i:
+		if row is Vector2i and WorldCellQueries.is_buildable(_map, row):
 			keep[row] = [row, 0, false, hp(row) if has_wall(row) else MAX_HP]
-		elif row is Array and row.size() == 4 and row[0] is Vector2i:
+		elif (
+			row is Array
+			and row.size() == 4
+			and row[0] is Vector2i
+			and WorldCellQueries.is_buildable(_map, row[0])
+		):
 			keep[row[0]] = row
 	var changed := false
 	for cell: Vector2i in _wall_cells.keys():

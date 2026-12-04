@@ -27,7 +27,22 @@ buildings. Older placements without HP start full.
 from detached placement snapshots and redraws when placement health, drawn
 ground, or HP tuning changes.
 
+## Terrain validation
+
+The host checks walkable ground through `world_cell_queries.gd` before
+building, accepting hero position updates, spawning units, or moving raiders.
+The check can read terrain before a chunk is painted. Structures and walls
+require land under the whole footprint. Planks still use the existing
+supported water path and provide walkable ground. A restored structure row
+on void is dropped, and a hero save with a void position uses the join spot.
+
 ## Verification
+
+- **Terrain seam.** `test_void_placements` checks building and unit rejection on
+  void across three fixed seeds, along with a land castle and a walkable plank.
+- **Peer terrain seam.** `test_building_health_two_players` sends a tower request
+  from the shore and sends position and order updates targeting the adjacent
+  void. The host keeps the client hero on land and builds nothing there.
 
 - **Unit seam.** `test_tuning_defaults_and_live_price` checks the registered
   defaults. `test_building_health_tuning` checks fallback HP and overrides. `test_building_health_save` checks neutral and mob ownership,

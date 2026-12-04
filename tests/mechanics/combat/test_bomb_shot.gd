@@ -1,4 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
+
+const LandFixture = preload("res://tests/helpers/land_fixture.gd")
 ## Host throw and blast geometry. Time cost: about 1.5 s.
 
 const PLAYER := preload("res://Scripts/player/character_body_2d.tscn")
@@ -14,6 +16,7 @@ func _test_bomb_shot() -> int:
 	world.get_node("TowerGuns").set_physics_process(false)
 	var map := world.get_node("worldMap") as WorldMap
 	map.set_process(false)
+	map.apply_map_params(LandFixture.params())
 	var bombs := world.get_node("BombThrows") as BombThrows
 	var landing_cell := Vector2i(15, 8)
 	var landing := map.to_global(map.map_to_local(landing_cell))
@@ -167,6 +170,7 @@ func _test_bomb_cooldown() -> int:
 	world.get_node("TowerGuns").set_physics_process(false)
 	var map := world.get_node("worldMap") as WorldMap
 	map.set_process(false)
+	map.apply_map_params(LandFixture.params())
 	var bombs := world.get_node("BombThrows") as BombThrows
 	var origin := Vector2(200, 200)
 	_spawn(PLAYER, world, origin - AttackAim.ORIGIN, "1")

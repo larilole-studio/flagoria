@@ -28,9 +28,7 @@ func _run() -> void:
 			quit(1)
 			return
 		main.get_node("World/TowerCapture").set_physics_process(false)
-		for node in main.get_node("World/Mobs").get_children():
-			if node is Mob:
-				node.global_position = Vector2(100000, 100000)
+		park_mobs(main)
 		host_listening()
 	else:
 		await join_game(main)
@@ -98,7 +96,9 @@ func _viewpoint(world) -> Vector2:
 	if n == 0:
 		return Vector2.ZERO
 	var mid := Vector2i(roundi(sum.x / n), roundi(sum.y / n))
-	return world.to_global(world.map_to_local(mid + Vector2i(0, 2)))
+	var land: Variant = WorldCellQueries.nearest_land(world, mid + Vector2i(0, 2))
+	var spot: Vector2 = world.map_to_local(land if land != null else world.resolve_player_spawn())
+	return world.to_global(spot)
 
 
 func _without_clear_margin(image: Image) -> Image:

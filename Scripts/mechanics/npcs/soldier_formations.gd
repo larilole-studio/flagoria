@@ -51,6 +51,8 @@ static func order_at(
 	var map := world.get_node_or_null("worldMap") as TileMap
 	if body == null or Interaction.player_dead(body) or map == null:
 		return false
+	if not WorldCellQueries.valid_position(map, map.to_local(target)):
+		return false
 	var requested := {}
 	for unit_name in names:
 		requested[unit_name] = true

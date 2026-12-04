@@ -8,26 +8,38 @@ func run() -> void:
 	step("start")
 	if not await start_game():
 		return
-	var mobs: Node = current_scene.get_node("World/Mobs")
+	var mobs: MobSpawner = current_scene.get_node("World/Mobs")
 	mobs.set_physics_process(false)
-	for node in mobs.get_children():
-		if node is Mob:
-			node.set_physics_process(false)
-			node.global_position = Vector2(100000, 100000)
+	mobs.clear_mobs()
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var flag := _castle_flag(map)
-	if flag == Vector2i.ZERO:
-		printerr("defense tower: the host castle has no flag")
-		done(false)
-		return
 	var centre: Vector2 = map.to_global(map.map_to_local(flag))
-	var foe := _foe()
 	# The gate is south of the flag. 50 px is the clear gate-front cell, inside
 	# the 80 px range. The host starts on that same cell and would block the
 	# ray, so step them east of the shot. 140 px is outside the range.
 	var host := hero()
-	host.global_position = centre + Vector2(36, 70)
-	foe.global_position = centre + Vector2(0, 50)
+	var host_spot := _land_spot(map, centre + Vector2(36, 70))
+	var in_range := _land_spot(map, centre + Vector2(0, 50))
+	var out_of_range := _outside_range(map, centre)
+	if (
+		flag == Vector2i.ZERO
+		or not host_spot.is_finite()
+		or not in_range.is_finite()
+		or not out_of_range.is_finite()
+		or in_range.distance_to(centre) >= 80.0
+		or out_of_range.distance_to(centre) <= 80.0
+	):
+		printerr(
+			"defense tower: no land at the required ranges: ",
+			centre,
+			host_spot,
+			in_range,
+			out_of_range
+		)
+		done(false)
+		return
+	host.global_position = host_spot
+	var foe := _foe(in_range)
 	var health: PlayerHealth = foe.get_node("Health")
 	var before := health.health
 	step("in-range")
@@ -45,7 +57,7 @@ func run() -> void:
 	await snapshot("tower-in-range")
 	step("out-of-range")
 	var seen := health.health
-	foe.global_position = centre + Vector2(0, 140)
+	foe.global_position = out_of_range
 	var started := Time.get_ticks_msec()
 	var dropped := false
 	if not await wait_until(
@@ -67,6 +79,31 @@ func run() -> void:
 	done(true)
 
 
+func _land_spot(map: TileMap, at: Vector2) -> Vector2:
+	if WorldCellQueries.valid_position(map, map.to_local(at)):
+		return at
+	var cell: Variant = WorldCellQueries.nearest_land(map, map.local_to_map(map.to_local(at)))
+	return map.to_global(map.map_to_local(cell)) if cell != null else Vector2.INF
+
+
+func _outside_range(map: TileMap, centre: Vector2) -> Vector2:
+	var preferred := centre + Vector2(0, 140)
+	var cell := map.local_to_map(map.to_local(preferred))
+	var best := Vector2.INF
+	var distance := INF
+	for y in range(-12, 13):
+		for x in range(-12, 13):
+			var candidate := cell + Vector2i(x, y)
+			var at := map.to_global(map.map_to_local(candidate))
+			var score := at.distance_squared_to(preferred)
+			if score >= distance or at.distance_to(centre) <= 88.0:
+				continue
+			if WorldCellQueries.is_buildable(map, candidate) and map.predicted_clear(candidate):
+				distance = score
+				best = at
+	return best
+
+
 func _castle_flag(map: TileMap) -> Vector2i:
 	var placed: Dictionary = map.placed_structures()
 	var towers: Dictionary = map._structures.towers()
@@ -76,7 +113,7 @@ func _castle_flag(map: TileMap) -> Vector2i:
 	return Vector2i.ZERO
 
 
-func _foe() -> CharacterBody2D:
+func _foe(at: Vector2) -> CharacterBody2D:
 	## Offline the host is body "1". This body is the other player the tower shoots.
 	var body: CharacterBody2D = load("res://Scripts/player/character_body_2d.tscn").instantiate()
 	body.name = "2"
@@ -84,6 +121,8 @@ func _foe() -> CharacterBody2D:
 	var cam := body.get_node_or_null("Camera2D") as Camera2D
 	if cam:
 		cam.enabled = false
-	current_scene.get_node("World").add_child(body)
+	var world: Node2D = current_scene.get_node("World")
+	body.position = world.to_local(at)
+	world.add_child(body)
 	body.set_physics_process(false)
 	return body

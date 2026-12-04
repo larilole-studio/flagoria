@@ -13,6 +13,17 @@ const ACCEL = 120
 const FRICTION = 95
 
 var input = Vector2.ZERO
+## The synchronizer writes through this property so a rejected network update
+## cannot move the physics body, even for the duration of multiplayer polling.
+var replicated_position: Vector2:
+	get:
+		return position
+	set(at):
+		var map := get_node_or_null("../worldMap") as TileMap
+		if map != null and (multiplayer.is_server() or map.player_spawned):
+			if not WorldCellQueries.valid_position(map, map.to_local(get_parent().to_global(at))):
+				return
+		position = at
 
 @onready var camera = $Camera2D
 @onready var joystick = get_node_or_null(^"/root/Flagoria/CanvasLayer1/player_joystick")  # none when the hero runs outside the game scene, as in tests

@@ -475,6 +475,8 @@ func can_stand_at(pos: Vector2) -> bool:
 	var half: Vector2 = MobCatalog.stat(mob_type, "body") * 0.5
 	for corner in 4:
 		var cell := _feet_cell(pos, half, corner)
+		if not WorldCellQueries.is_standable(_world, cell):
+			return false
 		if _world.is_owned_gate(cell, owner_peer):
 			continue
 		if not _world.predicted_clear(cell) or _world.has_wall(cell):

@@ -1,9 +1,12 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const LandFixture = preload("res://tests/helpers/land_fixture.gd")
+
 
 func _test_soldier_formation_losses_and_save() -> int:
 	print("-- test_soldier_formation_losses_and_save")
 	var scene := mount_main_scene()
+	scene.get_node("World/worldMap").apply_map_params(LandFixture.params())
 	var troops: SoldierRequests = scene.get_node("World/Soldiers")
 	troops.set_physics_process(false)
 	var formations := SoldierFormations.new()

@@ -228,13 +228,10 @@ func _apply_params_to_world(params: MapGenParams) -> void:
 
 
 func _land_spawn_position(for_player: Node = null) -> Vector2:
-	## The map's land spawn point. For a player, the nearest spot near it that
-	## no other living player stands on (see SPAWN_RADIUS in Scripts/world/spawn_finder.gd).
-	var world = get_node("World/worldMap")
-	var cell = world.resolve_player_spawn()
-	if for_player == null:
-		return world.map_to_local(cell)
-	return world.free_spawn_position(cell, _taken_spawn_spots(for_player))
+	var taken: Array[Vector2] = [] if for_player == null else _taken_spawn_spots(for_player)
+	return WorldCellQueries.player_spawn_position(
+		get_node("World/worldMap"), taken, for_player != null
+	)
 
 
 func _taken_spawn_spots(except: Node) -> Array[Vector2]:
@@ -418,9 +415,12 @@ func add_player(peer_id):
 	player.name = str(peer_id)
 	print("player added", player.name)
 	player.position = _land_spawn_position(player)
+	if not player.position.is_finite():
+		player.free()
+		return
 	if _saved_player_ready and player.name == "1":
 		var saved_at: Variant = PlayerSave.position_of(_saved_player)
-		if saved_at is Vector2:
+		if saved_at is Vector2 and WorldCellQueries.valid_position(world, saved_at):
 			player.position = saved_at
 	get_node("/root/Flagoria/World").add_child(player)
 	if _saved_player_ready and player.name == "1":

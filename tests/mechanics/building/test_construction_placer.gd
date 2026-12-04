@@ -73,8 +73,8 @@ func _shore_water_run(world, length: int) -> Array[Vector2i]:
 
 
 func _test_construction_placer_plank_occupied() -> int:
-	## A plank cell under a player, a mob, a wall or a structure is refused as
-	## occupied (#380 item 2): nothing is written and no wood is spent, and the
+	## A plank cell overlapping a player or a mob is refused as occupied
+	## (#380 item 2): nothing is written and no wood is spent, and the
 	## host's place_for_peer (peer requests, #297) refuses it too. Each case gets
 	## a fresh map, so one case's result cannot hide another's.
 	## Time cost: about 0.2 s in tools/verify.sh (~2.5 s alone with --only=,
@@ -88,9 +88,7 @@ func _test_construction_placer_plank_occupied() -> int:
 	var inventory: Inventory = scene.get_node("Inventory")
 	inventory.add(Inventory.WOOD, 5)
 	var placer := ConstructionPlacer.new(world)
-	var tower := StructurePlacer.load_named(ConstructionPlacer.TOWER_STRUCTURE)
-	var offset: Vector2i = StructurePlacer.footprint(tower, Vector2i.ZERO).keys()[0]
-	for what in ["bare", "player", "mob", "wall", "structure"]:
+	for what in ["bare", "player", "mob"]:
 		var run := _shore_water_run(world, 2)  # applies the params: no bridge, wall or structure
 		if run.is_empty():
 			printerr("FAIL construction_placer_plank_occupied: no 2 water cells east of land")
@@ -109,19 +107,6 @@ func _test_construction_placer_plank_occupied() -> int:
 				occupier = load("res://Mobs/mob.tscn").instantiate()
 				occupier.setup(MobCatalog.SLIME, at, 1)
 				scene.get_node("World/Mobs").add_child(occupier)
-			"wall":
-				world.place_wall_cells(target)  # the writer itself does not check ground
-			"structure":
-				# A footprint over the cell, as a joining peer's list would put it.
-				world.replace_structures([[ConstructionPlacer.TOWER_STRUCTURE, 1, run[1] - offset]])
-				if not world._structures.has_cell(run[1]):
-					printerr(
-						(
-							"FAIL construction_placer_plank_occupied: the test tower does not cover %s"
-							% run[1]
-						)
-					)
-					fail += 1
 		var wood := inventory.count_of(Inventory.WOOD)
 		var reasons: Array[String] = placer.can_place(BuildCosts.PLANK, target, inventory)
 		if what == "bare":

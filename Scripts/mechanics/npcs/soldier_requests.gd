@@ -207,7 +207,7 @@ func spawn_saved(row: Dictionary) -> Soldier:
 	if spawner == null:
 		return null
 	var name := str(row.get("name", "soldier_saved"))
-	return spawner.spawn(_spawn_dict(name, row)) as Soldier
+	return _spawn_unit(spawner, _spawn_dict(name, row))
 
 
 func soldiers() -> Array:
@@ -240,7 +240,7 @@ func _spawn_job(job: Dictionary) -> bool:
 		"barracks_anchor": anchor,
 		"seed": hash(Vector2i(peer_id, index)),
 	}
-	return spawner.spawn(_spawn_dict(node_name, data)) != null
+	return _spawn_unit(spawner, _spawn_dict(node_name, data)) != null
 
 
 static func spawn_cell(map: TileMap, anchor: Vector2i, rotation: int) -> Vector2:
@@ -253,7 +253,7 @@ static func spawn_cell(map: TileMap, anchor: Vector2i, rotation: int) -> Vector2
 		var cell: Vector2i = anchor + off
 		if footprint.has(cell):
 			continue
-		if map.predicted_clear(cell):
+		if WorldCellQueries.is_standable(map, cell) and map.predicted_clear(cell):
 			return map.map_to_local(cell)
 	return Vector2.INF
 
@@ -278,7 +278,20 @@ func _spawn_dict(name: String, data: Dictionary) -> Dictionary:
 	}
 
 
+func _spawn_unit(spawner: MultiplayerSpawner, data: Dictionary) -> Soldier:
+	if not _valid_spawn(data["pos"]):
+		return null
+	return spawner.spawn(data) as Soldier
+
+
+func _valid_spawn(at: Vector2) -> bool:
+	var map := _map()
+	return map != null and WorldCellQueries.valid_position(map, map.to_local(to_global(at)))
+
+
 func _make_soldier(data: Dictionary) -> Node:
+	if multiplayer.is_server() and not _valid_spawn(data["pos"]):
+		return null
 	var soldier: Soldier = load(Soldier.SOLDIER_SCENE).instantiate()
 	soldier.name = data["name"]
 	soldier.setup_soldier(data)

@@ -129,7 +129,8 @@ func generate_at_player() -> bool:
 
 func generate(origin: Vector2i, width: int, height: int, seed_value: int, style: int) -> bool:
 	## Host only. Overlap refuses. Full-edge touch merges with the lowest-index neighbour.
-	if not _is_host():
+	var map := _map()
+	if not _is_host() or map == null:
 		return false
 	width = clampi(width, 4, 16)
 	height = clampi(height, 4, 16)
@@ -142,6 +143,10 @@ func generate(origin: Vector2i, width: int, height: int, seed_value: int, style:
 		"x": origin.x,
 		"y": origin.y,
 	}
+	for y in height:
+		for x in width:
+			if not WorldCellQueries.is_buildable(map, origin + Vector2i(x, y)):
+				return false
 	for existing in _records:
 		if BuildingMerge.rectangles_overlap(existing, record):
 			return false
