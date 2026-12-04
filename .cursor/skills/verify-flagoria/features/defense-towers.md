@@ -4,9 +4,9 @@ Drive: drives/defense_tower.gd
 Source: Scripts/mechanics/defense/tower_guns.gd
 Source: Scripts/mechanics/structures/structure_art.gd
 
-A player-owned flag tower shoots enemy players (#37), hostile mobs (#882) and enemy soldiers (#887). Wooden towers, castles and guard posts place and capture. `World/TowerGuns` (`Scripts/mechanics/defense/tower_guns.gd`) ticks on the host only. A tower picks the nearest living target in range, excluding its owner, friendly soldiers and neutral traders, then checks line of sight. Player damage uses `PlayerHealth.take_damage` and mob damage uses `Mob.take_hit`. A 0.32 s silver-tipped pixel bolt follows a hit. The host sends the cosmetic flight to connected peers, which animate and fade it locally. Neutral (`0`) and mob (`-1`) owners do not shoot. The owner is read live, so a captured tower shoots for the new peer on the next tick. Existing replication carries player health, mob health and mob despawns to peers. Cooldown stays local to the host.
+A player-owned flag tower shoots enemy players (#37), hostile mobs (#882) and enemy soldiers (#887). Wooden towers, castles and guard posts place and capture. The host runs targeting and damage in `World/TowerGuns`. A tower picks the nearest living target in range, excluding its owner, friendly soldiers and neutral traders, then checks line of sight. A silver-tipped pixel bolt starts at the tower flag, follows the living target at 150 px/s and snaps to the closest of eight headings as it travels. On arrival the host applies damage through `PlayerHealth.take_damage` or `Mob.take_hit` and sends the impact point to peers for a brief spark. A late joiner receives bolts and sparks that are still active. Neutral (`0`) and mob (`-1`) owners do not shoot. The owner is read live, so a captured tower shoots for the new peer on the next tick. Existing replication carries player health, mob health and mob despawns to peers. Cooldown stays local to the host.
 
-The ray starts 12 px out from the flag toward the target. A ray that starts on the flag hits the tower ring. The target's own body is not cover. A wall on the ray does not spend the cooldown.
+The sight ray starts 12 px out from the flag toward the target. A ray that starts on the flag hits the tower ring. The target's own body is not cover. A wall on the ray does not spend the cooldown.
 
 Range, damage and cooldown are host `GameSettings`, with menu rows under the mob spawn row: range 80 px (32–160, step 8), damage 1 (1–3), cooldown 1.5 s (0.5–5, step 0.1). The default cooldown is 1.5 s because a hit's invulnerability lasts 1.0 s. A client's settings file is not the match.
 
@@ -20,13 +20,13 @@ cracks. At zero health the sprite clears with the plot.
 ## Sub-features
 
 - `tower-guns-target` the nearest other living player inside the range is hit; the owner is ignored even when closer; outside the range there is no shot.
-- `tower-guns-cooldown` two ticks inside the cooldown drop health once.
+- `tower-guns-cooldown` a bolt applies damage only when it reaches the moving target, once per shot.
 - `tower-guns-sight` a wall between the ring and the target suppresses the shot and does not spend the cooldown.
 - `tower-guns-destruction` a standing tower fires while damaged. When health reaches zero, the host clears its cooldown and stops firing. See the [building health checks](./building-health.md).
 - `tower-guns-owners` owners 0 and -1 do not shoot.
 - `tower-guns-hostile-mobs` the unit test checks that a hostile mob can win over a farther enemy player, while the closer trader and owner are safe. It checks that cover and the cooldown prevent shots and that the tower ignores a mob outside its range.
 - `tower-guns-enemy-soldiers` the unit test checks that a nearer friendly soldier is safe while the enemy takes the hit. The peer test trains a host soldier, orders it into a client tower’s range, observes damage and defeat on both peers, and checks the late joiner sees it removed.
-- `tower-arrow-flight` the unit test checks the arrow tip at launch, in flight and on arrival, including the fade and expiration. The two-player test compares the start, end and duration observed on both peers and connects a late joiner during a cosmetic shot and checks that only the already-connected peers see that shot.
+- `tower-arrow-flight` the unit tests check launch at the flag, equal speed over two distances, tracking, damage and spark expiration. The peer test compares the live path and observes impact on both peers, then joins a third peer during a bolt flight and observes its impact on all three.
 - `tower-gun-sync` the client places a tower with the existing request; the host, pinned inside 80 px, loses health on both peers; outside the range that health stays; the builder's health stays full; a late joiner sees the health.
 - `tower-gun-mob-sync` in the two-player test, a slime walks from outside the host tower's range into it. Both peers see its HP change from 2 to 1 to 0 and then see it despawn. A late joiner receives the surviving mob and sees no defeated slime.
 
@@ -46,7 +46,7 @@ Preconditions: `doctor.sh` exits `0`.
 - **Proof.** Headers `-- test_tower_guns`, `-- test_tower_guns_hostile_mobs`, `-- test_tower_arrow_flight`, `-- test_tower_guns_enemy_soldiers` and `-- test_tower_gun_two_players` with no `FAIL` after them.
 - **Time cost.** Each tower unit test is about 0.4 s in `tools/verify.sh`. `test_tower_gun_two_players` runs once in `tools/verify.sh` and at the stress tier in the Netcode stress job. The mob phase adds about 3 s and the soldier phase adds about 6 s.
 - **Drive (live).** `./.cursor/skills/verify-flagoria/bin/launch.sh drives/defense_tower.gd --display`. Offline, the host castle shoots a body named `2` standing just south of the gate, then that body steps outside the range.
-- **Look.** `tower-in-range.png` shows the second body at the gate and an arrow in flight from the castle flag. `tower-out-of-range.png` shows that body further south, with no new arrow, and its health unchanged.
+- **Look.** `tower-in-range.png` shows the second body at the gate and a bolt in flight from the castle flag before damage. `tower-impact.png` shows the spark and the hit at the gate. `tower-out-of-range.png` shows that body further south, with no new arrow, and its health unchanged.
 - **Peer capture.** With scratch XDG data, config and cache directories, run `LP_NUM_THREADS=2 FLAGORIA_TOWER_ARROW_SHOTS=<existing-output-directory> xvfb-run -a godot --headless --max-fps 60 --path . --script res://tests/run_tests.gd -- --only=tower_gun_two_players`. The host and first client render their first arrow to `host.png` and `place.png`. Substitute `FLAGORIA_TOWER_SOLDIER_SHOTS` to capture the shot at the soldier instead.
 - **Bastion art.** The [build](./build-tower.md), [capture](./tower-capture.md)
   and [building health](./building-health.md) drives show the preview, red and
