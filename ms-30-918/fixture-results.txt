@@ -1,0 +1,11 @@
+Building exits and late-join health
+
+On untouched Home Island terrain, the building-exits drive stopped while
+walking to the guard post site. The same coordinates and failure appeared in
+GitHub CI and in the local baseline. With Medium selected, the drive passed
+the castle and palisade checks and every approach to the sawmill, mine, guard
+post, barracks and wooden tower.
+
+The previous stress run sampled six health on the late copy of the host
+before its five-health reply arrived. After waiting for that reply, eight
+late-join stress runs passed, with no retries and a worst time of 11 seconds.
