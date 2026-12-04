@@ -2,30 +2,10 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Each player starts with one castle (structures/castle.txt, #271).
 
 
-func _castle() -> Structure:
-	if not FileAccess.file_exists("res://structures/castle.txt"):
-		return null
-	return (
-		Structure.parse(FileAccess.get_file_as_string("res://structures/castle.txt"))["structure"]
-	)
-
-
-func _legend_cell(s: Structure, anchor_cell: Vector2i, tile_prefix: String) -> Vector2i:
-	## The map cell of the first object entry whose tile starts with
-	## `tile_prefix`, for `s` placed with its anchor on `anchor_cell`.
-	for y in s.size.y:
-		for x in s.size.x:
-			var o: String = s.layers["object"][y][x]
-			if o != Structure.EMPTY and s.legend[o]["tile"].begins_with(tile_prefix):
-				return anchor_cell + Vector2i(x, y) - s.anchor
-	return Vector2i.MAX
-
-
 func _check_castle(label: String, world, s: Structure) -> Dictionary:
 	## {"fail": count, "front": the land cell outside the gate} for the one
-	## castle on `world`: owned by the host, every cell on land, an open gate
-	## with clear land outside it that reaches at least SPAWN_MIN_REACHABLE
-	## clear cells, a clear courtyard inside, and the host's blue flag.
+	## castle on `world`: owned by the host, a solid plot on land, and a
+	## capture point at the closed gate with clear land outside it.
 	var out := {"fail": 0, "front": Vector2i.MAX}
 	var listed: Dictionary = world.placed_structures()
 	if listed.size() != 1:
@@ -43,25 +23,14 @@ func _check_castle(label: String, world, s: Structure) -> Dictionary:
 		out["fail"] += 1
 	var anchor: Vector2i = entry["anchor"]
 	for c: Vector2i in StructurePlacer.footprint(s, anchor):
-		if not world.ground_is_walkable(world.predict_cell(c)[0]):
-			printerr("FAIL start_castle %s: castle cell %s is not on land" % [label, c])
+		if not world.ground_is_walkable(world.predict_cell(c)[0]) or world.predicted_clear(c):
+			printerr("FAIL start_castle %s: castle cell %s is not solid on land" % [label, c])
 			out["fail"] += 1
 			break
-	var gate := _legend_cell(s, anchor, "WALL_GATE_")
-	var front := gate + Vector2i(0, 1)
+	var front := anchor + Vector2i.DOWN
 	out["front"] = front
-	if world.get_cell_atlas_coords(1, gate) != TileCatalog.WALL_GATE_H_OPEN:
-		printerr(
-			(
-				"FAIL start_castle %s: gate %s drawn %s, want an open gate"
-				% [label, gate, world.get_cell_atlas_coords(1, gate)]
-			)
-		)
-		out["fail"] += 1
-	if not world.is_clear_ground(front) or not world.is_walkable_land(gate + Vector2i.UP):
-		printerr(
-			"FAIL start_castle %s: outside %s or inside the gate is not clear land" % [label, front]
-		)
+	if world.predict_cell(anchor)[1] != TileCatalog.WALL_GATE_H or not world.is_clear_ground(front):
+		printerr("FAIL start_castle %s: expected a closed gate with clear land outside" % label)
 		out["fail"] += 1
 	var reach: int = world.reachable_clear_cells(front).size()
 	if reach < world.SPAWN_MIN_REACHABLE:
@@ -72,42 +41,15 @@ func _check_castle(label: String, world, s: Structure) -> Dictionary:
 			)
 		)
 		out["fail"] += 1
-	var flag := _legend_cell(s, anchor, "PROP_FLAG_")
-	if (
-		flag != gate + Vector2i.UP
-		or world.get_cell_atlas_coords(1, flag) != TileCatalog.PROP_FLAG_BLUE
-	):
-		printerr("FAIL start_castle %s: flag %s is not the host's blue" % [label, flag])
-		out["fail"] += 1
 	return out
 
 
 func _check_gate_fit(label: String, world, player: CharacterBody2D, front: Vector2i) -> int:
-	## The player's body walks from the gate front through the open gate
-	## into the courtyard without touching a wall, while a step from the
-	## gate cell into the wall beside it collides (so the walls are live).
 	await physics_frame
 	await physics_frame
-	var at := func(cell: Vector2i) -> Transform2D:
-		return Transform2D(0.0, world.to_global(world.map_to_local(cell)))
-	var step := func(from: Vector2i, to: Vector2i) -> Vector2:
-		return world.to_global(world.map_to_local(to)) - world.to_global(world.map_to_local(from))
-	var gate := front + Vector2i(0, -1)
-	var court := front + Vector2i(0, -2)
-	# A few pixels into the flag cell leave room for the body in front of the keep.
-	var entrance := Vector2(0, 4)
-	var through: bool = player.test_move(at.call(front), step.call(front, court) + entrance)
-	var into_keep: bool = player.test_move(
-		Transform2D(0.0, world.to_global(world.map_to_local(court)) + entrance), Vector2(0, -16)
-	)
-	var into_wall: bool = player.test_move(at.call(gate), step.call(gate, gate + Vector2i(-1, 0)))
-	if through or not into_wall or not into_keep:
-		printerr(
-			(
-				"FAIL start_castle %s: gate collision %s, side wall %s, solid keep %s"
-				% [label, through, into_wall, into_keep]
-			)
-		)
+	var start: Vector2 = world.to_global(world.map_to_local(front))
+	if not player.test_move(Transform2D(0.0, start), Vector2(0, -16)):
+		printerr("FAIL start_castle %s: the player can walk into the closed gate" % label)
 		return 1
 	return 0
 
@@ -115,10 +57,10 @@ func _check_gate_fit(label: String, world, player: CharacterBody2D, front: Vecto
 func _test_start_castle() -> int:
 	## Hosting a new world (alone) places the host's castle next to the
 	## spawn on seeds 11, 42 and 99 and the player starts outside its gate,
-	## where it also respawns, and its body fits through the gate. A spot taken by a player moves the search
+	## where it also respawns. A spot taken by a player moves the search
 	## outward. A dedicated server, with no player of its own, has none.
 	print("-- test_start_castle")
-	var s := _castle()
+	var s := StartCastle.structure()
 	if s == null:
 		printerr("FAIL start_castle: structures/castle.txt is missing or does not parse")
 		return 1
@@ -169,7 +111,7 @@ func _test_start_castle() -> int:
 			var first: Vector2i = world.placed_structures().values()[0]["anchor"]
 			var origin: Vector2i = SpawnFinder.resolve_player_spawn(world)
 			world.apply_map_params(_spawn_params(sv, biomes))
-			player.position = world.map_to_local(_legend_cell(s, first, "WALL_GATE_"))
+			player.position = world.map_to_local(first)
 			if not world.place_start_castle(me):
 				printerr("FAIL start_castle moved: no castle once the first spot is taken")
 				fail += 1

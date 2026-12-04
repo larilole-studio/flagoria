@@ -419,7 +419,7 @@ func add_player(peer_id):
 	print("player added", player.name)
 	player.position = _land_spawn_position(player)
 	if _saved_player_ready and player.name == "1":
-		var saved_at: Variant = PlayerSave.position_of(_saved_player)
+		var saved_at: Variant = PlayerSave.position_of(_saved_player, world)
 		if saved_at is Vector2:
 			player.position = saved_at
 	get_node("/root/Flagoria/World").add_child(player)

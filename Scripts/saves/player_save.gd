@@ -30,13 +30,14 @@ static func capture(game: Node) -> Dictionary:
 	return out
 
 
-static func position_of(data: Dictionary) -> Variant:
+static func position_of(data: Dictionary, world: TileMap = null) -> Variant:
 	## The saved world position, or null when the section does not name one
 	## (the player then uses the map's spawn).
 	var raw = data.get("position", null)
 	if not raw is Array or raw.size() != 2 or not _is_number(raw[0]) or not _is_number(raw[1]):
 		return null
-	return Vector2(float(raw[0]), float(raw[1]))
+	var at := Vector2(float(raw[0]), float(raw[1]))
+	return StartCastle.clear_saved_position(world, at) if world != null else at
 
 
 static func apply(game: Node, body: Node, data: Dictionary) -> void:
@@ -49,7 +50,7 @@ static func apply(game: Node, body: Node, data: Dictionary) -> void:
 	_apply_score(game, who, data.get("score", 0))
 	_apply_found(game, data.get("discovered", {}))
 	if body is Node2D:
-		var at: Variant = position_of(data)
+		var at: Variant = position_of(data, game.get_node_or_null("World/worldMap"))
 		if at is Vector2:
 			body.position = at
 			body.reset_physics_interpolation()

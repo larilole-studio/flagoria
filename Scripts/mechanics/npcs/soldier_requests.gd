@@ -207,7 +207,11 @@ func spawn_saved(row: Dictionary) -> Soldier:
 	if spawner == null:
 		return null
 	var name := str(row.get("name", "soldier_saved"))
-	return spawner.spawn(_spawn_dict(name, row)) as Soldier
+	var saved := _spawn_dict(name, row)
+	var map := _map()
+	if map != null:
+		saved["pos"] = StartCastle.clear_saved_position(map, saved["pos"])
+	return spawner.spawn(saved) as Soldier
 
 
 func soldiers() -> Array:

@@ -12,7 +12,7 @@ The overlap uses each character's standing art relative to its feet or formation
 
 ## How to get to it
 
-Host a world. The hero starts immediately south of the starting castle's open gate. Look for the hero's full head in front of the stone. When mobs or soldiers approach the near face of a wall, their overlapping bodies should also remain visible.
+Host a world. The hero starts immediately south of the starting castle's closed gate. Look for the hero's full head in front of the stone. When mobs or soldiers approach the near face of a wall, their overlapping bodies should also remain visible.
 
 ## Verification
 

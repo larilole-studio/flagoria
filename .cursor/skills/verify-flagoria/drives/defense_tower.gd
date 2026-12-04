@@ -23,9 +23,8 @@ func run() -> void:
 		return
 	var centre: Vector2 = map.to_global(map.map_to_local(flag))
 	var foe := _foe()
-	# The gate is south of the flag. 50 px is the clear gate-front cell, inside
-	# the 80 px range. The host starts on that same cell and would block the
-	# ray, so step them east of the shot. 140 px is outside the range.
+	# Use the clear lane south of the gate and keep the hero off the shot ray.
+	# The target starts within the 80 px range and later moves beyond it.
 	var host := hero()
 	host.global_position = centre + Vector2(36, 70)
 	foe.global_position = centre + Vector2(0, 50)

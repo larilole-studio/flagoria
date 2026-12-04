@@ -2,7 +2,7 @@
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Build a palisade ring around the starting castle, leave through its gate and
-## through a free building side, and show an enemy soldier stopped outside.
+## follow the west side of the building, and show an enemy soldier stopped outside.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
@@ -238,7 +238,7 @@ func _leave_through(gate: Vector2i) -> bool:
 
 
 func _building_side(gate: Vector2i) -> bool:
-	step("walk back in and out through the castle's west side")
+	step("walk back in and around to the castle's west side")
 	var inside := gate + Vector2i.DOWN
 	if (
 		not await Walk.walk(self, _map, hero(), gate)

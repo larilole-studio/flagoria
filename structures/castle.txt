@@ -4,13 +4,10 @@ version: 1
 size: 7x5
 anchor: 3,4
 tags: castle, starter
-; Each player's starting castle. The anchor is the gate; the player starts on the land below it.
-; The northern keep is solid. The courtyard flag sits one cell inside the gate.
+; The castle blocks its full plot. The anchor is the closed gate and capture point.
 legend:
   # = WALL_H auto
-  E = WALL_H auto hero_exit
-  F = PROP_FLAG_BLUE team
-  G = WALL_GATE_H auto open
+  G = WALL_GATE_H auto team
   K = CASTLE_KEEP_SOLID
   T = WALL_POST auto
   s = SAND
@@ -21,8 +18,8 @@ ground:
   .sssss.
   ...s...
 object:
-  TE####T
-  #.KKK.#
-  #.KKK.#
-  E..F..E
+  T#####T
+  #KKKKK#
+  #KKKKK#
+  #KKKKK#
   T##G##T

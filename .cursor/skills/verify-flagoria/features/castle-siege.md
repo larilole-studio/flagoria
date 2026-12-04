@@ -4,12 +4,13 @@ Drive: drives/castle_siege.gd
 Source: Scripts/mechanics/conquest/tower_capture.gd
 
 Starting castle flags resist capture while the castle has any HP. A breach
-lowers the flag and opens the normal five-second capture window. Taking the
+shows the dropped flag at the gate and opens the normal five-second capture window. Taking the
 flag restores full castle health and raises the new owner's colours.
 
 ## Screens
 
 - `castle-under-siege` — soldiers wear down the enemy castle.
+- `castle-blue` and `castle-red` — the matching gatehouses with their flags and team colours.
 - `castle-flag-dropped` — the empty HP bar and lowered flag remain on the map.
 - `castle-captured` — the hero took the flag and the castle recovered its HP.
 
@@ -17,7 +18,7 @@ flag restores full castle health and raises the new owner's colours.
 
 The fixture sets the opposing owner and deploys soldiers. The live host
 simulates their hits and the drive uses movement input to capture the flag.
-`test_start_castle_requires_breach` checks that a player on the open gate can capture the breached flag one cell north, after the 60 HP castle drops it. The peer scenario `test_castle_siege_two_players` sends sword attacks from the
+`test_start_castle_requires_breach` checks that an attacker can capture from two cells outside the gate after the 60 HP castle drops its flag, and that a defender at the gate pauses capture. The peer scenario `test_castle_siege_two_players` sends sword attacks from the
 client. The host and client see 60 → 50 → 0 HP, then 60 HP when the red flag is
 raised for the attacker. Only the defending host sees the building alert. The
 capture transfers 15 land points and the next flags-held award pays the attacker

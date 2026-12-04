@@ -57,6 +57,20 @@ static func place_for_peer(map: _WorldMap, owner: int) -> Variant:
 	return anchor
 
 
+static func clear_saved_position(map: _WorldMap, at: Vector2) -> Vector2:
+	## Older saves may have actors standing inside the former courtyard.
+	var entry := map.structure_placement_at(map.local_to_map(at))
+	if entry.get("name") != "castle":
+		return at
+	var angle := FootprintOrientation.angle_rad(int(entry.get("rotation", 0)))
+	var outside := Vector2(GATE_FRONT).rotated(angle)
+	var gate: Vector2i = map._structures.towers()[entry["id"]][0]
+	var front := gate + Vector2i(outside.round())
+	if not map.predicted_clear(front):
+		front = map.resolve_player_spawn()
+	return map.map_to_local(front)
+
+
 static func find_anchor(map: _WorldMap, castle: Structure, origin: Vector2i, keep := -1) -> Variant:
 	## The castle anchor whose gate front is nearest `origin` (ties by y,
 	## then x) where can_place gives no reason and the gate front is clear

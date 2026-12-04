@@ -2,7 +2,7 @@ extends "res://tests/helpers/probe_base.gd"
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
 const CASTLE := Vector2i(18, 24)
-const FLAG := CASTLE + Vector2i.UP
+const FLAG := CASTLE
 
 var _saw_alert := false
 var _paid := false
@@ -52,7 +52,7 @@ func _run() -> void:
 			me.set_physics_process(false)
 			var at := FLAG + Vector2i(0, 6)
 			if command in ["damage", "breach"]:
-				at = FLAG + Vector2i(0, 2)
+				at = FLAG + Vector2i.DOWN
 			elif command == "capture":
 				at = FLAG + Vector2i.DOWN
 			me.position = map.map_to_local(at)
@@ -83,14 +83,14 @@ func _write(main: Node, buildings: BuildingHealth, map: WorldMap, present: bool)
 	var id: int = placement.get("id", 0)
 	var land: LandScore = main.get_node("World/LandScore")
 	var board: ScoreboardPanel = main.get_node("CanvasLayer1/ScoreboardPanel")
-	var flag := map.get_cell_atlas_coords(1, FLAG)
+	var gate := map.get_cell_atlas_coords(1, FLAG)
 	write_result(
 		{
 			"ready": present and id == 1 and map.is_drawn(FLAG),
 			"peer": main.multiplayer.get_unique_id(),
 			"owner": placement.get("owner", 0),
 			"hp": buildings.hp(id),
-			"flag": [flag.x, flag.y],
+			"gate": [gate.x, gate.y],
 			"alert": _saw_alert,
 			"peers": peer_positions(main),
 			"land": land.covered_counts(),

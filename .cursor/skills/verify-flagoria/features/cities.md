@@ -15,7 +15,7 @@ walls in the world; the parchment map paints the same walls in the owner's colou
 In multiplayer the host runs `Cities.tick` and sends the list (#498). A client
 does not rebuild. Tower ring cells (`TOWER_STONE_*`) are not barriers — a free-form or
 stone/palisade ring must enclose them. Castle and guard_post use `WALL_*`, so
-their own courtyards are cities.
+their enclosed plots are cities.
 
 ## Sub-features
 
@@ -34,7 +34,7 @@ their own courtyards are cities.
 
 ## How to get to it (user POV)
 
-1. Host alone. The starting castle courtyard is already a city (stone walls
+1. Host alone. The starting castle plot is already a city (stone walls
    enclose the flag); its walls show a blue tint.
 2. Build a free-form wall ring around a wooden tower until it closes: the
    ring tints and the parchment map paints those walls. Open a gap and the tint

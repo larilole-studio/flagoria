@@ -20,7 +20,7 @@ Flag towers change hands (#274). Every placement with a `team` flag (the castle'
 
 ## How to get to it (user POV)
 
-- Main menu → Worlds → Host, then walk into the castle courtyard: nothing happens, the host owns it. A tower changes hands only when someone else or a mob stands by its flag, so a solo session sees a capture only when a mob wanders or chases into the courtyard and stays for 5 s (the flag turns purple).
+- Main menu → Worlds → Host. The starting castle needs a breach before another side can capture it. The gate is the centre of the capture radius. See [Castle siege](./castle-siege.md).
 
 ## Driving it with verify-flagoria helpers
 
@@ -28,7 +28,7 @@ Preconditions: `doctor.sh` exits `0`. Time cost: the eight tests in `tests/mecha
 
 - **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_tower_capture_completes`, `-- test_tower_capture_defender_pauses`, `-- test_tower_capture_drains_when_empty`, `-- test_tower_capture_contested`, `-- test_tower_capture_dead_players`, `-- test_tower_capture_mob`, `-- test_tower_capture_changes_owner_and_flag_only`, `-- test_tower_capture_off_in_multiplayer` with no `FAIL` after them.
-- **Drive (live).** Host from the main menu, lure a mob into the castle courtyard and leave it there: the purple bar fills in 5 s and the flag turns purple. Step back in and the next capture needs your side to be the only one inside.
+- **Drive.** [Castle siege](./castle-siege.md) shows a breach and capture from outside the gate.
 - **Two-peer drive.** `bin/launch.sh drives/tower_capture.gd --display`. A client probe places a tower and moves aside. The host uses movement input to walk one cell south from spawn, east along a clear row, then south to capture range at the tower's north edge. The drive advances the capture clock in fixed steps. `red-before-capture.png` shows the red banner on the bastion. `host-captured.png` and `client-captured.png` both show the banner after it turns blue.
 - **Look.** `docs/screenshots/tower-capture.png` shows the four flag colours and two bars (red over the host's tower, purple over a neutral one).
 
