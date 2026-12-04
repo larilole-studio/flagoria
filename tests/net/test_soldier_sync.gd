@@ -1,6 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Barracks soldier training sync between peers and a late joiner (#888).
 
+const ProbeStartup = preload("res://tests/helpers/probe_startup.gd")
 const PROBE := "res://tests/soldier_sync_probe.gd"
 const SEED := 11
 
@@ -69,16 +70,17 @@ func _test_soldier_move_two_players() -> int:
 		return 1
 	var read: Callable = session["read"]
 	var launch: Callable = session["launch"]
-	var wait_for: Callable = session["wait_for"]
-	var ok: bool = await wait_for.call(
-		func() -> bool: return read.call(0).get("ready", false), 15000
+	var probes: Array[Dictionary] = session["probes"]
+	var host := await ProbeStartup.wait_ready(
+		probes[0], "soldier_move_two_players", 20000, process_frame
 	)
+	var ok := not host.is_empty()
 	if ok:
 		launch.call(false, "move")
-		ok = await wait_for.call(func() -> bool: return _move_agrees(read, 1), 15000)
+		ok = await wait_until(func() -> bool: return _move_agrees(read, 1), 15000)
 	if ok:
 		launch.call(false, "watch")
-		ok = await wait_for.call(func() -> bool: return _move_agrees(read, 2), 15000)
+		ok = await wait_until(func() -> bool: return _move_agrees(read, 2), 15000)
 	var fail := 0
 	for i in session["outs"].size():
 		if not read.call(i).get("errors", []).is_empty():
@@ -163,7 +165,6 @@ func _open(mode := "place") -> Dictionary:
 			args.append("--save=" + ProjectSettings.globalize_path(saved["path"]))
 		probes.append(spawn_probe(PROBE, outs[-1], args))
 	var read := read_probe_at.bind(probes)
-	var wait_for := wait_until
 	launch.call(true, mode)
 	return {
 		"dir": dir,
@@ -172,7 +173,6 @@ func _open(mode := "place") -> Dictionary:
 		"saved": saved["path"],
 		"launch": launch,
 		"read": read,
-		"wait_for": wait_for,
 	}
 
 

@@ -34,6 +34,8 @@ A world save holds a world's generation inputs (params and seeds) plus what was 
 ## Driving it with verify-flagoria helpers
 
 Preconditions: `doctor.sh` exits `0`. Time cost: the save tests together ~2.5 s alone with `--only=`; the section round-trip, the size budget and the failed-write check add well under 0.2 s in `tools/verify.sh`; `-- test_bridge_save_round_trip` ~2.8 s alone with `--only=` (about 0.2 s over the runner's own start-up, so about 0.2 s in `tools/verify.sh`); `-- test_structure_save_round_trip` ~2.4 s alone with `--only=` (about 0.2 s over the runner's start-up); `-- test_cut_save_late_join` starts a host and a client process.
+The cut-save scenario waits for the host to publish a ready snapshot before
+joining. An early host exit reports the exit status in the test log.
 
 - **Run.** Run `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` (or `./tools/verify.sh`) and read `artifacts/verify.log`.
 - **Proof.** Each header `-- test_map_save_round_trip`, `-- test_map_save_rejects_bad_files`, `-- test_map_save_needs_every_seed`, `-- test_saved_maps_list_rename_delete`, `-- test_world_save_round_trip`, `-- test_world_save_section_round_trips`, `-- test_world_save_size_budget`, `-- test_world_save_version_check`, `-- test_world_save_migrates_v1`, `-- test_world_save_keeps_previous_on_failed_write`, `-- test_cut_save_round_trip`, `-- test_cut_save_in_game`, `-- test_cut_save_late_join`, `-- test_bridge_save_round_trip`, `-- test_structure_save_round_trip`, `-- test_ingame_menu_save`, `-- test_player_save_round_trip`, `-- test_player_save_legacy_defaults` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
