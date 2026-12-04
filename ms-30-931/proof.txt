@@ -1,0 +1,22 @@
+Returning multiplayer client progress
+
+Failing restart regression before the fix
+Position changed from [488, -296] to [392, -200].
+Inventory changed from 17 wood and 9 stone to zero of each.
+
+Passing restart regression after the fix
+A fresh profile joined the reloaded world first and received its own spawn and zero resources.
+The returning profile subsequently recovered the saved position, 17 wood and 9 stone.
+The host and both clients agreed on the shared world snapshots at each join.
+
+Concurrent stress
+Dedicated play round: 4/4 passed, no retries, worst 10.7 seconds.
+Multiplayer world save restart: 4/4 passed, no retries, worst 11.3 seconds.
+
+Same-server dedicated reconnect
+The returning client received a different peer ID and retained its one wood.
+Both clients saw the cut persisted across the reconnect.
+
+Visual checks under xvfb
+Structure save and reload showed the same castle, purple flag tower and palisade.
+The Host and Join drives showed both players on the same terrain beside the same castle.
