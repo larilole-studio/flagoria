@@ -1,0 +1,21 @@
+Returning multiplayer structure ownership
+
+Before the fix, the saved starting castle retained the old ENet ID after its
+owner rejoined with a new ID.
+
+After the fix, the offline castle, gate and soldier resolve to the returning
+profile. The first fresh client reaches the saved gate while its owner is
+away and the host refuses the request. The returning client retains its
+original castle placement ID and opens the gate using the usual checks.
+A connected observer receives the ownership update. A later joiner receives
+the new owner and the open gate in its snapshot. Shared world digests match
+at each join.
+
+Concurrent multiplayer stress
+Castle owners: 4/4, no retries, worst 10.2 seconds.
+Save restart with ownership and gate authorization: 4/4, no retries, worst 17.3 seconds.
+Soldier training: 4/4, no retries, worst 15.1 seconds.
+
+Visual QA
+The castle-sync drive passed under xvfb. The reviewed host and client
+screenshots show the same seeded terrain and blue and red starting castles.
