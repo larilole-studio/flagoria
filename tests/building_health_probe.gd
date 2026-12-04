@@ -2,10 +2,10 @@ extends "res://tests/helpers/probe_base.gd"
 ## Fixed tower and attack positions. Commands run only after the test sees both replicas.
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
-const TOWER := Vector2i(10, 1)
-const HOST_MARK := Vector2(280, 56)
-const CLIENT_MARK := Vector2(168, 40)
-const RAID_CLIENT_MARK := Vector2(168, 140)
+const TOWER := Vector2i(-2, -32)
+const HOST_MARK := Vector2(88, -472)
+const CLIENT_MARK := Vector2(-24, -488)
+const RAID_CLIENT_MARK := Vector2(-24, -392)
 const RAIDER := "tower_raid_probe"
 
 var _command := ""
@@ -36,15 +36,18 @@ func _run() -> void:
 			option("--save"),
 			func() -> String:
 				Tuning.set_value(&"building_hp.tower_wood", 3)
-				map.replace_structures([["tower_wood", 1, TOWER]])
+				var tower := StructurePlacer.load_named("tower_wood")
+				if map.place_structure(tower, TOWER, 1) <= 0:
+					return "tower health fixture does not fit land"
 				return ""
 		)
 		if not error.is_empty():
+			printerr(error)
 			quit(1)
 			return
 		main.get_node("World/TowerCapture").set_physics_process(false)
 		main.get_node("World/TowerGuns").set_physics_process(false)
-		park_mobs(main)
+		main.get_node("World/Mobs").clear_mobs()
 		if _raid:
 			main.get_node("World/Mobs").set_physics_process(false)
 			main.get_node("World/RaidDirector").set_physics_process(false)
@@ -102,17 +105,17 @@ func _start_raid(main: Node, map: WorldMap, id: int) -> void:
 		var target := centre + direction * 32.0
 		if target.distance_to(HOST_MARK) <= 80.0 or target.distance_to(RAID_CLIENT_MARK) <= 80.0:
 			continue
-		if AttackAim.clear_shot(space, centre + direction * TowerGuns.LOS_LEAD, target):
+		if (
+			WorldCellQueries.position_on_land(map, target, false)
+			and AttackAim.clear_shot(space, centre + direction * TowerGuns.LOS_LEAD, target)
+		):
 			at = target
 			break
 	if not at.is_finite():
 		printerr("tower raid probe: no clear firing lane")
 		return
-	var raider := (
-		mobs.spawner.spawn(
-			{"name": RAIDER, "type": MobCatalog.SLIME, "pos": mobs.to_local(at), "seed": 11}
-		)
-		as Mob
+	var raider := mobs.spawn_on_land(
+		{"name": RAIDER, "type": MobCatalog.SLIME, "pos": mobs.to_local(at), "seed": 11}
 	)
 	if raider != null:
 		raider.hp = 8

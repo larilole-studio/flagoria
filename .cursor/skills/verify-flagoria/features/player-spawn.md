@@ -29,3 +29,17 @@ Preconditions: `doctor.sh` exits `0`. Time cost: `-- test_spawn_late_join` start
 
 - `resolve_player_spawn` searches up to 192 cells from the origin and falls back to the candidate with the largest reachable area (with a warning when that area is still under `SPAWN_MIN_REACHABLE`); a test that needs a specific spawn should pin the seeds, not the cell.
 - Proof also covers `-- test_spawn_fallback_warns` (forces the under-threshold fallback with radius 0).
+
+## Void placement
+
+The host checks saved hero positions, respawns, and positions sent by clients
+against the same ground query used by building and unit placement. When a
+client sends a void position, the host preserves the last valid position and
+sends it back. Existing plank bridges count as walkable ground for heroes.
+
+- `test_void_placement` tries an invalid saved hero position, every mob type,
+  a raider, a trader, a saved soldier, a barracks spawn, and every named or generated building type
+  on void across seeds 5, 11 and 49.
+- `test_void_placement_two_players` sends an in-range tower request and a
+  client hero position on the same void cell. No tower is placed, no wood is
+  charged, and the client receives its previous valid position.

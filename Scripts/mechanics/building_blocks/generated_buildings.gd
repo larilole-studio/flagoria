@@ -134,6 +134,8 @@ func generate(origin: Vector2i, width: int, height: int, seed_value: int, style:
 	width = clampi(width, 4, 16)
 	height = clampi(height, 4, 16)
 	style = clampi(style, 0, STYLE_COUNT - 1)
+	if not WorldCellQueries.area_on_land(_map(), origin, Vector2i(width, height)):
+		return false
 	var record := {
 		"seed": int(seed_value),
 		"width": width,

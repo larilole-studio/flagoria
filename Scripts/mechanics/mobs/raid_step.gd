@@ -153,8 +153,7 @@ static func _kind(mob: Mob, cell: Vector2i) -> String:
 		return "free"
 	if _structure_wall(mob, cell):
 		return "structure"
-	var ground: Vector2i = mob._world.predict_cell(cell)[0]
-	if mob._world.ground_is_walkable(ground):
+	if WorldCellQueries.on_land(mob._world, cell, true):
 		return "open"
 	return "blocked"
 

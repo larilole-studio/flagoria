@@ -207,7 +207,10 @@ func spawn_saved(row: Dictionary) -> Soldier:
 	if spawner == null:
 		return null
 	var name := str(row.get("name", "soldier_saved"))
-	return spawner.spawn(_spawn_dict(name, row)) as Soldier
+	var data := _spawn_dict(name, row)
+	if not WorldCellQueries.position_on_land(_map(), to_global(data.pos)):
+		return null
+	return spawner.spawn(data) as Soldier
 
 
 func soldiers() -> Array:
@@ -263,7 +266,7 @@ static func spawn_cell(map: TileMap, anchor: Vector2i, rotation: int) -> Vector2
 		var cell: Vector2i = anchor + off
 		if footprint.has(cell):
 			continue
-		if map.predicted_clear(cell):
+		if WorldCellQueries.on_land(map, cell) and map.predicted_clear(cell):
 			return map.map_to_local(cell)
 	return Vector2.INF
 

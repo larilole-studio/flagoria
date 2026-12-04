@@ -2,20 +2,21 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Interact-mode Tower picker, preview and place (#273).
 
 
-func _clear_tower_anchor(world) -> Variant:
+func _clear_tower_anchor(world) -> Dictionary:
 	var s: Structure = StructurePlacer.load_named("tower_wood")
 	if s == null:
-		return null
+		return {}
 	for seed_value in [11, 42, 99, 7, 1, 3, 5]:
-		world.apply_map_params(_spawn_params(seed_value, 0.0))
+		var params := _spawn_params(seed_value, 0.0)
+		world.apply_map_params(params)
 		world.generate_chunk(Vector2(0, 0))
 		for cell: Vector2i in world.get_used_cells(0):
 			var cells: Array = StructurePlacer.footprint(s, cell).keys()
 			if cells.all(
 				func(c): return world.get_cell_source_id(0, c) != -1 and world.predicted_clear(c)
 			):
-				return cell
-	return null
+				return {"anchor": cell, "params": params}
+	return {}
 
 
 func _boot_tower_scene() -> Dictionary:
@@ -26,7 +27,8 @@ func _boot_tower_scene() -> Dictionary:
 	menu.set_process_unhandled_input(false)
 	scene.get_node("CanvasLayer1").show()
 	var world = scene.get_node("World/worldMap")
-	var anchor: Variant = _clear_tower_anchor(world)
+	var site := _clear_tower_anchor(world)
+	var anchor: Variant = site.get("anchor")
 	await process_frame
 	var interaction: Interaction = scene.get_node("World/Interaction")
 	var inventory: Inventory = scene.get_node("Inventory")
@@ -45,6 +47,7 @@ func _boot_tower_scene() -> Dictionary:
 		"inventory": inventory,
 		"player": player,
 		"anchor": anchor,
+		"params": site.get("params"),
 	}
 
 
@@ -114,7 +117,7 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(10, 12)
 	correct = correct and health.hp(id) == 57 and health.max_hp(id) == 60
 	correct = correct and guns.firing_range(DefenseStats.WOOD, 1) == 96.0
-	var params := _spawn_params(11, 0.0)
+	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
 	var file := MapSave.save_world(snapshot, "tower_upgrade_round_trip")
@@ -152,7 +155,7 @@ func _test_ballista_buy_save_refund() -> int:
 	var correct := interaction.build.price == Vector2i(0, 14)
 	correct = interaction.build.commit() and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(0, 6)
-	var params := _spawn_params(11, 0.0)
+	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
 	var file := MapSave.save_world(snapshot, "ballista_round_trip")

@@ -225,7 +225,7 @@ func can_place(
 	var placed := Structure.rotated(structure, quarter_turns)
 	for cell: Vector2i in footprint(placed, anchor_cell):
 		var p: Array = _map.predict_cell(cell)
-		if not _map.ground_is_walkable(p[0]) or _map.has_bridge(cell):
+		if not WorldCellQueries.on_land(_map, cell):
 			found[WATER] = true
 		elif (
 			p[1] == TileCatalog.TREE

@@ -424,12 +424,23 @@ func stage_features(main: Node) -> String:
 	var player_health: PlayerHealth = builder.health
 	if not player_health.take_damage(1):
 		return "player health"
-	var origin: Vector2i = world_map.resolve_player_spawn()
+	var origin := _generated_origin()
 	var buildings: GeneratedBuildings = main.get_node("World/GeneratedBuildings")
-	if not buildings.generate(origin + Vector2i(12, 2), 6, 6, 11, 0):
+	if origin == Vector2i.MAX or not buildings.generate(origin, 6, 6, 11, 0):
 		return "generated building"
 	Tuning.set_value(&"building.castle_wood", 39)
 	return "" if clock().seek_phase("night") else "night clock"
+
+
+func _generated_origin() -> Vector2i:
+	var spawn: Vector2i = world_map.resolve_player_spawn()
+	return find_cell(
+		func(cell: Vector2i) -> bool:
+			return (
+				cell.distance_squared_to(spawn) >= 100
+				and WorldCellQueries.area_on_land(world_map, cell, Vector2i(6, 6))
+			)
+	)
 
 
 func stage_cuts() -> bool:

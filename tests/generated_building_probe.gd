@@ -50,8 +50,8 @@ func _advance_single(main, world: TileMap, buildings: GeneratedBuildings, host: 
 	var me := local_player(main)
 	if host and not _placed and me != null and main.world_params != null:
 		_placed = true
-		var origin := world.local_to_map(me.position) + Vector2i(12, 2)
-		if not buildings.generate(origin, 6, 5, 42, 0):
+		var origin := _land_origin(world, world.local_to_map(me.position), Vector2i(6, 5))
+		if origin == Vector2i.MAX or not buildings.generate(origin, 6, 5, 42, 0):
 			printerr("generated_building_probe: host generate failed at %s" % origin)
 	if not host and not _refused and buildings.record_count() > 0:
 		_refused = not buildings.generate(Vector2i.ZERO, 6, 5, 1, 0)
@@ -69,8 +69,8 @@ func _advance_merge(main, world: TileMap, buildings: GeneratedBuildings, host: b
 		return
 	match _step:
 		0:
-			_origin1 = world.local_to_map(me.position) + Vector2i(10, 2)
-			if buildings.generate(_origin1, 6, 5, 42, 0):
+			_origin1 = _land_origin(world, world.local_to_map(me.position), Vector2i(12, 5))
+			if _origin1 != Vector2i.MAX and buildings.generate(_origin1, 6, 5, 42, 0):
 				_step = 1
 		1:
 			if (
@@ -84,6 +84,18 @@ func _advance_merge(main, world: TileMap, buildings: GeneratedBuildings, host: b
 		3:
 			if buildings.remove_at(1):
 				_step = 4
+
+
+func _land_origin(map: TileMap, spawn: Vector2i, size: Vector2i) -> Vector2i:
+	for radius in range(10, 30):
+		for y in range(-radius, radius + 1):
+			for x in range(-radius, radius + 1):
+				if maxi(absi(x), absi(y)) != radius:
+					continue
+				var cell := spawn + Vector2i(x, y)
+				if WorldCellQueries.area_on_land(map, cell, size):
+					return cell
+	return Vector2i.MAX
 
 
 func _peer_ready(main) -> bool:

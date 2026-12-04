@@ -4,6 +4,9 @@ extends "res://tests/helpers/test_helpers.gd"
 func _test_soldier_formation_losses_and_save() -> int:
 	print("-- test_soldier_formation_losses_and_save")
 	var scene := mount_main_scene()
+	var map: TileMap = scene.get_node("World/worldMap")
+	map.apply_map_params(_spawn_params(11, 0.0))
+	var at := map.map_to_local(map.resolve_player_spawn())
 	var troops: SoldierRequests = scene.get_node("World/Soldiers")
 	troops.set_physics_process(false)
 	var formations := SoldierFormations.new()
@@ -14,7 +17,7 @@ func _test_soldier_formation_losses_and_save() -> int:
 				"owner": 1,
 				"order": "hold",
 				"barracks_anchor": Vector2i(i % 2, 0),
-				"pos": Vector2(208 + i, 208)
+				"pos": at
 			}
 		)
 	for i in 5:

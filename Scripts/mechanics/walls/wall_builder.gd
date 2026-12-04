@@ -100,7 +100,7 @@ func place_cells(cells: Array[Vector2i], owner := 0) -> bool:
 	if cells.is_empty():
 		return false
 	for cell in cells:
-		if _wall_cells.has(cell):
+		if _wall_cells.has(cell) or not WorldCellQueries.on_land(_map, cell):
 			return false
 	for cell in cells:
 		_wall_cells[cell] = _entry(owner, false)
