@@ -43,10 +43,10 @@ func _train_squad(requests: SoldierRequests) -> Soldier:
 	step("train five recruits at the barracks")
 	for recruit in 5:
 		var before := requests.pending_job_count()
-		await click(TRAIN)
+		await _tap_at(to_window(button, button.size / 2.0))
 		if requests.pending_job_count() != before + 1:
 			printerr(
-				"soldier_formations: train click failed for recruit ",
+				"soldier_formations: train tap failed for recruit ",
 				recruit + 1,
 				" at ",
 				button.position
@@ -100,12 +100,14 @@ func _stage_barracks(map: WorldMap) -> Vector2i:
 			if spawn == Vector2.INF:
 				continue
 			var start := map.local_to_map(spawn)
+			if not _open_cell(map, start) or not _open_cell(map, start + Vector2i.UP):
+				continue
 			for direction in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN]:
 				if not _clear_lane(map, anchor, barracks, start, direction):
 					continue
 				if map.place_structure(barracks, anchor, 1) <= 0:
 					continue
-				hero().global_position = map.to_global(spawn)
+				hero().global_position = map.to_global(spawn + Vector2(0, 3))
 				return start + direction * 4
 	return Vector2i.MAX
 
@@ -116,6 +118,14 @@ func _clear_lane(
 	var footprint := StructurePlacer.footprint(barracks, anchor)
 	for i in range(1, 5):
 		var next := start + direction * i
-		if footprint.has(next) or not map.predicted_clear(next) or map.has_wall(next):
+		if footprint.has(next) or not _open_cell(map, next):
 			return false
 	return true
+
+
+func _open_cell(map: WorldMap, cell: Vector2i) -> bool:
+	return (
+		map.predicted_clear(cell)
+		and not map.has_wall(cell)
+		and map.structure_placement_at(cell).is_empty()
+	)
