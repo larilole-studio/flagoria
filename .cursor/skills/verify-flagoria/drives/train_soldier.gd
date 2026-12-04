@@ -9,6 +9,12 @@ const TRAIN := "CanvasLayer1/TrainButton"
 const ORDER := "CanvasLayer1/SoldierOrderButton"
 
 
+func host_from_menu() -> void:
+	var params: MapGenParams = root.get_node("MapGen").params
+	params.set_island_size(MapGenParams.MEDIUM)
+	await super.host_from_menu()
+
+
 func run() -> void:
 	if not await start_game():
 		return

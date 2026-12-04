@@ -7,6 +7,8 @@ Source: Scripts/mechanics/npcs/soldier_stats.gd
 Source: Scripts/ui/barracks_train_chip.gd
 Source: Scripts/ui/soldier_controls.gd
 
+The training drive selects Medium before hosting to use its seeded barracks site.
+
 ## What it does
 
 An owned barracks shows the living hero a Train chip beside the gate within
