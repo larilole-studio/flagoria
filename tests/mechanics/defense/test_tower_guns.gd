@@ -66,6 +66,40 @@ func _health(body: Node) -> int:
 	return (body.get_node("Health") as PlayerHealth).health
 
 
+func _test_defense_survey_pixels() -> int:
+	print("-- test_defense_survey_pixels")
+	var radius := 80
+	var ring := DefenseSurveyArt.range_image(radius)
+	var centre := radius + DefenseSurveyArt.TICK_LENGTH
+	var outer := centre + radius
+	var light := DefenseSurveyArt.STONE_LIGHT.to_rgba32()
+	var dark := DefenseSurveyArt.STONE_DARK.to_rgba32()
+	var ring_ok := (
+		ring.get_pixel(outer, centre + 5).to_rgba32() == dark
+		and ring.get_pixel(outer, centre + 6).to_rgba32() == light
+		and ring.get_pixel(outer - 1, centre + 5).a == 0.0
+		and ring.get_pixel(outer + 1, centre + 5).a == 0.0
+		and ring.get_pixel(outer + 2, centre).to_rgba32() == light
+		and ring.get_pixel(outer + 3, centre).to_rgba32() == dark
+	)
+	var east := DefenseSurveyArt.bolt_image(0)
+	var north := DefenseSurveyArt.bolt_image(6)
+	var tip := DefenseSurveyArt.BOLT_HALF_SIZE
+	var silver := DefenseSurveyArt.SILVER.to_rgba32()
+	var shaft := DefenseSurveyArt.SHAFT.to_rgba32()
+	var bolts_ok := (
+		east.get_pixel(tip, tip).to_rgba32() == silver
+		and east.get_pixel(tip - 6, tip).to_rgba32() == shaft
+		and east.get_pixel(tip + 1, tip).a == 0.0
+		and north.get_pixel(tip, tip).to_rgba32() == silver
+		and north.get_pixel(tip, tip + 6).to_rgba32() == shaft
+		and north.get_pixel(tip, tip - 1).a == 0.0
+	)
+	if not ring_ok or not bolts_ok:
+		printerr("FAIL defense_survey_pixels: dither, line width, ticks or bolt orientation")
+	return 0 if ring_ok and bolts_ok else 1
+
+
 func _test_tower_arrow_flight() -> int:
 	print("-- test_tower_arrow_flight")
 	var arrow := TowerGuns.Arrow.new(Vector2(4, 8), Vector2(36, 24), TowerGuns.FLIGHT_TIME)
