@@ -67,3 +67,8 @@ Run `replay.py --help` to configure fresh seeds and host-root isolation.
 Then run `probe.py` using the original test suite from the common seed,
 `judge.py` after all probes, and `summarize.py` to join the data.
 Keep the output, logs, candidate diffs, and judge packets outside the checkout.
+
+After the replay, full CI exposed a test that asserted the removed triage
+prose. The follow-up check compares the issue form fields with the scorer.
+This fix is outside the measured replay and does not change the offline
+grading probes.
