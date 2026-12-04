@@ -159,11 +159,16 @@ func _place_returning_wall(visitor: Node2D, peer: int) -> Vector2i:
 
 
 func _stage_returning_soldier(main: Node, visitor: Node2D, peer: int, gate: Vector2i) -> bool:
+	# Keep the returning unit clear of the exact position the player will restore.
+	var origin := world_map.local_to_map(visitor.position)
+	var cell := find_cell(world_map.predicted_clear, origin)
+	if cell == Vector2i.MAX:
+		return false
 	var soldiers := main.get_node("World/Soldiers") as SoldierRequests
 	var soldier := soldiers.spawn_saved(
 		{
 			"name": RETURNING_SOLDIER,
-			"pos": visitor.position,
+			"pos": world_map.map_to_local(cell),
 			"owner": peer,
 			"order": "hold",
 			"barracks_anchor": gate,

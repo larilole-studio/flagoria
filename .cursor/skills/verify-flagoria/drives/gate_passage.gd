@@ -109,7 +109,19 @@ func _command_soldier() -> bool:
 	var command: SoldierCommand = hero().get_node("SoldierCommand")
 	step("select the soldier and command it through the gate")
 	await tap_key(KEY_4)
-	await tap("attack")
+	var aim := hero().get_node("AttackAim") as AttackAim
+	var attack = aim.attack_button()
+	if not await wait_until(
+		func() -> bool: return attack != null and attack.is_visible_in_tree() and aim.can_aim(), 2.0
+	):
+		return false
+	var at: Vector2 = root.get_final_transform() * attack.aim_center()
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.position = at
+		touch.pressed = pressed
+		Input.parse_input_event(touch)
+		await process_frame
 	if str(soldier.name) not in command.selected_names:
 		printerr("gate_passage: Command did not select the soldier")
 		return false
