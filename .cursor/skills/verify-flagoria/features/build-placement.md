@@ -7,6 +7,8 @@ Source: Scripts/mechanics/building/build_tool_row.gd
 Source: Scripts/mechanics/building/construction_placer.gd
 Source: Scripts/mechanics/interact/interaction.gd
 
+The preview drive selects Medium before hosting to reach the western shore used by the plank run.
+
 The Buildings button opens the shared radial. It lists Plank, Wall, Tower,
 Castle, Guard, Barracks, Mine, Sawmill and Ballista. Demolish is a single-tap
 side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).

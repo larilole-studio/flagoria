@@ -6,6 +6,8 @@ Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/player/player_input.gd
 Source: Scripts/mechanics/npcs/soldier.gd
 
+The ring drive selects Medium before hosting to use the seeded land around the starting castle.
+
 Also driven by: drives/two_player/castle_ring_enemy.gd
 
 A closed palisade around the starting castle still has a way out. The owner

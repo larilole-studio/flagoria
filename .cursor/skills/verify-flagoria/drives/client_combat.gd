@@ -11,6 +11,8 @@ var _map: TileMap
 
 
 func host_from_menu() -> void:
+	var params: MapGenParams = root.get_node("MapGen").params
+	params.set_island_size(MapGenParams.MEDIUM)
 	if _port > 0:
 		current_scene.host_port = _port
 	await super.host_from_menu()
