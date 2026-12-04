@@ -33,8 +33,8 @@ func _run() -> void:
 	var world: TileMap = main.get_node("World/worldMap")
 	var buildings: GeneratedBuildings = main.get_node("World/GeneratedBuildings")
 	var snapshot := _write.bind(main, world, buildings, merge)
-	var deadline := Time.get_ticks_msec() + 60000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(60000)
+	while game_active(main, budget):
 		if _peer_ready(main):
 			if merge:
 				_advance_merge(main, world, buildings, host)

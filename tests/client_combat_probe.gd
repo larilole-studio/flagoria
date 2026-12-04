@@ -47,8 +47,8 @@ func _run() -> void:
 	var inventory := main.get_node("Inventory") as Inventory
 	inventory.add(Inventory.WOOD, 3 if host else 7)
 	inventory.add(Inventory.STONE, 2 if host else 5)
-	var deadline := Time.get_ticks_msec() + 45000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(45000)
+	while game_active(main, budget):
 		var mob := mobs.get_node_or_null(MOB_NAME) as Mob
 		if client == null:
 			client = find_client(main)

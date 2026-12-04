@@ -105,8 +105,8 @@ func _check_host_grant(
 	var peer_id := joiner_api.get_unique_id()
 	server.allowed = false
 	joiner.grant(true)
-	var deadline := Time.get_ticks_msec() + 2000
-	while server.checked_peer == 0 and Time.get_ticks_msec() < deadline:
+	var budget := WaitBudget.new(2000)
+	while server.checked_peer == 0 and budget.has_time():
 		await process_frame
 	if server.checked_peer != peer_id or joiner.inventory.count_of(Inventory.WOOD) != 0:
 		return false
@@ -116,8 +116,8 @@ func _check_host_grant(
 	server.checked_peer = 0
 	joiner.grant(false)
 	var before_host := joiner.inventory.count_of(Inventory.WOOD)
-	deadline = Time.get_ticks_msec() + 2000
-	while joiner.inventory.count_of(Inventory.WOOD) == 0 and Time.get_ticks_msec() < deadline:
+	budget = WaitBudget.new(2000)
+	while joiner.inventory.count_of(Inventory.WOOD) == 0 and budget.has_time():
 		await process_frame
 	# The later reliable reply also proves the refused Max request never applied.
 	return (

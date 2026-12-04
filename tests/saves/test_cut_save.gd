@@ -290,11 +290,9 @@ func _test_cut_save_late_join() -> int:
 		)
 		return data if data is Dictionary else {}
 	var fail := 0
-	var deadline := Time.get_ticks_msec() + 30000
+	var budget := WaitBudget.new(30000)
 	while (
-		Time.get_ticks_msec() < deadline
-		and OS.is_process_running(pid)
-		and read.call().get("cells", {}).size() < 2
+		budget.has_time() and OS.is_process_running(pid) and read.call().get("cells", {}).size() < 2
 	):
 		await process_frame
 	var host: Dictionary = read.call()
@@ -308,10 +306,7 @@ func _test_cut_save_late_join() -> int:
 		scene.get_node("CanvasLayer2/MainMenu").hide()
 		var world = scene.get_node("World/worldMap")
 		scene.add_player_joined(port)
-		while (
-			Time.get_ticks_msec() < deadline
-			and (scene.world_params == null or world.cut_changes().is_empty())
-		):
+		while budget.has_time() and (scene.world_params == null or world.cut_changes().is_empty()):
 			await process_frame
 		for _i in 5:
 			await process_frame  # let the client draw its chunks
@@ -343,8 +338,8 @@ func _test_cut_save_late_join() -> int:
 			)
 			fail += 1
 	FileAccess.open(out + ".stop", FileAccess.WRITE).close()
-	deadline = Time.get_ticks_msec() + 5000
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	budget = WaitBudget.new(5000)
+	while budget.has_time() and OS.is_process_running(pid):
 		await process_frame
 	if OS.is_process_running(pid):
 		OS.kill(pid)

@@ -48,8 +48,8 @@ func _run() -> void:
 	var seen: Array[int] = []
 	var watched_hp := -1
 	var present := false
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
 		if (
 			not dedicated

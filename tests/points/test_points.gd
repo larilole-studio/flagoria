@@ -138,8 +138,8 @@ func _test_points_sync() -> int:
 	cmp.multiplayer_peer = cpeer
 	var me := cpeer.get_unique_id()
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	if not await _client_connected(smp, cpeer):
@@ -226,8 +226,8 @@ func _test_points_scoreboard_two_players() -> int:
 	var me := cpeer.get_unique_id()
 	c_panel.bind(c_points, me)
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	if not await _client_connected(smp, cpeer):
@@ -317,8 +317,8 @@ func _test_points_scoreboard_late_join() -> int:
 	cmp.multiplayer_peer = cpeer
 	var me := cpeer.get_unique_id()
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	if not await _client_connected(smp, cpeer):
@@ -402,8 +402,8 @@ func _test_points_scoreboard_four_players() -> int:
 	smp.multiplayer_peer = speer
 	var clients: Array = []
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 8000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(8000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	for i in 3:
@@ -581,8 +581,8 @@ func _test_points_mob_kill_once() -> int:
 			c_seen.append([peer_id, total, amount, reason])
 	)
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	if not await _client_connected(smp, cpeer):

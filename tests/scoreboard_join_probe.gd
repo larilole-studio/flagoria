@@ -2,6 +2,8 @@ extends SceneTree
 ## Client for the points scoreboard drive: joins the host and reports when two
 ## players are in the world.
 
+const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -37,8 +39,8 @@ func _run() -> void:
 		. emit()
 	)
 	join.pressed.emit()
-	var until := Time.get_ticks_msec() + 30000
-	while Time.get_ticks_msec() < until:
+	var budget := WaitBudget.new(30000)
+	while budget.has_time():
 		if main.get_node("World").get_child_count() >= min_players and main.world_params != null:
 			break
 		await process_frame
@@ -47,8 +49,8 @@ func _run() -> void:
 	if not ready:
 		quit(1)
 		return
-	var deadline := Time.get_ticks_msec() + 120000
-	while Time.get_ticks_msec() < deadline and not FileAccess.file_exists(out + ".stop"):
+	budget = WaitBudget.new(120000)
+	while budget.has_time() and not FileAccess.file_exists(out + ".stop"):
 		await process_frame
 	quit(0)
 

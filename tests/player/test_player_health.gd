@@ -336,8 +336,8 @@ func _test_player_health_sync() -> int:
 		c_health.respawned.connect(func(at: Vector2) -> void: c_respawn[0] = at)
 
 		var wait := func(cond: Callable) -> bool:
-			var until := Time.get_ticks_msec() + 5000
-			while Time.get_ticks_msec() < until and not cond.call():
+			var budget := WaitBudget.new(5000)
+			while budget.has_time() and not cond.call():
 				await process_frame
 			return cond.call()
 
@@ -464,8 +464,8 @@ func _test_player_health_join_while_dead() -> int:
 		me.set_physics_process(false)  # its animation RPCs have no server node here
 		var hud: HeartsHud = scene.find_child("HeartsHud", true, false) as HeartsHud
 		hud.set_process(false)  # a flash must still be up when checked
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and (dead.health.health != 0 or me.health.health != 4):
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and (dead.health.health != 0 or me.health.health != 4):
 			await process_frame
 		for i in 3:
 			await physics_frame

@@ -107,8 +107,8 @@ func _test_mob_contact_two_players() -> int:
 	scene.add_player_joined(port)
 	var fail := 0
 	var player: Node2D = null
-	var deadline := Time.get_ticks_msec() + 30000
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	var budget := WaitBudget.new(30000)
+	while budget.has_time() and OS.is_process_running(pid):
 		player = scene.get_node("World").get_node_or_null(str(scene.multiplayer.get_unique_id()))
 		if player and scene.world_params and not mobs_node.mobs().is_empty():
 			break
@@ -122,8 +122,8 @@ func _test_mob_contact_two_players() -> int:
 	else:
 		var health: PlayerHealth = player.get_node("Health")
 		var full := health.max_health
-		deadline = Time.get_ticks_msec() + 10000
-		while Time.get_ticks_msec() < deadline and health.health == full:
+		budget = WaitBudget.new(10000)
+		while budget.has_time() and health.health == full:
 			player.position = mob.position
 			player.velocity = Vector2.ZERO
 			await process_frame

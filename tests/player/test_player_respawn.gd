@@ -79,8 +79,8 @@ func _test_player_respawn_no_snapback() -> int:
 		for i in 20:
 			await physics_frame
 		s_copy.health.take_damage(s_copy.health.max_health)
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not owner_copy.health.is_dead():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not owner_copy.health.is_dead():
 			await physics_frame
 		for i in 10:
 			await physics_frame

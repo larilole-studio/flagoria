@@ -33,8 +33,8 @@ func _run() -> void:
 		await join_game(main)
 	var world = main.get_node("World/worldMap")
 	var checked_client := false
-	var deadline := Time.get_ticks_msec() + 60000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(60000)
+	while game_active(main, budget):
 		if main.multiplayer == null or main.multiplayer.multiplayer_peer == null:
 			break
 		if not _peer_ready(main):

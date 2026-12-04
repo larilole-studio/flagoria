@@ -100,6 +100,8 @@ workdir="$(mktemp -d)"
 cat >"${workdir}/join.gd" <<'EOF'
 extends SceneTree
 
+const WaitBudget = preload("wait_budget.gd")
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -116,9 +118,9 @@ func _run() -> void:
 	main.address_entry.text = "dedicated"
 	main.add_player_joined(port)
 	var world: Node = main.get_node("World")
-	var deadline := Time.get_ticks_msec() + 30000
+	var budget := WaitBudget.new(30000)
 	var client_id := 0
-	while Time.get_ticks_msec() < deadline:
+	while budget.has_time():
 		client_id = main.multiplayer.get_unique_id()
 		if main.world_params != null and client_id != 1 and world.has_node(str(client_id)):
 			break
@@ -136,8 +138,8 @@ func _run() -> void:
 	if OS.get_environment("FLAGORIA_WAIT_MENU") != "1":
 		quit(0)
 		return
-	deadline = Time.get_ticks_msec() + 20000
-	while Time.get_ticks_msec() < deadline:
+	budget = WaitBudget.new(20000)
+	while budget.has_time():
 		await process_frame
 		main = current_scene
 		if main == null:
@@ -195,10 +197,11 @@ run_client() {
 	shift 2
 	docker compose -p "$project" run -d --no-deps --name "$name" \
 		--entrypoint godot \
-		-v "${workdir}/join.gd:/tmp/join.gd:ro" \
+		-v "${workdir}/join.gd:/opt/smoke/join.gd:ro" \
+		-v "${ROOT}/tests/helpers/wait_budget.gd:/opt/smoke/wait_budget.gd:ro" \
 		"$@" \
 		dedicated \
-		--headless --path /opt/flagoria --script /tmp/join.gd >/dev/null
+		--headless --path /opt/flagoria --script /opt/smoke/join.gd >/dev/null
 }
 
 echo "== default port, join on the compose network, SIGTERM =="

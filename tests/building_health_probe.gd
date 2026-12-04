@@ -51,8 +51,8 @@ func _run() -> void:
 		host_listening()
 	else:
 		await join_game(main)
-	var deadline := Time.get_ticks_msec() + 45000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(45000)
+	while game_active(main, budget):
 		var me := local_player(main)
 		var ready: bool = main.world_params != null and me != null
 		if ready and not watch:

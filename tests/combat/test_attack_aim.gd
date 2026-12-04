@@ -700,8 +700,8 @@ func _test_attack_angle_two_players() -> int:
 		var client = copy.call(scene.get_node("World"))
 		await process_frame
 		var wait_attack := func(p, on: bool) -> bool:
-			var until := Time.get_ticks_msec() + 5000
-			while p.isAttacking != on and Time.get_ticks_msec() < until:
+			var budget := WaitBudget.new(5000)
+			while p.isAttacking != on and budget.has_time():
 				await process_frame
 			return p.isAttacking == on
 		var four := await _four_way_blades(client)  # local only: not sent to the server
