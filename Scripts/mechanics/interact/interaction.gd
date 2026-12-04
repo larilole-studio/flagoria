@@ -383,7 +383,7 @@ func request_cut(cell: Vector2i) -> void:
 	if type == null:
 		refuse_cut.rpc_id(peer, cell)
 		return
-	receive_yields.rpc_id(peer, cell, Tuning.chop_yields(type))
+	Inventory.issue_yields(self, peer, cell, Tuning.chop_yields(type))
 
 
 @rpc("authority", "reliable", "call_remote")

@@ -64,6 +64,7 @@ func _check_late_join(
 	var host_mill := _mill_at(host_map, SITE)
 	if not _idle(host_mill) or not _idle(_mill_at(host_map, IDLE_SITE)):
 		return false
+	joiner.get_node("PlayerSessions").configure_client("127.0.0.1", port)
 	client.multiplayer_peer = client_peer
 	if not await _client_connected(server, client_peer):
 		return false

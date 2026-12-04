@@ -137,6 +137,7 @@ func _join_production_world(host: Node, client: Node, port: int) -> bool:
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client("127.0.0.1", port) != OK:
 		return false
+	client.get_node("PlayerSessions").configure_client("127.0.0.1", port)
 	client.multiplayer.multiplayer_peer = peer
 	return await wait_until(
 		func() -> bool:

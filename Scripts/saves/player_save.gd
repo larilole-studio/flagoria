@@ -36,7 +36,15 @@ static func position_of(data: Dictionary) -> Variant:
 	var raw = data.get("position", null)
 	if not raw is Array or raw.size() != 2 or not _is_number(raw[0]) or not _is_number(raw[1]):
 		return null
-	return Vector2(float(raw[0]), float(raw[1]))
+	var position := Vector2(float(raw[0]), float(raw[1]))
+	return position if position.is_finite() else null
+
+
+static func balance_of(data: Dictionary) -> Vector2i:
+	return Vector2i(
+		clampi(_whole(data.get("wood", 0), 0), 0, 2147483647),
+		clampi(_whole(data.get("stone", 0), 0), 0, 2147483647)
+	)
 
 
 static func apply(game: Node, body: Node, data: Dictionary) -> void:

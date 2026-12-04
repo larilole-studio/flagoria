@@ -88,6 +88,7 @@ func host_trade(
 		_inventory.add(Inventory.STONE, price.y)
 	else:
 		_interaction.issue_charge(peer_id, Vector2i(price.x, 0))
+		_inventory.record_peer_credit(peer_id, Vector2i(0, price.y))
 	return ""
 
 

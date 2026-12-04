@@ -175,7 +175,7 @@ func setup_server(params: MapGenParams, port: int = PORT, with_castle := true) -
 		world_params.starter_grove = world.ensure_starter_wood(world.resolve_player_spawn())
 		get_node("/root/MapGen").params.starter_grove = world_params.starter_grove.duplicate()
 
-	var err := enet_peer.create_server(port)
+	var err: Error = $PlayerSessions.listen(enet_peer, port)
 	multiplayer.multiplayer_peer = enet_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
@@ -205,6 +205,7 @@ func _restore_loaded_world() -> int:
 	## placements and walls came back.
 	var loaded: WorldSave = get_node("/root/MapGen").take_loaded_world(world_params)
 	var world = get_node("World/worldMap")
+	$PlayerSessions.load_progress(loaded.client_progress if loaded != null else {})
 	if loaded == null or world == null:
 		_saved_player_ready = false
 		_saved_player = {}
@@ -330,6 +331,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 		_player_spots(),
 		world.resolve_player_spawn()
 	)
+	$PlayerSessions.sync_to_peer(peer_id)
 	var requests := get_node_or_null("World/StructureRequests")
 	if requests != null:
 		requests.sync_to_peer(peer_id)
@@ -396,7 +398,6 @@ func receive_join_cuts(cuts: Dictionary) -> void:
 
 
 func add_player(peer_id):
-	# host / peer spawn
 	var world = get_node("World/worldMap")
 	var origin: Vector2i = world.resolve_player_spawn()
 	var rate: float = get_node("/root/GameSettings").mob_rate
@@ -417,11 +418,9 @@ func add_player(peer_id):
 	var player = Player.instantiate()
 	player.name = str(peer_id)
 	print("player added", player.name)
-	player.position = _land_spawn_position(player)
-	if _saved_player_ready and player.name == "1":
-		var saved_at: Variant = PlayerSave.position_of(_saved_player)
-		if saved_at is Vector2:
-			player.position = saved_at
+	player.position = $PlayerSessions.initial_position(
+		int(peer_id), _land_spawn_position(player), _saved_player if _saved_player_ready else {}
+	)
 	get_node("/root/Flagoria/World").add_child(player)
 	if _saved_player_ready and player.name == "1":
 		PlayerSave.apply(self, player, _saved_player)
@@ -513,6 +512,7 @@ func quit_game() -> void:
 
 
 func remove_player(peer_id):
-	var player = get_node_or_null("/root/Flagoria/World/" + str(peer_id))
+	var player := get_node_or_null("/root/Flagoria/World/" + str(peer_id)) as Node2D
+	$PlayerSessions.remember_disconnect(peer_id, player)
 	if player:
 		player.queue_free()

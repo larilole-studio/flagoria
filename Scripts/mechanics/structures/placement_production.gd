@@ -120,4 +120,9 @@ func _deliver(owner: int, amount: int) -> void:
 		if requests.inventory != null:
 			requests.inventory.add(_resource, amount)
 	else:
+		if requests.inventory != null:
+			var credit := (
+				Vector2i(amount, 0) if _resource == Inventory.WOOD else Vector2i(0, amount)
+			)
+			requests.inventory.record_peer_credit(owner, credit)
 		requests.rpc_id(owner, _peer_grant_rpc, amount)
