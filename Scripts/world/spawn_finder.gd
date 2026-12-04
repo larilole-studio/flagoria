@@ -85,6 +85,8 @@ static func resolve_player_spawn(
 		var named := _search(map, origin_cell, radius, preferred)
 		if last_fallback_size != 0:
 			return named
+	if origin_cell == Vector2i.ZERO and map.archipelago_spacing > 0 and map.home_island_radius > 0:
+		origin_cell = Vector2i(map.archipelago_centre(Vector2i.ZERO).round())
 	return _search(map, origin_cell, max_radius, MapGenParams.ANY_SPAWN_BIOME)
 
 

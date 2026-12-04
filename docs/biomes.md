@@ -16,7 +16,8 @@ Options (all optional):
 | Option   | Default                      | Meaning                                     |
 |----------|------------------------------|---------------------------------------------|
 | `--seed` | `42`                         | Base seed; other seeds derive from it       |
-| `--freq` | `0.003`                      | `biome_frequency`; must be above 0          |
+| `--preset` | `sample`                   | Sample archipelago, new-world `home`, or legacy `medium` |
+| `--freq` | From preset                 | `biome_frequency`; must be above 0          |
 | `--size` | `4096`                       | Side of the square area, in tiles           |
 | `--step` | `8`                          | Tiles per pixel                             |
 | `--out`  | `res://artifacts/out/biomes` | Output prefix (`artifacts/` is git-ignored) |
@@ -26,6 +27,27 @@ biomes. The tool uses the same 0.003 unless `--freq` is given. Setting
 Biome frequency to 0 in Map Settings turns biomes off. Map saves written
 before biomes existed have no `biome_frequency` and load with biomes off,
 so they regenerate unchanged.
+
+## New-world island preset
+
+New worlds use Home Island. Its home radius is 40 tiles, with a narrow
+water channel where a neighbouring shoreline would otherwise meet it.
+Outer islands use Medium's radius of 52 tiles, spacing of 112 tiles, and
+world half-extent of 768 tiles. Biome size stays Medium (frequency 0.003).
+With Spawn biome set to Any, the first spawn search starts at the home
+island's centre. Small, Medium, and Big retain their original settings.
+Saves without a home radius load with a value of zero and regenerate their
+original terrain.
+
+Use `--preset=home --size=4096 --step=8` to render the new-world settings.
+The biome map samples noise across the full area, including beyond the
+playable land extent. The terrain and plant panels show the world boundary.
+
+| Seed | OCEANIC | TEMPERATE | CONTINENTAL | ARCHIPELAGO_DENSE |
+|-----:|--------:|----------:|------------:|------------------:|
+| 11   | 22.76 % | 27.46 %   | 27.36 %     | 22.42 %           |
+| 42   | 22.34 % | 27.59 %   | 27.60 %     | 22.47 %           |
+| 99   | 22.92 % | 26.60 %   | 27.17 %     | 23.31 %           |
 
 ## Biome mix
 

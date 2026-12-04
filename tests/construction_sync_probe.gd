@@ -65,12 +65,12 @@ func _do_place(main, world, me: Node2D, wood: int, stone: int) -> String:
 	var water: Variant = _search(
 		world,
 		func(cell: Vector2i) -> bool:
-			return world.predict_cell(cell)[0] == TileCatalog.WATER and not world.has_bridge(cell)
+			return world.is_open_sea(cell) and _safe_stand(world, cell) != null
 	)
 	if water == null:
 		return "no water cell"
 	var err := await _wait_host_position(
-		main, me, interaction.cell_center(water) + Vector2(0, 48), 5000
+		main, me, interaction.cell_center(_safe_stand(world, water)), 5000
 	)
 	if err != "":
 		return err
@@ -86,12 +86,9 @@ func _do_place(main, world, me: Node2D, wood: int, stone: int) -> String:
 	_refused_wood = inventory.count_of(Inventory.WOOD)
 	if _refused_wood != before + wood:
 		return "refused request spent wood (%d -> %d)" % [before + wood, _refused_wood]
-	err = await _wait_host_position(
-		main,
-		me,
-		interaction.cell_center(land) + (Vector2(-48, 0) if _turns == 1 else Vector2(0, 48)),
-		5000
-	)
+	var footprint := ConstructionPlacer.new(world).footprint_of(_structure, land, _turns)
+	var stand: Vector2i = _safe_stand(world, land, footprint)
+	err = await _wait_host_position(main, me, interaction.cell_center(stand), 5000)
 	if err != "":
 		return err
 	var one: Array[Vector2i] = [land]
@@ -174,7 +171,20 @@ func _anchor_ok(world, cell: Vector2i) -> bool:
 			if str(entry["name"]) == "castle" and entry["anchor"].distance_to(cell) < 14:
 				return false
 	var one: Array[Vector2i] = [cell]
-	return ConstructionPlacer.new(world).can_place_geometry(_structure, one, _turns).is_empty()
+	var placer := ConstructionPlacer.new(world)
+	return (
+		placer.can_place_geometry(_structure, one, _turns).is_empty()
+		and _safe_stand(world, cell, placer.footprint_of(_structure, cell, _turns)) != null
+	)
+
+
+func _safe_stand(world, anchor: Vector2i, footprint: Array = []) -> Variant:
+	for distance in [3, 2, 1]:
+		for direction: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+			var cell: Vector2i = anchor + direction * distance
+			if cell not in footprint and world.predicted_clear(cell):
+				return cell
+	return null
 
 
 func _write(main, world, me: Node2D) -> void:

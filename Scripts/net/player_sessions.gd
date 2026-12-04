@@ -1,6 +1,7 @@
 extends Node
 ## Matches a returning client to host-owned progress using a signed join challenge.
 
+const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const CHALLENGE_BYTES := 32
 const SIGNATURE_BYTES := 256
 const MAX_PROOF_BYTES := 1024
@@ -13,6 +14,8 @@ var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
 var _identities: Dictionary[int, String] = {}
 var _offline := {}
+var _owners: Dictionary[int, int] = {}
+var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 @onready var _inventory: Inventory = $"../Inventory"
 @onready var _world: Node = $"../World"
 
@@ -131,8 +134,53 @@ func identity_for(peer_id: int) -> String:
 	return _identities.get(peer_id, "")
 
 
-func load_progress(progress: Dictionary) -> void:
-	_offline = progress.duplicate(true)
+func load_progress(save: WorldSave) -> void:
+	_offline = save.client_progress.duplicate(true) if save != null else {}
+	_owners.clear()
+	_next_owner = OwnedState.FIRST_DORMANT_OWNER
+	if save == null:
+		return
+	var owners := OwnedState.saved_owners(save)
+	for owner in owners:
+		_next_owner = maxi(_next_owner, owner + 1)
+	for record in _offline.values():
+		if record is Dictionary:
+			_next_owner = maxi(_next_owner, int(record.get("owner", 0)) + 1)
+	var legacy := {}
+	for owner in owners:
+		if owner < OwnedState.FIRST_DORMANT_OWNER and not legacy.has(owner):
+			legacy[owner] = _reserve_owner()
+	OwnedState.replace_saved_owners(save, legacy)
+
+
+func place_starting_castle(peer_id: int) -> Variant:
+	if peer_id > 1:
+		var previous := int(progress_for(peer_id).get("owner", 0))
+		var owner := previous if previous >= OwnedState.FIRST_DORMANT_OWNER else _reserve_owner()
+		_owners[peer_id] = owner
+		if previous == owner:
+			_rebind_owner(owner, peer_id)
+	return StartCastle.place_for_peer(_world.get_node("worldMap"), peer_id)
+
+
+func _reserve_owner() -> int:
+	var owner := _next_owner
+	_next_owner += 1
+	return owner
+
+
+func _rebind_owner(from: int, to: int) -> void:
+	var map := _world.get_node("worldMap") as TileMap
+	var changed := OwnedState.rebind_map(map, from, to)
+	var soldiers := _world.get_node("Soldiers") as SoldierRequests
+	soldiers._rebind_owner(from, to)
+	if changed and not multiplayer.get_peers().is_empty():
+		_receive_ownership.rpc(from, to)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_ownership(from: int, to: int) -> void:
+	OwnedState.rebind_map(_world.get_node("worldMap"), from, to)
 
 
 func progress_for(peer_id: int) -> Dictionary:
@@ -144,8 +192,14 @@ func initial_position(peer_id: int, fallback: Vector2, host_progress: Dictionary
 	var record := host_progress if peer_id == 1 else progress_for(peer_id)
 	if peer_id != 1 and not record.is_empty():
 		_inventory.set_peer_balance(peer_id, PlayerSave.balance_of(record))
-	var saved: Variant = PlayerSave.position_of(record, _world.get_node_or_null("worldMap"))
-	return saved if saved is Vector2 else fallback
+	var map := _world.get_node("worldMap") as TileMap
+	var saved: Variant = PlayerSave.position_of(record, map)
+	if (
+		saved is Vector2
+		and WorldCellQueries.position_on_land(map, map.get_parent().to_global(saved))
+	):
+		return saved
+	return fallback
 
 
 func sync_to_peer(peer_id: int) -> void:
@@ -158,21 +212,24 @@ func _receive_inventory(balance: Vector2i) -> void:
 	_inventory.restore_balance(balance)
 
 
-func capture() -> Dictionary:
+func capture_save(save: WorldSave) -> void:
 	if not multiplayer.is_server():
-		return {}
+		return
 	var progress := _offline.duplicate(true)
 	for peer_id in _identities:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
-		if body != null:
-			progress[identity_for(peer_id)] = _capture_peer(body, _inventory.peer_balance(peer_id))
-	return progress
+		if body != null and _owners.has(peer_id):
+			progress[identity_for(peer_id)] = _capture_peer(peer_id, body)
+	save.client_progress = progress
+	OwnedState.replace_saved_owners(save, _owners)
 
 
 func remember_disconnect(peer_id: int, body: Node2D) -> void:
 	var identity := identity_for(peer_id)
-	if body != null and not identity.is_empty():
-		_offline[identity] = _capture_peer(body, _inventory.peer_balance(peer_id))
+	if _owners.has(peer_id):
+		if body != null and not identity.is_empty():
+			_offline[identity] = _capture_peer(peer_id, body)
+		_rebind_owner(peer_id, _owners[peer_id])
 	_inventory.forget_peer_balance(peer_id)
 	_forget_peer(peer_id)
 
@@ -180,7 +237,14 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 func _forget_peer(peer_id: int) -> void:
 	_challenges.erase(peer_id)
 	_identities.erase(peer_id)
+	_owners.erase(peer_id)
 
 
-static func _capture_peer(body: Node2D, balance: Vector2i) -> Dictionary:
-	return {"position": [body.position.x, body.position.y], "wood": balance.x, "stone": balance.y}
+func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
+	var balance := _inventory.peer_balance(peer_id)
+	return {
+		"position": [body.position.x, body.position.y],
+		"wood": balance.x,
+		"stone": balance.y,
+		"owner": _owners[peer_id]
+	}

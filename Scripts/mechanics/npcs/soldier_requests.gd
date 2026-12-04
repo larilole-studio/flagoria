@@ -211,6 +211,8 @@ func spawn_saved(row: Dictionary) -> Soldier:
 	var map := _map()
 	if map != null:
 		saved["pos"] = StartCastle.clear_saved_position(map, saved["pos"])
+	if not WorldCellQueries.position_on_land(map, to_global(saved["pos"])):
+		return null
 	return spawner.spawn(saved) as Soldier
 
 
@@ -218,6 +220,16 @@ func soldiers() -> Array:
 	return get_children().filter(
 		func(n: Node) -> bool: return n is Soldier and not n.is_queued_for_deletion()
 	)
+
+
+func _rebind_owner(from: int, to: int) -> void:
+	for soldier: Soldier in soldiers():
+		if soldier.owner_peer == from:
+			soldier.owner_peer = to
+	for job in _jobs:
+		if job["peer_id"] == from:
+			job["peer_id"] = to
+	_sync_pending_to_peer(to)
 
 
 func _spawn_job(job: Dictionary) -> bool:
@@ -257,7 +269,7 @@ static func spawn_cell(map: TileMap, anchor: Vector2i, rotation: int) -> Vector2
 		var cell: Vector2i = anchor + off
 		if footprint.has(cell):
 			continue
-		if map.predicted_clear(cell):
+		if WorldCellQueries.on_land(map, cell) and map.predicted_clear(cell):
 			return map.map_to_local(cell)
 	return Vector2.INF
 
@@ -331,6 +343,8 @@ func _sync_pending(peer_id: int, anchor: Vector2i) -> void:
 
 
 func _sync_pending_to_peer(peer_id: int) -> void:
+	if peer_id not in multiplayer.get_peers():
+		return
 	var counts: Dictionary[Vector2i, int] = {}
 	for job in _jobs:
 		if job["peer_id"] == peer_id:

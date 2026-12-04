@@ -11,7 +11,7 @@ func _test_building_health_save() -> int:
 	var scene := mount_main_scene()
 	var map: WorldMap = scene.get_node("World/worldMap")
 	var buildings: BuildingHealth = scene.get_node("World/BuildingHealth")
-	var params := _spawn_params(11, 0.0)
+	var params := _inland_params(11)
 	map.set_process(false)
 	map.apply_map_params(params)
 	map.replace_structures(

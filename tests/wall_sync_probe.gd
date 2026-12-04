@@ -100,10 +100,11 @@ func _place_one_wall(
 	main, world, me: Node2D, inventory: Inventory, requests, interaction: Interaction
 ) -> String:
 	inventory.add(Inventory.WOOD, 4)
-	var water: Vector2i = _find_water(world)
-	if water.x == 1 << 20:
-		return "no water cell"
-	var error := await _wait_host_position(main, me, interaction.cell_center(water), 5000)
+	var shore := _find_shore(world)
+	if shore.is_empty():
+		return "no reachable water cell"
+	var water: Vector2i = shore[0]
+	var error := await _wait_host_position(main, me, interaction.cell_center(shore[1]), 5000)
 	if error != "":
 		return error
 	var before := inventory.count_of(Inventory.WOOD)
@@ -118,9 +119,10 @@ func _place_one_wall(
 	var spot: Vector2i = castle_touch(world)
 	if spot.x == 1 << 20:
 		return "no clear cell touching the castle"
-	error = await _wait_host_position(
-		main, me, interaction.cell_center(spot) + Vector2(0, 48), 5000
-	)
+	var stand := _stand_near(world, spot)
+	if stand == Vector2i.MAX:
+		return "no clear land near the wall"
+	error = await _wait_host_position(main, me, interaction.cell_center(stand), 5000)
 	if error != "":
 		return error
 	interaction.set_mode(Interaction.Mode.INTERACT)
@@ -233,7 +235,7 @@ func _cells_walled(world, cells: Array) -> bool:
 	return true
 
 
-func _find_water(world) -> Vector2i:
+func _find_shore(world) -> Array[Vector2i]:
 	var spawn: Vector2i = world.resolve_player_spawn()
 	for r in range(0, 40):
 		for dy in range(-r, r + 1):
@@ -241,9 +243,21 @@ func _find_water(world) -> Vector2i:
 				if maxi(absi(dx), absi(dy)) != r:
 					continue
 				var cell := spawn + Vector2i(dx, dy)
-				if world.predict_cell(cell)[0] == TileCatalog.WATER and not world.has_bridge(cell):
-					return cell
-	return Vector2i(1 << 20, 0)
+				if not world.is_open_sea(cell):
+					continue
+				var stand := _stand_near(world, cell)
+				if stand != Vector2i.MAX:
+					return [cell, stand]
+	return []
+
+
+func _stand_near(world, target: Vector2i) -> Vector2i:
+	for distance: int in [3, 2, 1]:
+		for direction: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+			var cell := target + direction * distance
+			if world.predicted_clear(cell):
+				return cell
+	return Vector2i.MAX
 
 
 func _ring_spot(world) -> Dictionary:

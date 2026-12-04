@@ -180,6 +180,7 @@ func _test_player_respawn_hold_before_first_sync() -> int:
 	await process_frame
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
+	scene.get_node("World/worldMap").apply_map_params(_inland_params(11))
 	var copy = load("res://Scripts/player/character_body_2d.tscn").instantiate()
 	copy.name = "2"  # owned by peer 2; this (offline) peer is the server
 	scene.get_node("World").add_child(copy)

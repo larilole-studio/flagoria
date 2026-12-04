@@ -123,9 +123,21 @@ if ! python3 "$ROOT/tools/bug_history_test.py"; then
   exit 1
 fi
 
+echo "== Command output cap (tools/cap_output_test.py) =="
+if ! python3 "$ROOT/tools/cap_output_test.py"; then
+  echo "error: command output cap tests failed (see above)" >&2
+  exit 1
+fi
+
 echo "== Verify fast path classifier (tools/verify_fast_path.py) =="
 if ! python3 "$ROOT/tools/verify_fast_path.py" --self-test; then
   echo "error: verify fast path self-test failed (see above)" >&2
+  exit 1
+fi
+
+echo "== Session file map (tools/file_map_test.py) =="
+if ! python3 "$ROOT/tools/file_map_test.py"; then
+  echo "error: session file map tests failed (see above)" >&2
   exit 1
 fi
 

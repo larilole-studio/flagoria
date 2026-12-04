@@ -37,7 +37,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Join requires a host address](./join-no-ip.md) — a blank address keeps Multiplayer open and prompts for the host's IP address.
 - [Join an address with an optional port](./join-port.md) — hostname or IPv4, optional `:port`, default UDP 9786; bad addresses rejected on the menu (#434).
 - [Dedicated server](./dedicated-server.md) — `-- --server` headless host, `--params` generation params only, SIGTERM quit, a client joining it, `test_two_player_smoke` (two headless clients, input walk, server and the other client see the move), optional Docker image.
-- [Dedicated cut-and-hit round](./dedicated-play-round.md) — two Join clients on a dedicated host with no player `1`: one plant cut, one mob killed (#436). Not the listen Host/Join pair.
+- [Dedicated multiplayer round](./dedicated-play-round.md) — two clients on the dedicated CLI host exercise cut, combat, construction, production, soldier orders, capture, demolition and reconnect.
 - [Match HUD](./hud-direction-c.md) — thumb control layout and floating status row.
 - [Player health](./player-health.md) — hearts, HUD, regen, death, respawn hold, rejoin, health sync.
 - [Combat and aiming](./combat-and-aiming.md) — swing, 30 px reach, mid-swing hitbox, mouse and touch aim, exact-angle swing, cone, cancel, wall line-of-sight; live `combat_hud` drive.
@@ -55,6 +55,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Characters in front of walls](./hero-wall-draw.md) — heroes, mobs and soldiers draw over a wall until two thirds of their standing body overlaps it.
 - [Tileset and collision](./tileset-and-collision.md) — tile catalog, water and forest walls.
 - [Sky islands](./sky-islands.md) — open sea is sky, island edges on the coast, clouds off the walkable ground.
+- [Home island](./home-island.md) — a compact starting island with room to build and water to bridge.
 - [Biomes](./biomes.md) — biome terrain, plants, stones, island and archipelago shaping, biomes on by default, `render_biomes` coverage gate.
 - [Day and night](./day-night.md) — shared 10 minute clock, world tint, Map Settings switch, save and host sync (#558).
 - [Night lights](./night-lights.md) — gold pools on players, castles, towers and guard posts, fading with the clock, capped at 16, drawn locally (#560).

@@ -20,4 +20,4 @@ Walls touching a mine or sawmill draw a footing between the last wall piece
 and the building. At the mine's empty northeast corner the footing angles
 back to the boulder. A south gate meets the cart or mill apron. The art only
 appears where a wall meets the plot. Clear owner approaches remain open. The headless `test_place_mine` checks the northeast join and its
-removal. `drives/building_exits.gd` exercises the clear owner approaches.
+removal. `drives/building_exits.gd` exercises the clear owner approaches on an explicit Medium map fixture.

@@ -25,7 +25,7 @@ Pieces are painted on TileMap layer 7 (`buildings`), never on layer 0 or 1, beca
 Preconditions: `doctor.sh` exits `0`. Time cost: `test_generated_building_determinism` about 2 s in `tools/verify.sh`. `test_generated_building_sync` about 10 s alone; the stress job runs it at the job's tier. The drive is about 25 s under xvfb.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=generated_building_determinism,generated_building_sync`, or the full `tools/verify.sh`.
-- **Drive (live).** `bin/launch.sh drives/generated_building.gd --display` (`## launch: --seed 49`). Steps `first`, `second`, `wall`: `start_game()`, press B, `snapshot("building-one")`, leave by the door, press B, `snapshot("building-two")`, walk into a wall, `snapshot("wall-block")`.
+- **Drive (live).** `bin/launch.sh drives/generated_building.gd --display` (`## launch: --seed 11`). Steps `first`, `second`, `wall`: `start_game()`, press B, `snapshot("building-one")`, leave by the door, press B, `snapshot("building-two")`, walk into a wall, `snapshot("wall-block")`.
 - **Proof.** Headers `-- test_generated_building_determinism` and `-- test_generated_building_sync` with no `FAIL` after them. Drive snapshots `01-building-one`, `02-building-two` and `03-wall-block` under `--display` show two buildings, each with a door, and the hero stopped against a wall.
 
 ## Gotchas

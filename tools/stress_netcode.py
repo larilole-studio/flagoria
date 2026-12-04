@@ -119,7 +119,7 @@ SCENARIO_WORST_S = {
     "test_cut_save_late_join": 5.7,
     "test_cut_sync_two_players": 14.8,
     "test_dead_cut_client": 7.6,
-    "test_dedicated_play_round": 9.4,
+    "test_dedicated_play_round": 27.1,
     "test_dedicated_server_join": 9.1,
     "test_dedicated_server_params_file": 6.6,
     "test_flags_held_off_in_multiplayer": 4.2,

@@ -1,3 +1,4 @@
+## fixture
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
@@ -31,6 +32,8 @@ func run() -> void:
 
 
 func host_from_menu() -> void:
+	var params: MapGenParams = root.get_node("MapGen").params
+	params.set_island_size(MapGenParams.MEDIUM)
 	await click(WORLDS_BUTTON)
 	var rate: HSlider = current_scene.get_node(
 		WORLDS_VIEW + "/Body/GameplayScroll/Rows/MobRateRow/MobRate"

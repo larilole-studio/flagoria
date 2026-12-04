@@ -53,7 +53,7 @@ func spawn_near(origin: Vector2i) -> void:
 			best = cell
 			if distance == preferred:
 				break
-	if best != origin:
+	if best != origin and WorldCellQueries.on_land(_map, best):
 		$MultiplayerSpawner.spawn(_map.map_to_local(best))
 
 

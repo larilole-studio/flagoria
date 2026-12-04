@@ -64,12 +64,17 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 	return out
 
 
+static func _on_land(map: _WorldMap, structure: Structure, anchor: Vector2i, turns: int) -> bool:
+	return StructurePlacer.footprint(Structure.rotated(structure, turns), anchor).keys().all(
+		func(cell: Vector2i) -> bool: return WorldCellQueries.on_land(map, cell)
+	)
+
+
 static func restore(changes: Dictionary, map: _WorldMap) -> int:
 	## Put back the placements, then the free-form walls (so they join the
 	## structure walls), from to_changes entries. Call it after the params are
-	## applied, before any chunk is drawn. A placement naming no shipped
-	## structure, a wall on a cell that no longer generates land, and bad keys
-	## are dropped; other entries are left alone. Returns placements + walls.
+	## applied, before any chunk is drawn. Drop unknown structures, placements
+	## and walls on void, and bad keys. Return the count of restored placements and walls.
 	var cities := map.get_parent().get_node_or_null("Cities") as Cities
 	if cities != null and not changes.is_empty():
 		cities.on_world_cleared()
@@ -81,11 +86,10 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			var cell = WorldSave.parse_cell(str(key))
 			if cell == null or not entry is Dictionary:
 				continue
-			if (
-				entry.get("structure") is String
-				and StructurePlacer.load_named(entry["structure"]) != null
-			):
-				var turns := int(entry.get("rotation", 0))
+			var structure := StructurePlacer.load_named(str(entry.get("structure", "")))
+			var rotation: Variant = entry.get("rotation", 0)
+			var turns := int(rotation) if rotation is int or rotation is float else 0
+			if structure != null and _on_land(map, structure, cell, turns):
 				placed.append(
 					[
 						int(entry.get("order", 0)),
@@ -99,9 +103,7 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						entry.get("upgrade_level", 0)
 					]
 				)
-			elif (
-				entry.get("wall") == PALISADE and map.ground_is_walkable(map.predict_cell(cell)[0])
-			):
+			elif entry.get("wall") == PALISADE and WorldCellQueries.on_land(map, cell):
 				walls.append(
 					[
 						cell,
