@@ -1,0 +1,16 @@
+Client combat verification
+
+Revision: 781307df885b1827dcaa91c5251dc938273fe797
+Godot 4.7.2.stable.official
+
+The new combat scenario passed 3/3 focused stress runs (14.4 s worst).
+Attack angle, bombs, dedicated play, and soldier combat also passed 3/3
+each without retries.
+
+The host and client agreed on the angle of each swing, the out-of-range
+miss, the in-range sword hit, six mob hits, zero health, one respawn,
+and the two players' inventory totals.
+
+The host-only run and both sides of the paired xvfb drive passed.
+Reviewed screenshots show the aim, hit, zero-health frame, and respawn.
+The player bow was removed in #771. The current ranged weapon is the bomb.
