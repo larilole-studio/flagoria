@@ -49,6 +49,9 @@ static func is_walkable_land(map, cell: Vector2i) -> bool:
 static func on_land(map, cell: Vector2i, bridges := false) -> bool:
 	if map.has_bridge(cell):
 		return bridges
+	# Drawn ground includes authoritative claims that the terrain prediction omits.
+	if map.is_drawn(cell):
+		return is_walkable_land(map, cell)
 	return ground_is_walkable(map, map.predict_cell(cell)[0])
 
 
