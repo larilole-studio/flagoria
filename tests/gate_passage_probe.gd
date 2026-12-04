@@ -35,8 +35,8 @@ func _run() -> void:
 	player.global_position = start
 	player.reset_physics_interpolation()
 	_phase = "ready"
-	var deadline := Time.get_ticks_msec() + 25000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(25000)
+	while game_active(main, budget):
 		if _phase == "ready" and FileAccess.file_exists(probe_out + ".go"):
 			_phase = await _approach(player, map, center, host)
 			var shot := option("--shot")

@@ -27,8 +27,8 @@ func _run() -> void:
 	else:
 		await join_game(main)
 	var map: TileMap = main.get_node("World/worldMap")
-	var deadline := Time.get_ticks_msec() + 55000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(55000)
+	while game_active(main, budget):
 		var me := local_player(main) as CharacterBody2D
 		if me != null and main.world_params != null and _phase.is_empty():
 			map.generate_chunk(map.map_to_local(Fixture.SHORE))

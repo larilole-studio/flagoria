@@ -38,9 +38,9 @@ func _run() -> void:
 		host_listening()
 	else:
 		await join_game(main)
-	var deadline := Time.get_ticks_msec() + 45000
+	var budget := WaitBudget.new(45000)
 	var path := probe_out + ".siege"
-	while game_active(main, deadline):
+	while game_active(main, budget):
 		var me := local_player(main)
 		_saw_alert = _saw_alert or alerts.alert_count() > 0
 		if me != null and main.world_params != null:

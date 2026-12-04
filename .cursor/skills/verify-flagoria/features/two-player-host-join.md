@@ -39,6 +39,8 @@ Preconditions:
 
 ## Gotchas
 
+- Headless multiplayer tests and probes charge at most 250 ms per frame poll against failure deadlines (#182). A scheduler stall leaves time to observe the expected state when the peer connection survives. The stress runner still enforces its 60-second wall-clock limit per run.
+
 - Transport is `ENetMultiplayerPeer` on port `9786` (UDP). Firewall/VPN must allow it for remote friends.
 - Host params must sync to the client; a map mismatch means RPC/params regress.
 - Never `pkill` by process name during cleanup — only recorded PIDs.

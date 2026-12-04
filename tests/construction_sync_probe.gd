@@ -38,8 +38,8 @@ func _run() -> void:
 		await join_game(main)
 	var world = main.get_node("World/worldMap")
 	var should_place := wood > 0
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		var me := local_player(main)
 		if snapshot_due(main):
 			_write(main, world, me)
@@ -114,8 +114,8 @@ func _wait_host_position(main, me: Node2D, where: Vector2, ms: int) -> String:
 	if sync is MultiplayerSynchronizer:
 		(sync as MultiplayerSynchronizer).replication_interval = 0.0
 	var peer_id := str(main.multiplayer.get_unique_id())
-	var until := Time.get_ticks_msec() + ms
-	while Time.get_ticks_msec() < until:
+	var budget := WaitBudget.new(ms)
+	while budget.has_time():
 		me.global_position = where
 		if me is CharacterBody2D:
 			me.velocity = Vector2.ZERO
@@ -139,8 +139,8 @@ func _host_sees_position(peer_id: String, where: Vector2, slack: float) -> bool:
 
 
 func _until(cond: Callable, ms: int) -> bool:
-	var until := Time.get_ticks_msec() + ms
-	while Time.get_ticks_msec() < until:
+	var budget := WaitBudget.new(ms)
+	while budget.has_time():
 		if cond.call():
 			return true
 		await process_frame

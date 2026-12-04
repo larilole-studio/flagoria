@@ -37,8 +37,8 @@ func _run() -> void:
 		host_listening()
 	else:
 		await join_game(main)
-	var deadline := Time.get_ticks_msec() + 45000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(45000)
+	while game_active(main, budget):
 		if role == "host" and not _armed and FileAccess.file_exists(probe_out + ".go"):
 			_armed = true
 			if await wait_for_peers(main, 1, 5000):
@@ -112,10 +112,10 @@ func _arm(main) -> void:
 		_note = "could not spawn raider"
 		return
 	settings.set_raids_enabled(_raids, false)
-	var deadline := Time.get_ticks_msec() + 5000
+	var budget := WaitBudget.new(5000)
 	var off_done := Engine.get_physics_frames() + 30  # Half a second at 60 Hz.
 	var key := WorldSave.cell_key(_cell)
-	while Time.get_ticks_msec() < deadline:
+	while budget.has_time():
 		_hp = int(_walls(main).get(key, -1))
 		_assigned = _assigned or (mob.state != Mob.State.CHASE and mob.pinned())
 		if (
