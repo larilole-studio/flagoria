@@ -5,6 +5,7 @@ extends RefCounted
 ## on one another. Every function takes the map it searches.
 
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
+const WORLD_CELL_QUERIES := preload("res://Scripts/world/world_cell_queries.gd")
 
 const SPAWN_NEIGHBORS := [
 	Vector2i(0, -1),
@@ -27,7 +28,6 @@ const SPAWN_RADIUS := 64.0
 # Two players closer than this (px, centre to centre) would touch; one tile
 # apart keeps their 8 x 10 bodies from overlapping.
 const SPAWN_CLEARANCE := 16.0
-const CASTLE_SPAWN_Y_OFFSET := 3.0
 # Clear cells walked from the spawn point when looking for a free spot, at
 # least (more when many players stand around it, see free_spawn_position).
 const SPAWN_SEARCH_LIMIT := 400
@@ -177,16 +177,6 @@ static func starter_wood_cells(map: _WorldMap, origin: Vector2i) -> Array[Vector
 	return grove
 
 
-static func standing_position(map: _WorldMap, cell: Vector2i) -> Vector2:
-	var centre := map.map_to_local(cell)
-	var north := map.structure_placement_at(cell + Vector2i.UP)
-	if north.get("name") == "castle":
-		# The player's body reaches 10 px above its feet. Allow one pixel
-		# between its top and the castle's solid tile edge.
-		centre.y += CASTLE_SPAWN_Y_OFFSET
-	return centre
-
-
 static func spawn_spots(
 	map: _WorldMap, origin_cell: Vector2i, limit: int = SPAWN_SEARCH_LIMIT
 ) -> Array[Vector2]:
@@ -224,10 +214,10 @@ static func free_spawn_position(
 	for centre in spawn_spots(
 		map, origin_cell, maxi(SPAWN_SEARCH_LIMIT, per_taken * taken.size() + 1)
 	):
-		var spot := standing_position(map, map.local_to_map(centre))
+		var spot := WORLD_CELL_QUERIES.standing_position(map, map.local_to_map(centre))
 		if _clear_of(spot, taken):
 			return spot
-	return standing_position(map, origin_cell)
+	return WORLD_CELL_QUERIES.standing_position(map, origin_cell)
 
 
 static func _clear_of(at: Vector2, taken: Array[Vector2]) -> bool:

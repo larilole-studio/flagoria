@@ -279,7 +279,6 @@ tests/net/test_server_args.gd	duplicated-load	duplicated loading of "res://flago
 tests/net/test_server_args.gd	duplicated-load	duplicated loading of "res://flagoria_main.gd"
 tests/net/test_structure_sync.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/net/test_structure_sync.gd	max-line-length	Max allowed line length (100) exceeded	1ff0d2565043967c
-tests/net/test_structure_sync.gd	max-line-length	Max allowed line length (100) exceeded	2cd9e4d00e9e1ff1
 tests/player/test_player_health.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/player/test_player_health.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/player/test_player_health.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"

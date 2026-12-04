@@ -67,3 +67,13 @@ static func resolve_player_spawn(
 			&"resolved_spawn", SpawnFinder.resolve_player_spawn(map, origin_cell, max_radius)
 		)
 	return map.get_meta(&"resolved_spawn")
+
+
+static func standing_position(map, cell: Vector2i) -> Vector2:
+	var centre: Vector2 = map.map_to_local(cell)
+	var north: Dictionary = map.structure_placement_at(cell + Vector2i.UP)
+	if north.get("name") == "castle":
+		# The player's body reaches 10 px above its feet. Allow one pixel
+		# between its top and the castle's solid tile edge.
+		centre.y += 3.0
+	return centre
