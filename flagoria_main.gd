@@ -205,7 +205,7 @@ func _restore_loaded_world() -> int:
 	## placements and walls came back.
 	var loaded: WorldSave = get_node("/root/MapGen").take_loaded_world(world_params)
 	var world = get_node("World/worldMap")
-	$PlayerSessions.load_progress(loaded.client_progress if loaded != null else {})
+	$PlayerSessions.load_progress(loaded)
 	if loaded == null or world == null:
 		_saved_player_ready = false
 		_saved_player = {}
@@ -406,7 +406,7 @@ func add_player(peer_id):
 		world_params != null
 		and mobs.opening_roster(world, origin, world_params.altitude_seed, rate)
 	)
-	var anchor: Variant = StartCastle.place_for_peer(world, int(peer_id))
+	var anchor: Variant = $PlayerSessions.place_starting_castle(int(peer_id))
 	if anchor is Vector2i:
 		var requests := get_node_or_null("World/StructureRequests")
 		if requests != null:

@@ -33,9 +33,11 @@ its main menu using the same profile as before. Both replicas must match the cor
 damaged building and wall health, bridges, mine and sawmill elapsed phase, and a
 trained soldier on hold. The fresh peer starts with zero wood and stone.
 
-The fresh profile starts at its own spawn with zero wood and stone. The returning
-profile keeps its last host-observed position, 17 wood and 9 stone. The existing
-castle still carries its previous ENet peer ID, which the test reports as a
-`GAP` pending the ownership change in #932.
+The fresh profile starts at its own spawn with zero wood and stone. It reaches
+the saved gate and the host refuses its request. The returning profile keeps
+its last host-observed position, 17 wood and 9 stone. Its original castle,
+wall and soldier gain its new peer ID. The connected observer sees the owner
+change, the owner opens the gate, and a later observer receives the new owner
+and open gate in its join snapshot.
 
 Run `python3 tools/stress_netcode.py --only test_multiplayer_world_save_restart --runs 4`.

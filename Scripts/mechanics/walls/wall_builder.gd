@@ -170,6 +170,15 @@ func toggle_gate(cell: Vector2i, owner: int) -> bool:
 	return true
 
 
+func _rebind_owner(from: int, to: int) -> bool:
+	var changed := false
+	for entry: Dictionary in _wall_cells.values():
+		if entry["owner"] == from:
+			entry["owner"] = to
+			changed = true
+	return changed
+
+
 func snapshot() -> Array:
 	var rows: Array = []
 	for cell: Vector2i in _wall_cells:
