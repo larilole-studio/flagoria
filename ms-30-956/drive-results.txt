@@ -1,0 +1,12 @@
+Gameplay drive regression after the default switched to Home Island
+
+Drive                  Unmodified    Explicit Medium
+center_build_preview   failed        passed
+castle_ring            failed        passed
+client_combat          failed        passed
+mine_cart              failed        passed
+train_soldier          failed        passed
+wave_defense           failed        passed
+
+Each drive ran end to end with Godot under its own virtual display and scratch
+configuration. The screenshots show the successful Medium fixture runs.
