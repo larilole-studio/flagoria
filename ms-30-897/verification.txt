@@ -1,0 +1,15 @@
+Client input surfaces verification
+
+Revision: 0a6a8addc541d41771e7f3791176a5be2cba044f
+Engine: Godot 4.7.2.stable.official
+Paired client and host input drive: both VERIFY_DONE ok.
+
+The client exercised trade, Sword, Bomb, Chop, flower pickup, mining,
+planks, free-form walls, gates, Demolish, the current building picker,
+barracks training, and the six Orders choices. The host observed each
+shared effect. Cost, range, and owner refusals showed feedback and
+preserved the tested balances or construction.
+
+Existing radial menu, tool wheel, and trader drives passed under xvfb.
+Focused construction, cut refusal, tower, and wall stress passed twice
+each. Earlier focused runs also passed the soldier-order scenario.
