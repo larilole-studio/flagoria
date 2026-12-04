@@ -4,6 +4,7 @@ extends "res://tests/helpers/probe_base.gd"
 
 const Digest := preload("res://tests/helpers/late_join_digest.gd")
 const WAIT_MS := 10000
+const RETURNING_SOLDIER := "returning_guard"
 
 var world_map: TileMap
 var builder: Node2D
@@ -116,6 +117,10 @@ func save_cycle_host(main: Node) -> void:
 	if not error.is_empty():
 		write_result({"error": error}, true)
 		return
+	var gate := _place_returning_wall(visitor, peer)
+	if gate == Vector2i.MAX or not _stage_returning_soldier(main, visitor, peer, gate):
+		write_result({"error": "returning client wall or soldier fixture did not fit"}, true)
+		return
 	world_map.mine_production.advance(7.25)
 	world_map.sawmill_production.advance(11.5)
 	var snapshot := saved_world_state(main)
@@ -130,25 +135,126 @@ func save_cycle_host(main: Node) -> void:
 			"state": snapshot,
 			"player": player,
 			"peers": main.multiplayer.get_peers().size(),
+			"gate": [gate.x, gate.y],
 		},
 		true
 	)
 
 
+func _place_returning_wall(visitor: Node2D, peer: int) -> Vector2i:
+	var origin := world_map.local_to_map(visitor.position)
+	for dx in range(-2, 3):
+		for dy in range(-2, 3):
+			var offset := Vector2i(dx, dy)
+			if offset == Vector2i.ZERO or offset.length_squared() > 4:
+				continue
+			var cell := origin + offset
+			var footprint: Array[Vector2i] = [cell]
+			if (
+				world_map.ground_is_walkable(world_map.predict_cell(cell)[0])
+				and world_map.place_wall_cells(footprint, peer)
+			):
+				return cell
+	return Vector2i.MAX
+
+
+func _stage_returning_soldier(main: Node, visitor: Node2D, peer: int, gate: Vector2i) -> bool:
+	var soldiers := main.get_node("World/Soldiers") as SoldierRequests
+	var soldier := soldiers.spawn_saved(
+		{
+			"name": RETURNING_SOLDIER,
+			"pos": visitor.position,
+			"owner": peer,
+			"order": "hold",
+			"barracks_anchor": gate,
+			"members": [gate]
+		}
+	)
+	if soldier == null:
+		return false
+	soldier.set_physics_process(false)
+	return true
+
+
+func _sees_returning_owner(main: Node, owner: int) -> bool:
+	var map := main.get_node("World/worldMap") as TileMap
+	var soldier := main.get_node_or_null("World/Soldiers/" + RETURNING_SOLDIER) as Soldier
+	return (
+		owner > 1
+		and map.wall_state(_gate_cell()).get("owner") == owner
+		and soldier != null
+		and soldier.owner_peer == owner
+	)
+
+
+func _gate_cell() -> Vector2i:
+	var old_host := HostListen.read_probe_result(probe_out.get_base_dir().path_join("p0.json"))
+	var gate: Array = old_host["gate"]
+	return Vector2i(gate[0], gate[1])
+
+
+func _state_at(index: int) -> Dictionary:
+	return HostListen.read_probe_result(probe_out.get_base_dir().path_join("p%d.json" % index))
+
+
 func publish_reloaded_world(main: Node) -> void:
+	var soldier := main.get_node_or_null("World/Soldiers/" + RETURNING_SOLDIER) as Soldier
+	if soldier == null:
+		write_result({"error": "returning soldier did not load"}, true)
+		return
+	soldier.set_physics_process(false)
 	var report := {"loaded": saved_world_state(main), "player": player_state(main)}
 	write_result(report, true)
-	for arrival in [["p3.json", "late"], ["p1.json", "rejoined"]]:
-		var out := probe_out.get_base_dir().path_join(arrival[0])
-		var label: String = arrival[1]
-		if not await wait_for_state(
-			func() -> bool: return HostListen.read_probe_result(out).has(label), WAIT_MS
-		):
-			report["error"] = "missing " + label
-			write_result(report, true)
-			return
-		report[label] = saved_world_state(main)
+	if not await wait_for_state(func() -> bool: return _state_at(3).has("late"), WAIT_MS):
+		write_result({"error": "missing fresh client"}, true)
+		return
+	report["late"] = saved_world_state(main)
+	write_result(report, true)
+	if not await _check_foreign_gate(main, report):
+		return
+	if not await wait_for_state(func() -> bool: return _state_at(1).has("rejoined"), WAIT_MS):
+		write_result({"error": "missing returning client"}, true)
+		return
+	report["rejoined"] = saved_world_state(main)
+	write_result(report, true)
+	var gate := _gate_cell()
+	if not await wait_for_state(
+		func() -> bool: return world_map.wall_state(gate).get("gate", false), WAIT_MS
+	):
+		write_result({"error": "returning owner could not open the gate"}, true)
+		return
+	report["opened"] = true
+	write_result(report, true)
+	if await wait_for_state(func() -> bool: return _state_at(4).has("observer"), WAIT_MS):
+		report["observer"] = saved_world_state(main)
 		write_result(report, true)
+
+
+func _check_foreign_gate(main: Node, report: Dictionary) -> bool:
+	var gate := _gate_cell()
+	var fresh: int = _state_at(3)["peer"]
+	var visitor := main.get_node_or_null("World/" + str(fresh)) as Node2D
+	var gate_pos := interaction.cell_center(gate)
+	if not await wait_for_state(
+		func() -> bool:
+			return visitor != null and visitor.position.distance_to(gate_pos) <= Interaction.REACH,
+		WAIT_MS
+	):
+		write_result({"error": "fresh client never reached the gate"}, true)
+		return false
+	report["foreign_gate_ready"] = true
+	write_result(report, true)
+	if not await wait_for_state(
+		func() -> bool: return _state_at(3).get("foreign_finished", false), WAIT_MS
+	):
+		write_result({"error": "fresh client did not complete the gate request"}, true)
+		return false
+	var state: Dictionary = world_map.wall_state(gate)
+	report["foreign_refused"] = (
+		int(state.get("owner", 0)) > 2147483647 and not state.get("gate", true)
+	)
+	write_result(report, true)
+	return report["foreign_refused"]
 
 
 func save_cycle_client(main: Node) -> void:
@@ -158,7 +264,14 @@ func save_cycle_client(main: Node) -> void:
 		write_result({"error": "initial join did not settle"}, true)
 		return
 	if has_option("--late"):
-		write_result({"late": saved_world_state(main), "player": player_state(main)}, true)
+		await _watch_owner_restore(main)
+		return
+	if has_option("--observer"):
+		var returning: int = int(_state_at(1)["peer"])
+		if await wait_for_state(_sees_returning_owner.bind(main, returning), WAIT_MS):
+			write_result({"observer": saved_world_state(main)}, true)
+		else:
+			write_result({"error": "late observer did not see the returning owner"}, true)
 		return
 	var inventory: Inventory = main.get_node("Inventory")
 	if not await wait_for_state(
@@ -206,11 +319,56 @@ func save_cycle_client(main: Node) -> void:
 	main.get_node("World/worldMap").set_process(false)
 	if not await join_ready(main):
 		report["error"] = "rejoin did not settle"
+	elif not await wait_for_state(
+		_sees_returning_owner.bind(main, main.multiplayer.get_unique_id()), WAIT_MS
+	):
+		report["error"] = "rejoin did not restore owned gate and soldier"
 	else:
 		report["rejoined"] = saved_world_state(main)
 		report["player"] = player_state(main)
 		report["peer"] = main.multiplayer.get_unique_id()
 	write_result(report, true)
+
+	if (
+		report.has("rejoined")
+		and await wait_for_state(
+			func() -> bool: return FileAccess.file_exists(probe_out + ".gate"), WAIT_MS
+		)
+	):
+		var gates := main.get_node("World/StructureRequests") as StructureRequests
+		if not gates.toggle_wall_gate(_gate_cell()):
+			write_result({"error": "returning client gate request did not send"}, true)
+
+
+func _watch_owner_restore(main: Node) -> void:
+	var local := local_player(main)
+	var spawn := local.position
+	var result := {
+		"late": saved_world_state(main),
+		"player": player_state(main),
+		"peer": main.multiplayer.get_unique_id(),
+	}
+	write_result(result, true)
+	local.position = PlayerSave.position_of(_state_at(1)["before"])
+	if not await wait_for_state(
+		func() -> bool: return _state_at(2).get("foreign_gate_ready", false), WAIT_MS
+	):
+		write_result({"error": "host did not see the fresh client at the gate"}, true)
+		return
+	var gates := main.get_node("World/StructureRequests") as StructureRequests
+	gates.request_toggle_wall_gate.rpc_id(1, _gate_cell())
+	if not await wait_for_round_trip(main):
+		write_result({"error": "fresh client did not get its gate round trip"}, true)
+		return
+	local.position = spawn
+	result["foreign_finished"] = true
+	write_result(result, true)
+	if await wait_for_state(
+		func() -> bool: return _sees_returning_owner(main, int(_state_at(1).get("peer", 0))),
+		WAIT_MS
+	):
+		result["live"] = saved_world_state(main)
+		write_result(result, true)
 
 
 func saved_world_state(main: Node) -> Dictionary:

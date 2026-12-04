@@ -216,6 +216,16 @@ func soldiers() -> Array:
 	)
 
 
+func _rebind_owner(from: int, to: int) -> void:
+	for soldier: Soldier in soldiers():
+		if soldier.owner_peer == from:
+			soldier.owner_peer = to
+	for job in _jobs:
+		if job["peer_id"] == from:
+			job["peer_id"] = to
+	_sync_pending_to_peer(to)
+
+
 func _spawn_job(job: Dictionary) -> bool:
 	var peer_id: int = job["peer_id"]
 	var anchor: Vector2i = job["anchor"]
@@ -327,6 +337,8 @@ func _sync_pending(peer_id: int, anchor: Vector2i) -> void:
 
 
 func _sync_pending_to_peer(peer_id: int) -> void:
+	if peer_id not in multiplayer.get_peers():
+		return
 	var counts: Dictionary[Vector2i, int] = {}
 	for job in _jobs:
 		if job["peer_id"] == peer_id:

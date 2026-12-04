@@ -48,3 +48,7 @@ the host castle's cells and the joiner's spawn.
 - A client must not call `place_structure` for a castle. The host uses `place_for_peer`, then `publish_structure`.
 - `apply_structure` ignores a castle the peer already has at that anchor, so the join snapshot and the broadcast do not stack two copies.
 - A castle can clear trees inside the mob scan. When the opening set is still intact and no player body exists yet, the host replans it so a joiner's mobs match that map. The map snapshot includes the host's spawn cell, so the joiner plans from that cell. A set that already lost a mob stays as it is.
+
+## Returning after a save reload
+
+`test_multiplayer_world_save_restart` checks that a returning profile regains the original castle and placement ID when it receives a new ENet peer ID. The same test checks wall and soldier ownership, explicitly reaches the wall's gate with a different client, and verifies that only the returning client can open it. The host, connected observer and later joiner agree on the restored state. See [Late-join world state](./late-join-state.md).
