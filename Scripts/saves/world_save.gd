@@ -28,6 +28,8 @@ var structures: Dictionary[String, Dictionary] = {}
 ## in an older file, means the default player (spawn, full health, no wood,
 ## no score, nothing charted).
 var player: Dictionary = {}
+## Host-owned position and resources, keyed by the client public key fingerprint.
+var client_progress: Dictionary = {}
 ## Game version string of the build that last wrote the file. Empty when the
 ## file was migrated from an older version and has not been saved again.
 var game_version: String = ""
@@ -56,6 +58,8 @@ func world_to_dict() -> Dictionary:
 	for section in WORLD_SECTIONS:
 		out[section] = get(section)
 	out["soldiers"] = soldiers
+	if not client_progress.is_empty():
+		out["client_progress"] = client_progress
 	if not soldier_training.is_empty():
 		out["soldier_training"] = soldier_training
 	if not tuning_overrides.is_empty():
@@ -74,6 +78,8 @@ func world_from_dict(data: Dictionary) -> String:
 			if not chunks[chunk] is Dictionary:
 				return "world.%s[%s] is not an object" % [section, chunk]
 		(get(section) as Dictionary).assign(chunks)
+	var progress: Variant = data.get("client_progress", {})
+	client_progress = progress.duplicate(true) if progress is Dictionary else {}
 	var troops = data.get("soldiers", [])
 	if troops == null:
 		troops = []

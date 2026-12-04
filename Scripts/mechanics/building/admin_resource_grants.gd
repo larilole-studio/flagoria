@@ -35,6 +35,11 @@ func grant(fill: bool) -> void:
 func request_grant(fill: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if multiplayer.is_server() and sender > 1 and is_admin(sender):
+		if fill:
+			var target := Vector2i(RESOURCE_TARGET, RESOURCE_TARGET)
+			inventory.set_peer_balance(sender, inventory.peer_balance(sender).max(target))
+		else:
+			inventory.record_peer_credit(sender, Vector2i(WOOD_GRANT, 0))
 		receive_grant.rpc_id(sender, fill)
 
 

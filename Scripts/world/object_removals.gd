@@ -81,10 +81,7 @@ func resolve_mine_hit(interaction: Interaction, cell: Vector2i, miner: Node2D, p
 		_map.apply_mine_hit.rpc(cell, depleted)
 	if depleted:
 		var yields := {Inventory.STONE: int(Tuning.value(&"hand_mining.rock_stone"))}
-		if peer == 1:
-			interaction.receive_yields(cell, yields)
-		else:
-			interaction.receive_yields.rpc_id(peer, cell, yields)
+		Inventory.issue_yields(interaction, peer, cell, yields)
 
 
 func apply_mine_hit(cell: Vector2i, depleted: bool) -> void:

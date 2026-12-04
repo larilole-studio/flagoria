@@ -96,8 +96,10 @@ func save_cycle_host(main: Node) -> void:
 		write_result({"error": "first peer did not connect"}, true)
 		return
 	var peer := int(main.multiplayer.get_peers()[0])
-	requests.receive_mine_stone.rpc_id(peer, 9)
-	requests.receive_sawmill_wood.rpc_id(peer, 17)
+	var interaction: Interaction = main.get_node("World/Interaction")
+	Inventory.issue_yields(
+		interaction, peer, Vector2i.ZERO, {Inventory.WOOD: 17, Inventory.STONE: 9}
+	)
 	var first := probe_out.get_base_dir().path_join("p1.json")
 	var visitor := main.get_node("World/" + str(peer)) as Node2D
 	if not await wait_for_state(
@@ -136,7 +138,7 @@ func save_cycle_host(main: Node) -> void:
 func publish_reloaded_world(main: Node) -> void:
 	var report := {"loaded": saved_world_state(main), "player": player_state(main)}
 	write_result(report, true)
-	for arrival in [["p1.json", "rejoined"], ["p3.json", "late"]]:
+	for arrival in [["p3.json", "late"], ["p1.json", "rejoined"]]:
 		var out := probe_out.get_base_dir().path_join(arrival[0])
 		var label: String = arrival[1]
 		if not await wait_for_state(
@@ -150,6 +152,7 @@ func publish_reloaded_world(main: Node) -> void:
 
 
 func save_cycle_client(main: Node) -> void:
+	main.get_node("PlayerSessions").key_path_override = probe_out + ".key"
 	main.get_node("World/worldMap").set_process(false)
 	if not await join_ready(main):
 		write_result({"error": "initial join did not settle"}, true)
@@ -189,7 +192,8 @@ func save_cycle_client(main: Node) -> void:
 			return (
 				current_scene != null
 				and current_scene.get_instance_id() != initial_scene
-				and HostListen.read_probe_result(reloaded).has("loaded")
+				and HostListen.read_probe_result(reloaded).has("late")
+				and FileAccess.file_exists(probe_out + ".rejoin")
 			),
 		WAIT_MS
 	):
@@ -197,6 +201,7 @@ func save_cycle_client(main: Node) -> void:
 		write_result(report, true)
 		return
 	main = current_scene
+	main.get_node("PlayerSessions").key_path_override = probe_out + ".key"
 	install_round_trip(main)
 	main.get_node("World/worldMap").set_process(false)
 	if not await join_ready(main):

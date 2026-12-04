@@ -167,6 +167,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/net/join_address.gd`
 - `Scripts/net/join_dial.gd`
 - `Scripts/net/join_enet_timeout.gd`
+- `Scripts/net/player_sessions.gd`
 - `Scripts/net/tuning_sync.gd`
 
 ### `Scripts/player/`
