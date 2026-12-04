@@ -1,0 +1,21 @@
+Seeded multiplayer world save and restart
+
+A listen host built a shared world with a connected client, saved it, and
+exited. A new host process loaded the slot. The original client rejoined,
+then a fresh client joined. Building placements, damaged building and wall
+health, wall junctions, plank bridges, mine and sawmill production phase,
+and a trained soldier's held state agreed across the expected snapshots.
+The fresh client started with zero wood and stone.
+
+The returning client spawned at a different location and received zero wood
+and stone instead of 17 wood and 9 stone. Its saved castle retained the old
+peer ID. The coverage records these gaps. Issues #931 and #932 track the fixes.
+
+Focused netcode stress, 4 runs per scenario
+Late join                      4/4   8.5 s worst
+Multiplayer save and restart   4/4  11.2 s worst
+Rejoin after death             4/4  14.1 s worst
+Cut save and late join         4/4   7.0 s worst
+
+The existing structure save drive finished build, save, and load under xvfb.
+Screenshots show the same castle, tower, and palisade after the load.
