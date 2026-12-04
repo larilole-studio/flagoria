@@ -109,7 +109,6 @@ markdown_links() {
 check_links() {
   local f link target
   for f in "${MAP}"/*.md "${SKILL}/SKILL.md"; do
-    [[ -f "$f" ]] || continue
     while IFS= read -r link; do
       target="${link%%#*}"
       case "$target" in

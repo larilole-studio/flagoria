@@ -293,8 +293,8 @@ def self_test() -> int:
     # Workflows that pass --diff (play-review, verify-drive) vs those that omit it
     # (pr-debug-apk, play-review-label) must agree on gameplay for the same paths.
     parity = [
-        (["docs/architecture.md", "tools/required_checks.py"], "", False, LIGHT_RUNS),
-        (["docs/architecture.md", "tools/required_checks.py"], None, False, LIGHT_RUNS),
+        (["docs/ci-required-checks.md", "tools/required_checks.py"], "", False, LIGHT_RUNS),
+        (["docs/ci-required-checks.md", "tools/required_checks.py"], None, False, LIGHT_RUNS),
         (["Scripts/ui/hearts_hud.gd"], play, True, LIGHT_RUNS),
         (["Scripts/ui/hearts_hud.gd"], None, True, LIGHT_RUNS),
         (["Scripts/player/player.gd"], play, True, LIGHT_RUNS),

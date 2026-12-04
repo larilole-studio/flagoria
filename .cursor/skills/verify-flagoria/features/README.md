@@ -1,5 +1,31 @@
 # Flagoria verification map
 
+Maintained recipes for proving user-facing and CI-facing behavior. Read this index only to pick the matching feature file, then open that file and stay on the paths, tests, and `Drive:` it names. Do not treat this index as a reason to open every feature.
+
+## Baseline preconditions
+
+- Working directory is the Flagoria repo root (`project.godot` present).
+- Godot is the version in `project.godot` (currently **4.7.x**, check with `$GODOT --version`). `GODOT` points at the editor binary; when it is unset, `doctor.sh`, `drive-verify.sh` and `tools/verify.sh` use `godot` on `PATH`. If doctor reports Godot missing, run `./tools/ensure_godot.sh` once, then doctor again. Never download Godot with ad-hoc shells mid-task.
+- Run `./.cursor/skills/verify-flagoria/bin/doctor.sh` and require exit `0`.
+- Agent tasks use `brief.template.md` and `python3 tools/agent_budget.py` (`check-brief` / `check-receipt`). PR bodies keep `Verify: once` and `Drive: …` lines.
+- Prefer disposable evidence under `.cursor/skills/verify-flagoria/artifacts/`.
+- Never drive a long-lived game instance that was not started for this verification run.
+
+## Driving conventions
+
+- Every feature file starts with a `Drive:` line right under its title: `Drive: drives/<name>.gd` when an automated drive covers it, or `Drive: not player-facing` otherwise. Primary drives call `snapshot("<screen>")` for each promised screen. Use `Also driven by:` to name supplemental scripts without changing CI selection.
+- Automated proof goes through `tools/verify.sh` via `bin/drive-verify.sh`.
+- Visual proof uses `xvfb-run` and `--rendering-driver opengl3` when a display is required.
+- Record skips with the unmet precondition; do not report a skipped path as verified through a different path.
+- Every feature file, and every new test or drive added to one, states its expected time cost (for example `~5 s in tools/verify.sh`, `~2 min stress`). Time is weighed, not capped: a costly proof is fine when it is worth it. CI's "Job times" summary per workflow run shows the actual figures against recent main runs.
+
+## Proof and skip reporting
+
+- Keep verify logs and screenshots in `artifacts/`; cleanup must not delete them.
+- UI proof for Map Settings includes a PNG with the panel title visible.
+- Two-peer flows (dedicated server, mobs, health sync, cuts, points) are scripted headless; menu Host/Join has a two-launch drive; the two-GUI play checklist is still manual. See placeholders below.
+- After adding or renaming a test or feature file, run `./.cursor/skills/verify-flagoria/bin/check-map.sh` (no Godot, under 1 s). It fails when a feature is missing or duplicated here, a relative Markdown link is broken, a drive is absent from the feature pages, a cited `test_<name>` does not exist, a test is cited by no feature file, or a feature file lacks a `Drive:` line (`Drive: drives/<name>.gd` pointing at an existing drive that calls `snapshot("…")`, or `Drive: not player-facing`). CI enforces the full map check in the required `tools/verify.sh` job only. On a gameplay pull request, `check-map.sh --gameplay --changed-files <paths>` locally also fails when a changed or added feature file lacks that line. Time cost: under 1 s.
+
 ## Features
 
 - [Headless verify](./headless-verify.md)
