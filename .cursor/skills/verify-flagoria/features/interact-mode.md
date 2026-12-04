@@ -1,8 +1,35 @@
 # Interact mode
 
-Drive: not player-facing
+Drive: drives/two_player/input_surface_client.gd
+Source: Scripts/mechanics/interact/interaction.gd
+Source: Scripts/world/object_removals.gd
 
 Chop on the tool wheel (`Scripts/ui/tool_wheel.gd`, [Tool wheel](./tool-wheel.md)) sets interact mode (`Interaction.Mode` in `Scripts/mechanics/interact/interaction.gd`). Sword and bomb are combat. Chopping, building and their sync are in [Chop trees (live drive)](./chop-trees.md), [Chopping trees and bushes](./chop-trees-and-bushes.md) and [Build placement](./build-placement.md).
+
+## Client actions
+
+Chop swings pick flowers, fell trees and bushes, and strike mineable rocks.
+The host resolves the chop and flower sweep from its copy of the requesting
+player and publishes object changes. Buildings exposes Plank, Wall, Tower,
+Castle, Guard, Barracks, Mine, Sawmill, Ballista and Demolish. Wall has separate
+starter and extension confirmations and a tap on an owned wall toggles its gate.
+Near an owned barracks, Train submits a job. Near the trader, Exchange asks the
+host to validate the current offer, reach and wood balance.
+
+The Buildings radial, Orders radial and Tool Wheel entries are listed in
+[Shared radial menu](./radial-menu.md) and [Tool wheel](./tool-wheel.md).
+
+## Paired drive
+
+Run both roles under xvfb. Give them the same absolute, empty scratch directory
+in `FLAGORIA_INPUT_SYNC` and the same unused UDP port in `FLAGORIA_INPUT_PORT`.
+Start one launch with `FLAGORIA_INPUT_ROLE=host` and one with
+`FLAGORIA_INPUT_ROLE=client`, each using
+`bin/launch.sh drives/two_player/input_surface_client.gd --display`. The client
+waits for the host's ready marker. Inspect both logs and the client screenshots
+for trade cost, demolition range and ownership refusals, construction changes, and the visible effects of orders
+and equipped tools. Requests and replies in the scratch directory record the
+state checkpoints checked on both peers.
 
 ## Sub-features
 
@@ -15,7 +42,7 @@ Chop on the tool wheel (`Scripts/ui/tool_wheel.gd`, [Tool wheel](./tool-wheel.md
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: none (no new test; `-- test_interact_mode_toggle` is listed under [Chop trees (live drive)](./chop-trees.md)).
+Run `doctor.sh` before launching the paired drive or the local mode toggle test.
 
 - **Run.** `./tools/verify.sh`, or `godot --headless --path . --script res://tests/run_tests.gd -- --only=interact_mode_toggle` for chop and sword.
 - **Proof.** Header `-- test_interact_mode_toggle` with no `FAIL` after it. Space in interact mode is documentation-only; combat swings are in [Combat and aiming](./combat-and-aiming.md).

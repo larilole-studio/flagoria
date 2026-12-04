@@ -64,7 +64,7 @@ func _check_owner_delivery(
 	joiner_inventory.add(Inventory.WOOD, 15)
 	_add_body(host_requests, 1, HOST_SITE)
 	_add_body(host_requests, joiner_id, JOINER_SITE)
-	if not host_requests.host_place(BuildCosts.MINE, [JOINER_SITE], joiner_id):
+	if not host_requests.host_place(BuildCosts.MINE, [JOINER_SITE], joiner_id, 0, Vector2i(15, 0)):
 		return false
 	WorldChunks.refresh(host_map, 30.0)
 	if (

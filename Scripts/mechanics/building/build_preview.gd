@@ -56,6 +56,19 @@ static func draw_label(canvas: Node2D, point: Vector2, text: String, refused: bo
 	)
 
 
+static func show_refusal(
+	interaction: Interaction, kind: StringName, cell: Vector2i, reason: String
+) -> void:
+	var build := interaction.build
+	if BuildToolRow.placement_kind(build.tool) != kind:
+		return
+	build.clear_preview()
+	build.cells.assign([cell])
+	build.cell_ok.assign([false])
+	build.reasons.assign([reason])
+	build.cost_viewport = interaction.get_canvas_transform() * interaction.cell_center(cell)
+
+
 static func draw_footprint(
 	canvas: Node2D,
 	interaction: Interaction,

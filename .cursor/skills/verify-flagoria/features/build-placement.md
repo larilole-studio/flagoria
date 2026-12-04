@@ -7,13 +7,10 @@ Source: Scripts/mechanics/building/build_tool_row.gd
 Source: Scripts/mechanics/building/construction_placer.gd
 Source: Scripts/mechanics/interact/interaction.gd
 
-Interact-mode build tools (#225 / #273 / #276). The build picker lists Plank,
-Wall and Tower in the inner ring, and Castle, Guard post and Barracks in the
-outer ring (see [Round HUD buttons](./hud-round-buttons.md)). The rings open
-inward above Buildings and dim the playfield. The picker stays closed until
-Buildings is open (`BuildPlacement._list_open` starts false; each tool button is
-visible only while the list is open). Cut keeps the existing tap, drag and chop
-behaviour and is the tool when none of those is selected. Selecting Tower, Castle,
+The Buildings button opens the shared radial. It lists Plank, Wall, Tower,
+Castle, Guard, Barracks, Mine, Sawmill and Ballista. Demolish is a single-tap
+side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
+Selecting Tower, Castle,
 Guard post or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
 travel. Cost and refusals are drawn beside the snapped preview. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
@@ -110,3 +107,7 @@ and the 10-wood charge through input.
   prefix that `commit` places; do not tint from a full-run `can_place`.
 - Preview skip cache must include wood, stone, player position and map revision, not
   only the snapped cells (#383).
+
+Client placements use the same host-side range, cost and geometry checks.
+Host refusals reuse the red placement reason. A wall tip advances after the
+host accepts its starter or extension. See the [paired drive](./interact-mode.md#paired-drive).

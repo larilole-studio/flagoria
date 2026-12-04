@@ -9,6 +9,11 @@ Wall and Plank stay in the construction picker. Sword and Bomb use combat mode, 
 
 Hold Q and aim from the center with the mouse, scroll or use up/down, then release. Keys 1–4 select Sword, Bomb, Chop and Command directly. Customize HUD can move or resize the opener.
 
+Selecting a tool is local. Sword swings, Bomb throws, Chop actions and Command
+orders use their host request paths when performed by a client. The
+[paired Interact drive](./interact-mode.md#paired-drive) uses the touch wheel to
+equip these tools.
+
 ## Proof
 
 Run `bin/launch.sh drives/tool_wheel.gd --display` at seed 11. The drive checks touch hold, neutral release, directional selection, HUD and movement capture, and previous-tool swap. It captures `tool-closed`, `tool-open`, and `tool-selected`. The tool wheel tests cover mouse and keyboard, custom HUD layout, and the dedicated host. Expect about 15 seconds for the drive.

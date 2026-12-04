@@ -11,6 +11,7 @@ var _mode := Mode.POSITION
 var _starter := Vector2i.MAX
 var _request_serial := 0
 var _pending_request := 0
+var _requested_tip := Vector2i.ZERO
 var _interaction: Interaction
 var _placer: ConstructionPlacer
 var _action := BuildWallAction.new()
@@ -122,13 +123,7 @@ func place_starter() -> bool:
 		return false
 	var api := _interaction.multiplayer
 	if Interaction.multiplayer_on(api) and not api.is_server():
-		var requests := _interaction.get_node_or_null("../StructureRequests") as StructureRequests
-		_request_serial += 1
-		if requests != null and requests.place(BuildCosts.WALL_BLOCK, one, 0, _request_serial):
-			_pending_request = _request_serial
-			return true
-		refusal = "host unavailable"
-		return false
+		return _request_wall(one)
 	if not _placer.place(BuildCosts.WALL_BLOCK, one, inventory):
 		refusal = BuildCosts.NOT_PLACED
 		return false
@@ -138,17 +133,31 @@ func place_starter() -> bool:
 
 func host_disconnected() -> void:
 	if _pending_request != 0:
-		receive_starter_result(_pending_request, "host disconnected")
+		receive_wall_result(_pending_request, "host disconnected")
 
 
-func receive_starter_result(request_id: int, why: String) -> void:
+func receive_wall_result(request_id: int, why: String) -> void:
 	if _pending_request == 0 or request_id != _pending_request:
 		return
 	_pending_request = 0
-	if why.is_empty():
+	if not why.is_empty():
+		refusal = why
+		BuildPreview.show_refusal(_interaction, BuildCosts.WALL_BLOCK, _requested_tip, why)
+	elif positioning():
 		_confirm_starter()
 	else:
-		refusal = why
+		tip = _requested_tip
+
+
+func _request_wall(cells: Array[Vector2i]) -> bool:
+	var requests := _interaction.get_node("../StructureRequests") as StructureRequests
+	_request_serial += 1
+	if not requests.place(BuildCosts.WALL_BLOCK, cells, 0, _request_serial):
+		refusal = "host unavailable"
+		return false
+	_pending_request = _request_serial
+	_requested_tip = cells.back()
+	return true
 
 
 func _confirm_starter() -> void:
@@ -198,10 +207,16 @@ func preview(from_cell: Vector2i, to_cell: Vector2i, inventory: Inventory) -> vo
 
 
 func commit_extension(inventory: Inventory) -> bool:
-	if ConstructionPlacer.NOT_ADJACENT in _interaction.build.reasons:
+	if _pending_request != 0 or ConstructionPlacer.NOT_ADJACENT in _interaction.build.reasons:
 		return false
 	var reachable := _reachable_run()
-	if reachable.is_empty() or not _placer.place(BuildCosts.WALL_BLOCK, reachable, inventory):
+	if not _placer.can_place(BuildCosts.WALL_BLOCK, reachable, inventory).is_empty():
+		return false
+	refusal = ""
+	var api := _interaction.multiplayer
+	if Interaction.multiplayer_on(api) and not api.is_server():
+		return _request_wall(reachable)
+	if not _placer.place(BuildCosts.WALL_BLOCK, reachable, inventory):
 		return false
 	tip = reachable.back()
 	return true
