@@ -32,3 +32,8 @@ value on another tab.
 The save test `_test_tuning_save_round_trip` checks the sparse save document
 and missing and invalid overrides. `_test_tuning_save_legacy` checks older
 world saves.
+
+Additional tests
+
+- `test_tuning_save_legacy`
+- `test_tuning_save_round_trip`

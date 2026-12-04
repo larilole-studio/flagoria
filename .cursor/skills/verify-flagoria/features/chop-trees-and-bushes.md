@@ -1,6 +1,7 @@
 # Chopping trees and bushes
 
 Drive: drives/chop_tree_variants.gd
+Resources: `data/interactables/tree.tres`, `data/interactables/pine.tres`, `data/interactables/bush.tres`
 
 Source: Scripts/mechanics/interactables/chop_sprites.gd
 Source: Scripts/mechanics/interactables/interactable_catalog.gd

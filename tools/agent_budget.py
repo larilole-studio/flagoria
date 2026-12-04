@@ -44,7 +44,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FEATURE_ROOT = ROOT / ".cursor" / "skills" / "verify-flagoria" / "features"
 DRIVE_ROOT = ROOT / ".cursor" / "skills" / "verify-flagoria" / "drives"
-TEMPLATE_PATH = ROOT / ".cursor" / "skills" / "verify-flagoria" / "brief.template.md"
 
 BRIEF_KEYS = (
     "Issue",
