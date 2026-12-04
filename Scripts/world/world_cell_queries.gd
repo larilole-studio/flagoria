@@ -67,19 +67,6 @@ static func nearest_land(map, origin: Vector2i) -> Variant:
 	return null
 
 
-static func player_spawn_position(map, taken: Array[Vector2], find_free: bool) -> Vector2:
-	var cell := resolve_player_spawn(map)
-	if not is_buildable(map, cell):
-		var land: Variant = nearest_land(map, cell)
-		if land == null:
-			return Vector2.INF
-		cell = land
-	var spot: Vector2 = (
-		map.free_spawn_position(cell, taken) if find_free else map.map_to_local(cell)
-	)
-	return spot if valid_position(map, spot) else Vector2.INF
-
-
 static func player_on_cell(map, cell: Vector2i) -> bool:
 	## True when a player's body box (a CharacterBody2D next to this map) overlaps the cell.
 	var cell_rect := Rect2(

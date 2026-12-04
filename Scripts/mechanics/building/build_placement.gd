@@ -192,7 +192,7 @@ func commit() -> bool:
 		clear_preview()
 		return false
 	var ok := false
-	if tool == Tool.DEMOLISH and reasons.is_empty():
+	if tool == Tool.DEMOLISH and (reasons.is_empty() or not _interaction.multiplayer.is_server()):
 		var requests := _interaction.get_node_or_null("../StructureRequests") as StructureRequests
 		ok = requests != null and requests.demolish(cell_at(cost_viewport))
 	elif BuildToolRow.is_footprint(tool):

@@ -167,6 +167,8 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/net/join_address.gd`
 - `Scripts/net/join_dial.gd`
 - `Scripts/net/join_enet_timeout.gd`
+- `Scripts/net/owned_state.gd`
+- `Scripts/net/player_sessions.gd`
 - `Scripts/net/tuning_sync.gd`
 
 ### `Scripts/player/`
@@ -316,6 +318,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 | A new map parameter | `Scripts/world/MapGenParams.gd` |
 | A new mob type | `Scripts/mechanics/mobs/mob_catalog.gd` |
 | Test helper shared by several files | `tests/helpers/test_helpers.gd` |
+| Parent-side readiness check for headless probes | `tests/helpers/probe_startup.gd` |
 | Dev or CI tool | `tools/` (asset generators under `tools/audio/`, `tools/hero/`, `tools/icon/`) |
 | CI workflow | `.github/workflows/` |
 | Art and sound | `art/`, with credits next to the files (for example `art/audio/CREDITS.md`) |

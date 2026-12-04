@@ -1,7 +1,8 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 ## The host's castle is a player-owned flag tower. A body named "2" stands in
-## range, then out of range. Snapshots: tower-in-range, tower-out-of-range.
+## range, then out of range. Snapshots: tower-in-range, tower-impact, tower-out-of-range.
 
 
 func run() -> void:
@@ -42,19 +43,33 @@ func run() -> void:
 	var foe := _foe(in_range)
 	var health: PlayerHealth = foe.get_node("Health")
 	var before := health.health
-	step("in-range")
-	if not await wait_until(func() -> bool: return health.health < before, 4.0):
-		printerr("defense tower: the body in range did not lose health (%s)" % health.health)
-		done(false)
-		return
 	var guns: TowerGuns = current_scene.get_node("World/TowerGuns")
-	if not await wait_until(
-		func() -> bool: return not guns.arrows.is_empty() and guns.arrows[0].elapsed >= 0.12, 1.0
+	step("in-range")
+	if (
+		not await wait_until(
+			func() -> bool:
+				return guns.arrows.any(
+					func(arrow): return arrow.in_flight() and arrow.elapsed >= 0.1
+				),
+			4.0
+		)
+		or health.health != before
 	):
-		printerr("defense tower: no visible arrow after the hit")
+		printerr("defense tower: missing flight or early damage")
 		done(false)
 		return
 	await snapshot("tower-in-range")
+	step("impact")
+	if (
+		not await wait_until(
+			func() -> bool: return guns.arrows.any(func(arrow): return not arrow.in_flight()), 1.0
+		)
+		or health.health != before - 1
+	):
+		printerr("defense tower: missing impact or damage at arrival")
+		done(false)
+		return
+	await snapshot("tower-impact")
 	step("out-of-range")
 	var seen := health.health
 	foe.global_position = out_of_range

@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Tree and bush cuts in world saves (world.object_changes, #198).
 
+const ProbeStartup = preload("res://tests/helpers/probe_startup.gd")
+
 
 func _cut_save_scene() -> Array:
 	## The main scene on seed 7 with its params applied, no player and no
@@ -259,48 +261,23 @@ func _test_cut_save_late_join() -> int:
 	var saved := MapSave.save_world(
 		world_save, "test_cut_save_late_join_%d_%d" % [OS.get_process_id(), port]
 	)
-	var save_path := ProjectSettings.globalize_path(saved["path"])
-	var out := OS.get_user_data_dir().path_join("cut_sync_%d_%d.json" % [OS.get_process_id(), port])
-	DirAccess.remove_absolute(out)
-	DirAccess.remove_absolute(out + ".stop")
-	var pid := OS.create_process(
-		OS.get_executable_path(),
-		[
-			"--headless",
-			"--path",
-			ProjectSettings.globalize_path("res://"),
-			"--script",
-			"res://tests/cut_sync_probe.gd",
-			"--",
-			"--host",
-			"--port=%d" % port,
-			"--save=" + save_path,
-			"--out=" + out
-		]
-	)
-	if saved["error"] != "" or pid <= 0:
-		printerr("FAIL cut_save_late_join: save %s, host pid %d" % [saved["error"], pid])
-		DirAccess.remove_absolute(saved["path"])
+	if saved["error"] != "":
+		printerr("FAIL cut_save_late_join: could not save fixture: %s" % saved["error"])
 		return 1
-	var read := func() -> Dictionary:
-		var data = (
-			JSON.parse_string(FileAccess.get_file_as_string(out))
-			if FileAccess.file_exists(out)
-			else null
-		)
-		return data if data is Dictionary else {}
+	var save_path := ProjectSettings.globalize_path(saved["path"])
+	var dir := make_probe_dir("cut_save_%d_%d" % [OS.get_process_id(), port])
+	var probe := spawn_probe(
+		"res://tests/cut_sync_probe.gd",
+		dir.path_join("p0.json"),
+		["--host", "--port=%d" % port, "--save=" + save_path]
+	)
+	var host := await ProbeStartup.wait_ready(probe, "cut_save_late_join", 30000, process_frame)
 	var fail := 0
-	var deadline := Time.get_ticks_msec() + 30000
-	while (
-		Time.get_ticks_msec() < deadline
-		and OS.is_process_running(pid)
-		and read.call().get("cells", {}).size() < 2
-	):
-		await process_frame
-	var host: Dictionary = read.call()
 	var scene = null
-	if host.get("cells", {}).size() != 2:
-		printerr("FAIL cut_save_late_join: the host did not report its 2 cuts: %s" % host)
+	if host.is_empty():
+		fail += 1
+	elif host.get("cells", {}).size() != 2:
+		printerr("FAIL cut_save_late_join: the ready host did not report its 2 cuts: %s" % host)
 		fail += 1
 	else:
 		scene = load("res://flagoria_main.tscn").instantiate()
@@ -308,10 +285,8 @@ func _test_cut_save_late_join() -> int:
 		scene.get_node("CanvasLayer2/MainMenu").hide()
 		var world = scene.get_node("World/worldMap")
 		scene.add_player_joined(port)
-		while (
-			Time.get_ticks_msec() < deadline
-			and (scene.world_params == null or world.cut_changes().is_empty())
-		):
+		var budget := WaitBudget.new(10000)
+		while budget.has_time() and (scene.world_params == null or world.cut_changes().is_empty()):
 			await process_frame
 		for _i in 5:
 			await process_frame  # let the client draw its chunks
@@ -342,18 +317,13 @@ func _test_cut_save_late_join() -> int:
 				)
 			)
 			fail += 1
-	FileAccess.open(out + ".stop", FileAccess.WRITE).close()
-	deadline = Time.get_ticks_msec() + 5000
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
-		await process_frame
-	if OS.is_process_running(pid):
-		OS.kill(pid)
 	if scene:
 		scene.enet_peer.close()
 		scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		scene.queue_free()
-	for path in [saved["path"], out, out + ".stop", out + ".tmp"]:
-		DirAccess.remove_absolute(path)
+	await stop_probes([probe], 5000)
+	_remove_dir(dir)
+	DirAccess.remove_absolute(saved["path"])
 	await process_frame
 	if fail == 0:
 		print("PASS test_cut_save_late_join (%s)" % host["cuts"])

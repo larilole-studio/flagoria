@@ -9,6 +9,17 @@ The centered B2 ring blurs and dims the match. The hub is open and every wedge c
 
 The shared component also provides directional highlighting for hold-to-select callers. The caller owns its gesture and the overlay captures events until it closes.
 
+## Live menus
+
+- Buildings lists Plank, Wall, Tower, Castle, Guard, Barracks, Mine, Sawmill
+  and Ballista around the ring, with Demolish as a single-tap side action.
+- Orders lists Follow, Move to, Hold, Attack, Guard and Regroup. Move to,
+  Attack and Guard arm a long press to choose the target on the map.
+- The Tool Wheel uses the same ring with a hold-and-release gesture.
+
+The [paired Interact drive](./interact-mode.md#paired-drive) uses the live
+client openers and checks resulting state on the host and client.
+
 ## Proof
 
 Run `bin/launch.sh drives/radial_menu.gd --display`. The live match fixture checks touch explanation and confirmation, mouse selection, Escape, and input capture against the in-match HUD. Compare `match-before` and `open-explanation` for the backdrop, open hub, and selected wedge. Time cost is about 15 seconds for the drive.

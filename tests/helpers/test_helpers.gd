@@ -6,6 +6,8 @@ extends RefCounted
 ## `paused`, `create_timer()`, `set_multiplayer()`) forward to it, so a test
 ## reads the same here as it did in the runner.
 
+const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
+
 var tree: SceneTree
 
 var root: Window:
@@ -468,16 +470,16 @@ func _respawn_follow_case(
 		for i in 20:
 			await physics_frame
 		s_copy.health.take_damage(s_copy.health.max_health)
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not owner_copy.health.is_dead():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not owner_copy.health.is_dead():
 			await physics_frame
 		for i in 10:
 			await physics_frame
 		s_copy.health._do_respawn.rpc(spawn, s_copy.health.respawn_count + 1)
 		# Drop from now until drop_ms after the respawn reaches the owner.
 		link.drop_until = Time.get_ticks_msec() + DELAY_MS + drop_ms if drop_ms > 0 else 0
-		until = Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and owner_copy.health.is_dead():
+		budget = WaitBudget.new(5000)
+		while budget.has_time() and owner_copy.health.is_dead():
 			watch.call()
 			await physics_frame
 		var started := Time.get_ticks_msec()
@@ -701,18 +703,14 @@ func _client_connected(smp: SceneMultiplayer, cpeer: ENetMultiplayerPeer) -> boo
 	## long scheduler stall) does not use the budget up while ENet, which
 	## rides out pauses shorter than its 30 s peer timeout, is still
 	## mid-handshake.
-	var waited := 0
-	var last := Time.get_ticks_msec()
+	var budget := WaitBudget.new(10000)
 	while (
 		smp.get_peers().is_empty()
 		or cpeer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED
 	):
-		if waited >= 10000:
+		if not budget.has_time():
 			return false
 		await process_frame
-		var now := Time.get_ticks_msec()
-		waited += mini(now - last, 250)
-		last = now
 	return true
 
 
@@ -797,11 +795,11 @@ static func join_when_host_listening(main, port: int, out_path: String) -> void:
 	## probe host arms. A dial nobody answers still fails on that try.
 	var listen := _host_listen_path(out_path)
 	var pending := _host_pending_path(out_path)
-	var until := Time.get_ticks_msec() + HOST_LISTEN_WAIT_MS
+	var budget := WaitBudget.new(HOST_LISTEN_WAIT_MS)
 	var grace := Time.get_ticks_msec() + HOST_ARM_GRACE_MS
-	while Time.get_ticks_msec() < until and not FileAccess.file_exists(listen):
+	while budget.has_time() and not FileAccess.file_exists(listen):
 		if FileAccess.file_exists(pending):
-			while Time.get_ticks_msec() < until and not FileAccess.file_exists(listen):
+			while budget.has_time() and not FileAccess.file_exists(listen):
 				await main.get_tree().process_frame
 			break
 		if Time.get_ticks_msec() >= grace:
@@ -810,7 +808,7 @@ static func join_when_host_listening(main, port: int, out_path: String) -> void:
 				return
 			if result == "ok":
 				main._close_join_peer()
-			while Time.get_ticks_msec() < until and not FileAccess.file_exists(listen):
+			while budget.has_time() and not FileAccess.file_exists(listen):
 				await main.get_tree().process_frame
 			break
 		await main.get_tree().process_frame
@@ -832,8 +830,8 @@ static func _dial_and_wait(main, port: int, budget_ms: int) -> String:
 	if menu:
 		menu.hide()
 	main.add_player_joined(port)
-	var until := Time.get_ticks_msec() + budget_ms
-	while Time.get_ticks_msec() < until and state.v == "":
+	var budget := WaitBudget.new(budget_ms)
+	while budget.has_time() and state.v == "":
 		await main.get_tree().process_frame
 	if mp.connected_to_server.is_connected(on_ok):
 		mp.connected_to_server.disconnect(on_ok)
@@ -912,12 +910,7 @@ func read_probe_at(index: int, probes: Array[Dictionary]) -> Dictionary:
 
 
 func wait_until(predicate: Callable, timeout_ms: int) -> bool:
-	var deadline := Time.get_ticks_msec() + timeout_ms
-	while not predicate.call():
-		if Time.get_ticks_msec() >= deadline:
-			return false
-		await process_frame
-	return true
+	return await WaitBudget.new(timeout_ms).wait_for(predicate, process_frame)
 
 
 func stop_probes(probes: Array[Dictionary], timeout_ms: int) -> void:

@@ -33,8 +33,8 @@ func _run() -> void:
 	var mobs: MobSpawner = main.get_node("World/Mobs")
 	var phase := "idle"
 	var me: Node2D = null
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		if main.multiplayer == null:
 			break
 		me = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id())) as Node2D

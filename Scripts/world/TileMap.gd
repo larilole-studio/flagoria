@@ -30,6 +30,7 @@ var island_falloff: float = 1.0
 var use_archipelago_preset := false
 var archipelago_spacing: int = 0
 var archipelago_island_radius: int = 24
+var home_island_radius: int = 0
 var archipelago_jitter: float = 0.5
 var archipelago_seed: int = 0
 var archipelago_world_extent: int = 0

@@ -1,7 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Defense towers (#37). One host-owned wooden tower, TowerGuns.tick by hand
-## with physics ticks off, so the cooldown is the only timer. PlayerHealth
-## invulnerability is 0 here: the gun's cooldown is what the second tick measures.
+## with physics ticks off to check release, arrival and cooldown independently.
+## PlayerHealth invulnerability is disabled in this fixture.
 
 
 func _guns(label: String, tower_kind := DefenseStats.WOOD, lane_cells := 4) -> Dictionary:
@@ -102,18 +102,15 @@ func _test_defense_survey_pixels() -> int:
 
 func _test_tower_arrow_flight() -> int:
 	print("-- test_tower_arrow_flight")
-	var arrow := TowerGuns.Arrow.new(Vector2(4, 8), Vector2(36, 24), TowerGuns.FLIGHT_TIME)
-	var passed := arrow.tip() == Vector2(4, 8)
-	passed = arrow.advance(0.16) and arrow.tip().is_equal_approx(Vector2(20, 16)) and passed
-	passed = arrow.advance(0.12) and arrow.opacity() < 1.0 and passed
-	passed = (
-		not arrow.advance(0.08)
-		and arrow.tip() == Vector2(36, 24)
-		and arrow.opacity() == 0.0
-		and passed
-	)
+	var short := TowerGuns.Arrow.new(1, Vector2(4, 8), Vector2(34, 8))
+	var long := TowerGuns.Arrow.new(2, Vector2(4, 8), Vector2(64, 8))
+	var passed := short.position == Vector2(4, 8) and long.position == short.position
+	passed = not short.advance(0.1) and short.position == Vector2(19, 8) and passed
+	passed = short.advance(0.1) and short.position == Vector2(34, 8) and passed
+	passed = not long.advance(0.2) and long.position == Vector2(34, 8) and passed
+	passed = long.advance(0.2) and long.position == Vector2(64, 8) and passed
 	if not passed:
-		printerr("FAIL tower_arrow_flight: wrong duration, position or opacity")
+		printerr("FAIL tower_arrow_flight: launch position, common speed or arrival")
 	return 0 if passed else 1
 
 
@@ -152,7 +149,9 @@ func _test_tower_guns_enemy_soldiers() -> int:
 	await physics_frame
 	var guns: TowerGuns = t["guns"]
 	guns.tick(0.05)
-	var correct := friendly.hp == 4 and enemy.hp == 3
+	var correct := friendly.hp == 4 and enemy.hp == 4
+	guns.tick(0.35)
+	correct = friendly.hp == 4 and enemy.hp == 3 and correct
 	t["scene"].queue_free()
 	if not correct:
 		printerr(
@@ -177,6 +176,8 @@ func _test_upgraded_tower_fire() -> int:
 	guns.tick(0.05)
 	var correct := _health(enemy) == 6 and upgrades.upgrade(t["id"])
 	guns.tick(0.05)
+	correct = correct and _health(enemy) == 6
+	guns.tick(0.60)
 	correct = correct and _health(enemy) == 4
 	t["scene"].queue_free()
 	if not correct:
@@ -199,12 +200,16 @@ func _test_ballista_firing_stats() -> int:
 		guns.firing_range() == 80.0
 		and guns.firing_range(DefenseStats.BALLISTA) == 128.0
 		and health.hp(t["id"]) == 64
-		and _health(enemy) == 4
+		and _health(enemy) == 6
 		and is_equal_approx(guns.cooldown_remaining(t["id"]), 2.4)
 	)
-	guns.tick(1.6)
+	guns.tick(0.60)
+	correct = correct and _health(enemy) == 6
+	guns.tick(0.05)
 	correct = correct and _health(enemy) == 4
-	guns.tick(0.9)
+	guns.tick(1.85)
+	correct = correct and _health(enemy) == 4
+	guns.tick(0.65)
 	correct = correct and _health(enemy) == 2
 	t["scene"].queue_free()
 	if not correct:
@@ -229,7 +234,7 @@ func _test_destroyed_tower_stops_firing() -> int:
 	var correct := health.hp(t["id"]) == 39
 	soldier.queue_free()
 	guns.tick(0.05)
-	correct = correct and _health(foe) == 5 and guns.cooldown_remaining(t["id"]) > 0.0
+	correct = correct and _health(foe) == 6 and guns.cooldown_remaining(t["id"]) > 0.0
 	correct = (
 		health.host_damage(t["id"], 100, StructurePlacer.OWNER_MOBS)
 		and guns.cooldown_remaining(t["id"]) == 0.0
@@ -262,16 +267,18 @@ func _test_tower_guns_hostile_mobs() -> int:
 	await physics_frame
 	var guns: TowerGuns = t["guns"]
 	guns.tick(0.05)
-	var blocked_hit := near.hp != 2 or _health(enemy) != 6
+	var blocked_hit := not guns.arrows.is_empty()
 	t["world"].erase_wall_cells(blocked)
 	await physics_frame
 	guns.tick(0.05)
+	guns.tick(0.35)
 	var nearest_hit := near.hp == 1 and trader.hp == 2 and _health(enemy) == 6
 	near.queue_free()
 	guns.tick(0.05)
 	var cooldown_held := _health(enemy) == 6
 	far.global_position = t["centre"] + dir * 72.0
 	guns.tick(2.0)
+	guns.tick(0.45)
 	var nearer_player_hit := _health(enemy) == 5 and far.hp == 2
 	enemy.queue_free()
 	far.global_position = t["centre"] + dir * 112.0
@@ -279,6 +286,14 @@ func _test_tower_guns_hostile_mobs() -> int:
 	guns.tick(2.0)
 	var passed := placed and not blocked_hit and nearest_hit and cooldown_held and nearer_player_hit
 	passed = passed and far.hp == 2 and _health(owner) == 6
+	# A target removed by another attacker leaves the bolt headed to its last position.
+	far.global_position = t["centre"] + dir * 64.0
+	guns.tick(0.05)
+	var launched := guns.arrows.size() == 1
+	far.free()
+	guns.tick(0.45)
+	var finished := guns.arrows.size() == 1 and not guns.arrows[0].in_flight()
+	passed = passed and launched and finished
 	t["scene"].queue_free()
 	if not passed:
 		printerr(
@@ -322,22 +337,28 @@ func _test_tower_guns() -> int:
 		fail += 1
 	var guns: TowerGuns = t["guns"]
 	guns.tick(0.05)
-	if _health(owner) != 6 or _health(enemy) != 5:
-		printerr(
-			(
-				"FAIL tower_guns: closer owner %s, enemy %s, want 6 and 5"
-				% [_health(owner), _health(enemy)]
-			)
-		)
+	if guns.arrows.size() != 1 or guns.arrows[0].position != t["centre"]:
+		printerr("FAIL tower_guns: bolt did not launch from the tower flag")
 		fail += 1
-	guns.tick(0.05)
-	if _health(enemy) != 5:
-		printerr(
-			(
-				"FAIL tower_guns: second tick inside the cooldown left health %s, want 5"
-				% _health(enemy)
-			)
-		)
+	# The enemy moves away during the flight. A bolt aimed only at the original
+	# 40 px mark would arrive by 0.30 s, before this target can be reached.
+	guns.tick(0.10)
+	enemy.global_position = t["centre"] + dir * 56.0
+	guns.tick(0.20)
+	if _health(owner) != 6 or _health(enemy) != 6:
+		printerr("FAIL tower_guns: health changed before the bolt reached the moving enemy")
+		fail += 1
+	guns.tick(0.08)
+	if _health(enemy) != 5 or guns.arrows.is_empty() or guns.arrows[0].in_flight():
+		printerr("FAIL tower_guns: moving enemy did not take damage on impact")
+		fail += 1
+	else:
+		if guns.arrows[0].position != enemy.global_position:
+			printerr("FAIL tower_guns: impact missed the moving enemy's position")
+			fail += 1
+	guns.tick(0.2)
+	if _health(enemy) != 5 or not guns.arrows.is_empty():
+		printerr("FAIL tower_guns: impact did not clear or damage repeated inside cooldown")
 		fail += 1
 	enemy.global_position = t["centre"] + dir * 100.0
 	guns.tick(2.0)
@@ -354,12 +375,13 @@ func _test_tower_guns() -> int:
 	else:
 		await physics_frame
 		guns.tick(0.05)
-		if _health(enemy) != 5:
-			printerr("FAIL tower_guns: wall let a shot through, health %s" % _health(enemy))
+		if not guns.arrows.is_empty():
+			printerr("FAIL tower_guns: wall let a shot through")
 			fail += 1
 		t["world"]._walls.erase_cells(blocked)
 		await physics_frame
 		guns.tick(0.05)
+		guns.tick(0.45)
 		if _health(enemy) != 4:
 			printerr(
 				(
@@ -371,15 +393,13 @@ func _test_tower_guns() -> int:
 	(enemy.get_node("Health") as PlayerHealth).set_health_now(6)
 	t["world"]._structures.set_owner(t["id"], 0)
 	guns.tick(2.0)
-	if _health(enemy) != 6:
-		printerr("FAIL tower_guns: neutral owner shot, health %s" % _health(enemy))
+	if not guns.arrows.is_empty():
+		printerr("FAIL tower_guns: neutral owner shot")
 		fail += 1
 	t["world"]._structures.set_owner(t["id"], StructurePlacer.OWNER_MOBS)
 	guns.tick(0.05)
-	if _health(enemy) != 6 or _health(owner) != 6:
-		printerr(
-			"FAIL tower_guns: mob owner shot, enemy %s owner %s" % [_health(enemy), _health(owner)]
-		)
+	if not guns.arrows.is_empty():
+		printerr("FAIL tower_guns: mob owner shot")
 		fail += 1
 	t["scene"].queue_free()
 	if fail == 0:

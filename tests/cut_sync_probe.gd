@@ -94,8 +94,8 @@ func _run() -> void:
 	var moved_away := true
 	var killed := false
 	var dead_cut := -1
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		# The peer API is null for a frame while a client connects. Calling
 		# get_unique_id then is a script error, and the load job treats that
 		# as a failed test even when the scenario later passes.

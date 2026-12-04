@@ -55,8 +55,8 @@ func _run() -> void:
 		main.get_node("World/Mobs").set_physics_process(false)
 		park_mobs(main)
 	var phase := "idle"
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		if main.multiplayer == null:
 			break
 		var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
@@ -387,8 +387,8 @@ func _wait_host_position(main, me: Node2D, where: Vector2, ms: int) -> String:
 	if sync is MultiplayerSynchronizer:
 		(sync as MultiplayerSynchronizer).replication_interval = 0.0
 	var peer_id := str(main.multiplayer.get_unique_id())
-	var until := Time.get_ticks_msec() + ms
-	while Time.get_ticks_msec() < until:
+	var budget := WaitBudget.new(ms)
+	while budget.has_time():
 		_pin(me, where)
 		if _host_sees_position(peer_id, where, 4.0):
 			return ""
@@ -416,8 +416,8 @@ func _host_sees_position(peer_id: String, where: Vector2, slack: float) -> bool:
 
 
 func _until(cond: Callable, ms: int) -> bool:
-	var until := Time.get_ticks_msec() + ms
-	while Time.get_ticks_msec() < until:
+	var budget := WaitBudget.new(ms)
+	while budget.has_time():
 		if cond.call():
 			return true
 		await process_frame

@@ -59,8 +59,8 @@ func _run() -> void:
 					_points_before_map = true
 		)
 	_id = main.multiplayer.get_unique_id()
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		var me: Node = world.get_node_or_null(str(_id))
 		if me and not me.health.respawned.is_connected(_on_respawned):
 			me.health.respawned.connect(_on_respawned)

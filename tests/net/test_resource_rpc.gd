@@ -58,8 +58,8 @@ func _check_resource_rpcs(host: Node, joiner: Node, peer: int) -> bool:
 	interaction.receive_charge.rpc_id(peer, 0, 2)
 	interaction.receive_charge.rpc_id(peer, 1)
 
-	var deadline := Time.get_ticks_msec() + 3000
-	while changes.size() < 4 and Time.get_ticks_msec() < deadline:
+	var budget := WaitBudget.new(3000)
+	while changes.size() < 4 and budget.has_time():
 		await process_frame
 	var ok := (
 		(

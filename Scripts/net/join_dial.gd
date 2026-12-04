@@ -17,6 +17,7 @@ var closing := false
 
 
 func begin(main: Node) -> void:
+	main.get_node("PlayerSessions").configure_client(main._join_host, main._join_port)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS
 	redial_at = now + REDIAL_MS
@@ -65,14 +66,13 @@ func service(main: Node) -> void:
 		return
 	var mp := main.multiplayer as MultiplayerAPI
 	var peer := mp.multiplayer_peer
-	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-		until = 0
-		return
 	var now := Time.get_ticks_msec()
 	if now >= until:
 		until = 0
 		main._on_join_failed()
 		return
+	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		return  # The ENet peer is connected and the identity handshake is still running.
 	if now >= redial_at:
 		redial_at = now + REDIAL_MS
 		open(main)

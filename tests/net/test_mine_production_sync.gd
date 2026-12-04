@@ -64,7 +64,7 @@ func _check_owner_delivery(
 	joiner_inventory.add(Inventory.WOOD, 15)
 	_add_body(host_requests, 1, HOST_SITE)
 	_add_body(host_requests, joiner_id, JOINER_SITE)
-	if not host_requests.host_place(BuildCosts.MINE, [JOINER_SITE], joiner_id):
+	if not host_requests.host_place(BuildCosts.MINE, [JOINER_SITE], joiner_id, 0, Vector2i(15, 0)):
 		return false
 	WorldChunks.refresh(host_map, 30.0)
 	if (
@@ -137,6 +137,7 @@ func _join_production_world(host: Node, client: Node, port: int) -> bool:
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client("127.0.0.1", port) != OK:
 		return false
+	client.get_node("PlayerSessions").configure_client("127.0.0.1", port)
 	client.multiplayer.multiplayer_peer = peer
 	return await wait_until(
 		func() -> bool:

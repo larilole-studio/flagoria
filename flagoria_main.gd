@@ -175,7 +175,7 @@ func setup_server(params: MapGenParams, port: int = PORT, with_castle := true) -
 		world_params.starter_grove = world.ensure_starter_wood(world.resolve_player_spawn())
 		get_node("/root/MapGen").params.starter_grove = world_params.starter_grove.duplicate()
 
-	var err := enet_peer.create_server(port)
+	var err: Error = $PlayerSessions.listen(enet_peer, port)
 	multiplayer.multiplayer_peer = enet_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
@@ -205,6 +205,7 @@ func _restore_loaded_world() -> int:
 	## placements and walls came back.
 	var loaded: WorldSave = get_node("/root/MapGen").take_loaded_world(world_params)
 	var world = get_node("World/worldMap")
+	$PlayerSessions.load_progress(loaded)
 	if loaded == null or world == null:
 		_saved_player_ready = false
 		_saved_player = {}
@@ -228,22 +229,13 @@ func _apply_params_to_world(params: MapGenParams) -> void:
 
 
 func _land_spawn_position(for_player: Node = null) -> Vector2:
-	var taken: Array[Vector2] = [] if for_player == null else _taken_spawn_spots(for_player)
-	return WorldCellQueries.player_spawn_position(
-		get_node("World/worldMap"), taken, for_player != null
-	)
-
-
-func _taken_spawn_spots(except: Node) -> Array[Vector2]:
-	## Where the living players other than except stand. Dead bodies have no
-	## collision, so they do not take a spot.
-	var taken: Array[Vector2] = []
-	for child in get_node("World").get_children():
-		if child is CharacterBody2D and child != except:
-			var health = child.get_node_or_null("Health")
-			if health == null or not health.is_dead():
-				taken.append(child.position)
-	return taken
+	## The map's land spawn point. For a player, the nearest spot near it that
+	## no other living player stands on (see SPAWN_RADIUS in Scripts/world/spawn_finder.gd).
+	var world = get_node("World/worldMap")
+	var cell = world.resolve_player_spawn()
+	if for_player == null:
+		return world.map_to_local(cell)
+	return world.free_spawn_position(cell, $PlayerSessions.taken_spawn_spots(for_player))
 
 
 func _place_own_player() -> void:
@@ -309,8 +301,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	## add_player just placed for this peer (#278).
 	## Placed plank bridges go too (BridgeBuilder.to_sync, #297).
 	## Free-form walls, cities and on-demand buildings follow (#498, #26).
-	## The cut list goes JOIN_CUTS_PER_MESSAGE cuts at a time (#354): the
-	## first part with the params, the rest in receive_join_cuts right after.
+	## Tree cuts are batched across the map params and receive_join_cuts (#354).
 	if world_params == null:
 		return
 	var player = get_node_or_null("World/" + str(peer_id))
@@ -328,6 +319,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 		_player_spots(),
 		world.resolve_player_spawn()
 	)
+	$PlayerSessions.sync_to_peer(peer_id)
 	var requests := get_node_or_null("World/StructureRequests")
 	if requests != null:
 		requests.sync_to_peer(peer_id)
@@ -342,6 +334,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 		generated.sync_to_peer(peer_id)
 	for i in range(1, parts.size()):
 		rpc_id(peer_id, "receive_join_cuts", parts[i])
+	$World/TowerGuns.sync_to_peer(peer_id)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -393,7 +386,6 @@ func receive_join_cuts(cuts: Dictionary) -> void:
 
 
 func add_player(peer_id):
-	# host / peer spawn
 	var world = get_node("World/worldMap")
 	var origin: Vector2i = world.resolve_player_spawn()
 	var rate: float = get_node("/root/GameSettings").mob_rate
@@ -402,7 +394,7 @@ func add_player(peer_id):
 		world_params != null
 		and mobs.opening_roster(world, origin, world_params.altitude_seed, rate)
 	)
-	var anchor: Variant = StartCastle.place_for_peer(world, int(peer_id))
+	var anchor: Variant = $PlayerSessions.place_starting_castle(int(peer_id))
 	if anchor is Vector2i:
 		var requests := get_node_or_null("World/StructureRequests")
 		if requests != null:
@@ -414,14 +406,16 @@ func add_player(peer_id):
 	var player = Player.instantiate()
 	player.name = str(peer_id)
 	print("player added", player.name)
-	player.position = _land_spawn_position(player)
-	if not player.position.is_finite():
-		player.free()
-		return
-	if _saved_player_ready and player.name == "1":
-		var saved_at: Variant = PlayerSave.position_of(_saved_player)
-		if saved_at is Vector2 and WorldCellQueries.valid_position(world, saved_at):
-			player.position = saved_at
+	var fallback := _land_spawn_position(player)
+	var spawn: Vector2 = $PlayerSessions.initial_position(
+		int(peer_id), fallback, _saved_player if _saved_player_ready else {}
+	)
+	if not WorldCellQueries.valid_position(world, spawn):
+		spawn = fallback
+		if not WorldCellQueries.valid_position(world, spawn):
+			player.free()
+			return
+	player.position = spawn
 	get_node("/root/Flagoria/World").add_child(player)
 	if _saved_player_ready and player.name == "1":
 		PlayerSave.apply(self, player, _saved_player)
@@ -513,6 +507,7 @@ func quit_game() -> void:
 
 
 func remove_player(peer_id):
-	var player = get_node_or_null("/root/Flagoria/World/" + str(peer_id))
+	var player := get_node_or_null("/root/Flagoria/World/" + str(peer_id)) as Node2D
+	$PlayerSessions.remember_disconnect(peer_id, player)
 	if player:
 		player.queue_free()

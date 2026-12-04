@@ -33,5 +33,7 @@ at their saved positions.
   and dead soldiers.
 - Unit `test_soldier_command_host_rules` checks host validation, save capture,
   and the Follow override.
+- The soldier move scenario waits for a ready host snapshot before launching
+  the client. If the host exits early, the runner reports its exit status.
 - Network `test_soldier_move_two_players` checks a client's move, replicated
   destinations, and agreement on the final held position.

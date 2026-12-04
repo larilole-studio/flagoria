@@ -2,11 +2,15 @@ extends RefCounted
 ## Canonical feature rows for an equality check and readable mismatch reports.
 
 
-static func capture(main: Node, clock: Node) -> Dictionary:
+static func capture(main: Node, clock: Node, with_elapsed := false) -> Dictionary:
 	var world := main.get_node("World")
 	var map: TileMap = world.get_node("worldMap")
 	var generated: GeneratedBuildings = world.get_node("GeneratedBuildings")
 	var health: BuildingHealth = world.get_node("BuildingHealth")
+	var producers := {
+		MineProduction.STRUCTURE_NAME: map.mine_production,
+		SawmillProduction.STRUCTURE_NAME: map.sawmill_production,
+	}
 	var rows := {
 		"buildings": [],
 		"production": [],
@@ -24,15 +28,14 @@ static func capture(main: Node, clock: Node) -> Dictionary:
 		var id: int = placement[4]
 		rows["buildings"].append(placement.slice(0, 6))
 		rows["health"].append(["building", id, health.hp(id), health.max_hp(id)])
-		match placement[0]:
-			"tower_wood":
-				rows["towers"].append(placement.slice(0, 5))
-			MineProduction.STRUCTURE_NAME:
-				rows["production"].append([id, placement[0], map.mine_production.is_producing(id)])
-			SawmillProduction.STRUCTURE_NAME:
-				rows["production"].append(
-					[id, placement[0], map.sawmill_production.is_producing(id)]
-				)
+		if placement[0] == "tower_wood":
+			rows["towers"].append(placement.slice(0, 5))
+		var production = producers.get(placement[0])
+		if production != null:
+			var row := [id, placement[0], production.is_producing(id)]
+			if with_elapsed:
+				row.append(production.elapsed(id))
+			rows["production"].append(row)
 	for child in world.get_children():
 		if child is CharacterBody2D and str(child.name).is_valid_int():
 			var player_health: PlayerHealth = child.health

@@ -143,8 +143,8 @@ func _test_mob_sword_two_players() -> int:
 	scene.add_player_joined(port)
 	var fail := 0
 	var player: Node2D = null
-	var deadline := Time.get_ticks_msec() + 30000
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	var budget := WaitBudget.new(30000)
+	while budget.has_time() and OS.is_process_running(pid):
 		player = scene.get_node("World").get_node_or_null(str(scene.multiplayer.get_unique_id()))
 		if player and scene.world_params and not mobs_node.mobs().is_empty():
 			break
@@ -153,7 +153,7 @@ func _test_mob_sword_two_players() -> int:
 	# count holds for 30 frames before picking the target.
 	var count := -1
 	var still := 0
-	while still < 30 and Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	while still < 30 and budget.has_time() and OS.is_process_running(pid):
 		still = still + 1 if mobs_node.mobs().size() == count else 0
 		count = mobs_node.mobs().size()
 		await process_frame
@@ -188,8 +188,8 @@ func _test_mob_sword_two_players() -> int:
 	else:
 		var seen := {}
 		var next_swing := 0
-		deadline = Time.get_ticks_msec() + 20000
-		while is_instance_valid(mob) and Time.get_ticks_msec() < deadline:
+		budget = WaitBudget.new(20000)
+		while is_instance_valid(mob) and budget.has_time():
 			_sword_on(player, mob)
 			seen[mob.state] = true
 			if Time.get_ticks_msec() >= next_swing and not player.isAttacking:
@@ -210,8 +210,8 @@ func _test_mob_sword_two_players() -> int:
 			)
 			fail += 1
 		var want := [[scene.multiplayer.get_unique_id(), Points.MOB_KILL_POINTS[mob_type]]]
-		deadline = Time.get_ticks_msec() + 3000
-		while kills.size() < want.size() and Time.get_ticks_msec() < deadline:
+		budget = WaitBudget.new(3000)
+		while kills.size() < want.size() and budget.has_time():
 			await process_frame
 		for i in 30:  # a second award would arrive with these frames
 			await process_frame

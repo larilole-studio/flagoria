@@ -13,7 +13,8 @@ extends SceneTree
 ##
 ## Usage:
 ##   godot --headless --path . --script res://tools/render_biomes.gd -- \
-##     [--seed=42] [--freq=0.003] [--size=4096] [--step=8] [--out=res://artifacts/out/biomes]
+##     [--seed=42] [--preset=sample|home|medium] [--freq=0.003] \
+##     [--size=4096] [--step=8] [--out=res://artifacts/out/biomes]
 
 const BIOME_NAMES := {
 	BiomeCatalog.OCEANIC: "OCEANIC",
@@ -54,7 +55,7 @@ func _initialize() -> void:
 func _args() -> Dictionary:
 	var a := {
 		"seed": "42",
-		"freq": "0.003",
+		"preset": "sample",
 		"size": "4096",
 		"step": "8",
 		"out": "res://artifacts/out/biomes"
@@ -69,7 +70,23 @@ func _args() -> Dictionary:
 func _run() -> void:
 	var a := _args()
 	var seed_v := int(a["seed"])
-	var freq := float(a["freq"])
+	var p := MapGenParams.make_world_defaults()
+	match a["preset"]:
+		"sample":
+			p = MapGenParams.make_defaults()
+			p.archipelago_spacing = 64
+			p.archipelago_island_radius = 22
+			p.archipelago_jitter = 0.35
+			p.island_falloff = 1.5
+		"medium":
+			p.set_island_size(MapGenParams.MEDIUM)
+		"home":
+			pass
+		_:
+			printerr("error: --preset must be sample, home or medium")
+			quit(2)
+			return
+	var freq := float(a.get("freq", p.biome_frequency))
 	var size := int(a["size"])
 	var step := maxi(1, int(a["step"]))
 	var out_prefix: String = a["out"]
@@ -82,17 +99,12 @@ func _run() -> void:
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
 
-	var p := MapGenParams.make_defaults()
 	p.altitude_seed = seed_v
 	p.moisture_seed = seed_v + 1
 	p.temperature_seed = seed_v + 2
 	p.items_seed = seed_v + 3
-	p.biome_seed = seed_v + 7
+	p.biome_seed = seed_v + (7 if a["preset"] == "sample" else 4)
 	p.biome_frequency = freq
-	p.archipelago_spacing = 64
-	p.archipelago_island_radius = 22
-	p.archipelago_jitter = 0.35
-	p.island_falloff = 1.5
 	world.apply_map_params(p)
 
 	var n := size / step
@@ -212,8 +224,8 @@ func _run() -> void:
 
 	var total := n * n
 	var legend := (
-		"seed=%d biome_frequency=%s area=%dx%d tiles step=%d\n"
-		% [seed_v, str(freq), size, size, step]
+		"seed=%d preset=%s biome_frequency=%s area=%dx%d tiles step=%d\n"
+		% [seed_v, a["preset"], str(freq), size, size, step]
 	)
 	legend += (
 		"left to right: biome map, terrain (water/sand/swamp/grass/hills), plants (tree #%s, bushy tree #%s, pine #%s, bush #%s, flower #%s, stones #%s, bare land #%s), swatches top to bottom\n"

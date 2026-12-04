@@ -277,9 +277,39 @@ func _pick_flowers_in_sweep() -> void:
 func _pick_flowers_in_arc(direction: float, reach: float) -> void:
 	if player == null or mode != Mode.INTERACT:
 		return
-	world_map._object_removals.pick_flowers_in_arc(
-		player.global_position, direction, reach, CHOP_ARC
+	if multiplayer.is_server():
+		_host_pick_flowers(player, direction, reach)
+	elif multiplayer_on(multiplayer):
+		request_pick_flowers.rpc_id(1, direction, reach)
+
+
+func _host_pick_flowers(actor: Node2D, direction: float, reach: float) -> void:
+	if actor == null or player_dead(actor):
+		return
+	var picked: Array[Vector2i] = world_map._object_removals.pick_flowers_in_arc(
+		actor.global_position, direction, reach, CHOP_ARC
 	)
+	if not picked.is_empty() and multiplayer_on(multiplayer):
+		apply_flower_picks.rpc(picked)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func request_pick_flowers(direction: float, reach: float) -> void:
+	if (
+		not multiplayer.is_server()
+		or not is_finite(direction)
+		or not (reach > 0 and reach <= CHOP_REACH)
+	):
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	if cut_limit.allow(peer):
+		_host_pick_flowers(get_node_or_null("../" + str(peer)) as Node2D, direction, reach)
+
+
+@rpc("authority", "reliable", "call_remote")
+func apply_flower_picks(cells: Array[Vector2i]) -> void:
+	for cell in cells:
+		world_map.pick_decor(cell)
 
 
 func chopping() -> bool:
@@ -353,7 +383,7 @@ func request_cut(cell: Vector2i) -> void:
 	if type == null:
 		refuse_cut.rpc_id(peer, cell)
 		return
-	receive_yields.rpc_id(peer, cell, Tuning.chop_yields(type))
+	Inventory.issue_yields(self, peer, cell, Tuning.chop_yields(type))
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -399,61 +429,13 @@ func apply_sprout_cells(cells: Array[Vector2i]) -> void:
 
 
 func place_planks(cells: Array[Vector2i]) -> bool:
-	## Place a plank run for the local player. Alone it goes through
-	## ConstructionPlacer.place; a host with peers spends then broadcasts
-	## apply_bridge; a client asks the host and returns true when it asked
-	## (the bridge and the wood charge come back).
-	if cells.is_empty():
-		return false
-	if not multiplayer_on(multiplayer):
-		return _place_planks_local(cells)
-	if multiplayer.is_server():
-		return host_place_planks(cells, multiplayer.get_unique_id())
-	if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
-		return false
-	request_place_planks.rpc_id(1, cells)
-	return true
-
-
-func _place_planks_local(cells: Array[Vector2i]) -> bool:
-	var inventory := get_node_or_null(INVENTORY_PATH) as Inventory
-	if inventory == null:
-		return false
-	return ConstructionPlacer.new(world_map).place(BuildCosts.PLANK, cells, inventory)
+	var requests := get_node("../StructureRequests") as StructureRequests
+	return requests.place(BuildCosts.PLANK, cells)
 
 
 func host_place_planks(cells: Array[Vector2i], peer_id: int) -> bool:
-	## Host: place and publish the plank run, then charge its builder.
-	if (
-		not multiplayer.is_server()
-		or cells.is_empty()
-		or cells.size() > ConstructionPlacer.MAX_PLANK_RUN
-	):
-		return false
-	var placer_node := get_node_or_null("../" + str(peer_id)) as Node2D
-	if placer_node == null or player_dead(placer_node):
-		return false
-	if placer_node.global_position.distance_to(cell_center(cells[0])) > REACH + REACH_SLACK:
-		return false
-	var placer := ConstructionPlacer.new(world_map)
-	var local := peer_id == multiplayer.get_unique_id()
-	var inventory := get_node_or_null(INVENTORY_PATH) as Inventory if local else null
-	if local and inventory == null:
-		return false
-	var ends := placer.place_planks_for_peer(cells, inventory)
-	if ends.is_empty():
-		return false
-	if not local:
-		issue_charge(peer_id, Vector2i(cells.size(), 0))
-	apply_bridge.rpc(ends[0], ends[1])
-	return true
-
-
-@rpc("any_peer", "reliable", "call_remote")
-func request_place_planks(cells: Array[Vector2i]) -> void:
-	if not multiplayer.is_server():
-		return
-	host_place_planks(cells, multiplayer.get_remote_sender_id())
+	var requests := get_node("../StructureRequests") as StructureRequests
+	return requests.host_place(BuildCosts.PLANK, cells, peer_id)
 
 
 @rpc("authority", "reliable", "call_remote")

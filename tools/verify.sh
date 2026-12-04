@@ -10,6 +10,7 @@
 # Usage:
 #   ./tools/verify.sh
 #   GODOT=/path/to/Godot_v4.7.x_linux.x86_64 ./tools/verify.sh
+#   FLAGORIA_VERIFY_EDITOR_LOGS=1 ./tools/verify.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -122,9 +123,21 @@ if ! python3 "$ROOT/tools/bug_history_test.py"; then
   exit 1
 fi
 
+echo "== Command output cap (tools/cap_output_test.py) =="
+if ! python3 "$ROOT/tools/cap_output_test.py"; then
+  echo "error: command output cap tests failed (see above)" >&2
+  exit 1
+fi
+
 echo "== Verify fast path classifier (tools/verify_fast_path.py) =="
 if ! python3 "$ROOT/tools/verify_fast_path.py" --self-test; then
   echo "error: verify fast path self-test failed (see above)" >&2
+  exit 1
+fi
+
+echo "== Session file map (tools/file_map_test.py) =="
+if ! python3 "$ROOT/tools/file_map_test.py"; then
+  echo "error: session file map tests failed (see above)" >&2
   exit 1
 fi
 
@@ -174,40 +187,46 @@ run_editor() {
   "$GODOT" --headless --path "$ROOT" --editor --quit >"${log}" 2>&1
   status=$?
   set -e
-  cat "${log}"
+  if [[ "${FLAGORIA_VERIFY_EDITOR_LOGS:-0}" == 1 ]]; then
+    cat "${log}"
+  fi
   return "${status}"
 }
 
 echo "== Import project (--headless --editor --quit) =="
-import_log="$(mktemp -p "${verify_tmp}")"
+import_log="${verify_tmp}/editor-import.log"
 if ! run_editor "${import_log}"; then
+  if [[ "${FLAGORIA_VERIFY_EDITOR_LOGS:-0}" != 1 ]]; then
+    cat "${import_log}"
+  fi
   echo "error: Godot editor exited non-zero during import" >&2
-  rm -f "${import_log}"
   exit 1
 fi
-rm -f "${import_log}"
 
 echo "== Load project again, after resources have been imported =="
-load_log="$(mktemp -p "${verify_tmp}")"
+load_log="${verify_tmp}/editor-load.log"
+editor_logs=("${import_log}" "${load_log}")
 load_status=0
 run_editor "${load_log}" || load_status=$?
 
 # The first open can preload an editor-plugin icon before its .ctex exists.
-# Files are on disk when that process exits; only a later open is the load check.
-# One extra open if that specific "not imported yet" message is still present.
+# Only the later open checks that the project loads with imported resources.
 if [[ "${load_status}" -eq 0 ]] && log_has_project_error "${load_log}" \
   && grep -q 'Make sure resources have been imported' "${load_log}"; then
   echo "== Import still incomplete; opening the project once more =="
+  load_log="${verify_tmp}/editor-retry.log"
+  editor_logs+=("${load_log}")
   load_status=0
   run_editor "${load_log}" || load_status=$?
 fi
 
 if [[ "${load_status}" -ne 0 ]] || log_has_project_error "${load_log}"; then
+  if [[ "${FLAGORIA_VERIFY_EDITOR_LOGS:-0}" != 1 ]]; then
+    cat "${editor_logs[@]}"
+  fi
   echo "error: project failed to load cleanly" >&2
-  rm -f "${load_log}"
   exit 1
 fi
-rm -f "${load_log}"
 echo "Project load: ok"
 
 echo "== Parse GDScript (one process, tools/parse_scripts.gd) =="

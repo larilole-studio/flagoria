@@ -22,8 +22,10 @@ var _raider_hurt := false
 var _raider_dying := false
 var _arrow_path: Array = []
 var _arrow_cleared := false
+var _impact_seen := false
 var _arrow_saved := false
 var _late_arrow_seen := false
+var _late_impact_seen := false
 var _preview_range := 0.0
 var _ballista_preview_range := 0.0
 var _captured_ballista: Dictionary = {}
@@ -76,8 +78,8 @@ func _run() -> void:
 	var outside_health := -1
 	var held := false
 	var dropped_outside := false
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		if main.multiplayer == null:
 			break
 		var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
@@ -458,11 +460,15 @@ func _observe_arrows(guns: TowerGuns) -> void:
 		return
 	var arrow := guns.arrows[0]
 	for active in guns.arrows:
-		_late_arrow_seen = _late_arrow_seen or active.from == LATE_ARROW_START
+		if active.from == LATE_ARROW_START:
+			_late_arrow_seen = _late_arrow_seen or active.in_flight()
+			_late_impact_seen = _late_impact_seen or not active.in_flight()
+		else:
+			_impact_seen = _impact_seen or not active.in_flight()
 	if _arrow_path.is_empty():
-		_arrow_path = [str(arrow.from), str(arrow.to), arrow.duration]
+		_arrow_path = [str(arrow.from), str(arrow.to)]
 	var shot := option("--arrow-shot")
-	if not _arrow_saved and not shot.is_empty() and arrow.elapsed >= 0.12:
+	if not _arrow_saved and not shot.is_empty() and arrow.in_flight() and arrow.elapsed >= 0.12:
 		var image := guns.get_viewport().get_texture().get_image()
 		if image != null:
 			_arrow_saved = image.save_png(shot) == OK
@@ -473,6 +479,7 @@ func _observe_arrows(guns: TowerGuns) -> void:
 		and not FileAccess.file_exists(soldier_shot)
 		and soldier != null
 		and soldier.sprite.visible
+		and arrow.in_flight()
 		and arrow.to.distance_to(soldier.global_position) < 8.0
 		and arrow.elapsed >= 0.06
 	):
@@ -485,12 +492,12 @@ func _gate_late_join(main: Node, guns: TowerGuns, gate: String) -> void:
 	if not FileAccess.file_exists(gate + ".loaded"):
 		return
 	if not FileAccess.file_exists(gate + ".admit"):
-		# Hold this cosmetic flight until the late peer connects. The two
-		# peers already in the match receive the one live RPC.
+		# Hold a partially traveled bolt so the late peer must get its live state.
 		guns.set_physics_process(false)
-		guns.show_arrow.rpc(
-			LATE_ARROW_START, LATE_ARROW_START + Vector2(32, 0), TowerGuns.FLIGHT_TIME
-		)
+		var goal := LATE_ARROW_START + Vector2(160, 0)
+		var at := LATE_ARROW_START + Vector2(30, 0)
+		guns.show_arrow(-1, LATE_ARROW_START, goal, NodePath(), at, Vector2.RIGHT, 0.2)
+		guns.show_arrow.rpc(-1, LATE_ARROW_START, goal, NodePath(), at, Vector2.RIGHT, 0.2)
 		FileAccess.open(gate + ".admit", FileAccess.WRITE).close()
 	elif main.multiplayer.get_peers().size() >= 2:
 		guns.set_physics_process(true)
@@ -555,7 +562,9 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"witness": main != null and main.has_node("World/Mobs/" + WITNESS),
 			"arrow_path": _arrow_path,
 			"arrow_cleared": _arrow_cleared,
+			"impact_seen": _impact_seen,
 			"late_arrow_seen": _late_arrow_seen,
+			"late_impact_seen": _late_impact_seen,
 			"preview_range": _preview_range,
 			"ballista_preview_range": _ballista_preview_range,
 			"ballista_owner": int(ballista.get("owner", -1)),

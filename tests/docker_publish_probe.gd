@@ -7,6 +7,8 @@ extends SceneTree
 ##
 ## Writes JSON every 100 ms. PATH.walk holds an input action. PATH.stop ends it.
 
+const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
+
 var _out := ""
 var _walking := ""
 var _id := 0
@@ -47,9 +49,9 @@ func _run() -> void:
 		)
 	)
 	var world: Node = main.get_node("World")
-	var deadline := Time.get_ticks_msec() + 90000
+	var budget := WaitBudget.new(90000)
 	var next_write := 0
-	while Time.get_ticks_msec() < deadline and not FileAccess.file_exists(_out + ".stop"):
+	while budget.has_time() and not FileAccess.file_exists(_out + ".stop"):
 		_id = main.multiplayer.get_unique_id()
 		var walk := ""
 		if FileAccess.file_exists(_out + ".walk"):

@@ -1,5 +1,5 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
-## launch: --seed 49
+## launch: --seed 11
 ## On-demand building (#26). Seed 49. B places a building at the hero.
 ## Two placements, each with a door, then the hero walks into a wall.
 

@@ -40,8 +40,8 @@ func _run() -> void:
 	var world = main.get_node("World/worldMap")
 	var phase := "idle"
 	var opened := false
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		if main.multiplayer == null:
 			break
 		var me: Node2D = local_player(main)
@@ -134,8 +134,8 @@ func _place_one_wall(
 	wall.start_extension()
 	if wall.extending() or wall.can_extend():
 		return "Extend unlocked before the host reply"
-	var until := Time.get_ticks_msec() + 5000
-	while Time.get_ticks_msec() < until and not wall.can_extend():
+	var budget := WaitBudget.new(5000)
+	while budget.has_time() and not wall.can_extend():
 		await process_frame
 	if not wall.can_extend() or not world.has_wall(spot):
 		return "wall starter was not confirmed: %s" % wall.refusal
@@ -249,8 +249,8 @@ func _wait_host_position(main, me: Node2D, where: Vector2, ms: int) -> String:
 	if sync is MultiplayerSynchronizer:
 		(sync as MultiplayerSynchronizer).replication_interval = 0.0
 	var peer_id := str(main.multiplayer.get_unique_id())
-	var until := Time.get_ticks_msec() + ms
-	while Time.get_ticks_msec() < until:
+	var budget := WaitBudget.new(ms)
+	while budget.has_time():
 		_pin(me, where)
 		if host_sees_position(peer_id, where):
 			return ""

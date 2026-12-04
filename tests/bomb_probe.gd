@@ -31,8 +31,8 @@ func _run() -> void:
 	var map: TileMap = world.get_node("worldMap")
 	var bombs := world.get_node("BombThrows") as BombThrows
 	var mark := HOST_MARK if host else CLIENT_MARK
-	var deadline := Time.get_ticks_msec() + 45000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(45000)
+	while game_active(main, budget):
 		var me := local_player(main) as CharacterBody2D
 		if me != null and main.world_params != null:
 			if not WorldCellQueries.valid_position(map, mark):

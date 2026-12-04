@@ -57,15 +57,17 @@ func _run_world_state_row(test_name: String) -> int:
 		spawn_probe(row["probe"], dir.path_join("host.json"), args + host_args)
 	]
 	var read := read_probe_at.bind(probes)
-	var deadline := Time.get_ticks_msec() + TIMEOUT_MS
-	var initial := await wait_result(probes[0], TIMEOUT_MS)
-	var passed := (
-		not initial.is_empty()
-		and await wait_until(
-			func() -> bool: return _host_ready(read.call(0), mode),
-			maxi(0, deadline - Time.get_ticks_msec())
-		)
+	var host_pid: int = probes[0]["pid"]
+	await wait_until(
+		func() -> bool:
+			var host: Dictionary = read.call(0)
+			return (
+				_host_ready(host, mode)
+				or (host.is_empty() and (host_pid <= 0 or not OS.is_process_running(host_pid)))
+			),
+		TIMEOUT_MS
 	)
+	var passed := _host_ready(read.call(0), mode)
 	if passed:
 		for i in range(1, row["joiners"] + 1):
 			probes.append(spawn_probe(row["probe"], dir.path_join("peer%d.json" % i), args))
