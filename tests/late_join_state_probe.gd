@@ -65,9 +65,23 @@ func join_session(main: Node) -> void:
 		write_result({"error": "join did not settle"}, true)
 		return
 	if has_option("--late"):
+		# The host body's own state reply can arrive after the join round trip.
+		# Still publish the actual values on timeout so the test reports the mismatch.
+		await wait_for_state(_has_host_health.bind(main), WAIT_MS)
 		publish_state(main)
 	else:
 		write_result({"joined": true}, true)
+
+
+func _has_host_health(main: Node) -> bool:
+	var body_health := main.get_node_or_null("World/1/Health") as PlayerHealth
+	if body_health == null:
+		return false
+	var host: Dictionary = host_snapshot().get("state", {})
+	for row: Array in host.get("health", []):
+		if row[0] == "player" and row[1] == "1":
+			return body_health.health == int(row[2])
+	return false
 
 
 func join_ready(main: Node) -> bool:
