@@ -312,8 +312,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	## add_player just placed for this peer (#278).
 	## Placed plank bridges go too (BridgeBuilder.to_sync, #297).
 	## Free-form walls, cities and on-demand buildings follow (#498, #26).
-	## The cut list goes JOIN_CUTS_PER_MESSAGE cuts at a time (#354): the
-	## first part with the params, the rest in receive_join_cuts right after.
+	## Tree cuts are batched across the map params and receive_join_cuts (#354).
 	if world_params == null:
 		return
 	var player = get_node_or_null("World/" + str(peer_id))
@@ -345,6 +344,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 		generated.sync_to_peer(peer_id)
 	for i in range(1, parts.size()):
 		rpc_id(peer_id, "receive_join_cuts", parts[i])
+	$World/TowerGuns.sync_to_peer(peer_id)
 
 
 @rpc("authority", "reliable", "call_remote")

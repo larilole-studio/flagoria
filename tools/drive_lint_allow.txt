@@ -10,7 +10,6 @@ cities.gd	global_position write	1
 cities.gd	inventory write	1
 combat_hud.gd	global_position write	2
 combat_hud.gd	set_cell	3
-defense_tower.gd	global_position write	4
 footprint_rotation.gd	global_position write	1
 footprint_rotation.gd	inventory write	1
 mob_raid.gd	global_position write	2

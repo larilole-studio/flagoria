@@ -220,6 +220,8 @@ func _held(read: Callable, hurt: int) -> bool:
 		and host.get("arrow_path") == client.get("arrow_path")
 		and host.get("arrow_cleared", false)
 		and client.get("arrow_cleared", false)
+		and host.get("impact_seen", false)
+		and client.get("impact_seen", false)
 	)
 
 
@@ -239,7 +241,10 @@ func _joiner_sees(read: Callable, hurt: int) -> bool:
 		and joiner.get("arrow_path") != host.get("arrow_path")
 		and host.get("late_arrow_seen", false)
 		and read.call(1).get("late_arrow_seen", false)
-		and not joiner.get("late_arrow_seen", true)
+		and joiner.get("late_arrow_seen", false)
+		and host.get("late_impact_seen", false)
+		and read.call(1).get("late_impact_seen", false)
+		and joiner.get("late_impact_seen", false)
 		and joiner.get("preview_range") == 88.0
 		and joiner.get("soldier_hp", -2) == -1
 	)

@@ -26,12 +26,23 @@ static func draw_range(canvas: Node2D, centre: Vector2, radius: float) -> void:
 	canvas.draw_texture(_rings[pixels], centre.round() - centre_pixel)
 
 
-static func draw_bolt(canvas: Node2D, tip: Vector2, direction: Vector2, opacity: float) -> void:
+static func draw_bolt(canvas: Node2D, tip: Vector2, direction: Vector2) -> void:
 	var heading := posmod(roundi(direction.angle() / HEADING_STEP), 8)
 	if not _bolts.has(heading):
 		_bolts[heading] = ImageTexture.create_from_image(bolt_image(heading))
 	var centre_pixel := Vector2.ONE * BOLT_HALF_SIZE
-	canvas.draw_texture(_bolts[heading], tip.round() - centre_pixel, Color(Color.WHITE, opacity))
+	canvas.draw_texture(_bolts[heading], tip.round() - centre_pixel)
+
+
+static func draw_impact(canvas: Node2D, tip: Vector2, progress: float) -> void:
+	var centre := tip.round()
+	var spread := 2.0 + floorf(progress * 5.0)
+	for direction in [Vector2.UP, Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2.LEFT]:
+		var spark: Vector2 = centre + direction * spread
+		canvas.draw_rect(Rect2(spark + Vector2(-1, 0), Vector2(3, 2)), OUTLINE)
+		canvas.draw_rect(Rect2(spark, Vector2(1, 2)), SILVER)
+	if progress < 0.5:
+		canvas.draw_rect(Rect2(centre - Vector2.ONE, Vector2(3, 3)), SILVER)
 
 
 static func range_image(radius: int) -> Image:
