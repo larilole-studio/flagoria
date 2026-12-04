@@ -1,6 +1,7 @@
 ## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
+## map: medium
 ## Keep a mob still to isolate the soldier's approach around a solid tree.
 
 

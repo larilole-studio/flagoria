@@ -14,7 +14,15 @@ func _test_player_save_round_trip() -> int:
 	var scene = _player_scene()
 	var body: Node2D = scene.get_node("World/1")
 	body.set_physics_process(false)
-	var spot := body.position + Vector2(160, -48)
+	var map: TileMap = scene.get_node("World/worldMap")
+	var desired := map.local_to_map(body.position + Vector2(160, -48))
+	var land: Variant = WorldCellQueries.nearest_land(map, desired)
+	if land == null:
+		printerr("FAIL player_save_round_trip: no land near the saved position")
+		scene.queue_free()
+		await process_frame
+		return 1
+	var spot := map.map_to_local(land)
 	body.position = spot
 	body.health.set_health_now(4)
 	scene.get_node("Inventory").add(Inventory.WOOD, 3)

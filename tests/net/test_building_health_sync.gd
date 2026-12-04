@@ -1,5 +1,11 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const PROBE := preload("res://tests/building_health_probe.gd")
+
+
+func _mark(cell: Vector2i) -> Array:
+	return [cell.x * 16.0 + 8.0, cell.y * 16.0 + 8.0]
+
 
 func _test_building_health_two_players() -> int:
 	print("-- test_building_health_two_players")
@@ -18,7 +24,9 @@ func _test_building_health_two_players() -> int:
 	var ready := await wait_until(
 		func() -> bool:
 			var client: Dictionary = read.call(1)
-			var marks := {"1": [280.0, 56.0], client.get("id", ""): [168.0, 40.0]}
+			var marks := {
+				"1": _mark(PROBE.HOST_CELL), client.get("id", ""): _mark(PROBE.CLIENT_CELL)
+			}
 			return (
 				_same_health(read, 2, 3)
 				and read.call(0).get("peers") == marks
@@ -42,12 +50,14 @@ func _test_building_health_two_players() -> int:
 
 func _damage_and_join(session: Dictionary, read: Callable, launch: Callable) -> bool:
 	var client_command: String = session["probes"][1]["out"] + ".attack"
+	if not await _reject_void_requests(client_command, read):
+		return false
 	# The client's sword request must reduce HP on both peers before the late join.
-	if not publish_probe_command(client_command, "sword"):
-		return false
-	if not await wait_until(_same_health.bind(read, 2, 2), 5000):
-		return false
-	if not read.call(1).get("client_write_refused", false):
+	if (
+		not publish_probe_command(client_command, "sword")
+		or not await wait_until(_same_health.bind(read, 2, 2), 5000)
+		or not read.call(1).get("client_write_refused", false)
+	):
 		return false
 	launch.call(["--watch"])
 	if not await wait_until(_same_health.bind(read, 3, 2), 25000):
@@ -56,6 +66,44 @@ func _damage_and_join(session: Dictionary, read: Callable, launch: Callable) -> 
 	if not publish_probe_command(client_command, "bomb"):
 		return false
 	return await wait_until(_same_health.bind(read, 3, -1), 6000)
+
+
+func _reject_void_requests(client_command: String, read: Callable) -> bool:
+	if (
+		not publish_probe_command(client_command, "shore")
+		or not await wait_until(
+			func() -> bool: return read.call(0).get("client_at_shore", false), 5000
+		)
+	):
+		return false
+	if (
+		not publish_probe_command(client_command, "void")
+		or not await wait_until(
+			func() -> bool:
+				var host: Dictionary = read.call(0)
+				return (
+					host.get("void_empty", false)
+					and host.get("void_position_refused", false)
+					and read.call(1).get("order_refused", false)
+				),
+			5000
+		)
+	):
+		return false
+	if (
+		not publish_probe_command(client_command, "stand")
+		or not await wait_until(
+			func() -> bool:
+				var client: Dictionary = read.call(1)
+				return (
+					read.call(0).get("peers", {}).get(client.get("id", ""))
+					== _mark(PROBE.CLIENT_CELL)
+				),
+			5000
+		)
+	):
+		return false
+	return true
 
 
 func _same_health(read: Callable, count: int, hp: int) -> bool:
@@ -106,7 +154,7 @@ func _test_tower_raid_damage_two_players() -> int:
 
 func _raid_peers_ready(read: Callable) -> bool:
 	var client: Dictionary = read.call(1)
-	var marks := {"1": [280.0, 56.0], client.get("id", ""): [168.0, 140.0]}
+	var marks := {"1": _mark(PROBE.HOST_CELL), client.get("id", ""): _mark(PROBE.RAID_CLIENT_CELL)}
 	return (
 		_same_health(read, 2, 3)
 		and read.call(0).get("peers") == marks

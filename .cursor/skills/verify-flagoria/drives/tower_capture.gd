@@ -17,9 +17,8 @@ func run() -> void:
 	step("start")
 	if not await start_game():
 		return
-	for node in current_scene.get_node("World/Mobs").get_children():
-		if node is Mob:
-			node.global_position = Vector2(100000, 100000)
+	current_scene.get_node("World/Mobs").set_physics_process(false)
+	current_scene.get_node("World/Mobs").clear_mobs()
 	var evidence := OS.get_environment("VERIFY_EVIDENCE_DIR")
 	var client_out := evidence.path_join("client.json") if evidence != "" else ""
 	var shot := evidence.path_join("client-captured.png") if evidence != "" else ""
@@ -69,9 +68,8 @@ func run() -> void:
 	step("capture")
 	var capture: Node = current_scene.get_node("World/TowerCapture")
 	capture.set_physics_process(false)
-	for node in current_scene.get_node("World/Mobs").get_children():
-		if node is Mob:
-			node.global_position = Vector2(100000, 100000)
+	current_scene.get_node("World/Mobs").set_physics_process(false)
+	current_scene.get_node("World/Mobs").clear_mobs()
 	var flag: Vector2i = _flag()
 	if not await _walk_to_flag(flag):
 		printerr(

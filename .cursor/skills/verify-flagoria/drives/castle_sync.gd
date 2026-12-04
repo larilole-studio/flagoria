@@ -13,9 +13,8 @@ func run() -> void:
 		return
 	var capture: Node = current_scene.get_node("World/TowerCapture")
 	capture.set_physics_process(false)
-	for node in current_scene.get_node("World/Mobs").get_children():
-		if node is Mob:
-			node.global_position = Vector2(100000, 100000)
+	current_scene.get_node("World/Mobs").set_physics_process(false)
+	current_scene.get_node("World/Mobs").clear_mobs()
 	var evidence := OS.get_environment("VERIFY_EVIDENCE_DIR")
 	var client_out := evidence.path_join("client.json") if evidence != "" else ""
 	var shot := evidence.path_join("client-castles.png") if evidence != "" else ""
@@ -105,7 +104,8 @@ func _viewpoint(map: TileMap) -> Vector2:
 	if n == 0:
 		return hero().global_position
 	var mid := Vector2i(roundi(sum.x / n), roundi(sum.y / n))
-	return map.to_global(map.map_to_local(mid + Vector2i(0, 2)))
+	var land: Variant = WorldCellQueries.nearest_land(map, mid + Vector2i(0, 2))
+	return map.to_global(map.map_to_local(land)) if land != null else hero().global_position
 
 
 func _launch_client(client_out: String, shot: String) -> int:

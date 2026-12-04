@@ -188,6 +188,18 @@ func progress_for(peer_id: int) -> Dictionary:
 	return record if record is Dictionary else {}
 
 
+func taken_spawn_spots(except: Node) -> Array[Vector2]:
+	## Where the living players other than except stand. Dead bodies have no
+	## collision, so they do not take a spot.
+	var taken: Array[Vector2] = []
+	for child in _world.get_children():
+		if child is CharacterBody2D and child != except:
+			var health = child.get_node_or_null("Health")
+			if health == null or not health.is_dead():
+				taken.append(child.position)
+	return taken
+
+
 func initial_position(peer_id: int, fallback: Vector2, host_progress: Dictionary) -> Vector2:
 	var record := host_progress if peer_id == 1 else progress_for(peer_id)
 	if peer_id != 1 and not record.is_empty():

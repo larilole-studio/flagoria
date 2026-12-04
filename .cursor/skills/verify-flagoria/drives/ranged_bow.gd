@@ -2,6 +2,9 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 ## Touch bomb aim, the clay pot HUD icon, cooldown, and a tap at a nearby enemy.
 
+const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
+const BOMB_APPROACH := Vector2i(65, 62)  ## Seed 49, within range of an opening mob.
+
 
 func run() -> void:
 	if not await start_game():
@@ -75,9 +78,26 @@ func run() -> void:
 	done(ok)
 
 
+func _walk_to_bomb_range() -> bool:
+	var map := current_scene.get_node(WORLD_MAP) as TileMap
+	var feet := hero().get_node("CollisionShape2D") as CollisionShape2D
+	var start := map.local_to_map(map.to_local(feet.global_position))
+	var path := Walk.route(map, start, BOMB_APPROACH, get_multiplayer().get_unique_id())
+	for cell in path.slice(1):
+		if not await Walk.walk(self, map, hero(), cell):
+			return false
+	return not path.is_empty()
+
+
 func _tap_enemy(bombs: BombThrows, center: Vector2) -> bool:
 	step("tap at a nearby enemy")
-	var target := bombs.nearest_enemy(hero(), hero().to_global(AttackAim.ORIGIN))
+	var origin := hero().to_global(AttackAim.ORIGIN)
+	if bombs.nearest_enemy(hero(), origin) == null:
+		step("walk into bomb range")
+		if not await _walk_to_bomb_range():
+			return false
+		origin = hero().to_global(AttackAim.ORIGIN)
+	var target := bombs.nearest_enemy(hero(), origin)
 	if target == null:
 		printerr("ranged_bow: no enemy in range for the tap")
 		return false

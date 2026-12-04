@@ -65,12 +65,15 @@ func _do_place(main, world, me: Node2D, wood: int, stone: int) -> String:
 	var water: Variant = _search(
 		world,
 		func(cell: Vector2i) -> bool:
-			return world.predict_cell(cell)[0] == TileCatalog.WATER and not world.has_bridge(cell)
+			return (
+				WorldCellQueries.is_buildable(world, cell, true)
+				and _shore_mark(world, cell) != null
+			)
 	)
 	if water == null:
 		return "no water cell"
 	var err := await _wait_host_position(
-		main, me, interaction.cell_center(water) + Vector2(0, 48), 5000
+		main, me, interaction.cell_center(_shore_mark(world, water)), 5000
 	)
 	if err != "":
 		return err
@@ -86,12 +89,7 @@ func _do_place(main, world, me: Node2D, wood: int, stone: int) -> String:
 	_refused_wood = inventory.count_of(Inventory.WOOD)
 	if _refused_wood != before + wood:
 		return "refused request spent wood (%d -> %d)" % [before + wood, _refused_wood]
-	err = await _wait_host_position(
-		main,
-		me,
-		interaction.cell_center(land) + (Vector2(-48, 0) if _turns == 1 else Vector2(0, 48)),
-		5000
-	)
+	err = await _wait_host_position(main, me, interaction.cell_center(_stand_cell(land)), 5000)
 	if err != "":
 		return err
 	var one: Array[Vector2i] = [land]
@@ -110,6 +108,10 @@ func _do_place(main, world, me: Node2D, wood: int, stone: int) -> String:
 
 
 func _wait_host_position(main, me: Node2D, where: Vector2, ms: int) -> String:
+	var map: TileMap = main.get_node("World/worldMap")
+	if not WorldCellQueries.valid_position(map, map.to_local(where)):
+		return "builder mark is off land"
+	me.set_physics_process(false)
 	var sync := me.get_node_or_null("MultiplayerSynchronizer")
 	if sync is MultiplayerSynchronizer:
 		(sync as MultiplayerSynchronizer).replication_interval = 0.0
@@ -168,7 +170,20 @@ func _search(world, pred: Callable) -> Variant:
 	return null
 
 
+func _shore_mark(world, cell: Vector2i) -> Variant:
+	for offset in [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN]:
+		if WorldCellQueries.is_buildable(world, cell + offset):
+			return cell + offset
+	return null
+
+
+func _stand_cell(anchor: Vector2i) -> Vector2i:
+	return anchor + (Vector2i.LEFT if _turns == 1 else Vector2i.DOWN) * 3
+
+
 func _anchor_ok(world, cell: Vector2i) -> bool:
+	if not WorldCellQueries.is_buildable(world, _stand_cell(cell)):
+		return false
 	if _structure == BuildCosts.CASTLE:
 		for entry in world.placed_structures().values():
 			if str(entry["name"]) == "castle" and entry["anchor"].distance_to(cell) < 14:

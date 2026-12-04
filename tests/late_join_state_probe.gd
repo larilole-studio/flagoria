@@ -159,11 +159,16 @@ func _place_returning_wall(visitor: Node2D, peer: int) -> Vector2i:
 
 
 func _stage_returning_soldier(main: Node, visitor: Node2D, peer: int, gate: Vector2i) -> bool:
+	# Keep the returning unit clear of the exact position the player will restore.
+	var origin := world_map.local_to_map(visitor.position)
+	var cell := find_cell(world_map.predicted_clear, origin)
+	if cell == Vector2i.MAX:
+		return false
 	var soldiers := main.get_node("World/Soldiers") as SoldierRequests
 	var soldier := soldiers.spawn_saved(
 		{
 			"name": RETURNING_SOLDIER,
-			"pos": visitor.position,
+			"pos": world_map.map_to_local(cell),
 			"owner": peer,
 			"order": "hold",
 			"barracks_anchor": gate,
@@ -426,7 +431,12 @@ func stage_features(main: Node) -> String:
 		return "player health"
 	var origin: Vector2i = world_map.resolve_player_spawn()
 	var buildings: GeneratedBuildings = main.get_node("World/GeneratedBuildings")
-	if not buildings.generate(origin + Vector2i(12, 2), 6, 6, 11, 0):
+	var generated_site := find_cell(
+		func(cell: Vector2i) -> bool:
+			return WorldCellQueries.is_buildable_area(world_map, Rect2i(cell, Vector2i(6, 6))),
+		origin + Vector2i(12, 2)
+	)
+	if generated_site == Vector2i.MAX or not buildings.generate(generated_site, 6, 6, 11, 0):
 		return "generated building"
 	Tuning.set_value(&"building.castle_wood", 39)
 	return "" if clock().seek_phase("night") else "night clock"
@@ -480,7 +490,11 @@ func train_soldier(soldiers: SoldierRequests, cell: Vector2i) -> bool:
 func place(kind: StringName) -> Vector2i:
 	var placer := ConstructionPlacer.new(world_map)
 	var cell := find_cell(
-		func(at: Vector2i) -> bool: return placer.can_place_geometry(kind, [at]).is_empty()
+		func(at: Vector2i) -> bool:
+			return (
+				WorldCellQueries.is_buildable(world_map, at + Vector2i(0, 4))
+				and placer.can_place_geometry(kind, [at]).is_empty()
+			)
 	)
 	if cell == Vector2i.MAX:
 		printerr("late join no site for ", kind, " near ", world_map.resolve_player_spawn())
@@ -503,8 +517,9 @@ func place(kind: StringName) -> Vector2i:
 	return cell if applied else Vector2i.MAX
 
 
-func find_cell(predicate: Callable) -> Vector2i:
-	var origin: Vector2i = world_map.resolve_player_spawn()
+func find_cell(predicate: Callable, origin := Vector2i.MAX) -> Vector2i:
+	if origin == Vector2i.MAX:
+		origin = world_map.resolve_player_spawn()
 	for radius in range(1, 65):
 		for y in range(-radius, radius + 1):
 			for x in range(-radius, radius + 1):
@@ -527,12 +542,9 @@ func exercise_tower(main: Node, capture: TowerCapture, cell: Vector2i, with_capt
 	var visitor := main.get_node("World/" + str(peer)) as Node2D
 	var old_position := visitor.global_position
 	var flag: Vector2i = cell + Vector2i.UP
-	var old_builder := builder.global_position
-	builder.global_position = interaction.cell_center(flag + Vector2i(4, 0))
 	visitor.global_position = interaction.cell_center(flag)
 	var changed := capture.tick(1.0)
 	visitor.global_position = old_position
-	builder.global_position = old_builder
 	return changed
 
 

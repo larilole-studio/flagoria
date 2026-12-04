@@ -1,5 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/bin/production_pair.gd"
 ## launch: --seed 11
+## map: medium
 ## The drive creates a repeatable mob roster and assigns it a raid target.
 ## Players build through the picker. Combat, movement and replication run live.
 

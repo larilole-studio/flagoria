@@ -109,7 +109,10 @@ func _stand_near(
 ) -> bool:
 	var one: Array[Vector2i] = [anchor]
 	for off: Vector2i in STAND_OFFS:
-		hero().global_position = map.to_global(map.map_to_local(anchor + off))
+		var cell := anchor + off
+		if not WorldCellQueries.is_buildable(map, cell):
+			continue
+		hero().global_position = map.to_global(map.map_to_local(cell))
 		for i in 8:
 			await process_frame
 		if (

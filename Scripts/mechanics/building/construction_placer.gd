@@ -278,7 +278,7 @@ func _check_wall(cells: Array[Vector2i], found: Dictionary) -> void:
 			found[OCCUPIED] = true
 			continue
 		var p: Array = _map.predict_cell(cell)
-		if not _map.ground_is_walkable(p[0]) or _map.has_bridge(cell):
+		if not _is_land(cell):
 			found[WRONG_GROUND] = true
 			continue
 		if (
@@ -304,7 +304,7 @@ func _check_plank(cells: Array[Vector2i], straight: bool, found: Dictionary) -> 
 	for cell in cells:
 		if _map.has_bridge(cell) or _map.has_wall(cell) or _map._structures.has_cell(cell):
 			found[OCCUPIED] = true
-		elif _map.predict_cell(cell)[0] != TileCatalog.WATER:
+		elif not WorldCellQueries.is_buildable(_map, cell, true):
 			found[WRONG_GROUND] = true
 		elif _map.player_on_cell(cell) or _map.mob_on_cell(cell):
 			found[OCCUPIED] = true
@@ -393,7 +393,7 @@ func _run_touches_support(cells: Array[Vector2i]) -> bool:
 
 func _is_land(cell: Vector2i) -> bool:
 	## Walkable generated ground that is not already a plank.
-	return not _map.has_bridge(cell) and _map.ground_is_walkable(_map.predict_cell(cell)[0])
+	return WorldCellQueries.is_buildable(_map, cell)
 
 
 func _straight_ends(cells: Array[Vector2i]) -> Array[Vector2i]:

@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Run control: hold, tap, the run key, walk speed, and two players.
 
+const LandFixture = preload("res://tests/helpers/land_fixture.gd")
+
 
 func _test_run_control() -> int:
 	## A long press runs only while it is down. A short press latches, and
@@ -10,6 +12,7 @@ func _test_run_control() -> int:
 	var fail := 0
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
+	scene.get_node("World/worldMap").apply_map_params(LandFixture.params())
 	var menu: Node = scene.get_node("CanvasLayer2/MainMenu")
 	menu.hide()
 	menu.set_process_unhandled_input(false)

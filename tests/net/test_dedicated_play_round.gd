@@ -4,6 +4,7 @@ extends "res://tests/helpers/test_helpers.gd"
 const PROBE := "res://tests/dedicated_play_probe.gd"
 const Startup := preload("res://tests/helpers/probe_startup.gd")
 const WAIT_MS := 8000
+const JOIN_WAIT_MS := 16000
 
 
 func _test_dedicated_play_round() -> int:
@@ -22,7 +23,7 @@ func _test_dedicated_play_round() -> int:
 		launch.call([])
 		ok = await wait_until(
 			func() -> bool: return _players_agree(read, [1, 2]) and _clients_see_plant(read),
-			WAIT_MS
+			JOIN_WAIT_MS
 		)
 		if not ok:
 			printerr("FAIL dedicated play: the two clients did not load the initial round")

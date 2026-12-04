@@ -235,19 +235,7 @@ func _land_spawn_position(for_player: Node = null) -> Vector2:
 	var cell = world.resolve_player_spawn()
 	if for_player == null:
 		return world.map_to_local(cell)
-	return world.free_spawn_position(cell, _taken_spawn_spots(for_player))
-
-
-func _taken_spawn_spots(except: Node) -> Array[Vector2]:
-	## Where the living players other than except stand. Dead bodies have no
-	## collision, so they do not take a spot.
-	var taken: Array[Vector2] = []
-	for child in get_node("World").get_children():
-		if child is CharacterBody2D and child != except:
-			var health = child.get_node_or_null("Health")
-			if health == null or not health.is_dead():
-				taken.append(child.position)
-	return taken
+	return world.free_spawn_position(cell, $PlayerSessions.taken_spawn_spots(for_player))
 
 
 func _place_own_player() -> void:
@@ -418,9 +406,16 @@ func add_player(peer_id):
 	var player = Player.instantiate()
 	player.name = str(peer_id)
 	print("player added", player.name)
-	player.position = $PlayerSessions.initial_position(
-		int(peer_id), _land_spawn_position(player), _saved_player if _saved_player_ready else {}
+	var fallback := _land_spawn_position(player)
+	var spawn: Vector2 = $PlayerSessions.initial_position(
+		int(peer_id), fallback, _saved_player if _saved_player_ready else {}
 	)
+	if not WorldCellQueries.valid_position(world, spawn):
+		spawn = fallback
+		if not WorldCellQueries.valid_position(world, spawn):
+			player.free()
+			return
+	player.position = spawn
 	get_node("/root/Flagoria/World").add_child(player)
 	if _saved_player_ready and player.name == "1":
 		PlayerSave.apply(self, player, _saved_player)

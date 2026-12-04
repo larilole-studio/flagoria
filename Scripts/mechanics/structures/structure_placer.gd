@@ -225,7 +225,7 @@ func can_place(
 	var placed := Structure.rotated(structure, quarter_turns)
 	for cell: Vector2i in footprint(placed, anchor_cell):
 		var p: Array = _map.predict_cell(cell)
-		if not _map.ground_is_walkable(p[0]) or _map.has_bridge(cell):
+		if not WorldCellQueries.is_buildable(_map, cell):
 			found[WATER] = true
 		elif (
 			p[1] == TileCatalog.TREE
@@ -237,7 +237,7 @@ func can_place(
 			found[TREE] = true
 		elif p[1] == TileCatalog.BUSH:
 			found[BUSH] = true
-		if _outside_world(cell):
+		if not WorldCellQueries.in_world(_map, cell):
 			found[OUT_OF_MAP] = true
 		if _cells.has(cell):
 			found[OVERLAPS_STRUCTURE] = true
@@ -336,6 +336,8 @@ func replace_from_host(list: Array) -> int:
 		if structure != null:
 			var id := int(entry[4]) if entry.size() >= 5 else 0
 			var placed_id := _write(structure, entry[2], entry[1], turns, id)
+			if placed_id <= 0:
+				continue
 			if entry.size() >= 6 and entry[5] == true:
 				mark_start_castle(placed_id)
 			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
@@ -365,10 +367,14 @@ func _write(
 	quarter_turns: int,
 	placement_id: int = 0
 ) -> int:
-	var id := placement_id if placement_id > 0 else _next_id
-	_next_id = maxi(_next_id, id + 1)
 	var placed := Structure.rotated(structure, quarter_turns)
 	var foot := footprint(placed, anchor_cell)
+	# Save and join rows bypass occupancy checks, but share the terrain rule.
+	for cell: Vector2i in foot:
+		if not WorldCellQueries.is_buildable(_map, cell):
+			return -1
+	var id := placement_id if placement_id > 0 else _next_id
+	_next_id = maxi(_next_id, id + 1)
 	var is_mine := structure.name == MineProduction.STRUCTURE_NAME
 	var is_sawmill := structure.name == SawmillProduction.STRUCTURE_NAME
 	var is_tower := DefenseStats.TYPES.has(structure.name)
@@ -480,12 +486,6 @@ func set_owner(id: int, owner: int) -> void:
 static func footprint(structure: Structure, anchor_cell: Vector2i) -> Dictionary:
 	var reserve_entrance := structure.name in [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL]
 	return structure.footprint_at(anchor_cell, reserve_entrance)
-
-
-func _outside_world(cell: Vector2i) -> bool:
-	## Past the archipelago world bound, when the map has one.
-	var e := _map.archipelago_world_extent
-	return _map.archipelago_spacing > 0 and e > 0 and (absi(cell.x) > e or absi(cell.y) > e)
 
 
 static func _atlas(tile: String) -> Vector2i:

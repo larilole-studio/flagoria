@@ -1,6 +1,7 @@
 ## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
+## map: medium
 
 const PEER_SOLDIER := "path_peer_soldier"
 const STRUCTURE_SOLDIER := "path_structure_soldier"

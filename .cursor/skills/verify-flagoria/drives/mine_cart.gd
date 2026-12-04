@@ -1,5 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/bin/production_pair.gd"
 ## launch: --seed 4
+## map: medium
 
 
 func host_from_menu() -> void:

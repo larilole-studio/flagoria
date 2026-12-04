@@ -1,5 +1,70 @@
+class_name WorldCellQueries
 extends RefCounted
 ## Checks terrain collision, occupancy and spawn cells on the map.
+
+## Keep world-to-cell conversion in range even for untrusted position packets.
+const POSITION_LIMIT := 1 << 24
+const LAND_SEARCH_RADIUS := 24
+
+
+static func in_world(map, cell: Vector2i) -> bool:
+	var extent: int = map.archipelago_world_extent
+	return (
+		map.archipelago_spacing <= 0
+		or extent <= 0
+		or (absi(cell.x) <= extent and absi(cell.y) <= extent)
+	)
+
+
+static func is_standable(map, cell: Vector2i) -> bool:
+	## Predicted ground also works outside the painted window. Built planks
+	## supply walkable ground, so crossing bridges is legal.
+	if not in_world(map, cell):
+		return false
+	if map.is_drawn(cell):
+		return map.is_walkable_land(cell)
+	return map.ground_is_walkable(map.predict_cell(cell)[0])
+
+
+static func is_buildable(map, cell: Vector2i, plank := false) -> bool:
+	## Structures, generated buildings and walls need land under every cell.
+	## Planks alone take water within the world; their caller checks support.
+	if not in_world(map, cell) or map.has_bridge(cell):
+		return false
+	if plank:
+		return map.predict_cell(cell)[0] == TileCatalog.WATER
+	return map.ground_is_walkable(map.predict_cell(cell)[0])
+
+
+static func is_buildable_area(map, area: Rect2i) -> bool:
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if not is_buildable(map, Vector2i(x, y)):
+				return false
+	return true
+
+
+static func valid_position(map, at: Vector2) -> bool:
+	## Position is in the map's local coordinates.
+	return (
+		at.is_finite()
+		and maxf(absf(at.x), absf(at.y)) <= POSITION_LIMIT
+		and is_standable(map, map.local_to_map(at))
+	)
+
+
+static func nearest_land(map, origin: Vector2i) -> Variant:
+	## Bounded Manhattan rings, with ties ordered by row then column.
+	for radius in range(LAND_SEARCH_RADIUS + 1):
+		for y in range(-radius, radius + 1):
+			var x := radius - absi(y)
+			var left := origin + Vector2i(-x, y)
+			if is_buildable(map, left):
+				return left
+			var right := origin + Vector2i(x, y)
+			if x != 0 and is_buildable(map, right):
+				return right
+	return null
 
 
 static func player_on_cell(map, cell: Vector2i) -> bool:

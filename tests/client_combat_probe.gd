@@ -2,7 +2,9 @@ extends "res://tests/helpers/probe_base.gd"
 ## Listen host and client publish the same combat observations from real ENet peers.
 ## Commands arrange a known encounter; the sword, mob attacks and respawn run in game.
 
+const HOST_MARK := Vector2(8, 8)
 const CLIENT_MARK := Vector2(168, 8)
+const MOB_NEAR := CLIENT_MARK + Vector2(19, 12)
 const MOB_NAME := "combat_slime"
 const AIM := PI / 6.0
 
@@ -28,9 +30,16 @@ func _run() -> void:
 		mobs.clear_mobs()
 		mobs.set_physics_process(false)
 		main.get_node("World/TowerGuns").set_physics_process(false)
-		clear_sword_lane(main.get_node("World/worldMap"))
-		local_player(main).position = Vector2(8, 8)
-		mobs.spawner.spawn(
+		var map: TileMap = main.get_node("World/worldMap")
+		if not [HOST_MARK, CLIENT_MARK, MOB_NEAR].all(
+			func(at: Vector2) -> bool: return WorldCellQueries.valid_position(map, at)
+		):
+			printerr("client combat probe: encounter is off land")
+			quit(1)
+			return
+		clear_sword_lane(map)
+		local_player(main).position = HOST_MARK
+		var spawned := mobs.spawn_unit(
 			{
 				"name": MOB_NAME,
 				"type": MobCatalog.SLIME,
@@ -38,6 +47,10 @@ func _run() -> void:
 				"seed": 11
 			}
 		)
+		if spawned == null:
+			printerr("client combat probe: slime spawn is off land")
+			quit(1)
+			return
 		host_listening()
 	else:
 		await join_game(main)
@@ -78,7 +91,7 @@ func _run() -> void:
 			elif mob != null:
 				handle_command(host, client)
 				if phase == "near":
-					mob.position = CLIENT_MARK + Vector2(19, 12)
+					mob.position = MOB_NEAR
 				elif phase == "contact":
 					mob.position = client.position
 		if snapshot_due(main):

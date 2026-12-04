@@ -1,4 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
+
+const LandFixture = preload("res://tests/helpers/land_fixture.gd")
 ## Seeded peers converge on building, night clock, and ambient mob state.
 
 const BUILDING_PROBE := "res://tests/generated_building_probe.gd"
@@ -41,7 +43,7 @@ func _run_world_state_row(test_name: String) -> int:
 	var host_args := ["--host"]
 	var save_path := ""
 	if row.has("seed"):
-		var saved := MapSave.save_world(WorldSave.new(_spawn_params(row["seed"], 0.0)), label)
+		var saved := MapSave.save_world(WorldSave.new(LandFixture.params(row["seed"])), label)
 		if saved["error"] != "":
 			printerr("FAIL %s: could not save map: %s" % [test_name, saved["error"]])
 			return 1

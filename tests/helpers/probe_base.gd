@@ -164,9 +164,9 @@ func wait_for_round_trip(main: Node) -> bool:
 
 
 func park_mobs(main: Node) -> void:
-	for node in main.get_node("World/Mobs").get_children():
-		if node is Mob:
-			node.global_position = Vector2(100000, 100000)
+	var mobs: MobSpawner = main.get_node("World/Mobs")
+	mobs.set_physics_process(false)
+	mobs.clear_mobs()
 
 
 func castle_touch(world) -> Vector2i:

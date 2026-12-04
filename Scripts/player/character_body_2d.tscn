@@ -12,7 +12,7 @@
 size = Vector2(8, 10)
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_qw4ci"]
-properties/0/path = NodePath(".:position")
+properties/0/path = NodePath(".:replicated_position")
 properties/0/spawn = true
 properties/0/sync = true
 properties/0/watch = false

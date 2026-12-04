@@ -69,7 +69,14 @@ func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
 	var command: SoldierCommand = hero().get_node("SoldierCommand")
 	step("select the squad and point to its destination")
 	await tap_key(KEY_4)
-	await tap("attack")
+	var attack = get_first_node_in_group(AttackAim.ATTACK_BUTTON_GROUP)
+	var at: Vector2 = root.get_final_transform() * attack.aim_center()
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.position = at
+		touch.pressed = pressed
+		Input.parse_input_event(touch)
+		await process_frame
 	if command.selected_names != PackedStringArray([str(squad.name)]):
 		printerr("soldier_formations: Command did not select the squad")
 		return false

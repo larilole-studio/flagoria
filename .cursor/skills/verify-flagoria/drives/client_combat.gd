@@ -1,5 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/drives/dedicated_play/play_common.gd"
 ## launch: --seed 49
+## map: medium
 
 const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 

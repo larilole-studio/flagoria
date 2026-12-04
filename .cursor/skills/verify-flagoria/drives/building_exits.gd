@@ -1,4 +1,5 @@
 ## launch: --seed 11
+## map: medium
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")

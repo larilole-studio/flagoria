@@ -1,7 +1,7 @@
 extends "res://tests/helpers/probe_base.gd"
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
-const CASTLE := Vector2i(18, 24)
+const CASTLE := Vector2i(-11, -29)
 const FLAG := CASTLE + Vector2i.UP
 
 var _saw_alert := false
@@ -26,14 +26,14 @@ func _run() -> void:
 			option("--save"),
 			func() -> String:
 				Tuning.set_value(&"building_damage.sword", 10)
-				map.replace_structures([["castle", 1, CASTLE, 0, 1, true]])
+				if map.replace_structures([["castle", 1, CASTLE, 0, 1, true]]) != 1:
+					return "siege castle footprint is off land"
 				return ""
 		)
 		if not error.is_empty():
 			quit(1)
 			return
 		main.get_node("World/TowerGuns").set_physics_process(false)
-		main.get_node("World/Mobs").set_physics_process(false)
 		park_mobs(main)
 		host_listening()
 	else:
@@ -55,9 +55,14 @@ func _run() -> void:
 				at = FLAG + Vector2i(0, 2)
 			elif command == "capture":
 				at = FLAG + Vector2i.DOWN
-			me.position = map.map_to_local(at)
+			var mark := map.map_to_local(at)
 			if command in ["damage", "breach"]:
-				me.position.y += 4.0
+				mark.y += 4.0
+			if not WorldCellQueries.valid_position(map, mark):
+				printerr("siege probe: hero mark is off land ", at)
+				quit(1)
+				return
+			me.position = mark
 			if host and command == "pay" and not _paid:
 				LandScore.enabled = false
 				flags.tick()

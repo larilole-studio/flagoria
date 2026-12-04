@@ -249,18 +249,38 @@ func _orders_snapshot(requests: SoldierRequests) -> Dictionary:
 
 
 func _spawn_formation_fixture(main: Node, requests: SoldierRequests) -> void:
-	main.get_node("World/Mobs").set_physics_process(false)
 	park_mobs(main)
+	var map: TileMap = main.get_node("World/worldMap")
+	var arena := _fixture_arena(map)
+	if not arena.is_finite():
+		_place_error = "no land for the formation"
+		return
 	for i in 5:
 		requests.spawn_saved(
 			{
 				"name": "squad_probe_%d" % i,
 				"owner": 1,
 				"order": "hold",
-				"pos": Vector2(4096 + 2 * i, 4096),
+				"pos": requests.to_local(arena + Vector2(2 * (i - 2), 0)),
 				"seed": i
 			}
 		)
+
+
+func _fixture_arena(map: TileMap) -> Vector2:
+	var spawn: Vector2i = map.resolve_player_spawn()
+	var site: Variant = _search(
+		map,
+		func(cell: Vector2i) -> bool:
+			return (
+				cell.distance_to(spawn) >= 20.0
+				and map.predicted_clear(cell)
+				and WorldCellQueries.is_buildable_area(
+					map, Rect2i(cell - Vector2i.ONE, Vector2i(3, 3))
+				)
+			)
+	)
+	return map.to_global(map.map_to_local(site)) if site != null else Vector2.INF
 
 
 func _formation_counts(requests: SoldierRequests) -> Array:

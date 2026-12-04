@@ -1,19 +1,13 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Fixed seed, bounded waits. Time cost: about 5–10 s per stress run.
 
+const LandFixture = preload("res://tests/helpers/land_fixture.gd")
 const PROBE := "res://tests/bomb_probe.gd"
 
 
 func _test_bomb_two_players() -> int:
 	print("-- test_bomb_two_players")
-	var params := MapGenParams.make_defaults()
-	params.biome_frequency = 0.0
-	params.altitude_seed = 11
-	params.moisture_seed = 11
-	params.temperature_seed = 11
-	params.items_seed = 11
-	params.biome_seed = 11
-	var session := saved_probe_session("bomb_two_players", PROBE, params, [])
+	var session := saved_probe_session("bomb_two_players", PROBE, LandFixture.params(), [])
 	if session.is_empty():
 		return 1
 	var launch: Callable = session["launch"]

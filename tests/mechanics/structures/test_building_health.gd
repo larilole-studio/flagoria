@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const LandFixture = preload("res://tests/helpers/land_fixture.gd")
+
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
 const CASTLE := Vector2i(18, 24)
 const TOWER := Vector2i(30, 24)
@@ -11,7 +13,7 @@ func _test_building_health_save() -> int:
 	var scene := mount_main_scene()
 	var map: WorldMap = scene.get_node("World/worldMap")
 	var buildings: BuildingHealth = scene.get_node("World/BuildingHealth")
-	var params := _spawn_params(11, 0.0)
+	var params := LandFixture.params()
 	map.set_process(false)
 	map.apply_map_params(params)
 	map.replace_structures(
@@ -98,7 +100,7 @@ func _test_soldier_building_targets() -> int:
 	var map: WorldMap = scene.get_node("World/worldMap")
 	var buildings: BuildingHealth = scene.get_node("World/BuildingHealth")
 	map.set_process(false)
-	map.apply_map_params(_spawn_params(11, 0.0))
+	map.apply_map_params(LandFixture.params())
 	map.replace_structures(
 		[["barracks", 1, Vector2i(26, 24)], ["barracks", 0, TOWER], ["barracks", 258, BARRACKS]]
 	)
