@@ -38,7 +38,8 @@ func run() -> void:
 	if not await _build_base():
 		_fail("wave defense: unable to build both towers and clear the firing lane")
 		return
-	if not _publish_layout():
+	var host_framed := await _before_camera("host")
+	if not host_framed or not _publish_layout():
 		_fail("wave defense: unable to share the base location")
 		return
 	step("join the first observer")
@@ -198,9 +199,10 @@ func _play_wave(client: int) -> bool:
 	var late := await _connect_observer("late", "late-confirmed")
 	if late < 0:
 		return false
+	var checked := await _after_late_join("host")
 	var released := write_marker("release")
 	await _finish_observer(late)
-	return released
+	return checked and released
 
 
 func _connect_observer(role: String, ready: String) -> int:
@@ -270,8 +272,13 @@ func _observe_wave(role: String) -> bool:
 	if not await wait_until(_base_visible, 15.0):
 		return false
 	if role == "late":
-		return await _confirm_late_state()
-	if not await _leave_lane():
+		var late_framed := await _before_camera("late")
+		return await _confirm_late_state() if late_framed else false
+	return await _follow_wave()
+
+
+func _follow_wave() -> bool:
+	if not await _before_camera("client") or not await _leave_lane():
 		printerr("wave defense: client could not leave the firing lane")
 		return false
 	_frame_base()
@@ -281,6 +288,8 @@ func _observe_wave(role: String) -> bool:
 		or not _write_values("client-health", _tower_health())
 		or not write_marker("client-cleared")
 	):
+		return false
+	if not await _after_late_join("client"):
 		return false
 	return await wait_until(func() -> bool: return FileAccess.file_exists(marker("release")), 110.0)
 
@@ -299,7 +308,9 @@ func _confirm_late_state() -> bool:
 	if _tower_health() != _read_values("health") or _wave_count() != 0:
 		return false
 	await snapshot("late-cleared")
-	return write_marker("late-confirmed")
+	if not write_marker("late-confirmed"):
+		return false
+	return await _after_late_join("late")
 
 
 func _write_values(key: String, values: Array) -> bool:
@@ -318,6 +329,14 @@ func _read_values(key: String) -> Array:
 	var values: Array = file.get_var()
 	file.close()
 	return values
+
+
+func _before_camera(_role: String) -> bool:
+	return true
+
+
+func _after_late_join(_role: String) -> bool:
+	return true
 
 
 func _frame_base() -> void:

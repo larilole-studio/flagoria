@@ -1,7 +1,7 @@
 class_name TowerGuns
 extends Node2D
 ## Player-owned flag towers shoot hostile mobs, enemy soldiers and enemy players.
-## The host applies each hit immediately. Every peer draws the arrow locally.
+## The host applies each hit immediately. Every peer draws the bolt locally.
 ## The owner is read live each tick, so a capture shoots for the new peer.
 ## Cooldown and arrow flight are transient.
 ## Range, damage and cooldown come from the host's GameSettings.
@@ -10,9 +10,6 @@ const FLIGHT_TIME := 0.32
 ## A ray that starts on the flag hits the tower ring. Begin this far out,
 ## toward the target, so the shot can leave the ring.
 const LOS_LEAD := 12.0
-const ARROW_COLOR := Color(1.0, 0.9, 0.46)
-const ARROW_LENGTH := 12.0
-const RANGE_COLOR := Color(0.38, 0.91, 1.0, 0.94)
 
 
 class Arrow:
@@ -79,12 +76,7 @@ func cooldown_remaining(id: int) -> float:
 
 
 static func draw_range(canvas: Node2D, centre: Vector2, radius: float) -> void:
-	if radius <= 0.0:
-		return
-	const DASHES := 32
-	for index in DASHES:
-		var angle := float(index) * TAU / DASHES
-		canvas.draw_arc(centre, radius, angle, angle + 0.11, 4, RANGE_COLOR, 2.0, true)
+	DefenseSurveyArt.draw_range(canvas, centre, radius)
 
 
 func tick(delta: float) -> void:
@@ -210,11 +202,4 @@ func _draw() -> void:
 	for arrow in arrows:
 		var tip := to_local(arrow.tip())
 		var direction := to_local(arrow.from).direction_to(to_local(arrow.to))
-		var tail := tip - direction * ARROW_LENGTH
-		var shoulders := tip - direction * 4.0
-		var side := direction.orthogonal() * 2.5
-		var color := Color(ARROW_COLOR, arrow.opacity())
-		draw_line(tail, tip, color, 1.5, true)
-		draw_polyline(
-			PackedVector2Array([shoulders - side, tip, shoulders + side]), color, 1.5, true
-		)
+		DefenseSurveyArt.draw_bolt(self, tip, direction, arrow.opacity())
