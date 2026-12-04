@@ -19,12 +19,20 @@ func _run() -> void:
 		return
 	install_round_trip(main)
 	main.get_node("CanvasLayer2/MainMenu").hide()
-	if hosting:
+	if has_option("--save-cycle"):
+		if hosting:
+			await save_cycle_host(main)
+		else:
+			await save_cycle_client(main)
+	elif hosting:
 		await host_session(main)
 	else:
 		await join_session(main)
 	await wait_for_state(func() -> bool: return FileAccess.file_exists(probe_out + ".stop"), 30000)
-	quit()
+	if hosting and has_option("--save-cycle") and is_instance_valid(main):
+		main.quit_game()
+	else:
+		quit()
 
 
 func host_session(main: Node) -> void:
@@ -52,15 +60,7 @@ func join_session(main: Node) -> void:
 	if has_option("--late"):
 		# Hold the replica's map clock so the cut ages are captured at join.
 		main.get_node("World/worldMap").set_process(false)
-	await join_game(main)
-	if (
-		not await wait_for_state(
-			func() -> bool:
-				return main.world_params != null and local_player(main) != null and clock().synced,
-			WAIT_MS
-		)
-		or not await wait_for_round_trip(main)
-	):
+	if not await join_ready(main):
 		write_result({"error": "join did not settle"}, true)
 		return
 	if has_option("--late"):
@@ -69,7 +69,164 @@ func join_session(main: Node) -> void:
 		write_result({"joined": true}, true)
 
 
-func stage_features(main: Node) -> String:
+func join_ready(main: Node) -> bool:
+	await join_game(main)
+	return (
+		await wait_for_state(
+			func() -> bool:
+				return main.world_params != null and local_player(main) != null and clock().synced,
+			WAIT_MS
+		)
+		and await wait_for_round_trip(main)
+	)
+
+
+func save_cycle_host(main: Node) -> void:
+	root.get_node("GameSettings").set_mob_rate(0.0, false)
+	var error := host_saved_game(main, option("--save"))
+	if not error.is_empty():
+		write_result({"error": error}, true)
+		return
+	prepare_construction(main)
+	host_listening()
+	if has_option("--reload"):
+		await publish_reloaded_world(main)
+		return
+	if not await wait_for_peers(main, 1, WAIT_MS):
+		write_result({"error": "first peer did not connect"}, true)
+		return
+	var peer := int(main.multiplayer.get_peers()[0])
+	requests.receive_mine_stone.rpc_id(peer, 9)
+	requests.receive_sawmill_wood.rpc_id(peer, 17)
+	var first := probe_out.get_base_dir().path_join("p1.json")
+	var visitor := main.get_node("World/" + str(peer)) as Node2D
+	if not await wait_for_state(
+		func() -> bool:
+			var report := HostListen.read_probe_result(first)
+			var at: Variant = PlayerSave.position_of(report.get("before", {}))
+			return at is Vector2 and visitor.position.is_equal_approx(at),
+		WAIT_MS
+	):
+		write_result({"error": "client position did not reach host"}, true)
+		return
+	fund_construction(main)
+	error = stage_construction(main, false)
+	if not error.is_empty():
+		write_result({"error": error}, true)
+		return
+	world_map.mine_production.advance(7.25)
+	world_map.sawmill_production.advance(11.5)
+	var snapshot := saved_world_state(main)
+	var player := player_state(main)
+	var menu := main.get_node("CanvasLayer1/InGameMenu")
+	main.save_name = option("--save").get_file().get_basename()
+	var result: Dictionary = menu.save_world()
+	write_result(
+		{
+			"saved": result["error"].is_empty(),
+			"error": result["error"],
+			"state": snapshot,
+			"player": player,
+			"peers": main.multiplayer.get_peers().size(),
+		},
+		true
+	)
+
+
+func publish_reloaded_world(main: Node) -> void:
+	var report := {"loaded": saved_world_state(main), "player": player_state(main)}
+	write_result(report, true)
+	for arrival in [["p1.json", "rejoined"], ["p3.json", "late"]]:
+		var out := probe_out.get_base_dir().path_join(arrival[0])
+		var label: String = arrival[1]
+		if not await wait_for_state(
+			func() -> bool: return HostListen.read_probe_result(out).has(label), WAIT_MS
+		):
+			report["error"] = "missing " + label
+			write_result(report, true)
+			return
+		report[label] = saved_world_state(main)
+		write_result(report, true)
+
+
+func save_cycle_client(main: Node) -> void:
+	main.get_node("World/worldMap").set_process(false)
+	if not await join_ready(main):
+		write_result({"error": "initial join did not settle"}, true)
+		return
+	if has_option("--late"):
+		write_result({"late": saved_world_state(main), "player": player_state(main)}, true)
+		return
+	var inventory: Inventory = main.get_node("Inventory")
+	if not await wait_for_state(
+		func() -> bool:
+			return (
+				inventory.count_of(Inventory.WOOD) == 17
+				and inventory.count_of(Inventory.STONE) == 9
+			),
+		WAIT_MS
+	):
+		write_result({"error": "client did not receive the host grants"}, true)
+		return
+	world_map = main.get_node("World/worldMap")
+	var cell := find_cell(
+		func(at: Vector2i) -> bool:
+			return (
+				at.distance_to(world_map.resolve_player_spawn()) >= 8.0
+				and world_map.predicted_clear(at)
+			)
+	)
+	if cell == Vector2i.MAX:
+		write_result({"error": "no client position fixture"}, true)
+		return
+	local_player(main).position = world_map.map_to_local(cell)
+	var report := {"before": player_state(main), "before_peer": main.multiplayer.get_unique_id()}
+	write_result(report, true)
+	var reloaded := probe_out.get_base_dir().path_join("p2.json")
+	var initial_scene := main.get_instance_id()
+	if not await wait_for_state(
+		func() -> bool:
+			return (
+				current_scene != null
+				and current_scene.get_instance_id() != initial_scene
+				and HostListen.read_probe_result(reloaded).has("loaded")
+			),
+		WAIT_MS
+	):
+		report["error"] = "restarted host or return to the menu missing"
+		write_result(report, true)
+		return
+	main = current_scene
+	install_round_trip(main)
+	main.get_node("World/worldMap").set_process(false)
+	if not await join_ready(main):
+		report["error"] = "rejoin did not settle"
+	else:
+		report["rejoined"] = saved_world_state(main)
+		report["player"] = player_state(main)
+		report["peer"] = main.multiplayer.get_unique_id()
+	write_result(report, true)
+
+
+func saved_world_state(main: Node) -> Dictionary:
+	var digest := Digest.capture(main, clock(), true)
+	var health: Array = digest["health"]
+	return {
+		"buildings": digest["buildings"],
+		"production": digest["production"],
+		"planks": digest["planks"],
+		"walls": digest["walls"],
+		"health": health.filter(func(row: Array) -> bool: return row[0] == "building"),
+		"soldiers": digest["soldiers"],
+	}
+
+
+func player_state(main: Node) -> Dictionary:
+	var data := PlayerSave.capture(main)
+	return {"position": data["position"], "wood": data["wood"], "stone": data["stone"]}
+
+
+func prepare_construction(main: Node) -> void:
 	world_map = main.get_node("World/worldMap")
 	builder = local_player(main)
 	requests = main.get_node("World/StructureRequests")
@@ -78,9 +235,17 @@ func stage_features(main: Node) -> String:
 		main.get_node("World/" + path).set_physics_process(false)
 	world_map.set_process(false)
 
+
+func fund_construction(main: Node) -> void:
 	var inventory: Inventory = main.get_node("Inventory")
 	inventory.add(Inventory.WOOD, 500)
 	inventory.add(Inventory.STONE, 500)
+
+
+func stage_features(main: Node) -> String:
+	prepare_construction(main)
+	fund_construction(main)
+	var inventory: Inventory = main.get_node("Inventory")
 	var build_error := stage_construction(main)
 	if not build_error.is_empty():
 		return build_error
@@ -117,7 +282,7 @@ func stage_cuts() -> bool:
 	return true
 
 
-func stage_construction(main: Node) -> String:
+func stage_construction(main: Node, with_capture := true) -> String:
 	for kind in [
 		BuildCosts.TOWER,
 		BuildCosts.WALL_BLOCK,
@@ -131,7 +296,7 @@ func stage_construction(main: Node) -> String:
 			return "placement " + kind
 		if (
 			kind == BuildCosts.TOWER
-			and not exercise_tower(main, main.get_node("World/TowerCapture"), cell)
+			and not exercise_tower(main, main.get_node("World/TowerCapture"), cell, with_capture)
 		):
 			return "tower health or flag capture"
 		if kind == BuildCosts.WALL_BLOCK and not requests.host_damage_wall(cell):
@@ -188,12 +353,14 @@ func find_cell(predicate: Callable) -> Vector2i:
 	return Vector2i.MAX
 
 
-func exercise_tower(main: Node, capture: TowerCapture, cell: Vector2i) -> bool:
+func exercise_tower(main: Node, capture: TowerCapture, cell: Vector2i, with_capture: bool) -> bool:
 	var id: int = world_map.structure_placement_at(cell)["id"]
 	var peer: int = main.multiplayer.get_peers()[0]
 	var health: BuildingHealth = main.get_node("World/BuildingHealth")
 	if not health.host_damage(id, 3, peer):
 		return false
+	if not with_capture:
+		return true
 	var visitor := main.get_node("World/" + str(peer)) as Node2D
 	var old_position := visitor.global_position
 	var flag: Vector2i = cell + Vector2i.UP

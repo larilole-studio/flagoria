@@ -23,3 +23,20 @@ time can differ by up to two seconds because both clocks run.
   A mismatch prints the feature name and both sets of rows. A successful
   comparison prints the SHA-256 digest for each feature.
 - Time cost: about 7 seconds in `tools/verify.sh` and per stress repetition.
+
+## Joining after a host restart
+
+`test_multiplayer_world_save_restart` uses the same seeded construction fixtures and
+reliable round trip. The host saves with one client online, exits, and reloads in a
+new process. The returning client rejoins from its main menu, then a fresh peer
+joins. Both replicas must match the corresponding host snapshot for placements,
+damaged building and wall health, bridges, mine and sawmill elapsed phase, and a
+trained soldier on hold. The fresh peer starts with zero wood and stone.
+
+The returning client starts at a new spawn and loses its 17 wood and 9 stone.
+The save has a single host player record and the returning client connects with
+a new ENet peer ID. Its old starting castle is restored under the previous ID.
+The test reports differences in returning-client state as `GAP` lines so the
+shared-state checks remain enforced while player persistence is tracked separately.
+
+Run `python3 tools/stress_netcode.py --only test_multiplayer_world_save_restart --runs 4`.
