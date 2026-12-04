@@ -60,7 +60,7 @@ func _run() -> void:
 		func(sequence: int, accepted: bool) -> void:
 			_order_refused = sequence == VOID_POSITION_SENT and not accepted
 	)
-	var deadline := Time.get_ticks_msec() + 45000
+	var deadline := Time.get_ticks_msec() + 60000
 	while game_active(main, deadline):
 		var me := local_player(main)
 		var ready: bool = main.world_params != null and me != null

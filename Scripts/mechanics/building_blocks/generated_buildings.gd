@@ -143,10 +143,8 @@ func generate(origin: Vector2i, width: int, height: int, seed_value: int, style:
 		"x": origin.x,
 		"y": origin.y,
 	}
-	for y in height:
-		for x in width:
-			if not WorldCellQueries.is_buildable(map, origin + Vector2i(x, y)):
-				return false
+	if not WorldCellQueries.is_buildable_area(map, Rect2i(origin, Vector2i(width, height))):
+		return false
 	for existing in _records:
 		if BuildingMerge.rectangles_overlap(existing, record):
 			return false

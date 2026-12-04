@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Touch look and joystick hold.
 
+const LandFixture = preload("res://tests/helpers/land_fixture.gd")
+
 
 func _test_touch_controls_look() -> int:
 	## Touch controls (#231): the attack button shows its idle,
@@ -121,6 +123,7 @@ func _test_joystick_hold_keeps_moving() -> int:
 	await process_frame
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
+	scene.get_node("World/worldMap").apply_map_params(LandFixture.params())
 	var menu: Node = scene.get_node("CanvasLayer2/MainMenu")
 	menu.hide()
 	menu.set_process_unhandled_input(false)

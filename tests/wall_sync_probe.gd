@@ -159,7 +159,7 @@ func _place_city(
 	var anchor: Vector2i = spot["anchor"]
 	_gap = spot["gap"]
 	var err := await _ready_to_build(
-		main, me, interaction.cell_center(anchor) + Vector2(0, 48), mode
+		main, me, interaction.cell_center(anchor + Vector2i.DOWN) + Vector2(0, 4), mode
 	)
 	if err != "":
 		return err

@@ -36,6 +36,14 @@ static func is_buildable(map, cell: Vector2i, plank := false) -> bool:
 	return map.ground_is_walkable(map.predict_cell(cell)[0])
 
 
+static func is_buildable_area(map, area: Rect2i) -> bool:
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if not is_buildable(map, Vector2i(x, y)):
+				return false
+	return true
+
+
 static func valid_position(map, at: Vector2) -> bool:
 	## Position is in the map's local coordinates.
 	return (

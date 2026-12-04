@@ -89,28 +89,29 @@ func _spawn_fight_mob(requests: SoldierRequests, mobs: MobSpawner) -> void:
 	# Isolate the duel from hostile castles and players in the live seed.
 	# Freeze mob movement after spawning so a late peer can see the damage.
 	var soldier: Soldier = requests.soldiers()[0]
-	var arena := Vector2(4096, 4096)
-	soldier.position = arena
+	var arena := _fixture_arena(mobs.get_node("../worldMap"))
+	if not arena.is_finite():
+		_place_error = "no land for the soldier fight"
+		return
+	soldier.global_position = arena
 	soldier.hp = 100
 	soldier.set_order("hold")
 	_fight_mob = "mob_fight_probe"
-	var spawner: MultiplayerSpawner = mobs.get_node("MultiplayerSpawner")
 	var slime := (
-		(
-			spawner
-			. spawn(
-				{
-					"name": _fight_mob,
-					"type": MobCatalog.SLIME,
-					"pos": arena + Vector2(6, 0),
-					"seed": 11,
-				}
-			)
+		mobs
+		. spawn_unit(
+			{
+				"name": _fight_mob,
+				"type": MobCatalog.SLIME,
+				"pos": mobs.to_local(arena + Vector2(6, 0)),
+				"seed": 11,
+			}
 		)
-		as Mob
 	)
-	if slime != null:
-		slime.set_physics_process(false)
+	if slime == null:
+		_place_error = "fight mob is off land"
+		return
+	slime.set_physics_process(false)
 
 
 func _fight_hp(mobs: MobSpawner) -> Dictionary:
