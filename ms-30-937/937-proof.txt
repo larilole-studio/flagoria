@@ -1,0 +1,16 @@
+Generated building save and multiplayer replay
+
+Unmodified save handling:
+- The host generates a seeded 6 by 6 building with an open door and a blocking wall.
+- The restart test finds 36 saved fixture cells on the original host and none on the replacement host.
+
+Updated save handling:
+- The initial save lacks generated building records and loads with zero such buildings.
+- The replacement host, returning client, fresh client and later observer agree on the generated cells, each piece, and whether its painted tile blocks the centre.
+- SHA-256 for the matched rows: 986a53e2223a923b067f5165888bb83317084b8e79f07091a301c2e18f7fe463
+- Four restart runs and four generated-building sync runs passed with no retry. Worst times were 14.9 seconds and 9.2 seconds.
+
+Live drive:
+- Seed 49. Place two different buildings, save through the in-game menu, reload, and press against a restored wall.
+- The two layouts and doors match the pre-save state.
+- Generated building drive completed successfully.
