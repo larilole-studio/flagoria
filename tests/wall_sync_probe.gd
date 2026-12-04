@@ -216,6 +216,9 @@ func _ready_to_build(main, me: Node2D, where: Vector2, mode: String) -> String:
 		# Drive hosts from the game itself and does not publish the host
 		# probe file, so wait on physics frames after the teleport instead
 		# of a wall-clock settle that starves under load.
+		where = _land_position(main, where)
+		if not where.is_finite():
+			return "no land for the wall builder"
 		await _drive_settle(me, where, PLACE_REPLICATE_FRAMES)
 		return ""
 	return await _wait_host_position(main, me, where, 5000)
@@ -229,7 +232,19 @@ func _drive_settle(me: Node2D, where: Vector2, frames: int) -> void:
 		await tree.physics_frame
 
 
+func _land_position(main, where: Vector2) -> Vector2:
+	var map: TileMap = main.get_node("World/worldMap")
+	if WorldCellQueries.valid_position(map, map.to_local(where)):
+		return where
+	var land: Variant = WorldCellQueries.nearest_land(map, map.local_to_map(map.to_local(where)))
+	return map.to_global(map.map_to_local(land)) if land != null else Vector2.INF
+
+
 func _wait_host_position(main, me: Node2D, where: Vector2, ms: int) -> String:
+	where = _land_position(main, where)
+	if not where.is_finite():
+		return "no land for the wall builder"
+	me.set_physics_process(false)
 	var sync := me.get_node_or_null("MultiplayerSynchronizer")
 	if sync is MultiplayerSynchronizer:
 		(sync as MultiplayerSynchronizer).replication_interval = 0.0

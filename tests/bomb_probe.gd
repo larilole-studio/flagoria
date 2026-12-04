@@ -23,21 +23,22 @@ func _run() -> void:
 			quit(1)
 			return
 		park_mobs(main)
-		var mobs := main.get_node("World/Mobs")
-		mobs.set_physics_process(false)
-		for mob in mobs.get_children():
-			mob.set_physics_process(false)
 		host_listening()
 	else:
 		await join_game(main)
 
 	var world := main.get_node("World")
+	var map: TileMap = world.get_node("worldMap")
 	var bombs := world.get_node("BombThrows") as BombThrows
 	var mark := HOST_MARK if host else CLIENT_MARK
 	var deadline := Time.get_ticks_msec() + 45000
 	while game_active(main, deadline):
 		var me := local_player(main) as CharacterBody2D
 		if me != null and main.world_params != null:
+			if not WorldCellQueries.valid_position(map, mark):
+				printerr("bomb probe: hero mark is off land ", mark)
+				quit(1)
+				return
 			me.set_physics_process(false)
 			me.position = mark
 			me.get_node("regen_timer").stop()

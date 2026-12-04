@@ -67,9 +67,8 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 static func restore(changes: Dictionary, map: _WorldMap) -> int:
 	## Put back the placements, then the free-form walls (so they join the
 	## structure walls), from to_changes entries. Call it after the params are
-	## applied, before any chunk is drawn. A placement naming no shipped
-	## structure, a wall on a cell that no longer generates land, and bad keys
-	## are dropped; other entries are left alone. Returns placements + walls.
+	## applied, before any chunk is drawn. Invalid keys, unknown structures and
+	## placements without land are dropped. Returns restored placements and walls.
 	var cities := map.get_parent().get_node_or_null("Cities") as Cities
 	if cities != null and not changes.is_empty():
 		cities.on_world_cleared()
@@ -99,9 +98,7 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						entry.get("upgrade_level", 0)
 					]
 				)
-			elif (
-				entry.get("wall") == PALISADE and map.ground_is_walkable(map.predict_cell(cell)[0])
-			):
+			elif entry.get("wall") == PALISADE and WorldCellQueries.is_buildable(map, cell):
 				walls.append(
 					[
 						cell,
@@ -124,7 +121,8 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 	for p: Array in placed:
 		if p[1] == MineProduction.STRUCTURE_NAME:
 			var mine := map.structure_placement_at(p[3])
-			map.mine_production.restore_elapsed(mine["id"], p[6])
+			if mine.get("name") == p[1] and mine.get("anchor") == p[3]:
+				map.mine_production.restore_elapsed(mine["id"], p[6])
 		elif p[1] == SawmillProduction.STRUCTURE_NAME:
 			var sawmill := map.structure_placement_at(p[3])
 			if sawmill.get("name") == p[1] and sawmill.get("anchor") == p[3]:

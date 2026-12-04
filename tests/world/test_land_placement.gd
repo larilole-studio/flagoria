@@ -39,6 +39,11 @@ func _check_buildings(scene: Node, map: WorldMap, shore: Vector2i) -> int:
 		rows.append([name, 1, VOID])
 		failures += _expect(not placer.place_for_peer(kind, [VOID], 1, null), name)
 	failures += _expect(map.replace_structures(rows) == 0, "void structure snapshot")
+	var saved_mine := {
+		WorldSave.chunk_key(VOID):
+		{WorldSave.cell_key(VOID): {"structure": "mine", "owner": 1, "production_elapsed": 2.0}}
+	}
+	failures += _expect(StructureSaves.restore(saved_mine, map) == 0, "void saved mine")
 	failures += _expect(not map.place_wall_cells([VOID], 1), "void wall")
 	failures += _expect(placer.place_planks_for_peer([VOID], null).is_empty(), "floating plank")
 	var generated: GeneratedBuildings = scene.get_node("World/GeneratedBuildings")

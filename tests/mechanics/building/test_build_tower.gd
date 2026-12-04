@@ -114,7 +114,7 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(10, 12)
 	correct = correct and health.hp(id) == 57 and health.max_hp(id) == 60
 	correct = correct and guns.firing_range(DefenseStats.WOOD, 1) == 96.0
-	var params := _spawn_params(11, 0.0)
+	var params := _spawn_params(world.altitude.seed, 0.0)
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
 	var file := MapSave.save_world(snapshot, "tower_upgrade_round_trip")
@@ -152,7 +152,7 @@ func _test_ballista_buy_save_refund() -> int:
 	var correct := interaction.build.price == Vector2i(0, 14)
 	correct = interaction.build.commit() and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(0, 6)
-	var params := _spawn_params(11, 0.0)
+	var params := _spawn_params(world.altitude.seed, 0.0)
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
 	var file := MapSave.save_world(snapshot, "ballista_round_trip")
