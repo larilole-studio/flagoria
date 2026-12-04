@@ -1,6 +1,7 @@
 ## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
+## map: medium
 ## Seed building supplies, then place and train through player input.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")

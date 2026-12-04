@@ -98,6 +98,9 @@ if ((seed > 0)); then
       echo "${key}=$((seed + i))"
       i=$((i + 1))
     done
+    if grep -qx '## map: medium' "${drive_file}"; then
+      echo "home_island_radius=0"
+    fi
   } >"${user}/map_gen_params.cfg"
   echo "${seed}" >"${RUN_DIR}/seed"
 fi

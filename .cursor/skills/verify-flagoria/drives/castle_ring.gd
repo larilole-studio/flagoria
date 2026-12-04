@@ -1,5 +1,6 @@
 ## fixture
 ## launch: --seed 11
+## map: medium
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Build a palisade ring around the starting castle, leave through its gate and
 ## through a free building side, and show an enemy soldier stopped outside.

@@ -149,7 +149,7 @@ Clicks and taps go to the centre of the node's rect or the cell, read at run tim
 
 Fixture drives may set up game state directly to capture a specific scenario. Put `## fixture` on the first line. The lint skips these drives and their evidence summaries say `category: fixture`. Use their screenshots to show the configured scenario. Player-path runs say `category: player-path`. Consult the allowlist when reviewing older player-path evidence.
 
-For a fixed map, add `## launch: --seed N` to the drive header. The launcher reads it and writes the five seeds N through N+4 into the run's scratch `user://map_gen_params.cfg`. An explicit `--seed N` overrides the annotation. Use `--seed 0` for a random map. Without an annotation or override, the map is random and the drive must pass on any map. `bin/launch.sh --print-seed drives/chop_trees.gd` prints 49 without starting Godot.
+For a fixed map, add `## launch: --seed N` to the drive header. The launcher reads it and writes the five seeds N through N+4 into the run's scratch `user://map_gen_params.cfg`. An explicit `--seed N` overrides the annotation. Use `--seed 0` for a random map. Without an annotation or override, the map is random and the drive must pass on any map. A seeded drive whose route or fixture requires Medium terrain can add `## map: medium` to use the Medium preset's uniform islands. `bin/launch.sh --print-seed drives/chop_trees.gd` prints 49 without starting Godot.
 
 ### Drives in CI
 

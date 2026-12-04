@@ -1,5 +1,6 @@
 ## fixture
 ## launch: --seed 11
+## map: medium
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")

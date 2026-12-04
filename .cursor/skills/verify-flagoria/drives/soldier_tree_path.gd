@@ -1,6 +1,7 @@
 ## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
+## map: medium
 ## Place the hero and soldier on opposite sides of an isolated solid tree.
 
 
