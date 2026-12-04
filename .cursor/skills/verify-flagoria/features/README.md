@@ -41,6 +41,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Match HUD](./hud-direction-c.md) — thumb control layout and floating status row.
 - [Player health](./player-health.md) — hearts, HUD, regen, death, respawn hold, rejoin, health sync.
 - [Combat and aiming](./combat-and-aiming.md) — swing, 30 px reach, mid-swing hitbox, mouse and touch aim, exact-angle swing, cone, cancel, wall line-of-sight; live `combat_hud` drive.
+- [Client combat](./client-combat.md) — listen-host sword aim, mob damage, client death and respawn, and per-player inventory retention (#895).
 - [Bomb throw](./bomb-throw.md) — clay pot arc, fuse, and host-resolved blast; live `ranged_bow` drive.
 - [Tool wheel](./tool-wheel.md) — hold the button beside Run for the centered tool radial; a short tap swaps back; Customize HUD can move that button (#574, #575).
 - [Shared radial menu](./radial-menu.md) — centered open ring, option explanations, confirmation, and modal input.
