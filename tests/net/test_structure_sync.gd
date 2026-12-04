@@ -175,7 +175,7 @@ func _test_castle_sync_join() -> int:
 		world.placed_structures().values()[0]["anchor"] if placed else Vector2i.ZERO
 	)
 	var front: Vector2i = world.resolve_player_spawn()
-	var host_at: Array[Vector2] = [world.map_to_local(front)]  # the host's player stands on the gate front
+	var host_at: Array[Vector2] = [world.map_to_local(front) + Vector2(0, 3)]  # the host's player stands on the gate front
 	var spot: Vector2 = world.free_spawn_position(front, host_at)
 	var spot_cell: Vector2i = world.local_to_map(spot)
 	scene.queue_free()

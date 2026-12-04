@@ -10,7 +10,7 @@ Each player starts with one castle (#271): `structures/castle.txt`, a solid Comp
 ## Sub-features
 
 - `castle-placed` hosting on seeds 11, 42 and 99 places one castle, owned by peer 1, with a solid footprint on land, a closed gate, and at least `SPAWN_MIN_REACHABLE` (200) clear cells reachable from outside the gate with the castle in the way.
-- `castle-spawn` the player spawns on the cell outside the gate; `resolve_player_spawn` and the respawn spot (`player.spawn_position()`) return it.
+- `castle-spawn` the player spawns and respawns on the gate-front cell with room for the full collision body.
 - `castle-gate-fit` the player's collision body, moved with a physics move check, collides when moved from the gate front into the closed gate.
 - `castle-search` the spot is the nearest gate front to the original spawn (ties by y, then x) within `SEARCH_RADIUS` (48) cells where `can_place_structure` gives no reason; when the nearest spot is taken it moves outward. With no spot the spawn is unchanged and there is no castle.
 - `castle-default-seeds` every seed in 1..200 plus 256, 999, 3141592 and 8675309 places a castle at default Map Settings whose gate front reaches `SPAWN_MIN_REACHABLE` clear cells (#371).

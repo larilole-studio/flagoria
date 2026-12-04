@@ -44,12 +44,14 @@ func _check_castle(label: String, world, s: Structure) -> Dictionary:
 	return out
 
 
-func _check_gate_fit(label: String, world, player: CharacterBody2D, front: Vector2i) -> int:
+func _check_gate_fit(label: String, player: CharacterBody2D, front: Vector2i) -> int:
 	await physics_frame
 	await physics_frame
-	var start: Vector2 = world.to_global(world.map_to_local(front))
+	var start := player.global_position
 	if not player.test_move(Transform2D(0.0, start), Vector2(0, -16)):
-		printerr("FAIL start_castle %s: the player can walk into the closed gate" % label)
+		printerr(
+			"FAIL start_castle %s: the player can walk into the closed gate at %s" % [label, front]
+		)
 		return 1
 	return 0
 
@@ -78,9 +80,10 @@ func _test_start_castle() -> int:
 		var got := _check_castle("seed %s" % sv, world, s)
 		fail += got["fail"]
 		var player = scene.get_node_or_null("World/%s" % me)
+		var front_position: Vector2 = world.map_to_local(got["front"]) + Vector2(0, 3)
 		if (
 			player == null
-			or player.position != world.map_to_local(got["front"])
+			or player.position != front_position
 			or world.resolve_player_spawn() != got["front"]
 		):
 			printerr(
@@ -95,7 +98,7 @@ func _test_start_castle() -> int:
 				)
 			)
 			fail += 1
-		elif player.spawn_position() != world.map_to_local(got["front"]):
+		elif player.spawn_position() != front_position:
 			printerr(
 				(
 					"FAIL start_castle seed %s: respawn at %s, want the gate front"
@@ -104,7 +107,7 @@ func _test_start_castle() -> int:
 			)
 			fail += 1
 		else:
-			fail += await _check_gate_fit("seed %s" % sv, world, player, got["front"])
+			fail += await _check_gate_fit("seed %s" % sv, player, got["front"])
 		if sv == 11 and got["front"] != Vector2i.MAX:
 			# Stand a player on the castle's gate: the next search starts
 			# from the same spawn and must move outward.
