@@ -168,11 +168,7 @@ func tap_key(keycode: Key) -> void:
 ## the map button) reaches the HUD, not the map.
 func tap_cell(cell: Vector2i, while_pressed := Callable()) -> void:
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
-	await _tap_at(to_window(map, map.map_to_local(cell)), while_pressed)
-
-
-## Sends a touch at a point already converted to window pixels.
-func _tap_at(at: Vector2, while_pressed := Callable()) -> void:
+	var at := to_window(map, map.map_to_local(cell))
 	for pressed in [true, false]:
 		var e := InputEventScreenTouch.new()
 		e.index = 0

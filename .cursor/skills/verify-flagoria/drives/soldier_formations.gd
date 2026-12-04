@@ -49,10 +49,9 @@ func _train_squad(requests: SoldierRequests) -> Soldier:
 	step("train five recruits at the barracks")
 	for recruit in 5:
 		var before := requests.pending_job_count()
-		await _tap_at(to_window(button, button.size / 2.0))
-		if requests.pending_job_count() != before + 1:
+		if not await _click_train(button) or requests.pending_job_count() != before + 1:
 			printerr(
-				"soldier_formations: train tap failed for recruit ",
+				"soldier_formations: Train click failed for recruit ",
 				recruit + 1,
 				" at ",
 				button.position
@@ -69,6 +68,30 @@ func _train_squad(requests: SoldierRequests) -> Soldier:
 		return null
 	await snapshot("squad-ready")
 	return requests.soldiers()[0]
+
+
+func _click_train(button: Button) -> bool:
+	# The world-anchored chip can move while the camera settles. Wait until
+	# the viewport routes the pointer to Train, then send one click there.
+	if not await wait_until(
+		func() -> bool:
+			if not button.is_visible_in_tree() or button.disabled:
+				return false
+			root.warp_mouse(button.get_global_rect().get_center())
+			return root.gui_get_hovered_control() == button,
+		3.0
+	):
+		return false
+	var at := button.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		root.push_input(event, true)
+	await process_frame
+	return true
 
 
 func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
