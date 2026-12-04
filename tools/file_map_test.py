@@ -16,7 +16,7 @@ CLI = Path(__file__).with_name("file_map.py").resolve()
 class FileMapTest(unittest.TestCase):
     def test_first_repeat_and_changed_reads(self):
         with tempfile.TemporaryDirectory() as scratch:
-            path = Path(scratch) / "source.txt"
+            path = Path(scratch).resolve() / "source.txt"
             map_path = Path(scratch) / "session.json"
             body = b"fixture\n" * 1024
             path.write_bytes(body)
