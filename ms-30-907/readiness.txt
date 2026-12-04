@@ -1,0 +1,13 @@
+Multiplayer host readiness
+
+Check
+python3 tools/stress_netcode.py -n 4 -j 4 --only cut_save_late_join,soldier_move_two_players
+
+Godot 4.7.2. The four simultaneous runs load separate scratch state and use distinct ports.
+Soldier move: 4/4 passed, no retries, worst 12.1 seconds.
+Cut save late join: 4/4 passed, no retries, worst 8.0 seconds.
+
+Startup failure check
+Launch the cut-sync host probe with a missing world save and wait for its ready snapshot.
+Before: FAIL cut_save_late_join: the host did not report its 2 cuts: { }
+After: FAIL missing_world: host probe exited before readiness (exit status 1)
