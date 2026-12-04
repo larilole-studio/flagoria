@@ -268,7 +268,6 @@ tests/mobs/test_mob_sword.gd	duplicated-load	duplicated loading of "res://flagor
 tests/mobs/test_mob_sword.gd	max-line-length	Max allowed line length (100) exceeded	21458ac30a47c995
 tests/mobs/test_mob_sync.gd	duplicated-load	duplicated loading of "res://Mobs/mob.tscn"
 tests/mobs/test_mob_sync.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
-tests/net/test_dedicated_play_round.gd	max-line-length	Max allowed line length (100) exceeded	04fc104b6380a401
 tests/net/test_dedicated_server.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/net/test_join_cuts.gd	max-line-length	Max allowed line length (100) exceeded	851601860431657c
 tests/net/test_join_port.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"

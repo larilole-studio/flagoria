@@ -37,7 +37,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Join requires a host address](./join-no-ip.md) — a blank address keeps Multiplayer open and prompts for the host's IP address.
 - [Join an address with an optional port](./join-port.md) — hostname or IPv4, optional `:port`, default UDP 9786; bad addresses rejected on the menu (#434).
 - [Dedicated server](./dedicated-server.md) — `-- --server` headless host, `--params` generation params only, SIGTERM quit, a client joining it, `test_two_player_smoke` (two headless clients, input walk, server and the other client see the move), optional Docker image.
-- [Dedicated cut-and-hit round](./dedicated-play-round.md) — two Join clients on a dedicated host with no player `1`: one plant cut, one mob killed (#436). Not the listen Host/Join pair.
+- [Dedicated multiplayer round](./dedicated-play-round.md) — two clients on the dedicated CLI host exercise cut, combat, construction, production, soldier orders, capture, demolition and reconnect.
 - [Match HUD](./hud-direction-c.md) — thumb control layout and floating status row.
 - [Player health](./player-health.md) — hearts, HUD, regen, death, respawn hold, rejoin, health sync.
 - [Combat and aiming](./combat-and-aiming.md) — swing, 30 px reach, mid-swing hitbox, mouse and touch aim, exact-angle swing, cone, cancel, wall line-of-sight; live `combat_hud` drive.
