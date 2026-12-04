@@ -15,6 +15,8 @@ The host can send a small group of idle mobs at the nearest player city, or at t
 
 ## Driving it with verify-flagoria helpers
 
+The [wave defense drive](./wave-defense.md) captures a raid against two wooden towers in a live match.
+
 Preconditions: `doctor.sh` exits `0`. Time cost: `test_raid_target` is about 1 s inside `tools/verify.sh` and does not open a peer (a standalone headless run, including engine start, was 4 s). `test_raid_two_players` worst 8.3 s and `test_raid_off_two_players` worst 7.5 s over five local runs each (one host, one client, and a late joiner on the on-path; the netcode stress job runs each at the job's tier). The live drive is about 2 s under xvfb.
 
 - **Drive (live).** `bin/launch.sh drives/mob_raid.gd --seed 11 --display` (the drive's `## launch: --seed 11` line). Steps `raid-city-intact`, `raid-wall-cracked`. `snapshot("raid-city-intact")` shows the palisade city before a strike, then `snapshot("raid-wall-cracked")` once a straight wall is at 2 hp.
