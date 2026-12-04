@@ -240,6 +240,8 @@ func _host_demolish(cell: Vector2i, peer_id: int) -> String:
 		_:
 			publish_structure_removed(target["id"])
 	if not local and target["refund"] != Vector2i.ZERO:
+		if inventory != null:
+			inventory.record_peer_credit(peer_id, target["refund"])
 		receive_refund.rpc_id(peer_id, target["refund"])
 	return ""
 

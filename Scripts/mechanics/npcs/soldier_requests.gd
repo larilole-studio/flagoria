@@ -375,6 +375,9 @@ func _refund(peer_id: int, cost: Vector2i) -> void:
 	if peer_id == multiplayer.get_unique_id():
 		receive_training_refund(cost)
 	elif peer_id in multiplayer.get_peers():
+		var inventory := get_node_or_null("../../Inventory") as Inventory
+		if inventory != null:
+			inventory.record_peer_credit(peer_id, cost)
 		receive_training_refund.rpc_id(peer_id, cost)
 
 

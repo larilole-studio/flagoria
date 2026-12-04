@@ -37,7 +37,16 @@ static func position_of(data: Dictionary, world: TileMap = null) -> Variant:
 	if not raw is Array or raw.size() != 2 or not _is_number(raw[0]) or not _is_number(raw[1]):
 		return null
 	var at := Vector2(float(raw[0]), float(raw[1]))
+	if not at.is_finite():
+		return null
 	return StartCastle.clear_saved_position(world, at) if world != null else at
+
+
+static func balance_of(data: Dictionary) -> Vector2i:
+	return Vector2i(
+		clampi(_whole(data.get("wood", 0), 0), 0, 2147483647),
+		clampi(_whole(data.get("stone", 0), 0), 0, 2147483647)
+	)
 
 
 static func apply(game: Node, body: Node, data: Dictionary) -> void:

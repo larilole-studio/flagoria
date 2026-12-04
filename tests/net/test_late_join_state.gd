@@ -76,15 +76,6 @@ func run_save_restart(session: Dictionary) -> int:
 	if saved["player"] != reloaded["player"]:
 		printerr("FAIL save/restart host player: ", saved["player"], " versus ", reloaded["player"])
 		failures += 1
-	if not await wait_until(func() -> bool: return read.call(2).has("rejoined"), WAIT_MS):
-		printerr("FAIL save/restart: original client did not rejoin the replacement host")
-		return failures + 1
-	var rejoined: Dictionary = read.call(1)
-	failures += compare_saved_rows(
-		"rejoining client", read.call(2)["rejoined"], rejoined["rejoined"]
-	)
-	failures += check_returning_player(rejoined)
-	failures += check_returning_castle(saved["state"]["buildings"], rejoined)
 	launch.call(["--late"])
 	if not await wait_until(func() -> bool: return read.call(2).has("late"), WAIT_MS):
 		printerr("FAIL save/restart: fresh client did not join the loaded world")
@@ -94,11 +85,28 @@ func run_save_restart(session: Dictionary) -> int:
 	if not reloaded["loaded"]["buildings"].all(
 		func(row: Array) -> bool: return row in late["late"]["buildings"]
 	):
-		printerr("FAIL save/restart: a saved building disappeared after the joins")
+		printerr("FAIL save/restart: a saved building disappeared after the fresh join")
 		failures += 1
-	if late["player"]["wood"] != 0 or late["player"]["stone"] != 0:
-		printerr("FAIL save/restart: fresh peer inherited resources")
+	var first: Dictionary = read.call(1)["before"]
+	if (
+		late["player"]["wood"] != 0
+		or late["player"]["stone"] != 0
+		or late["player"]["position"] == first["position"]
+	):
+		printerr("FAIL save/restart: fresh peer inherited client progress")
 		failures += 1
+	if (
+		not publish_probe_command(session["probes"][1]["out"] + ".rejoin", "rejoin")
+		or not await wait_until(func() -> bool: return read.call(2).has("rejoined"), WAIT_MS)
+	):
+		printerr("FAIL save/restart: original client did not rejoin the replacement host")
+		return failures + 1
+	var rejoined: Dictionary = read.call(1)
+	failures += compare_saved_rows(
+		"rejoining client", read.call(2)["rejoined"], rejoined["rejoined"]
+	)
+	failures += check_returning_player(rejoined)
+	failures += check_returning_castle(saved["state"]["buildings"], rejoined)
 	return failures
 
 
@@ -126,17 +134,17 @@ func check_returning_player(result: Dictionary) -> int:
 	if before["wood"] != 17 or before["stone"] != 9:
 		printerr("FAIL save/restart: client inventory fixture was missing: ", before)
 		return 1
-	# The current save has one player record, and it belongs to the host.
-	# Keep the missing restoration visible without requiring those defaults forever.
+	var failures := 0
 	for field in ["position", "wood", "stone"]:
 		if before[field] != after[field]:
-			print(
+			printerr(
 				(
-					"GAP save/restart returning client %s: %s -> %s"
+					"FAIL save/restart returning client %s: %s -> %s"
 					% [field, before[field], after[field]]
 				)
 			)
-	return 0
+			failures += 1
+	return failures
 
 
 func check_returning_castle(saved_buildings: Array, result: Dictionary) -> int:

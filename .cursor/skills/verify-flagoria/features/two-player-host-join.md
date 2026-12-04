@@ -30,7 +30,7 @@ Preconditions:
   bin/launch.sh drives/two_player/two_player_host.gd & sleep 4; bin/launch.sh drives/two_player/two_player_client.gd; wait
   ```
   - Host drive: `start_game()` (clicks Worlds, then Host), waits until two player nodes are under `World`, prints them and the seeds from `world_params`, waits a few seconds so the client can finish, then `done()`.
-  - Client drive, started a few seconds later: loads the main scene, opens Multiplayer, enters `localhost` in the address field and clicks Join, waits until two player nodes are under `World` and `world_params` arrived, prints the same, then `done()`.
+  - Client drive, started a few seconds later: loads the main scene, opens Multiplayer, enters `localhost` in the address field and clicks Join, waits until two player nodes are under `World`, `world_params` arrived, and the spawn terrain is visible, then prints the same and calls `done()`.
   - Time cost: ~10 s for the pair, most of it the stagger and the host's 5 s linger.
 - **Proof (two launches).** Both `game.log` files have a `two_player: host players=... seeds=...` (or `client`) line listing the same two player nodes under `World` (`1` and the client's peer id) and the same map seeds (`altitude_seed`, `moisture_seed`, `temperature_seed`, `items_seed`), and both launches exit `0`.
 - **Manual.** Run two instances; complete the README checklist (host, join, move, attack, regen, death).
@@ -38,6 +38,8 @@ Preconditions:
 - **Proof.** For manual runs: short note in `artifacts/out/e2e-summary.txt` that checklist steps passed. For #45: attach the smoke log path.
 
 ## Gotchas
+
+- Join recognizes a returning profile at the same server address and port. The host resumes the last position it observed and the resource balance it recorded. A fresh profile starts normally. The restart proof is described in [Late-join world state](./late-join-state.md).
 
 - Headless multiplayer tests and probes charge at most 250 ms per frame poll against failure deadlines (#182). A scheduler stall leaves time to observe the expected state when the peer connection survives. The stress runner still enforces its 60-second wall-clock limit per run.
 

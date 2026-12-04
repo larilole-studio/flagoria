@@ -152,6 +152,7 @@ func save_world() -> Dictionary:
 			world.structures = StructureSaves.to_changes(world_map)
 			SoldierSaves.capture_world(world, owner)
 		world.player = PlayerSave.capture(owner)
+		world.client_progress = owner.get_node("PlayerSessions").capture()
 		var clock := get_node_or_null("/root/DayNight")
 		if clock != null:
 			world.clock_elapsed = float(clock.elapsed)

@@ -167,6 +167,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/net/join_address.gd`
 - `Scripts/net/join_dial.gd`
 - `Scripts/net/join_enet_timeout.gd`
+- `Scripts/net/player_sessions.gd`
 - `Scripts/net/tuning_sync.gd`
 
 ### `Scripts/player/`
