@@ -54,6 +54,8 @@ func run() -> void:
 
 
 func host_from_menu() -> void:
+	var params: MapGenParams = root.get_node("MapGen").params
+	params.set_island_size(MapGenParams.MEDIUM)
 	current_scene.host_port = _port
 	var settings := root.get_node("GameSettings")
 	settings.set_tower_range(48, false)

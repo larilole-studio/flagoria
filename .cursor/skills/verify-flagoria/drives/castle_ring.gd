@@ -15,6 +15,8 @@ var _anchor: Vector2i
 
 
 func host_from_menu() -> void:
+	var params: MapGenParams = root.get_node("MapGen").params
+	params.set_island_size(MapGenParams.MEDIUM)
 	await click(WORLDS_BUTTON)
 	var rate: HSlider = current_scene.get_node(
 		WORLDS_VIEW + "/Body/GameplayScroll/Rows/MobRateRow/MobRate"

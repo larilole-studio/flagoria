@@ -6,6 +6,8 @@ Source: Scripts/player/player_combat.gd
 Source: Scripts/player/player_health.gd
 Source: Scripts/mechanics/mobs/mob.gd
 
+The combat drive selects Medium before hosting to keep its seeded encounter within walking distance.
+
 [#895](https://github.com/larilole-studio/flagoria/issues/895) covers listen-host combat and what each peer sees. The client starts an aimed sword swing. The host checks its overlap and line of sight, applies mob damage, and replicates the mob's health and hurt state. When the mob touches the client, the host applies contact damage and respawns the client at full health.
 
 Each player keeps their own wood and stone through death and respawn. The game stores inventory locally per player. The historical player bow was removed in #771. The [ranged weapons design](../../../../docs/ranged-weapons.md) records its history. The current player ranged weapon is the [bomb](./bomb-throw.md).
