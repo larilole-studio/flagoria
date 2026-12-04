@@ -55,6 +55,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Characters in front of walls](./hero-wall-draw.md) — heroes, mobs and soldiers draw over a wall until two thirds of their standing body overlaps it.
 - [Tileset and collision](./tileset-and-collision.md) — tile catalog, water and forest walls.
 - [Sky islands](./sky-islands.md) — open sea is sky, island edges on the coast, clouds off the walkable ground.
+- [Home island](./home-island.md) — a compact starting island with room to build and water to bridge.
 - [Biomes](./biomes.md) — biome terrain, plants, stones, island and archipelago shaping, biomes on by default, `render_biomes` coverage gate.
 - [Day and night](./day-night.md) — shared 10 minute clock, world tint, Map Settings switch, save and host sync (#558).
 - [Night lights](./night-lights.md) — gold pools on players, castles, towers and guard posts, fading with the clock, capped at 16, drawn locally (#560).

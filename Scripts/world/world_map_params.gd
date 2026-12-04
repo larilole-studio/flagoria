@@ -37,6 +37,7 @@ static func apply_map_params(map, p: MapGenParams) -> void:
 	map.island_falloff = working.island_falloff
 	map.archipelago_spacing = working.archipelago_spacing
 	map.archipelago_island_radius = maxi(1, working.archipelago_island_radius)
+	map.home_island_radius = maxi(0, working.home_island_radius)
 	map.archipelago_jitter = working.archipelago_jitter
 	map.archipelago_seed = working.altitude_seed
 	map.archipelago_world_extent = maxi(0, working.archipelago_world_extent)

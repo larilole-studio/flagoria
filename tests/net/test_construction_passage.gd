@@ -8,6 +8,8 @@ const PROBE := "res://tests/construction_passage_probe.gd"
 func _test_construction_passage_two_players() -> int:
 	print("-- test_construction_passage_two_players")
 	var params := MapGenParams.make_world_defaults()
+	# The fixture pins a channel and walls on the Medium seed-11 world.
+	params.set_island_size(MapGenParams.MEDIUM)
 	params.altitude_seed = 11
 	params.moisture_seed = 12
 	params.temperature_seed = 13
