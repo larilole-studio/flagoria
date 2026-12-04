@@ -135,6 +135,12 @@ if ! python3 "$ROOT/tools/verify_fast_path.py" --self-test; then
   exit 1
 fi
 
+echo "== Session file map (tools/file_map_test.py) =="
+if ! python3 "$ROOT/tools/file_map_test.py"; then
+  echo "error: session file map tests failed (see above)" >&2
+  exit 1
+fi
+
 echo "== Required CI check names (tools/required_checks.py) =="
 if ! python3 "$ROOT/tools/required_checks_test.py"; then
   echo "error: required checks self-test failed (see above)" >&2
