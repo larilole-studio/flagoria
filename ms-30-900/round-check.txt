@@ -1,0 +1,22 @@
+Dedicated multiplayer round
+
+The probe starts the game's --server CLI with seeded map parameters. The
+server has no player 1. Two clients join with distinct profiles.
+
+Verified actions
+- Cut: both clients see the same stump and the cutting client receives the wood.
+- Sword: both clients see the watched mob hurt and then despawn.
+- Bridge: both plank tiles agree on every peer.
+- Build: the tower, mine, barracks and wall are present on every peer.
+- Produce: the owner receives one stone and the other client stays at zero.
+- Train and Hold: the same soldier and owner are present on all peers.
+- Capture: the second client becomes the tower owner on every peer.
+- Demolish: all peers see the same wall removal.
+- Reconnect: the first client has a new ENet ID and retains its authoritative
+  position and inventory. Building and soldier ownership follow that ID.
+  The server and both clients agree on the final shared world digest, which
+  matches the pre-reconnect state with the renewed peer ID.
+
+Concurrent stress
+python3 tools/stress_netcode.py -n 4 -j 4 --only dedicated_play_round
+4/4 passed, no retries, worst 27.1 seconds. Per-run time limit: 60 seconds.
