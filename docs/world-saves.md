@@ -76,6 +76,7 @@ The JSON inside the gzip, shown with line breaks:
 | `world.object_changes` | Changed world objects such as felled trees or picked items (#198). |
 | `world.client_progress` | Optional host records for returning clients, keyed by a public key fingerprint. Each record holds position, wood, stone and an owner ID outside the ENet peer range. Saved structures, walls and soldiers refer to that owner ID. The host gives those assets the active peer ID when the profile reconnects. Legacy remote owners without a matching profile stay dormant. |
 | `world.structures` | Placed structures (#42). |
+| `world.generated_buildings` | Optional array of host-generated building inputs in placement order. Each record carries `seed`, `width`, `height`, `style`, and origin cell `x` and `y`. Omitted when empty. |
 | `world.soldier_training` | Host training queue. Optional array of rows containing peer ID, barracks cell x and y, remaining seconds, paid wood, and paid stone. Missing means no pending jobs. |
 | `world.soldiers` | Living trained soldiers (#553). Optional array on format version 3; missing means none. |
 | `player` | The player's own progress (#197). Empty means the default player. |

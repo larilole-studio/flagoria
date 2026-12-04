@@ -151,6 +151,8 @@ func save_world() -> Dictionary:
 			world.tile_edits = BridgeBuilder.to_changes(world_map.bridges_for_sync())
 			world.structures = StructureSaves.to_changes(world_map)
 			SoldierSaves.capture_world(world, owner)
+		var generated := owner.get_node("World/GeneratedBuildings") as GeneratedBuildings
+		world.generated_buildings = generated.save_records()
 		world.player = PlayerSave.capture(owner)
 		owner.get_node("PlayerSessions").capture_save(world)
 		var clock := get_node_or_null("/root/DayNight")

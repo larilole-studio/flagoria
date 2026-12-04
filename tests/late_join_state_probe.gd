@@ -114,6 +114,8 @@ func save_cycle_host(main: Node) -> void:
 		return
 	fund_construction(main)
 	error = stage_construction(main, false)
+	if error.is_empty():
+		error = _stage_generated_building(main)
 	if not error.is_empty():
 		write_result({"error": error}, true)
 		return
@@ -375,13 +377,52 @@ func saved_world_state(main: Node) -> Dictionary:
 	var digest := Digest.capture(main, clock(), true)
 	var health: Array = digest["health"]
 	return {
-		"buildings": digest["buildings"],
+		"buildings": digest["buildings"].filter(func(row: Array) -> bool: return row.size() == 6),
+		"generated": _generated_layout(main),
 		"production": digest["production"],
 		"planks": digest["planks"],
 		"walls": digest["walls"],
 		"health": health.filter(func(row: Array) -> bool: return row[0] == "building"),
 		"soldiers": digest["soldiers"],
 	}
+
+
+func _stage_generated_building(main: Node) -> String:
+	var buildings: GeneratedBuildings = main.get_node("World/GeneratedBuildings")
+	if buildings.record_count() != 0:
+		return "save without generated building records did not start empty"
+	var origin: Vector2i = world_map.resolve_player_spawn() + Vector2i(12, 2)
+	if not buildings.generate(origin, 6, 6, 11, 0):
+		return "generated building fixture did not fit"
+	var layout := _generated_layout(main)
+	if not layout.any(func(row: Array) -> bool: return row[1] == "door" and not row[2]):
+		return "generated building has no open door"
+	if not layout.any(func(row: Array) -> bool: return row[1] == "wall_straight" and row[2]):
+		return "generated building has no blocking wall"
+	return ""
+
+
+func _generated_layout(main: Node) -> Array:
+	var buildings: GeneratedBuildings = main.get_node("World/GeneratedBuildings")
+	var map: TileMap = main.get_node("World/worldMap")
+	var cells := buildings.occupied_cells()
+	cells.sort()
+	var rows: Array = []
+	for cell in cells:
+		var painted := map.get_cell_tile_data(GeneratedBuildings.LAYER, cell)
+		rows.append([cell, buildings.piece_at(cell), _blocks_center(painted)])
+	return rows
+
+
+func _blocks_center(tile: TileData) -> bool:
+	if tile == null:
+		return false
+	for index in tile.get_collision_polygons_count(0):
+		if Geometry2D.is_point_in_polygon(
+			Vector2.ZERO, tile.get_collision_polygon_points(0, index)
+		):
+			return true
+	return false
 
 
 func player_state(main: Node) -> Dictionary:

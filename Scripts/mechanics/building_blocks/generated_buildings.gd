@@ -178,6 +178,15 @@ func remove_at_player() -> bool:
 	return remove_at(index) if index >= 0 else false
 
 
+func save_records() -> Array:
+	return _records.duplicate(true)
+
+
+func restore_saved_records(records: Array) -> void:
+	if _is_host() and (not records.is_empty() or not _records.is_empty()):
+		_replace_records(records)
+
+
 func sync_to_peer(peer_id: int) -> void:
 	## Join snapshot. Sent after map params, on the same reliable channel.
 	if _records.is_empty() or not multiplayer.is_server():
@@ -240,8 +249,11 @@ func receive_generated_building(record: Dictionary) -> void:
 
 @rpc("authority", "reliable", "call_remote")
 func receive_generated_buildings(records: Array) -> void:
-	if multiplayer.get_remote_sender_id() != 1:
-		return
+	if multiplayer.get_remote_sender_id() == 1:
+		_replace_records(records)
+
+
+func _replace_records(records: Array) -> void:
 	_repainting = true
 	_records.clear()
 	for record in records:

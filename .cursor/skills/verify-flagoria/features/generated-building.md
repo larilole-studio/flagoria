@@ -11,6 +11,7 @@ Pieces are painted on TileMap layer 7 (`buildings`), never on layer 0 or 1, beca
 ## Sub-features
 
 - `generated-building-determinism` the same seed, size and style return the same tiles; another seed or style does not. The Map Settings button and the B key each place one, the wall blocks, the door does not, and chunk refresh leaves layer 7 in place.
+- `test_multiplayer_world_save_restart` loads an older save, generates a building on the host, and compares the painted cells, door and wall collision after restart on the host and both returning and late clients.
 - `generated-building-sync` a client and a late joiner match the host's tiles. The door is open and a wall blocks on every peer. The client cannot place.
 
 ## How to get to it (user POV)
@@ -25,8 +26,8 @@ Pieces are painted on TileMap layer 7 (`buildings`), never on layer 0 or 1, beca
 Preconditions: `doctor.sh` exits `0`. Time cost: `test_generated_building_determinism` about 2 s in `tools/verify.sh`. `test_generated_building_sync` about 10 s alone; the stress job runs it at the job's tier. The drive is about 25 s under xvfb.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=generated_building_determinism,generated_building_sync`, or the full `tools/verify.sh`.
-- **Drive (live).** `bin/launch.sh drives/generated_building.gd --display` (`## launch: --seed 49`). Steps `first`, `second`, `wall`: `start_game()`, press B, `snapshot("building-one")`, leave by the door, press B, `snapshot("building-two")`, walk into a wall, `snapshot("wall-block")`.
-- **Proof.** Headers `-- test_generated_building_determinism` and `-- test_generated_building_sync` with no `FAIL` after them. Drive snapshots `01-building-one`, `02-building-two` and `03-wall-block` under `--display` show two buildings, each with a door, and the hero stopped against a wall.
+- **Drive (live).** `bin/launch.sh drives/generated_building.gd --display` (`## launch: --seed 49`). Steps `first`, `second`, `reload`, `wall`: `start_game()`, press B, `snapshot("building-one")`, leave by the door, press B, `snapshot("building-two")`, save and reload, `snapshot("building-reloaded")`, walk into a restored wall, `snapshot("wall-block")`.
+- **Proof.** Headers `-- test_generated_building_determinism` and `-- test_generated_building_sync` with no `FAIL` after them. Drive snapshots `01-building-one`, `02-building-two`, `03-building-reloaded` and `04-wall-block` under `--display` show two buildings, each with a door, and the hero stopped against a wall.
 
 ## Gotchas
 

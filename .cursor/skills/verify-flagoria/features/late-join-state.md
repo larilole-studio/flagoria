@@ -30,8 +30,8 @@ time can differ by up to two seconds because both clocks run.
 reliable round trip. The host saves with one client online, exits, and reloads in a
 new process. A fresh client joins first. Then the returning client rejoins from
 its main menu using the same profile as before. Both replicas must match the corresponding host snapshot for placements,
-damaged building and wall health, bridges, mine and sawmill elapsed phase, and a
-trained soldier on hold. The fresh peer starts with zero wood and stone.
+damaged building and wall health, bridges, mine and sawmill elapsed phase, a
+trained soldier on hold, and the generated building tiles and collision. The fresh peer starts with zero wood and stone.
 
 The fresh profile starts at its own spawn with zero wood and stone. It reaches
 the saved gate and the host refuses its request. The returning profile keeps

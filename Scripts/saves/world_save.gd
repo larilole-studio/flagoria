@@ -24,6 +24,8 @@ var tile_edits: Dictionary[String, Dictionary] = {}
 var object_changes: Dictionary[String, Dictionary] = {}
 ## Placed structures (#42): chunk -> {cell: structure}.
 var structures: Dictionary[String, Dictionary] = {}
+## Host-generated building inputs, in placement order.
+var generated_buildings: Array = []
 ## The player's own progress (#197). PlayerSave reads it. Empty, or absent
 ## in an older file, means the default player (spawn, full health, no wood,
 ## no score, nothing charted).
@@ -58,6 +60,8 @@ func world_to_dict() -> Dictionary:
 	for section in WORLD_SECTIONS:
 		out[section] = get(section)
 	out["soldiers"] = soldiers
+	if not generated_buildings.is_empty():
+		out["generated_buildings"] = generated_buildings
 	if not client_progress.is_empty():
 		out["client_progress"] = client_progress
 	if not soldier_training.is_empty():
@@ -78,6 +82,12 @@ func world_from_dict(data: Dictionary) -> String:
 			if not chunks[chunk] is Dictionary:
 				return "world.%s[%s] is not an object" % [section, chunk]
 		(get(section) as Dictionary).assign(chunks)
+	generated_buildings.clear()
+	var records: Variant = data.get("generated_buildings", [])
+	if records is Array:
+		for record in records:
+			if record is Dictionary and _valid_generated_building(record):
+				generated_buildings.append(record.duplicate())
 	var progress: Variant = data.get("client_progress", {})
 	client_progress = progress.duplicate(true) if progress is Dictionary else {}
 	var troops = data.get("soldiers", [])
@@ -91,6 +101,23 @@ func world_from_dict(data: Dictionary) -> String:
 	var tuning: Variant = data.get("tuning")
 	tuning_overrides = tuning.duplicate() if tuning is Dictionary else {}
 	return ""
+
+
+static func _valid_generated_building(record: Dictionary) -> bool:
+	for key in ["seed", "width", "height", "style", "x", "y"]:
+		var value: Variant = record.get(key)
+		if not (value is int or value is float) or not is_finite(float(value)):
+			return false
+		if float(value) != floorf(float(value)) or absf(float(value)) > 2147483647.0:
+			return false
+	return (
+		record.width >= 4
+		and record.width <= 16
+		and record.height >= 4
+		and record.height <= 16
+		and record.style >= 0
+		and record.style < GeneratedBuildings.STYLE_COUNT
+	)
 
 
 func clock_to_dict() -> Dictionary:

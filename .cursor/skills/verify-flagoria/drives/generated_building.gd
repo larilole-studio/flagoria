@@ -1,8 +1,9 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 ## On-demand building (#26). Seed 49. B places a building at the hero.
-## Two placements, each with a door, then the hero walks into a wall.
+## Two placements, each with a door. Reload and walk into a restored wall.
 
+const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
 const STILL_FRAMES := 120
 const ARRIVE_FRAMES := 240
 const PATH_ATTEMPTS := 24
@@ -62,13 +63,53 @@ func run() -> void:
 		printerr("generated_building: the two layouts match")
 		done(false)
 		return
+	done(await _verify_reloaded_wall(buildings))
+
+
+func _verify_reloaded_wall(buildings: GeneratedBuildings) -> bool:
+	var grids := [buildings.grid_of(0).duplicate(true), buildings.grid_of(1).duplicate(true)]
+	var doors := buildings.door_cells()
+	step("reload")
+	if not await _save_and_reload():
+		return false
+	buildings = current_scene.get_node("World/GeneratedBuildings")
+	if buildings.door_cells() != doors or grids != [buildings.grid_of(0), buildings.grid_of(1)]:
+		printerr("generated_building: restored records changed their doors or layout")
+		return false
+	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var at := _hero_cell(map)
+	var view_edges := [at + Vector2i(-15, 0), at + Vector2i(15, 0)]
+	if not await wait_until(func() -> bool: return view_edges.all(map.is_drawn), 5.0):
+		printerr("generated_building: terrain did not finish drawing after reload")
+		return false
+	await snapshot("building-reloaded")
 	step("wall")
 	var blocked := await _walk_into_wall(buildings)
 	await snapshot("wall-block")
 	print("generated_building: doors %s blocked %s" % [buildings.door_cells().size(), blocked])
 	if not blocked:
 		printerr("generated_building: wall walk did not leave the hero beside a wall")
-	done(blocked)
+	return blocked
+
+
+func _save_and_reload() -> bool:
+	var saved := []
+	var map_gen := root.get_node("MapGen")
+	map_gen.map_saved.connect(func(path: String) -> void: saved.append(path), CONNECT_ONE_SHOT)
+	if (
+		not await menu_save()
+		or not await wait_until(func() -> bool: return not saved.is_empty(), 5.0)
+	):
+		printerr("generated_building: Save did not write a file")
+		return false
+	await click(MAIN_MENU_BUTTON)
+	if not await wait_until(menu_root_visible, 10.0):
+		return false
+	var error: String = map_gen.load_map_inputs(saved[0])
+	if error != "":
+		printerr("generated_building: load %s" % error)
+		return false
+	return await start_game()
 
 
 func _place() -> bool:

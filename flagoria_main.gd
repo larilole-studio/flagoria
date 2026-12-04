@@ -197,12 +197,8 @@ func spawn_mobs() -> int:
 
 
 func _restore_loaded_world() -> int:
-	## After the params are applied and before any chunk is drawn or any
-	## player spawns: put back the cuts, the plank bridges (#226) and the
-	## structures and walls (#42) of the save MapGen.load_map_inputs read,
-	## when this host is starting that world. The player section is kept
-	## for the host body (add_player). Returns how many cuts, bridge cells,
-	## placements and walls came back.
+	## Restore saved world changes before any chunk is drawn or any player spawns.
+	## Keep the player section for the host body (add_player).
 	var loaded: WorldSave = get_node("/root/MapGen").take_loaded_world(world_params)
 	var world = get_node("World/worldMap")
 	$PlayerSessions.load_progress(loaded)
@@ -214,12 +210,9 @@ func _restore_loaded_world() -> int:
 	_saved_player_ready = true
 	var bridges: int = world.replace_bridges(BridgeBuilder.from_changes(loaded.tile_edits, world))
 	var cuts: int = world.restore_object_changes(loaded.object_changes)
-	return (
-		cuts
-		+ bridges
-		+ StructureSaves.restore(loaded.structures, world)
-		+ SoldierSaves.restore_world(loaded, get_node("World/Soldiers"))
-	)  # after cuts: a structure clears its cells
+	var placements := StructureSaves.restore(loaded.structures, world)
+	$World/GeneratedBuildings.restore_saved_records(loaded.generated_buildings)
+	return cuts + bridges + placements + SoldierSaves.restore_world(loaded, $World/Soldiers)
 
 
 func _apply_params_to_world(params: MapGenParams) -> void:
