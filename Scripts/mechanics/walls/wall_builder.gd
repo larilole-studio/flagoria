@@ -14,13 +14,14 @@ const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
 ## Alternatives 2–5 lower a rear collar to wall height on cap layers 3–6.
 const FIRST_REAR_CAP_ALT := 2
 const MAX_HP := 3
+const STONE_HP := 6
 const ABUTMENT_RINGS := ["barracks", "guard_post"]
 const ABUTMENT_STONE := Color("#8e97a3")
 const ABUTMENT_LIGHT := Color("#c9cfd6")
 const ABUTMENT_MORTAR := Color("#5b6270")
 const NO_WALL := Vector2i(1 << 20, 0)
 
-## Free-form wall cells -> WallSolver entry ({"family": PALISADE, ...}).
+## Free-form wall cells -> WallSolver entry (family, owner and gate).
 var _wall_cells: Dictionary = {}
 ## Free-form cell -> remaining hit points (#35).
 var _hp: Dictionary = {}
@@ -52,7 +53,20 @@ func hp(cell: Vector2i) -> int:
 	## Remaining hits on a free-form wall, or -1 when `cell` is not one.
 	if not _wall_cells.has(cell):
 		return -1
-	return int(_hp.get(cell, MAX_HP))
+	return int(_hp.get(cell, _max_hp(cell)))
+
+
+func _max_hp(cell: Vector2i) -> int:
+	return STONE_HP if _wall_cells.get(cell, {}).get("family") == WallSolver.STONE else MAX_HP
+
+
+func upgrade(cell: Vector2i) -> bool:
+	if not has_wall(cell) or _max_hp(cell) == STONE_HP:
+		return false
+	_hp[cell] = hp(cell) + STONE_HP - MAX_HP
+	_wall_cells[cell]["family"] = WallSolver.STONE
+	resolve()
+	return true
 
 
 func piece(cell: Vector2i) -> Vector2i:
@@ -120,14 +134,6 @@ func damage(cell: Vector2i) -> int:
 	return left
 
 
-func set_hp(cell: Vector2i, amount: int) -> void:
-	## Host sync: apply remaining hits after replace_from_host.
-	if not _wall_cells.has(cell):
-		return
-	_hp[cell] = clampi(amount, 0, MAX_HP)
-	_paint_free(cell)
-
-
 func nearest_in_arc(origin: Vector2, direction: float, reach: float, arc: float) -> Vector2i:
 	## Nearest free-form wall in the sword arc (#35), same walk as
 	## ObjectRemovals.cells_in_arc. Returns NO_WALL when none qualify.
@@ -183,7 +189,10 @@ func snapshot() -> Array:
 	var rows: Array = []
 	for cell: Vector2i in _wall_cells:
 		var entry: Dictionary = _wall_cells[cell]
-		rows.append([cell, entry["owner"], entry["gate"], hp(cell)])
+		var row := [cell, entry["owner"], entry["gate"], hp(cell)]
+		if entry["family"] == WallSolver.STONE:
+			row.append(true)
+		rows.append(row)
 	return rows
 
 
@@ -193,7 +202,7 @@ func replace_from_host(rows: Array) -> void:
 	for row in rows:
 		if row is Vector2i:
 			keep[row] = [row, 0, false, hp(row) if has_wall(row) else MAX_HP]
-		elif row is Array and row.size() == 4 and row[0] is Vector2i:
+		elif row is Array and row.size() in [4, 5] and row[0] is Vector2i:
 			keep[row[0]] = row
 	var changed := false
 	for cell: Vector2i in _wall_cells.keys():
@@ -204,7 +213,10 @@ func replace_from_host(rows: Array) -> void:
 	for cell: Vector2i in keep:
 		var row: Array = keep[cell]
 		var entry := _entry(int(row[1]), row[2] == true)
-		var left := clampi(int(row[3]), 0, MAX_HP)
+		var stone: bool = row.size() == 5 and row[4] == true
+		if stone:
+			entry["family"] = WallSolver.STONE
+		var left := clampi(int(row[3]), 0, STONE_HP if stone else MAX_HP)
 		if has_wall(cell) and hp(cell) != left:
 			repaints.append(cell)
 		_hp[cell] = left
@@ -399,13 +411,13 @@ func _display_atlas(cell: Vector2i) -> Vector2i:
 	## Solved piece in `_pieces`, with crack or chunk overlay when damaged (#35).
 	var base: Vector2i = _pieces[cell]
 	var amount: int = hp(cell)
-	if amount >= MAX_HP:
+	if amount >= _max_hp(cell):
 		return base
 	var name := atlas_wall_name(base)
 	if not (name.ends_with("_H") or name.ends_with("_V")):
 		return base
 	var dmg := name
-	if amount == 2:
+	if amount > 1:
 		dmg = name + "_DMG_CRACK"
 	elif amount == 1:
 		dmg = name + "_DMG_CHUNK" if name.ends_with("_H") else name + "_DMG_CRACK"

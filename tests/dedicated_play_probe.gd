@@ -293,5 +293,5 @@ func _shared_digest(mob_present: bool) -> Dictionary:
 		"planks": rows["planks"],
 		"soldiers": rows["soldiers"],
 		"towers": rows["towers"],
-		"walls": rows["walls"].filter(func(row: Array) -> bool: return row.size() == 4),
+		"walls": rows["walls"].filter(func(row: Array) -> bool: return row.size() in [4, 5]),
 	}

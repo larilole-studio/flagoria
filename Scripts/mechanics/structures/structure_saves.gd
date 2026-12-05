@@ -10,6 +10,7 @@ extends RefCounted
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 const PALISADE := "palisade"
+const STONE_WALL := "stone"
 
 
 static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
@@ -53,12 +54,13 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 		_put(out, entry[2], cell_data)
 		order += 1
 	for row: Array in map.free_wall_cells(true):
-		var entry := {"wall": PALISADE}
+		var stone: bool = row.size() == 5 and row[4] == true
+		var entry := {"wall": STONE_WALL if stone else PALISADE}
 		if row[1] > 0:
 			entry["owner"] = row[1]
 		if row[2]:
 			entry["gate"] = true
-		if row[3] < WallBuilder.MAX_HP:
+		if row[3] < (WallBuilder.STONE_HP if stone else WallBuilder.MAX_HP):
 			entry["hp"] = row[3]
 		_put(out, row[0], entry)
 	return out
@@ -103,13 +105,18 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						entry.get("upgrade_level", 0)
 					]
 				)
-			elif entry.get("wall") == PALISADE and WorldCellQueries.on_land(map, cell):
+			elif (
+				entry.get("wall") in [PALISADE, STONE_WALL] and WorldCellQueries.on_land(map, cell)
+			):
+				var stone: bool = entry["wall"] == STONE_WALL
+				var maximum := WallBuilder.STONE_HP if stone else WallBuilder.MAX_HP
 				walls.append(
 					[
 						cell,
 						int(entry.get("owner", 0)),
 						entry.get("gate") == true,
-						int(entry.get("hp", WallBuilder.MAX_HP))
+						int(entry.get("hp", maximum)),
+						stone
 					]
 				)
 	placed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])

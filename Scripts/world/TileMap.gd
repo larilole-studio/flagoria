@@ -324,6 +324,10 @@ func free_wall_cells(include_state := false) -> Array:
 	return _walls.snapshot() if include_state else _walls.free_cells()
 
 
+func upgrade_wall_cell(cell: Vector2i) -> bool:
+	return _walls.upgrade(cell)
+
+
 func wall_state(cell: Vector2i) -> Dictionary:
 	return _walls.state(cell)
 
@@ -342,10 +346,6 @@ func erase_wall_cells(cells: Array[Vector2i]) -> bool:
 
 func replace_wall_cells_from_host(cells: Array) -> void:
 	_walls.replace_from_host(cells)
-
-
-func set_wall_hp(cell: Vector2i, amount: int) -> void:
-	_walls.set_hp(cell, amount)
 
 
 func auto_structure_cells() -> Array:

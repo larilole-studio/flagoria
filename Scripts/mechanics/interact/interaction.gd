@@ -1,12 +1,6 @@
 class_name Interaction
 extends Node2D
-## Combat or interact mode. Combat leaves the map to AttackAim.
-## Interact Cut aims from the attack button (ChopStick): a drag past
-## DRAG_START sets the cone's direction and its reach, clamped to CHOP_REACH,
-## and a shorter press chops in the facing direction at full reach. Plants and rocks
-## queue in the cone. Build gestures are tracked separately from chop.
-## The host decides cuts, regrowth and sprouts. Named structure, wall and
-## demolition requests go through StructureRequests.
+## Routes combat and interact input. The host decides terrain and construction changes.
 
 signal mode_changed(mode: Mode)
 ## A chop's axe landed on `cell`; `hit` counts from 1 to the type's `hits`.
@@ -131,7 +125,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end = event.position
 			if not event.canceled:
 				_refresh_build_preview()
-				if build.tool != BuildPlacement.Tool.DEMOLISH or not _dragging:
+				if build.tool == BuildPlacement.Tool.WALL_UPGRADE and not build.reasons.is_empty():
+					cancel_build_touch()
+					get_viewport().set_input_as_handled()
+					return
+				if not build.targets_on_tap() or not _dragging:
 					build.finish_pointer()
 			_cancel()
 			get_viewport().set_input_as_handled()
@@ -141,7 +139,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh_build_preview() -> void:
-	if build.tool != BuildPlacement.Tool.DEMOLISH:
+	if not build.targets_on_tap():
 		build.preview_drag(_end - _start if _touch != -1 else Vector2.ZERO, _end)
 		return
 	_dragging = _dragging or _start.distance_to(_end) > DEMOLISH_TAP_SLOP

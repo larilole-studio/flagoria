@@ -97,11 +97,18 @@ func place(
 	## and a client only sends the request. A connecting client sends nothing.
 	if cells.is_empty():
 		return false
-	if multiplayer.is_server() and not Interaction.multiplayer_on(multiplayer):
+	if (
+		kind != BuildCosts.WALL_UPGRADE
+		and multiplayer.is_server()
+		and not Interaction.multiplayer_on(multiplayer)
+	):
 		if inventory == null:
 			return false
 		return ConstructionPlacer.new(map).place(kind, cells, inventory, quarter_turns)
-	if kind != BuildCosts.PLANK and not BuildCosts.is_requestable(kind):
+	if (
+		kind not in [BuildCosts.PLANK, BuildCosts.WALL_UPGRADE]
+		and not BuildCosts.is_requestable(kind)
+	):
 		return false
 	if multiplayer.is_server():
 		return host_place(kind, cells, multiplayer.get_unique_id(), quarter_turns)
@@ -133,6 +140,8 @@ func _host_place(
 	kind: StringName, cells: Array[Vector2i], peer_id: int, quarter_turns: int, reported: Vector2i
 ) -> String:
 	## Accept a request or return a refusal without charging the builder.
+	if kind == BuildCosts.WALL_UPGRADE:
+		return _host_upgrade_wall(cells, peer_id, reported)
 	if (
 		not multiplayer.is_server()
 		or inventory == null
@@ -286,6 +295,31 @@ func receive_mine_stone(stone: int) -> void:
 func receive_sawmill_wood(wood: int) -> void:
 	if multiplayer.get_remote_sender_id() == 1 and inventory != null and wood > 0:
 		inventory.add(Inventory.WOOD, wood)
+
+
+func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int, reported: Vector2i) -> String:
+	if not multiplayer.is_server() or inventory == null or cells.size() != 1:
+		return BuildCosts.NOT_PLACED
+	var cell := cells[0]
+	var reach_refusal := _placement_reach_refusal(peer_id, cells)
+	if not reach_refusal.is_empty():
+		return reach_refusal
+	var local := peer_id == multiplayer.get_unique_id()
+	var charged := inventory.issued_charges(peer_id)
+	var balance := BuildCosts.balance(inventory) if local else reported.max(charged) - charged
+	var refusal := BuildCosts.wall_upgrade_refusal(map.wall_state(cell), peer_id, balance)
+	if not refusal.is_empty():
+		return refusal
+	if local and not BuildCosts.charge(inventory, BuildCosts.WALL_UPGRADE_PRICE):
+		return BuildCosts.NOT_ENOUGH_STONE
+	if not map.upgrade_wall_cell(cell):
+		if local:
+			BuildCosts.credit(inventory, BuildCosts.WALL_UPGRADE_PRICE)
+		return BuildCosts.NOT_PLACED
+	if not local:
+		interaction.issue_charge(peer_id, BuildCosts.WALL_UPGRADE_PRICE)
+	_publish()
+	return ""
 
 
 func host_damage_wall(cell: Vector2i) -> bool:
