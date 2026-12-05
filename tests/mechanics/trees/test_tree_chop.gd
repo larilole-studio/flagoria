@@ -568,7 +568,6 @@ func _test_chop_birch_clears_both_cells() -> int:
 		top,
 		world.cell_altitude(top, biome),
 		world.moisture.get_noise_2d(top.x, top.y),
-		0.0,
 		world.items_chance.get_noise_2d(top.x, top.y),
 		biome
 	)

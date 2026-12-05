@@ -123,20 +123,20 @@ func check_worlds_navigation(scene: Node, top: Control) -> int:
 	if not host.is_visible_in_tree() or not map_button.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: Worlds actions are hidden")
 		fail += 1
-	var scroll: Control = worlds.get_node("Body/Scroll")
+	var list_column: Control = worlds.get_node("Body/ListInset")
 	var gameplay: ScrollContainer = worlds.get_node("Body/GameplayScroll")
 	for row in GAMEPLAY_ROWS:
 		if not gameplay.has_node("Rows/" + row):
 			printerr("FAIL main_menu_landscape_layout: Worlds is missing %s" % row)
 			fail += 1
-	if scroll.size.x <= maxf(actions.size.x, gameplay.size.x):
+	if list_column.size.x <= maxf(actions.size.x, gameplay.size.x):
 		printerr("FAIL main_menu_landscape_layout: Worlds list is not the widest column")
 		fail += 1
-	if root.size.x == 2400 and scroll.size.x <= actions.size.x + gameplay.size.x:
+	if root.size.x == 2400 and list_column.size.x <= actions.size.x + gameplay.size.x:
 		printerr("FAIL main_menu_landscape_layout: saved worlds use less than half the body")
 		fail += 1
-	if scroll.get_global_rect().size.y < actions.get_global_rect().size.y * 0.8:
-		printerr("FAIL main_menu_landscape_layout: Worlds list is shorter than the actions")
+	if list_column.get_global_rect().size.y < actions.get_global_rect().size.y * 0.8:
+		printerr("FAIL main_menu_landscape_layout: Worlds list column is shorter than the actions")
 		fail += 1
 	fail += check_menu_bounds(worlds) + check_menu_bounds(actions)
 	var admin: Control = scene.get_node(MAP_SETTINGS)

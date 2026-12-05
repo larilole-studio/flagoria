@@ -1,11 +1,11 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --display
-## Worlds list scroll evidence at 1280x720 and 2400x1080 with touch drag.
+## Worlds list inset and touch scroll at desktop and wide landscape sizes.
 
 const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
-const SCROLL := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Scroll"
+const SCROLL := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/ListInset/Scroll"
 const LIST := SCROLL + "/List"
-const SAVE_COUNT := 14
+const SAVE_COUNT := 16
 const WORLDS_BACK := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/Back"
 
 
@@ -23,7 +23,8 @@ func run() -> void:
 		done(false)
 		return
 	for spec in [
-		{"name": "720", "size": Vector2i(1280, 720)}, {"name": "1080", "size": Vector2i(2400, 1080)}
+		{"name": "desktop", "size": Vector2i(1920, 1080)},
+		{"name": "landscape", "size": Vector2i(2400, 1080)},
 	]:
 		step("scroll-%s" % spec["name"])
 		if not await _capture_scroll(spec["name"], spec["size"]):
@@ -36,8 +37,11 @@ func _seed_saves() -> bool:
 	DirAccess.make_dir_recursive_absolute(MapSave.SAVE_DIR)
 	for i in SAVE_COUNT:
 		var params := MapGenParams.make_defaults()
-		params.ensure_seeds()
 		params.altitude_seed = 5000 + i
+		params.moisture_seed = 5001 + i
+		params.temperature_seed = 5002 + i
+		params.items_seed = 5003 + i
+		params.biome_seed = 5004 + i
 		var saved := MapSave.save_world(WorldSave.new(params), "drive-scroll-%02d" % i)
 		if saved["error"] != "":
 			printerr("worlds_list_scroll drive: save %s" % saved["error"])
@@ -64,17 +68,37 @@ func _capture_scroll(label: String, size: Vector2i) -> bool:
 	if list.item_count < SAVE_COUNT:
 		printerr("worlds_list_scroll drive: %d rows" % list.item_count)
 		return false
-	await snapshot("%s-top" % label)
-	scroll.scroll_vertical = 0
-	await process_frame
-	if not await _drag_scroll(scroll):
-		printerr("worlds_list_scroll drive: drag did not scroll at %s" % label)
+	var clip_top := to_window(scroll, Vector2.ZERO).y
+	var clip_bottom := to_window(scroll, scroll.size).y
+	var bottom_gap := root.size.y - clip_bottom
+	print(
+		"worlds list %s (%s): top %.0f, bottom %.0f px" % [label, root.size, clip_top, bottom_gap]
+	)
+	if root.size != size or bottom_gap < 180.0 or absf(clip_top - bottom_gap) > 32.0:
+		printerr("worlds_list_scroll drive: the list does not have a matching bottom inset")
 		return false
-	await snapshot("%s-scrolled" % label)
-	var pick := mini(8, list.item_count - 1)
-	scroll.scroll_vertical = int(list.get_item_rect(pick).position.y)
-	await process_frame
+	await snapshot("%s-top" % label)
+	var selected := await _select_last_save(label, scroll, list, clip_top, clip_bottom)
+	await click(WORLDS_BACK)
+	return selected
+
+
+func _select_last_save(
+	label: String, scroll: ScrollContainer, list: ItemList, clip_top: float, clip_bottom: float
+) -> bool:
+	var scrollbar := scroll.get_v_scroll_bar()
+	var end := int(scrollbar.max_value - scrollbar.page)
+	for _drag in 12:
+		if scroll.scroll_vertical >= end - 1 or not await _drag_scroll(scroll):
+			break
+	if end <= 0 or scroll.scroll_vertical < end - 1:
+		printerr("worlds_list_scroll drive: drag did not reach the end at %s" % label)
+		return false
+	var pick := list.item_count - 1
 	var rect := list.get_item_rect(pick)
+	if to_window(list, rect.position).y < clip_top or to_window(list, rect.end).y > clip_bottom:
+		printerr("worlds_list_scroll drive: the last save is clipped at %s" % label)
+		return false
 	var at := to_window(list, rect.position + rect.size * 0.5)
 	var move := InputEventMouseMotion.new()
 	move.position = at
@@ -92,7 +116,7 @@ func _capture_scroll(label: String, size: Vector2i) -> bool:
 	if not list.get_selected_items().has(pick):
 		printerr("worlds_list_scroll drive: tap did not select row %d at %s" % [pick, label])
 		return false
-	await click(WORLDS_BACK)
+	await snapshot("%s-last-save" % label)
 	return true
 
 

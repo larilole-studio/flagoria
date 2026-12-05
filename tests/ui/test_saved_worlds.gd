@@ -3,6 +3,8 @@ extends "res://tests/helpers/test_helpers.gd"
 ## a new match saves into its own file. An older save is listed as it is.
 
 const WORLDS_BUTTON := "MarginContainer/VBoxContainer/WorldsButton"
+const WORLDS_CONTENT := "CanvasLayer2/WorldsPanel/Margin/VBox"
+const WORLD_LIST := WORLDS_CONTENT + "/Body/ListInset/Scroll/List"
 
 
 func _test_saved_world_round_trip() -> int:
@@ -25,14 +27,14 @@ func _test_saved_world_round_trip() -> int:
 	await process_frame
 	var menu = scene.get_node("CanvasLayer2/MainMenu")
 	menu.get_node(WORLDS_BUTTON).pressed.emit()
-	var list: ItemList = scene.get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Scroll/List")
+	var list: ItemList = scene.get_node(WORLD_LIST)
 	var row := _row_named(list, "round-trip")
 	if row < 0 or not list.get_item_text(row).contains("round-trip"):
 		printerr("FAIL saved_world_round_trip: list %s" % _list_text(list))
 		fail += 1
 	else:
 		list.select(row)
-		list.get_node("../../Actions/Load").pressed.emit()
+		scene.get_node(WORLDS_CONTENT + "/Body/Actions/Load").pressed.emit()
 		await process_frame
 		await process_frame
 		if (
@@ -105,14 +107,14 @@ func _test_two_worlds_stay_separate() -> int:
 		fail += 1
 	var main_menu = scene.get_node("CanvasLayer2/MainMenu")
 	main_menu.get_node(WORLDS_BUTTON).pressed.emit()
-	var list: ItemList = scene.get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Scroll/List")
+	var list: ItemList = scene.get_node(WORLD_LIST)
 	if _row_named(list, "world-a") < 0 or _row_named(list, "world-b") < 0:
 		printerr("FAIL two_worlds: list %s" % _list_text(list))
 		fail += 1
 	else:
 		list.select(_row_named(list, "world-b"))
-		list.get_node("../../Actions/Delete").pressed.emit()
-		list.get_node("../../../Confirm/Yes").pressed.emit()
+		scene.get_node(WORLDS_CONTENT + "/Body/Actions/Delete").pressed.emit()
+		scene.get_node(WORLDS_CONTENT + "/Confirm/Yes").pressed.emit()
 		if (
 			_row_named(list, "world-b") >= 0
 			or FileAccess.file_exists(MapSave.path_for("world-b"))
@@ -146,12 +148,12 @@ func _test_saved_world_rename_panel() -> int:
 	var scene = await mount_ui_scene(preload("res://flagoria_main.tscn"), root.size, 1)
 	var menu = scene.get_node("CanvasLayer2/MainMenu")
 	menu.get_node(WORLDS_BUTTON).pressed.emit()
-	var list: ItemList = scene.get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Scroll/List")
+	var list: ItemList = scene.get_node(WORLD_LIST)
 	var panel: PanelContainer = scene.get_node("CanvasLayer2/WorldsPanel")
 	var status: Label = panel.get_node("Margin/VBox/Status")
 
 	list.select(_row_named(list, "rename-a"))
-	list.get_node("../../Actions/Rename").pressed.emit()
+	scene.get_node(WORLDS_CONTENT + "/Body/Actions/Rename").pressed.emit()
 	var field: LineEdit = panel.get_node("Margin/VBox/Rename/Name")
 	field.text = "rename-ok"
 	panel.get_node("Margin/VBox/Rename/Confirm").pressed.emit()
@@ -171,7 +173,7 @@ func _test_saved_world_rename_panel() -> int:
 		fail += 1
 
 	list.select(ok_row)
-	list.get_node("../../Actions/Rename").pressed.emit()
+	scene.get_node(WORLDS_CONTENT + "/Body/Actions/Rename").pressed.emit()
 	field.text = "rename-b"
 	panel.get_node("Margin/VBox/Rename/Confirm").pressed.emit()
 	await process_frame
@@ -191,7 +193,7 @@ func _test_saved_world_rename_panel() -> int:
 	panel.get_node("Margin/VBox/Rename/Cancel").pressed.emit()
 
 	list.select(ok_row)
-	list.get_node("../../Actions/Rename").pressed.emit()
+	scene.get_node(WORLDS_CONTENT + "/Body/Actions/Rename").pressed.emit()
 	field.text = "rename-cancelled"
 	panel.get_node("Margin/VBox/Rename/Cancel").pressed.emit()
 	await process_frame
@@ -233,7 +235,7 @@ func _test_legacy_save_stays_in_the_list() -> int:
 	await process_frame
 	var menu = scene.get_node("CanvasLayer2/MainMenu")
 	menu.get_node(WORLDS_BUTTON).pressed.emit()
-	var list: ItemList = scene.get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Scroll/List")
+	var list: ItemList = scene.get_node(WORLD_LIST)
 	var row := _row_named(list, "legacy-v1")
 	if row < 0:
 		printerr("FAIL legacy_save: list %s" % _list_text(list))
@@ -243,7 +245,7 @@ func _test_legacy_save_stays_in_the_list() -> int:
 		fail += 1
 	else:
 		list.select(row)
-		list.get_node("../../Actions/Load").pressed.emit()
+		scene.get_node(WORLDS_CONTENT + "/Body/Actions/Load").pressed.emit()
 		await process_frame
 		await process_frame
 		if (
@@ -349,7 +351,7 @@ func _test_world_save_preview() -> int:
 	await process_frame
 	var menu = scene.get_node("CanvasLayer2/MainMenu")
 	menu.get_node(WORLDS_BUTTON).pressed.emit()
-	var list: ItemList = scene.get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Scroll/List")
+	var list: ItemList = scene.get_node(WORLD_LIST)
 	var row := _row_named(list, "preview-legacy")
 	if row < 0:
 		printerr("FAIL world_save_preview: legacy missing from %s" % _list_text(list))
@@ -359,7 +361,7 @@ func _test_world_save_preview() -> int:
 		fail += 1
 	else:
 		list.select(row)
-		list.get_node("../../Actions/Load").pressed.emit()
+		scene.get_node(WORLDS_CONTENT + "/Body/Actions/Load").pressed.emit()
 		await process_frame
 		await process_frame
 		if scene.world_params == null or scene.world_params.altitude_seed != 4242:
