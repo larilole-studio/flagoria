@@ -1,0 +1,2 @@
+101 generated HUD PNGs are byte-identical.
+Project load and script parsing passed. The full local suite reported failures outside the generator.
