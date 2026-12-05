@@ -1,0 +1,5 @@
+Feature head: 86899192efa85393df3afa4baf87a6a097db0024
+Project load: passed
+Script parse: passed (482 scripts)
+Feature-map lint and self-test: passed (388 citations)
+Full verification: stopped after unit tests reported a sprout timing failure (6.022 ms on a 6.0 ms threshold)
