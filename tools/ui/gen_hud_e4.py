@@ -74,11 +74,6 @@ def icon_shapes(name):
         E += [('f', f'<g {ax}><rect x="50" y="12" width="12" height="84" rx="6"/></g>', 'wood'),
               ('f', f'<g {ax}><path d="M58 14 L70 14 C74 6 86 0 96 4 C102 20 102 42 96 58 C84 54 74 48 70 42 L58 42 Z"/></g>', 'shade'),
               ('d', f'<g {ax}><path d="M92 10 C96 24 96 40 92 52" fill="none"/></g>', '#FFFFFF', 4)]
-    elif name == 'bow':
-        E += [('s', 'M22 74 Q15 12 77 19', 'wood', 10),
-              ('s', 'M22 74 L77 19', 'shade', 4),
-              ('s', 'M35 61 L80 81', 'main', 6),
-              ('f', '<path d="M82 68 L91 86 L71 89 Z"/>', 'acc')]
     elif name == 'pot':
         E += [('s', 'M50 27 Q50 14 65 13 L71 15', 'shade', 7),
               ('f', '<path d="M40 24 H59 L61 41 H38 Z"/>', 'shade'),
