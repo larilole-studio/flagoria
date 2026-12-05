@@ -26,5 +26,3 @@ biome. See [Map Settings](./map-settings-panel.md).
 - Run `bin/launch.sh drives/home_island.gd --display`. It hosts on seed 11
   with minimum mob density, captures the castle, walks to the home shore, buys and lays planks with
   the build picker, and walks onto the neighbouring island.
-- Run `bin/launch.sh drives/generated_building.gd --display` to place two
-  buildings through the player controls on a fresh map.

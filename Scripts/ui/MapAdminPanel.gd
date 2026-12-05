@@ -166,8 +166,6 @@ func _build_groups(params: MapGenParams) -> void:
 			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.get_child(0).custom_minimum_size.x = 86
 			row.get_child(1).custom_minimum_size = Vector2(104, 20)
-	if bodies.has("Game"):
-		_build_generate_button(bodies["Game"])
 
 
 func _add_group(group_name: String) -> Container:
@@ -349,25 +347,6 @@ func _on_back_pressed() -> void:
 	get_node("/root/MapGen").save_to_disk()
 	hide()
 	emit_signal("closed")
-
-
-func _build_generate_button(body: Container) -> void:
-	## Inside the scrolling form, so the pinned Host row stays on screen.
-	var button := Button.new()
-	button.name = "GenerateBuilding"
-	button.text = "Generate building"
-	button.custom_minimum_size = Vector2(160, 24)
-	button.pressed.connect(_on_generate_building_pressed)
-	body.add_child(button)
-
-
-func _on_generate_building_pressed() -> void:
-	## Host only. The placement itself refuses a client. Size and style are
-	## whatever the spins say now, including a value not yet saved with Back.
-	apply_to_params(get_node("/root/MapGen").params)
-	var buildings := get_node_or_null("/root/Flagoria/World/GeneratedBuildings")
-	if buildings != null:
-		buildings.generate_at_player()
 
 
 func _on_start_pressed() -> void:

@@ -227,7 +227,6 @@ def self_test() -> int:
         (["Scripts/world/MapGenParams.gd.uid", "Scripts/saves/map_save.gd.uid"], None, None, False),
         (["Scripts/world/spawn_finder.gd"], None, None, True),
         (["Scripts/world/terrain_shape.gd.uid"], None, None, False),
-        (["debug/building_block_pieces.tscn"], None, None, False),
         (["Scripts/mechanics/trees/tree_cuts.gd"], None, None, True),
         (["Scripts/mechanics/bridges/bridge_builder.gd"], None, None, True),
         (["Scripts/mechanics/interact/interaction.gd"], None, None, True),

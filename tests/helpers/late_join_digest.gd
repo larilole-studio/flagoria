@@ -5,7 +5,6 @@ extends RefCounted
 static func capture(main: Node, clock: Node, with_elapsed := false) -> Dictionary:
 	var world := main.get_node("World")
 	var map: TileMap = world.get_node("worldMap")
-	var generated: GeneratedBuildings = world.get_node("GeneratedBuildings")
 	var health: BuildingHealth = world.get_node("BuildingHealth")
 	var producers := {
 		MineProduction.STRUCTURE_NAME: map.mine_production,
@@ -42,8 +41,6 @@ static func capture(main: Node, clock: Node, with_elapsed := false) -> Dictionar
 			rows["health"].append(
 				["player", str(child.name), player_health.health, player_health.max_health]
 			)
-	for cell in generated.occupied_cells():
-		rows["buildings"].append([cell, generated.piece_at(cell)])
 	for cell: Vector2i in map.auto_structure_cells():
 		rows["walls"].append([cell, WallBuilder.atlas_wall_name(map.structure_object_at(cell))])
 	for soldier: Soldier in world.get_node("Soldiers").soldiers():

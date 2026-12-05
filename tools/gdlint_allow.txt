@@ -14,8 +14,6 @@
 .cursor/skills/verify-flagoria/drives/dedicated_play/play_client_a.gd	class-definitions-order	Definition out of order in global scope	4ecc688347efebdc
 .cursor/skills/verify-flagoria/drives/footprint_rotation.gd	max-returns	Function "run" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/footprint_rotation.gd	unused-argument	unused function argument 'map'
-.cursor/skills/verify-flagoria/drives/generated_building.gd	max-returns	Function "run" has more than 6 return statements
-.cursor/skills/verify-flagoria/drives/generated_building.gd	max-returns	Function "_walk_into_wall" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/hud_round_buttons.gd	max-returns	Function "_cluster_ok" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/join_port.gd	max-line-length	Max allowed line length (100) exceeded	c773b2e27519da81
 .cursor/skills/verify-flagoria/drives/join_port.gd	max-returns	Function "run" has more than 6 return statements
@@ -39,7 +37,6 @@ Scripts/mechanics/building/construction_placer.gd	load-constant-name	Constant (l
 Scripts/mechanics/building/footprint_orientation.gd	load-constant-name	Constant (load/preload) name "_WorldMap" is not valid
 Scripts/mechanics/building/structure_requests.gd	load-constant-name	Constant (load/preload) name "_WorldMap" is not valid
 Scripts/mechanics/building/structure_requests.gd	max-returns	Function "place" has more than 6 return statements
-Scripts/mechanics/building_blocks/wfc_building_constraints.gd	unused-argument	unused function argument 'height'
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	0b8ae95b82d6bb19
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	44ccdf3e6a1f5f0d
 Scripts/mechanics/conquest/cities.gd	unused-argument	unused function argument 'id'
@@ -232,8 +229,6 @@ tests/mechanics/building/test_construction_castle.gd	duplicated-load	duplicated 
 tests/mechanics/building/test_construction_placer.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mechanics/building/test_construction_placer.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mechanics/building/test_construction_placer.gd	max-line-length	Max allowed line length (100) exceeded	5f7b57dcefb765c0
-tests/mechanics/building_blocks/test_building_merge.gd	unused-argument	unused function argument 'first'
-tests/mechanics/building_blocks/test_building_merge.gd	unused-argument	unused function argument 'second'
 tests/mechanics/day_night/test_night_mobs.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mechanics/interactables/test_bushes.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mechanics/interactables/test_interactable_catalog.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
