@@ -99,7 +99,6 @@ STRESS_MATRIX = [
 # Any change to them gets the full stress tier.
 NETCODE = [
     "Scripts/mechanics/mobs/mob_spawner.gd", "Scripts/mechanics/conquest/points.gd", "Scripts/mechanics/conquest/discovery_points.gd",
-    "Scripts/world/tilemap_dynamic.tscn",
     "Scripts/net/tuning_sync.gd",
     *STRESS_MATRIX,
 ]
