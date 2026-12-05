@@ -107,7 +107,24 @@ func run() -> void:
 		_fail("Host with these did not start the world")
 		return
 	await snapshot("spawn")
-	done(layout_ok)
+	step("open-host-game-settings")
+	await click(MENU_BUTTON)
+	await click(MENU_PANEL + "/Panel/Margin/VBox/MapSettings")
+	await click(ADVANCED)
+	await click(FORM + "/Seeds/Header")
+	await _scroll_down(raw, 4.0)
+	await click(FORM + "/Game/Header")
+	await _scroll_down(raw, 4.0)
+	var game_rows: Control = current_scene.get_node(FORM + "/Game/Rows")
+	await snapshot("host-game-settings")
+	done(
+		(
+			layout_ok
+			and _only_group_open("Game")
+			and game_rows.get_child_count() == 1
+			and raw.get_global_rect().encloses(game_rows.get_global_rect())
+		)
+	)
 
 
 func _only_group_open(open_group: String) -> bool:

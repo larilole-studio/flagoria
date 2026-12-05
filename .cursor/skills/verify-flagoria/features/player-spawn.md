@@ -38,7 +38,7 @@ client sends a void position, the host preserves the last valid position and
 sends it back. Existing plank bridges count as walkable ground for heroes.
 
 - `test_void_placement` tries an invalid saved hero position, every mob type,
-  a raider, a trader, a saved soldier, a barracks spawn, and every named or generated building type
+  a raider, a trader, a saved soldier, a barracks spawn, and every named building type
   on void across seeds 5, 11 and 49.
 - `test_void_placement_two_players` sends an in-range tower request and a
   client hero position on the same void cell. No tower is placed, no wood is

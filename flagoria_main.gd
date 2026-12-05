@@ -336,9 +336,6 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	var capture := get_node_or_null("World/TowerCapture")
 	if capture != null:
 		capture.sync_to_peer(peer_id)
-	var generated := get_node_or_null("World/GeneratedBuildings")
-	if generated != null:
-		generated.sync_to_peer(peer_id)
 	for i in range(1, parts.size()):
 		rpc_id(peer_id, "receive_join_cuts", parts[i])
 	$World/TowerGuns.sync_to_peer(peer_id)
