@@ -1,10 +1,14 @@
 extends Node
 ## Matches a returning client to host-owned progress using a signed join challenge.
 
+signal names_changed
+
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const CHALLENGE_BYTES := 32
 const SIGNATURE_BYTES := 256
 const MAX_PROOF_BYTES := 1024
+const MAX_NAME_LENGTH := 24
+const NAMED_PROOF := 0
 const KEY_DIR := "user://multiplayer-identities"
 const KEY_LOCK_SECONDS := 30
 
@@ -14,6 +18,8 @@ var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
 var _identities: Dictionary[int, String] = {}
 var _offline := {}
+var _names: Dictionary[int, String] = {}
+var _join_name := ""
 var _owners: Dictionary[int, int] = {}
 var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 @onready var _inventory: Inventory = $"../Inventory"
@@ -28,8 +34,9 @@ func listen(peer: ENetMultiplayerPeer, port: int) -> Error:
 	return peer.create_server(port)
 
 
-func configure_client(host: String, port: int) -> void:
+func configure_client(host: String, port: int, username := "") -> void:
 	var api := multiplayer as SceneMultiplayer
+	_join_name = clean_name(username)
 	_key = _load_key(host.to_lower(), port)
 	api.auth_callback = _respond_to_challenge
 
@@ -89,9 +96,17 @@ func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 		return
 	var proof := PackedByteArray([0])
 	if _key != null:
-		var signature := _crypto.sign(HashingContext.HASH_SHA256, _digest(challenge), _key)
+		var signature := _crypto.sign(
+			HashingContext.HASH_SHA256, _digest(challenge, _join_name), _key
+		)
 		proof = _key.save_to_string(true).to_utf8_buffer()
 		proof.append_array(signature)
+	if not _join_name.is_empty():
+		var name_bytes := _join_name.to_utf8_buffer()
+		var named := PackedByteArray([NAMED_PROOF, name_bytes.size()])
+		named.append_array(name_bytes)
+		named.append_array(proof)
+		proof = named
 	if api.send_auth(peer_id, proof) == OK:
 		api.complete_auth(peer_id)
 
@@ -100,16 +115,28 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	var api := multiplayer as SceneMultiplayer
 	var challenge: PackedByteArray = _challenges.get(peer_id, PackedByteArray())
 	_challenges.erase(peer_id)
+	var username := ""
+	if proof.size() > 1 and proof[0] == NAMED_PROOF:
+		var name_end := 2 + proof[1]
+		if name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
+			api.disconnect_peer(peer_id)
+			return
+		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
+		proof = proof.slice(name_end)
 	if (
 		challenge.is_empty()
-		or (proof != PackedByteArray([0]) and not _identify(peer_id, proof, challenge))
+		or (proof != PackedByteArray([0]) and not _identify(peer_id, proof, challenge, username))
 	):
 		api.disconnect_peer(peer_id)
 		return
+	if not username.is_empty():
+		_names[peer_id] = username
 	api.complete_auth(peer_id)
 
 
-func _identify(peer_id: int, proof: PackedByteArray, challenge: PackedByteArray) -> bool:
+func _identify(
+	peer_id: int, proof: PackedByteArray, challenge: PackedByteArray, username: String
+) -> bool:
 	if proof.size() <= SIGNATURE_BYTES or proof.size() > MAX_PROOF_BYTES:
 		return false
 	var signature_at := proof.size() - SIGNATURE_BYTES
@@ -117,7 +144,7 @@ func _identify(peer_id: int, proof: PackedByteArray, challenge: PackedByteArray)
 	if key.load_from_string(proof.slice(0, signature_at).get_string_from_utf8(), true) != OK:
 		return false
 	var signature := proof.slice(signature_at)
-	if not _crypto.verify(HashingContext.HASH_SHA256, _digest(challenge), signature, key):
+	if not _crypto.verify(HashingContext.HASH_SHA256, _digest(challenge, username), signature, key):
 		return false
 	var identity := key.save_to_string(true).sha256_text()
 	# A second copy of an active profile joins as a fresh guest.
@@ -126,8 +153,37 @@ func _identify(peer_id: int, proof: PackedByteArray, challenge: PackedByteArray)
 	return true
 
 
-static func _digest(challenge: PackedByteArray) -> PackedByteArray:
-	return ("Flagoria resume 1:" + challenge.hex_encode()).sha256_buffer()
+static func _digest(challenge: PackedByteArray, username: String) -> PackedByteArray:
+	return ("Flagoria resume 1:" + challenge.hex_encode() + username).sha256_buffer()
+
+
+static func clean_name(value: String) -> String:
+	return value.strip_escapes().strip_edges().left(MAX_NAME_LENGTH)
+
+
+func set_host_name(value: String) -> void:
+	var host_name := clean_name(value)
+	if host_name.is_empty():
+		_names.erase(1)
+	else:
+		_names[1] = host_name
+
+
+func name_for(peer_id: int) -> String:
+	return _names.get(peer_id, "")
+
+
+func publish_names(force := false) -> void:
+	if _names.is_empty() and not force:
+		return
+	_receive_names.rpc(_names)
+	names_changed.emit()
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_names(names: Dictionary) -> void:
+	_names.assign(names)
+	names_changed.emit()
 
 
 func identity_for(peer_id: int) -> String:
@@ -215,6 +271,7 @@ func _receive_inventory(balance: Vector2i) -> void:
 func capture_save(save: WorldSave) -> void:
 	if not multiplayer.is_server():
 		return
+	save.host_display_name = name_for(1)
 	var progress := _offline.duplicate(true)
 	for peer_id in _identities:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
@@ -231,11 +288,15 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 			_offline[identity] = _capture_peer(peer_id, body)
 		_rebind_owner(peer_id, _owners[peer_id])
 	_inventory.forget_peer_balance(peer_id)
+	var had_name := _names.has(peer_id)
 	_forget_peer(peer_id)
+	if had_name and not multiplayer.get_peers().is_empty():
+		publish_names(true)
 
 
 func _forget_peer(peer_id: int) -> void:
 	_challenges.erase(peer_id)
+	_names.erase(peer_id)
 	_identities.erase(peer_id)
 	_owners.erase(peer_id)
 

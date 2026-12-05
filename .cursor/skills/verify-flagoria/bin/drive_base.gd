@@ -117,6 +117,16 @@ func menu_root_visible() -> bool:
 	return view != null and view.is_visible_in_tree()
 
 
+func _enter_text(path: String, username: String) -> void:
+	await click(path)
+	for character in username:
+		var input := InputEventKey.new()
+		input.pressed = true
+		input.unicode = character.unicode_at(0)
+		Input.parse_input_event(input)
+		await process_frame
+
+
 func host_from_menu() -> void:
 	await click(WORLDS_BUTTON)
 	await click(HOST_BUTTON)

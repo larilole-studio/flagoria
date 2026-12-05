@@ -18,15 +18,21 @@ func run() -> void:
 	await click(MULTIPLAYER_BUTTON)
 	step("join")
 	current_scene.address_entry.text = "localhost"
+	await _enter_text(MULTIPLAYER_VIEW + "/JoinName", "River")
 	await click(JOIN_BUTTON)
 	var joined := await wait_until(_joined_with_terrain, JOIN_TIMEOUT_S)
 	print_world("client")
-	await snapshot("client-joined")
-	done(joined)
+	var names_ok := joined and await check_scores("River", "Grove")
+	await snapshot("client-scores")
+	if joined:
+		await create_timer(3.0).timeout
+	done(names_ok)
 
 
 func _joined_with_terrain() -> bool:
 	if players().size() < 2 or current_scene.world_params == null:
+		return false
+	if current_scene.get_node("PlayerSessions").name_for(1) != "Grove":
 		return false
 	var local := hero()
 	var world := current_scene.get_node("World/worldMap") as TileMap

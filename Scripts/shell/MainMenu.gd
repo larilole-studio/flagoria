@@ -58,6 +58,10 @@ func _unhandled_input(_event):
 		get_tree().quit()
 
 
+func host_name_entry() -> LineEdit:
+	return _worlds.host_name_entry()
+
+
 func _on_new_world_pressed() -> void:
 	MenuJoinFlow._on_new_world_pressed(self)
 
