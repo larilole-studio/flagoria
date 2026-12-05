@@ -101,8 +101,3 @@ func take_loaded_world(world_params: MapGenParams) -> WorldSave:
 	if not matched:
 		return null
 	return world
-
-
-func apply_to_world_map(world_map: Node) -> void:
-	if world_map and world_map.has_method("apply_map_params"):
-		world_map.apply_map_params(params)
