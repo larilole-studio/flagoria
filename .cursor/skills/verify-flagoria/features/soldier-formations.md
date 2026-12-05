@@ -18,6 +18,8 @@ origins and counts.
 
 ## Screens
 
+The drive uses seed 11 on the Medium island preset.
+
 - `squad-ready` — five trained soldiers are represented by one squad and a 5 badge.
 - `squad-moving` — the squad obeys the selected Command order.
 - `squad-arrived` — the squad holds at its destination.

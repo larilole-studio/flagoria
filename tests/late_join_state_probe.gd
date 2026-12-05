@@ -105,6 +105,7 @@ func save_cycle_host(main: Node) -> void:
 	prepare_construction(main)
 	host_listening()
 	if has_option("--reload"):
+		_confirm_rejoin_space.call_deferred()
 		await publish_reloaded_world(main)
 		return
 	if not await wait_for_peers(main, 1, WAIT_MS):
@@ -299,12 +300,20 @@ func save_cycle_client(main: Node) -> void:
 		write_result({"error": "client did not receive the host grants"}, true)
 		return
 	world_map = main.get_node("World/worldMap")
+	var origin: Vector2i = world_map.resolve_player_spawn()
 	var cell := find_cell(
 		func(at: Vector2i) -> bool:
+			var offset := at - origin
+			# Keep the feet and the body above them clear of later starting
+			# castles while choosing a position beyond the ordinary spawn radius.
 			return (
-				at.distance_to(world_map.resolve_player_spawn()) >= 8.0
-				and world_map.predicted_clear(at)
-			)
+				offset.length() * world_map.tile_set.tile_size.x > SpawnFinder.SPAWN_RADIUS
+				and maxi(absi(offset.x), absi(offset.y - 1)) <= StartCastle.SPAWN_KEEP
+				and maxi(absi(offset.x), absi(offset.y)) <= StartCastle.SPAWN_KEEP
+				and clear_player_cell(at)
+				and clear_player_cell(at + Vector2i.UP)
+			),
+		StartCastle.SPAWN_KEEP
 	)
 	if cell == Vector2i.MAX:
 		write_result({"error": "no client position fixture"}, true)
@@ -321,6 +330,7 @@ func save_cycle_client(main: Node) -> void:
 				and current_scene.get_instance_id() != initial_scene
 				and HostListen.read_probe_result(reloaded).has("late")
 				and FileAccess.file_exists(probe_out + ".rejoin")
+				and FileAccess.file_exists(reloaded + ".space")
 			),
 		WAIT_MS
 	):
@@ -401,6 +411,30 @@ func saved_world_state(main: Node) -> Dictionary:
 func player_state(main: Node) -> Dictionary:
 	var data := PlayerSave.capture(main)
 	return {"position": data["position"], "wood": data["wood"], "stone": data["stone"]}
+
+
+func _confirm_rejoin_space() -> void:
+	var first := probe_out.get_base_dir().path_join("p1.json")
+	if not await wait_for_state(
+		func() -> bool: return FileAccess.file_exists(first + ".rejoin"), WAIT_MS * 3
+	):
+		return
+	var before: Dictionary = HostListen.read_probe_result(first).get("before", {})
+	var position: Variant = PlayerSave.position_of(before)
+	if not position is Vector2:
+		return
+	var cell := world_map.local_to_map(position)
+	# The fresh peer can temporarily stand on the saved spot while the
+	# ownership checks run. Its movement back must reach the host first.
+	if await wait_for_state(
+		func() -> bool:
+			return (
+				not world_map.player_on_cell(cell)
+				and not world_map.player_on_cell(cell + Vector2i.UP)
+			),
+		WAIT_MS
+	):
+		FileAccess.open(probe_out + ".space", FileAccess.WRITE).close()
 
 
 func prepare_construction(main: Node) -> void:
@@ -528,9 +562,17 @@ func place(kind: StringName) -> Vector2i:
 	return cell if applied else Vector2i.MAX
 
 
-func find_cell(predicate: Callable) -> Vector2i:
+func clear_player_cell(cell: Vector2i) -> bool:
+	return (
+		world_map.predicted_clear(cell)
+		and world_map.structure_placement_at(cell).is_empty()
+		and not world_map.has_wall(cell)
+	)
+
+
+func find_cell(predicate: Callable, max_radius := 64) -> Vector2i:
 	var origin: Vector2i = world_map.resolve_player_spawn()
-	for radius in range(1, 65):
+	for radius in range(1, max_radius + 1):
 		for y in range(-radius, radius + 1):
 			for x in range(-radius, radius + 1):
 				if maxi(absi(x), absi(y)) != radius:

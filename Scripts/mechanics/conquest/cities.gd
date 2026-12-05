@@ -96,7 +96,15 @@ func rebuild() -> bool:
 		return false
 	var towers: Dictionary = _map._structures.towers()
 	for id: int in towers:
-		var found := _city_from_tower(id, towers[id])
+		var seeds: Array = towers[id]
+		var placement: Dictionary = _map._structures.placement_details(id)
+		if placement["name"] == "castle":
+			# The capture point is on the boundary. Flood from behind the gate
+			# so the enclosed plot keeps contributing land score.
+			var angle := FootprintOrientation.angle_rad(int(placement.get("rotation", 0)))
+			var inward := Vector2.UP.rotated(angle)
+			seeds = [seeds[0] + Vector2i(inward.round())]
+		var found := _city_from_tower(seeds)
 		if not found.is_empty():
 			cities[id] = found
 	return _cities_differ(before, cities)
@@ -164,7 +172,7 @@ func wall_cells() -> Dictionary:
 	return out
 
 
-func _city_from_tower(id: int, flags: Array) -> Dictionary:
+func _city_from_tower(flags: Array) -> Dictionary:
 	## Flood from the tower's flag cells. Empty when the region escapes to
 	## water or past the map edge, or when no wall barrier bounds it.
 	if flags.is_empty():
