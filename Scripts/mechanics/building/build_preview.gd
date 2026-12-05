@@ -69,6 +69,34 @@ static func show_refusal(
 	build.cost_viewport = interaction.get_canvas_transform() * interaction.cell_center(cell)
 
 
+static func update_tap_target(
+	interaction: Interaction, inventory: Inventory, remover: ConstructionRemover, cell: Vector2i
+) -> void:
+	var build := interaction.build
+	var peer_id := interaction.multiplayer.get_unique_id()
+	var why: String
+	build.reasons.clear()
+	if build.tool == BuildPlacement.Tool.WALL_UPGRADE:
+		var state: Dictionary = interaction.world_map.wall_state(cell)
+		why = BuildCosts.wall_upgrade_refusal(state, peer_id, BuildCosts.balance(inventory))
+		if not interaction.in_reach(cell):
+			why = "out of reach"
+		build.cells.assign([cell])
+		build.cell_ok.assign([why.is_empty()])
+		build.price = BuildCosts.WALL_UPGRADE_PRICE
+	else:
+		var target := remover.target_at(cell, peer_id)
+		build.cells = target["cells"]
+		build.cell_ok.resize(build.cells.size())
+		build.cell_ok.fill(false)
+		why = target["reason"]
+		if why.is_empty() and not interaction.in_reach(cell):
+			why = "out of reach"
+		build.price = target["refund"] if why.is_empty() else Vector2i.ZERO
+	if not why.is_empty():
+		build.reasons.append(why)
+
+
 static func draw_footprint(
 	canvas: Node2D,
 	interaction: Interaction,

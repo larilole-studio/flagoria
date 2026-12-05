@@ -113,6 +113,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Gate passage](./gate-passage.md) — the owner hero and soldiers cross, while enemies and mobs encounter a closed gate (#810).
 - [Castle ring exits and gates](./castle-ring.md) — a palisade ring around the starting castle, a walk out through its gate and through a free building side, and an enemy soldier stopped outside (#811).
 - [Wall health](./wall-health.md) — sword breaks on free-form palisades, hp sync and saves (#35).
+- [Wood-to-stone wall upgrades](./wall-upgrade.md) — spend four stone on an owned segment to increase its durability (#960).
 - [Castle siege](./castle-siege.md) — breach a starting castle and capture its lowered flag (#782).
 - [Building health](./building-health.md) — sword and bomb damage, building destruction, and saved HP (#763).
 - [Wall and tower junctions](./wall-junctions.md) — mask pieces, collar overlays on stone, tower ring with the team flag, far corner flips when a loop closes.
