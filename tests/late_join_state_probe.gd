@@ -178,11 +178,21 @@ func _place_returning_wall(visitor: Node2D, peer: int) -> Vector2i:
 
 
 func _stage_returning_soldier(main: Node, visitor: Node2D, peer: int, gate: Vector2i) -> bool:
+	# Let the returning player arrive at the saved pose without overlapping the fixture soldier.
+	var origin := world_map.local_to_map(visitor.position)
+	var cell := Vector2i.MAX
+	for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var candidate: Vector2i = origin + direction * 3
+		if world_map.predicted_clear(candidate):
+			cell = candidate
+			break
+	if cell == Vector2i.MAX:
+		return false
 	var soldiers := main.get_node("World/Soldiers") as SoldierRequests
 	var soldier := soldiers.spawn_saved(
 		{
 			"name": RETURNING_SOLDIER,
-			"pos": visitor.position,
+			"pos": world_map.map_to_local(cell),
 			"owner": peer,
 			"order": "hold",
 			"barracks_anchor": gate,
