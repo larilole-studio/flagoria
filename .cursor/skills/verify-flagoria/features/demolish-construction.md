@@ -19,9 +19,10 @@ held by another peer, mobs, or nobody are protected.
 
 ## How to get to it (user POV)
 
-1. Stand near a construction and open Buildings. Tap the separate Demolish
-   control on the right once. The radial closes and the armed hint and Cancel
-   button appear at the bottom, including when you start from Sword.
+1. Stand near a construction and open Buildings. Tap the compact Demolish
+   button to the right of the radial once. The X icon sits beside the label.
+   The radial closes and the armed hint and Cancel button appear at the bottom,
+   including when you start from Sword.
 2. Press the base of a reachable construction you own. The footprint is
    highlighted in red and shows the refund, or the reason it cannot be removed.
 3. Lift to remove the highlighted construction and collect the refund. Drag
@@ -35,15 +36,18 @@ held by another peer, mobs, or nobody are protected.
   places a tower using the Buildings picker. It returns to Sword, arms Demolish
   with one tap, checks Cancel and drag-to-abort, then removes the tower with a
   touch and verifies the five-wood refund.
-- **Proof.** `demolish-armed` shows the hint and Cancel, `demolish-targeted`
+- **Proof.** `demolish-control` shows the compact button beside the open
+  Buildings radial. `demolish-armed` shows the hint and Cancel, `demolish-targeted`
   shows the highlighted footprint and `+5 wood`, and `demolish-gone` shows
   the cleared footprint and updated wood counter.
-- **Unit.** `test_construction_remove` covers ownership, protected castles,
+- **Unit.** `test_compact_demolish_control` checks the smaller touch area and
+  one-tap arming. `test_construction_remove` covers ownership, protected castles,
   refunds, restored ground, and save changes for surviving cells.
 - **Client drive.** Set `FLAGORIA_DEMOLISH_PORT` to the same unused UDP port in
   both terminals. Launch `drives/two_player/demolish_host.gd`, wait for
   `VERIFY_READY`, then launch `drives/two_player/demolish_client.gd --display`.
-  The client plays the same input sequence and captures the same three screens.
+  The client plays the same input sequence and captures the armed, targeted,
+  and cleared states.
   The host waits for the client's tower to appear and checks that every cell
   of its footprint clears after the client lifts.
 - **Two peers.** `test_tower_place_two_players` sends a client demolition

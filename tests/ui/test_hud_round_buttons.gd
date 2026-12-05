@@ -141,6 +141,39 @@ func _test_build_picker_saved_layout_tap() -> int:
 	return 0
 
 
+func _test_compact_demolish_control() -> int:
+	print("-- test_compact_demolish_control")
+	var original_size := root.size
+	await HudLayoutDump.resize(tree, Vector2i(960, 540))
+	var scene := await HudLayoutDump.play_scene(tree)
+	var buildings: Button = scene.get_node("CanvasLayer1/BuildingsButton")
+	var picker: RadialMenu = scene.get_node(BuildPlacement.RADIAL_PATH)
+	var interaction: Interaction = scene.get_node("World/Interaction")
+	var demolish := BuildToolRow.picker_tools().find(BuildPlacement.Tool.DEMOLISH)
+	var buildings_at := buildings.get_global_rect().get_center()
+	var fail := 0
+	# These offsets were inside the old 83 × 58 control at the base viewport scale.
+	for offset: Vector2 in [Vector2(37, 0), Vector2(0, 22)]:
+		_tap_sequence(buildings_at, ["touch_down", "touch_up"])
+		_tap_sequence(picker.option_position(demolish) + offset, ["touch_down", "touch_up"])
+		if picker.visible or interaction.build.tool != BuildPlacement.Tool.CUT:
+			printerr("FAIL compact_demolish_control: old hit area still active at ", offset)
+			fail += 1
+			break
+	if fail == 0:
+		_tap_sequence(buildings_at, ["touch_down", "touch_up"])
+		RadialInput.tap(root, picker, demolish, 1)
+		if picker.visible or interaction.build.tool != BuildPlacement.Tool.DEMOLISH:
+			printerr("FAIL compact_demolish_control: one tap did not arm Demolish")
+			fail += 1
+	scene.queue_free()
+	await process_frame
+	await HudLayoutDump.resize(tree, original_size)
+	if fail == 0:
+		print("PASS test_compact_demolish_control")
+	return fail
+
+
 func _face(button: Button, state: String) -> Texture2D:
 	var box := button.get_theme_stylebox(state) as StyleBoxTexture
 	return box.texture if box != null else null
