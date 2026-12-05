@@ -11,7 +11,7 @@ time can differ by up to two seconds because both clocks run.
 
 ## Automated proof
 
-- `test_late_join_state` compares named structures, generated building pieces,
+- `test_late_join_state` compares named structures,
   active mine and sawmill production, placed planks, damaged walls and solved
   junctions, tower placement, damaged building and player HP, a trained soldier
   on hold, flag capture progress, aged tree and bush cuts, night state and
