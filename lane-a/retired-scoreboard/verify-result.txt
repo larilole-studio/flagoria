@@ -1,0 +1,4 @@
+Project load and script parsing passed.
+The feature-map check and its self-test passed.
+Two-player, late-join and four-player scoreboard tests passed.
+The full local suite failed. It reported sprout timing, HUD, and respawn assertions.
