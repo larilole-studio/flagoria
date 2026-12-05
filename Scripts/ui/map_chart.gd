@@ -247,11 +247,6 @@ static func kind_of(p: Array) -> int:
 	return Kind.GRASS
 
 
-static func cell_colour(p: Array, shore: bool, cell: Vector2i, px: int, py: int) -> Color:
-	## Map colour of one pixel of a cell from its predicted [ground, top].
-	return kind_colour(kind_of(p), shore, cell, px, py)
-
-
 static func kind_colour(kind: int, shore: bool, cell: Vector2i, px: int, py: int) -> Color:
 	match kind:
 		Kind.WATER:
