@@ -17,6 +17,7 @@ static func _on_host_button_pressed(menu: PanelContainer):
 	var map_gen = menu.get_node("/root/MapGen")
 	var game = menu.get_node("/root/Flagoria")
 	if not map_gen.has_loaded_world():
+		game.get_node("PlayerSessions").set_host_name(menu.host_name_entry().text)
 		var menu_script: GDScript = load("res://Scripts/shell/ingame_menu.gd")
 		game.save_name = menu_script.unused_save_name(
 			menu_script.auto_save_name(Time.get_datetime_dict_from_system())

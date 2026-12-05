@@ -23,6 +23,7 @@ var _points: Points
 var _self_id := 0
 var _list: VBoxContainer
 var _title: Label
+@onready var _sessions := get_node_or_null("/root/Flagoria/PlayerSessions")
 
 
 func _ready() -> void:
@@ -53,6 +54,8 @@ func _ready() -> void:
 	_list.mouse_filter = MOUSE_FILTER_IGNORE
 	vbox.add_child(_list)
 	get_viewport().size_changed.connect(follow_hud_row)
+	if _sessions != null:
+		_sessions.names_changed.connect(_refresh)
 
 
 func bind(points: Points, self_id: int) -> void:
@@ -190,6 +193,9 @@ func _row_text(peer_id: int, total: int) -> String:
 
 
 func _player_name(peer_id: int) -> String:
+	var username := str(_sessions.name_for(peer_id)) if _sessions != null else ""
+	if not username.is_empty():
+		return "%s (You)" % username if peer_id == _self_id else username
 	if peer_id == _self_id:
 		return "You"
 	var custom := _display_name_of(peer_id)

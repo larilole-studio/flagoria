@@ -24,6 +24,10 @@ func _on_worlds_pressed() -> void:
 		scroll.scroll_vertical = 0
 
 
+func host_name_entry() -> LineEdit:
+	return _worlds_panel().get_node("Margin/VBox/Header/HostName") as LineEdit
+
+
 func _worlds_list() -> ItemList:
 	return _worlds_panel().get_node("Margin/VBox/Body/Scroll/List") as ItemList
 
@@ -49,11 +53,21 @@ func _worlds_panel() -> PanelContainer:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(box)
+	var header := HBoxContainer.new()
+	header.name = "Header"
+	box.add_child(header)
 	var title := Label.new()
 	title.text = "Worlds"
 	title.theme_type_variation = &"TitleLabel"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var host_name := LineEdit.new()
+	host_name.name = "HostName"
+	host_name.placeholder_text = "Host name"
+	host_name.max_length = 24
+	host_name.custom_minimum_size.x = 144.0
+	host_name.add_theme_font_size_override("font_size", 14)
+	header.add_child(host_name)
 	var body := HBoxContainer.new()
 	body.name = "Body"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL

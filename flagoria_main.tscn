@@ -401,6 +401,14 @@ text = "Yes"
 layout_mode = 2
 text = "No"
 
+[node name="JoinName" type="LineEdit" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+max_length = 24
+theme_override_font_sizes/font_size = 14
+placeholder_text = "Username"
+virtual_keyboard_type = 0
+
 [node name="Actions" type="HBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
 layout_mode = 2
 alignment = 2
