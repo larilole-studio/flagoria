@@ -25,6 +25,29 @@ Run `python3 tools/commit_identity_hook.py install` in this checkout, including 
 
 A merge commit made by GitHub may use GitHub's committer. That committer is outside this local check. The check is not a CI gate or a security control.
 
+## Working style (pstack)
+
+Work in [pstack](https://github.com/cursor/plugins/tree/main/pstack) style by default. pstack is a MIT-licensed plugin; this repository does not vendor a copy.
+
+When the plugin is available, load `poteto-mode` at the start of a task and the relevant principle skills as the work needs them.
+
+- Cursor: `/add-plugin pstack`.
+- Claude Code: `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. Commands are prefixed (for example `/pstack:poteto-mode`).
+- Codex and other agents that cannot install that plugin: apply the principles below. Do not copy the plugin into this repository.
+
+Rules in this file that are more specific (privacy, commit identity, human-in-the-loop, and the house rules below) take precedence.
+
+Core principles, and the existing repo checks they already map to:
+
+- **Subtract before you add.** Remove dead code, redundant paths, and stub references first, then build on the simpler base.
+- **Guard the context window.** Keep briefs and discovery inside the caps enforced by `tools/agent_budget.py` (brief size, at most 10 discovery reads). Prefer the feature map and pinned paths over broad search.
+- **Sequence verifiable units.** One concern per pull request; each unit ends in a checkable state. The small-PR rule and the one-verify, one-drive Ready path already require this.
+- **Encode lessons in structure.** Prefer a lint, script, or check over repeating a rule in prose. The known-mistakes table below lists the checks that already do this.
+- **Minimize reader load.** Do not restate rules that already live in this file or in those checks. Link, don't copy.
+- **Build the lever.** Prefer a rerunnable tool or drive over a one-off hand procedure.
+- **Prove it works.** Verify against the real artifact (`tools/verify.sh`, the feature drive, screenshots), not a proxy.
+- **Smallest change, never a framework.** Bias toward deletion and the smallest script or edit that solves the problem. Stay within the 1,000-line pull request cap.
+
 ## Deep-work sessions
 
 Follow the [deep-work playbook](.cursor/skills/deep-work/SKILL.md).
