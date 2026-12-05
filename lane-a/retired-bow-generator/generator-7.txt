@@ -1,0 +1,1 @@
+101 generated HUD PNGs are byte-identical.
