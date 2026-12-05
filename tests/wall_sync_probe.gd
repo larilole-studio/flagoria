@@ -387,6 +387,8 @@ func _ring_at(world, structure: Structure, cell: Vector2i) -> Dictionary:
 
 
 func _rect_clear(world, origin: Vector2i, size: int) -> bool:
+	if not WorldCellQueries.area_on_land(world, origin, Vector2i(size, size)):
+		return false
 	for y in size:
 		for x in size:
 			var c := origin + Vector2i(x, y)

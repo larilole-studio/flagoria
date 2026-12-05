@@ -1,5 +1,6 @@
-extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
+## fixture
 ## launch: --seed 11
+extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## A client closes a wall loop around a tower. Snapshots: wall-tool,
 ## host-city. The client writes client-city.png in the same evidence dir.
 
@@ -11,9 +12,6 @@ func run() -> void:
 	step("start")
 	if not await start_game():
 		return
-	for node in current_scene.get_node("World/Mobs").get_children():
-		if node is Mob:
-			node.global_position = Vector2(100000, 100000)
 	var evidence := OS.get_environment("VERIFY_EVIDENCE_DIR")
 	var client_out := evidence.path_join("client.json") if evidence != "" else ""
 	var shot := evidence.path_join("client-city.png") if evidence != "" else ""
@@ -74,6 +72,14 @@ func run() -> void:
 		return
 	await _stop_client(pid, client_out)
 	done(true)
+
+
+func host_from_menu() -> void:
+	var params: MapGenParams = root.get_node("MapGen").params
+	params.set_island_size(MapGenParams.MEDIUM)
+	await click(WORLDS_BUTTON)
+	root.get_node("GameSettings").set_mob_rate(0.0, false)
+	await click(HOST_BUTTON)
 
 
 func _city_ready(path: String) -> bool:
