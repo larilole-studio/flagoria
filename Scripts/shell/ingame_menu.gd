@@ -13,7 +13,6 @@ const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 
 ## The HUD menu button is an 18 px square (48 screen px at 1280x720): big
 ## enough to tap, small enough to keep the corner clear.
-const ICON_BUTTON_PAD := 2  ## px left and right of the icon at 1x
 
 @export var resource_grants: AdminResourceGrants
 @export var tuning_sync: TuningSync
@@ -54,15 +53,6 @@ func _ready() -> void:
 	tuning_panel.close_requested.connect(close_tuning)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
 	MenuVolume.bind_slider(music_volume, music_value, "Music")
-
-
-static func fit_icon_button(button: Button) -> void:
-	## The theme's button styles, with side padding sized for an icon, not text.
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var style := button.get_theme_stylebox(state).duplicate() as StyleBox
-		style.content_margin_left = ICON_BUTTON_PAD
-		style.content_margin_right = ICON_BUTTON_PAD
-		button.add_theme_stylebox_override(state, style)
 
 
 func is_open() -> bool:
