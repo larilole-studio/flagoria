@@ -5,6 +5,7 @@ extends "res://tests/helpers/probe_base.gd"
 const Digest := preload("res://tests/helpers/late_join_digest.gd")
 const WAIT_MS := 10000
 const RETURNING_SOLDIER := "returning_guard"
+const RETURNING_USERNAME := "River"
 
 var world_map: TileMap
 var builder: Node2D
@@ -142,9 +143,13 @@ func save_cycle_host(main: Node) -> void:
 	var menu := main.get_node("CanvasLayer1/InGameMenu")
 	main.save_name = option("--save").get_file().get_basename()
 	var result: Dictionary = menu.save_world()
+	var saved: WorldSave = (
+		MapSave.load_world(result["path"])["world"] if result["error"] == "" else null
+	)
 	write_result(
 		{
-			"saved": result["error"].is_empty(),
+			"saved": saved != null,
+			"named_progress": saved != null and saved.client_progress.has("river"),
 			"error": result["error"],
 			"state": snapshot,
 			"player": player,
@@ -273,6 +278,8 @@ func _check_foreign_gate(main: Node, report: Dictionary) -> bool:
 
 func save_cycle_client(main: Node) -> void:
 	main.get_node("PlayerSessions").key_path_override = probe_out + ".key"
+	if not has_option("--late") and not has_option("--observer"):
+		main.get_node("%JoinName").text = RETURNING_USERNAME
 	main.get_node("World/worldMap").set_process(false)
 	if not await join_ready(main):
 		write_result({"error": "initial join did not settle"}, true)
@@ -328,6 +335,7 @@ func save_cycle_client(main: Node) -> void:
 		write_result(report, true)
 		return
 	main = current_scene
+	main.get_node("%JoinName").text = RETURNING_USERNAME
 	main.get_node("PlayerSessions").key_path_override = probe_out + ".key"
 	install_round_trip(main)
 	main.get_node("World/worldMap").set_process(false)

@@ -29,7 +29,8 @@ var structures: Dictionary[String, Dictionary] = {}
 ## no score, nothing charted).
 var player: Dictionary = {}
 var host_display_name := ""
-## Host-owned position and resources, keyed by the client public key fingerprint.
+## Host-owned position and resources keyed by username. Unnamed clients and
+## older saves use the client public key fingerprint as the key.
 var client_progress: Dictionary = {}
 ## Game version string of the build that last wrote the file. Empty when the
 ## file was migrated from an older version and has not been saved again.
