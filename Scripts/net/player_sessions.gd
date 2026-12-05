@@ -162,14 +162,20 @@ static func clean_name(value: String) -> String:
 
 
 func set_host_name(value: String) -> void:
-	_names[1] = clean_name(value)
+	var host_name := clean_name(value)
+	if host_name.is_empty():
+		_names.erase(1)
+	else:
+		_names[1] = host_name
 
 
 func name_for(peer_id: int) -> String:
 	return _names.get(peer_id, "")
 
 
-func publish_names() -> void:
+func publish_names(force := false) -> void:
+	if _names.is_empty() and not force:
+		return
 	_receive_names.rpc(_names)
 	names_changed.emit()
 
@@ -282,7 +288,10 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 			_offline[identity] = _capture_peer(peer_id, body)
 		_rebind_owner(peer_id, _owners[peer_id])
 	_inventory.forget_peer_balance(peer_id)
+	var had_name := _names.has(peer_id)
 	_forget_peer(peer_id)
+	if had_name and not multiplayer.get_peers().is_empty():
+		publish_names(true)
 
 
 func _forget_peer(peer_id: int) -> void:
