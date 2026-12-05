@@ -1,7 +1,7 @@
 extends "res://.cursor/skills/verify-flagoria/drives/place_sawmill.gd"
 
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
-const WORLD_LIST := WORLDS_VIEW + "/Body/Scroll/List"
+const WORLD_LIST := WORLDS_VIEW + "/Body/ListInset/Scroll/List"
 const CLIENT := "--production-drive-client"
 
 
