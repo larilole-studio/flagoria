@@ -233,7 +233,6 @@ func _redraw(cell: Vector2i) -> bool:
 		cell,
 		_map.cell_altitude(cell, b),
 		_map.moisture.get_noise_2d(cell.x, cell.y),
-		_map.temperature.get_noise_2d(cell.x, cell.y),
 		_map.items_chance.get_noise_2d(cell.x, cell.y),
 		b
 	)

@@ -177,7 +177,6 @@ func paint_window(map, center: Vector2i, size: Vector2i) -> void:
 			cell,
 			map.cell_altitude(cell, b),
 			map.moisture.get_noise_2d(cell.x, cell.y),
-			map.temperature.get_noise_2d(cell.x, cell.y),
 			map.items_chance.get_noise_2d(cell.x, cell.y),
 			b
 		)
