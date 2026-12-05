@@ -1,0 +1,4 @@
+Project load and script parsing passed.
+Saved-world tests now use the same button connections as the menu.
+Test registry lint passed after locking in the removal of 17 private test accesses.
+The saved-world tests and live drive are queued.
