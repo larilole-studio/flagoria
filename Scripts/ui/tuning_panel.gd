@@ -3,13 +3,31 @@ extends PanelContainer
 
 signal close_requested
 
-const TARGET_SIZE := Vector2(32, 28)
-const VALUE_SIZE := Vector2(48, 0)
+const TARGET_SIZE := Vector2(24, 20)
+const VALUE_SIZE := Vector2(40, 0)
+const CHANGED_COLOR := Color("#f1cf87")
+const SECTIONS := {
+	"Economy":
+	[
+		Tuning.BUILDING,
+		Tuning.MINE,
+		Tuning.SAWMILL,
+		Tuning.HAND_MINING,
+		Tuning.CHOPPING,
+		Tuning.TRADER
+	],
+	"Units and combat":
+	[Tuning.BUILDINGS, Tuning.SOLDIERS, Tuning.MOVEMENT, Tuning.BOMB, Tuning.COMMAND],
+	"World and visuals": [Tuning.VISUALS],
+}
 
 var tuning_sync: TuningSync
 
 var _categories: Dictionary
 var _tabs := ButtonGroup.new()
+var _sections := ButtonGroup.new()
+var _category_tabs: Dictionary[String, Button] = {}
+var _selected_category := Tuning.BUILDING
 var _values: Dictionary[StringName, Label] = {}
 var _resets: Dictionary[StringName, Button] = {}
 var _defaults: Dictionary[StringName, float] = {}
@@ -25,16 +43,9 @@ var _defaults: Dictionary[StringName, float] = {}
 
 func _ready() -> void:
 	_categories = Tuning.entries_by_category()
-	for category: String in _categories:
-		var button := Button.new()
-		button.name = category.replace(" ", "")
-		button.text = category
-		button.custom_minimum_size = TARGET_SIZE
-		button.add_theme_font_size_override("font_size", 13)
-		button.toggle_mode = true
-		button.button_group = _tabs
-		button.pressed.connect(_show_category.bind(category))
-		_category_buttons.add_child(button)
+	_sections.allow_unpress = true
+	for section: String in SECTIONS:
+		_add_section(section, SECTIONS[section])
 	_close_button.pressed.connect(close_requested.emit)
 	_reset_all.pressed.connect(_show_reset_confirmation.bind(true))
 	%CancelReset.pressed.connect(_show_reset_confirmation.bind(false))
@@ -42,16 +53,52 @@ func _ready() -> void:
 	Tuning.events.changed.connect(_refresh_value)
 
 
+func _add_section(title: String, categories: Array) -> void:
+	var header := Button.new()
+	header.name = title.replace(" ", "")
+	header.custom_minimum_size = TARGET_SIZE
+	header.add_theme_font_size_override("font_size", 12)
+	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	header.toggle_mode = true
+	header.button_group = _sections
+	_category_buttons.add_child(header)
+
+	var entries := VBoxContainer.new()
+	entries.name = header.name + "Categories"
+	entries.add_theme_constant_override("separation", 1)
+	_category_buttons.add_child(entries)
+	for category: String in categories:
+		var tab := Button.new()
+		tab.name = category.replace(" ", "")
+		tab.text = category
+		tab.custom_minimum_size = TARGET_SIZE
+		tab.add_theme_font_size_override("font_size", 12)
+		tab.toggle_mode = true
+		tab.button_group = _tabs
+		tab.pressed.connect(_show_category.bind(category))
+		entries.add_child(tab)
+		_category_tabs[category] = tab
+	header.toggled.connect(_set_section.bind(header, entries, title))
+	var expanded := categories.has(_selected_category)
+	header.set_pressed_no_signal(expanded)
+	_set_section(expanded, header, entries, title)
+
+
+func _set_section(expanded: bool, header: Button, entries: VBoxContainer, title: String) -> void:
+	header.text = "%s %s" % ["−" if expanded else "+", title]
+	entries.visible = expanded
+
+
 func open() -> void:
 	show()
 	_show_reset_confirmation(false)
-	_show_category(Tuning.BUILDING)
+	_show_category(_selected_category)
 	_close_button.grab_focus()
 
 
 func _show_category(category: String) -> void:
-	var tab := _category_buttons.get_node(category.replace(" ", "")) as Button
-	tab.set_pressed_no_signal(true)
+	_selected_category = category
+	_category_tabs[category].set_pressed_no_signal(true)
 	for row in _rows.get_children():
 		_rows.remove_child(row)
 		row.queue_free()
@@ -73,7 +120,7 @@ func _add_row(entry: Dictionary) -> void:
 	var label := Label.new()
 	label.text = entry["label"]
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_font_size_override("font_size", 12)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	row.add_child(_stepper("Decrease", "−", entry, -1.0))
@@ -82,7 +129,7 @@ func _add_row(entry: Dictionary) -> void:
 	value_label.name = "Value"
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value_label.custom_minimum_size = VALUE_SIZE
-	value_label.add_theme_font_size_override("font_size", 16)
+	value_label.add_theme_font_size_override("font_size", 13)
 	row.add_child(value_label)
 	_values[key] = value_label
 	row.add_child(_stepper("Increase", "+", entry, 1.0))
@@ -90,20 +137,21 @@ func _add_row(entry: Dictionary) -> void:
 	# Reserve space so the steppers stay under the finger when Reset appears.
 	var reset_slot := HBoxContainer.new()
 	reset_slot.name = "ResetSlot"
-	reset_slot.custom_minimum_size.x = 104
 	reset_slot.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(reset_slot)
 
 	var reset_button := Button.new()
 	reset_button.name = "Reset"
-	reset_button.text = "Reset to %s" % _value_text(entry["default"])
-	reset_button.accessibility_name = "%s (%s)" % [reset_button.text, entry["label"]]
+	reset_button.text = "Reset"
+	reset_button.tooltip_text = "Reset to %s" % _value_text(entry["default"])
+	reset_button.accessibility_name = "%s (%s)" % [reset_button.tooltip_text, entry["label"]]
 	reset_button.custom_minimum_size = TARGET_SIZE
 	reset_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reset_button.add_theme_font_size_override("font_size", 13)
+	reset_button.add_theme_font_size_override("font_size", 11)
 	reset_button.mouse_filter = Control.MOUSE_FILTER_PASS
 	reset_button.pressed.connect(tuning_sync.reset.bind(key))
 	reset_slot.add_child(reset_button)
+	reset_slot.custom_minimum_size.x = reset_button.get_combined_minimum_size().x
 	_resets[key] = reset_button
 	_defaults[key] = entry["default"]
 	_refresh_value(key)
@@ -113,6 +161,7 @@ func _stepper(action: String, glyph: String, entry: Dictionary, direction: float
 	var button := Button.new()
 	button.name = action
 	button.text = glyph
+	button.add_theme_font_size_override("font_size", 13)
 	button.accessibility_name = "%s %s" % [action, entry["label"]]
 	button.custom_minimum_size = TARGET_SIZE
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -128,7 +177,12 @@ func _refresh_value(key: StringName) -> void:
 	if _values.has(key):
 		var value := Tuning.value(key)
 		_values[key].text = _value_text(value)
-		_resets[key].visible = not is_equal_approx(value, _defaults[key])
+		var changed := not is_equal_approx(value, _defaults[key])
+		_resets[key].visible = changed
+		if changed:
+			_values[key].add_theme_color_override("font_color", CHANGED_COLOR)
+		else:
+			_values[key].remove_theme_color_override("font_color")
 
 
 func _show_reset_confirmation(confirm: bool) -> void:
