@@ -1,0 +1,4 @@
+Project load and script parsing passed.
+Feature-map lint and test-registry lint passed.
+Parchment opening from the HUD, incremental chart painting and explored-map coverage passed.
+The full local suite also reported failures in the HUD, respawn and multiplayer cases.
