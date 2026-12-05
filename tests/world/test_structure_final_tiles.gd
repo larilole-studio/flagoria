@@ -26,8 +26,14 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 	if v4.get_size() != v3.get_size():
 		printerr("FAIL structure_final_tiles: atlas size %s != %s" % [v4.get_size(), v3.get_size()])
 		return 1
+	# The widened generated canopies keep their atlas coordinates.
+	var redrawn := {
+		TileCatalog.TREE: true,
+		TileCatalog.TREE_BUSHY: true,
+		TileCatalog.PINE: true,
+		TileCatalog.TREE_BIRCH_TOP: true,
+	}
 	# Wall fronts and their collars have new perspective art.
-	var redrawn := {}
 	for tile_name: String in TileCatalog.TILES:
 		if (
 			tile_name.begins_with("WALL_")
