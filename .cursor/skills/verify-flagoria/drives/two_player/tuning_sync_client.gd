@@ -29,30 +29,16 @@ func run() -> void:
 		return
 	print("VERIFY_READY pid=%d scene=%s" % [OS.get_process_id(), MAIN])
 
-	step("open the joiner's Tuning panel with the host's Castle wood value")
+	step("check that the non-admin has no Tuning or resource grant controls")
 	await _touch(MENU_BUTTON)
-	await _touch(TUNING_BUTTON)
-	if not _shows_value(CASTLE_WOOD, "40") or not _check_touch_targets(CASTLE_WOOD):
-		_fail("the joiner's Tuning panel did not show Castle wood at 40")
+	var tuning: Control = current_scene.get_node(TUNING_BUTTON)
+	var resources: Control = current_scene.get_node(MENU_ROWS + "/ResourceGrants")
+	if tuning.is_visible_in_tree() or resources.is_visible_in_tree():
+		_fail("the non-admin can see admin controls")
 		return
-	await snapshot("joiner-castle-wood-40")
-
-	step("touch + on Mine wood and wait for the host's value")
-	var scroll: ScrollContainer = current_scene.get_node(SCROLL)
-	var start := to_window(scroll, scroll.size * Vector2(0.5, 0.8))
-	var end := to_window(scroll, scroll.size * Vector2(0.5, 0.35))
-	await BuildDrag.drag_touch(self, start, end)
-	if not _check_touch_targets(MINE_WOOD):
-		_fail("Mine wood stepper is undersized")
-		return
-	await _touch(MINE_WOOD + "/Increase")
-	if not await wait_until(_shows_value.bind(MINE_WOOD, "16"), 5):
-		_fail("the joiner's Mine wood value did not update to 16")
-		return
-	await snapshot("joiner-mine-wood-16")
+	await snapshot("joiner-admin-controls-hidden")
 
 	step("show a castle build preview using the host's cost")
-	await _touch(CONTENT + "/Header/Close")
 	await _touch(MENU_ROWS + "/Resume")
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.CASTLE)

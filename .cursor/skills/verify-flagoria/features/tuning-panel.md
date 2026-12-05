@@ -2,6 +2,8 @@ Drive: drives/tuning_panel.gd
 Source: Scripts/shell/MainMenu.gd
 Source: Scripts/shell/ingame_menu.gd
 Source: Scripts/ui/tuning_panel.gd
+Source: Scripts/net/tuning_sync.gd
+Source: Scripts/mechanics/building/admin_resource_grants.gd
 Source: Scripts/mechanics/tuning/tuning.gd
 Source: Scripts/saves/world_save.gd
 Source: Scripts/world/map_gen.gd
@@ -9,8 +11,7 @@ Source: Scripts/world/map_gen.gd
 # Tuning panel (#737)
 
 In a match, open **Menu → Tuning** beside the resource grants. The button is
-available to admins in solo and multiplayer matches. In a multiplayer match,
-the host applies edits and shares the resulting values with the joiners. Close or Android back returns to Menu.
+available to the host and to designated admins. The host is the default admin on a new or older world. The game stores designated signed profiles with the world. Every peer receives the resulting values, and the host accepts edits and resource grants only from admins. Close or Android back returns to Menu.
 
 The panel opens on **Economy → Building costs** and remembers the latest
 category until the match ends. Tap a section to expand or collapse its category
@@ -34,3 +35,5 @@ value on another tab.
 The save test `_test_tuning_save_round_trip` checks the sparse save document
 and missing and invalid overrides. `_test_tuning_save_legacy` checks older
 world saves.
+
+The paired `drives/two_player/tuning_sync_host.gd` and `drives/two_player/tuning_sync_client.gd` drives show the host editing Castle wood and the non-admin seeing that price in the build preview with the admin buttons hidden. The `test_tuning_sync` peer test sends grant and edit requests through the real server boundary and checks rejection before designation and after revocation.

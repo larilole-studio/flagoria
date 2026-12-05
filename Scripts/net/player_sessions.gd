@@ -20,6 +20,8 @@ var _identities: Dictionary[int, String] = {}
 var _offline := {}
 var _progress_slots: Dictionary[int, String] = {}
 var _names: Dictionary[int, String] = {}
+var _admin_profiles: Array[String] = []
+var _admin_peers := PackedInt32Array()
 var _join_name := ""
 var _owners: Dictionary[int, int] = {}
 var _next_owner := OwnedState.FIRST_DORMANT_OWNER
@@ -174,16 +176,43 @@ func name_for(peer_id: int) -> String:
 	return _names.get(peer_id, "")
 
 
+func is_admin(peer_id: int) -> bool:
+	if peer_id == 1:
+		return true
+	if multiplayer.is_server():
+		return identity_for(peer_id) in _admin_profiles
+	return peer_id in _admin_peers
+
+
+func set_admin(peer_id: int, enabled: bool) -> bool:
+	if not multiplayer.is_server():
+		return false
+	var profile := identity_for(peer_id)
+	if profile.is_empty():
+		return false
+	if enabled and profile not in _admin_profiles:
+		_admin_profiles.append(profile)
+	elif not enabled:
+		_admin_profiles.erase(profile)
+	publish_names(true)
+	return true
+
+
 func publish_names(force := false) -> void:
-	if _names.is_empty() and not force:
+	if _names.is_empty() and _admin_profiles.is_empty() and not force:
 		return
-	_receive_names.rpc(_names)
+	var admins := PackedInt32Array()
+	for peer_id in multiplayer.get_peers():
+		if is_admin(peer_id):
+			admins.append(peer_id)
+	_receive_names.rpc(_names, admins)
 	names_changed.emit()
 
 
 @rpc("authority", "reliable", "call_remote")
-func _receive_names(names: Dictionary) -> void:
+func _receive_names(names: Dictionary, admins: PackedInt32Array) -> void:
 	_names.assign(names)
+	_admin_peers = admins
 	names_changed.emit()
 
 
@@ -193,6 +222,9 @@ func identity_for(peer_id: int) -> String:
 
 func load_progress(save: WorldSave) -> void:
 	_offline = save.client_progress.duplicate(true) if save != null else {}
+	_admin_profiles.clear()
+	if save != null:
+		_admin_profiles.assign(save.admin_profiles)
 	_owners.clear()
 	_progress_slots.clear()
 	_next_owner = OwnedState.FIRST_DORMANT_OWNER
@@ -295,6 +327,7 @@ func capture_save(save: WorldSave) -> void:
 	if not multiplayer.is_server():
 		return
 	save.host_display_name = name_for(1)
+	save.admin_profiles.assign(_admin_profiles)
 	var progress := _offline.duplicate(true)
 	for peer_id in _progress_slots:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
@@ -311,9 +344,9 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 			_offline[slot] = _capture_peer(peer_id, body)
 		_rebind_owner(peer_id, _owners[peer_id])
 	_inventory.forget_peer_balance(peer_id)
-	var had_name := _names.has(peer_id)
+	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
 	_forget_peer(peer_id)
-	if had_name and not multiplayer.get_peers().is_empty():
+	if had_role_or_name and not multiplayer.get_peers().is_empty():
 		publish_names(true)
 
 
