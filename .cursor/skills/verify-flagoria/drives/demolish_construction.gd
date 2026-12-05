@@ -30,6 +30,7 @@ func run() -> void:
 
 	step("place a tower through Buildings")
 	await click(BUILDINGS)
+	await snapshot("demolish-control")
 	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var start_cell := map.local_to_map(map.to_local(interaction.to_world(center)))

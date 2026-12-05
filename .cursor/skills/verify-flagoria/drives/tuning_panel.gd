@@ -71,7 +71,7 @@ func _reload_with_mine_price() -> bool:
 	if not await wait_until(menu_root_visible, 10.0):
 		return _fail("Main menu did not reopen")
 	await click(WORLDS_BUTTON)
-	var list: ItemList = current_scene.get_node(WORLDS_VIEW + "/Body/Scroll/List")
+	var list: ItemList = current_scene.get_node(WORLDS_VIEW + "/Body/ListInset/Scroll/List")
 	if list.item_count != 1:
 		return _fail("expected one saved world")
 	await _touch_at(to_window(list, list.get_item_rect(0).get_center()))

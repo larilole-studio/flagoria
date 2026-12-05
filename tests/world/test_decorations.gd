@@ -48,7 +48,7 @@ func _test_flowers() -> int:
 	for c in cases:
 		world.erase_cell(1, c[1])
 		world.erase_cell(L, c[1])
-		world.set_tile_type_z1(c[1], c[2], c[3], 0.0, c[4])
+		world.set_tile_type_z1(c[1], c[2], c[3], c[4])
 		var got1: Vector2i = world.get_cell_atlas_coords(1, c[1])
 		var got2: Vector2i = world.get_cell_atlas_coords(L, c[1])
 		if got1 != c[5] or got2 != c[6]:

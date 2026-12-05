@@ -19,7 +19,7 @@ func _on_worlds_pressed() -> void:
 	menu.main_menu.hide()
 	panel.show()
 	_refresh_worlds()
-	var scroll := panel.get_node_or_null("Margin/VBox/Body/Scroll") as ScrollContainer
+	var scroll := panel.get_node_or_null("Margin/VBox/Body/ListInset/Scroll") as ScrollContainer
 	if scroll:
 		scroll.scroll_vertical = 0
 
@@ -29,7 +29,7 @@ func host_name_entry() -> LineEdit:
 
 
 func _worlds_list() -> ItemList:
-	return _worlds_panel().get_node("Margin/VBox/Body/Scroll/List") as ItemList
+	return _worlds_panel().get_node("Margin/VBox/Body/ListInset/Scroll/List") as ItemList
 
 
 func _worlds_panel() -> PanelContainer:
@@ -74,14 +74,20 @@ func _worlds_panel() -> PanelContainer:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 4)
 	box.add_child(body)
+	var list_inset := MarginContainer.new()
+	list_inset.name = "ListInset"
+	list_inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_inset.size_flags_stretch_ratio = 3.0
+	for side in ["margin_left", "margin_top", "margin_right"]:
+		list_inset.add_theme_constant_override(side, 0)
+	body.add_child(list_inset)
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_stretch_ratio = 3.0
 	scroll.custom_minimum_size = Vector2(0, 48)
-	body.add_child(scroll)
+	list_inset.add_child(scroll)
 	var list := WorldsSaveList.new()
 	list.name = "List"
 	list.auto_height = true
@@ -153,6 +159,11 @@ func _worlds_panel() -> PanelContainer:
 	# the letter keyboard does not cover Yes/Confirm.
 	box.move_child(body, box.get_child_count() - 1)
 	menu.get_parent().add_child(panel)
+	# Mirror the title space below the scroll clip and leave the actions full height.
+	var title_space := ceili(title.get_combined_minimum_size().y)
+	list_inset.add_theme_constant_override(
+		"margin_bottom", title_space + box.get_theme_constant("separation")
+	)
 	MenuGameplaySettings.bind_controls(gameplay.get_node("Rows"))
 	return panel
 
