@@ -90,13 +90,6 @@ func close() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
-func toggle() -> void:
-	if visible:
-		close()
-	else:
-		open()
-
-
 ## For tests: [[peer_id, total], ...] highest total first, then lower peer id.
 func sorted_rows() -> Array:
 	var rows: Array = []
@@ -119,10 +112,6 @@ func display_lines() -> PackedStringArray:
 	for peer_id in _join_order():
 		lines.append(_row_text(peer_id, _points.total_of(peer_id)))
 	return lines
-
-
-func panel_height() -> float:
-	return custom_minimum_size.y * scale.y
 
 
 func follow_hud_row() -> void:
@@ -225,10 +214,6 @@ func _join_order() -> Array:
 
 func _join_index(peer_id: int) -> int:
 	return _join_order().find(peer_id) + 1
-
-
-func flag_color(peer_id: int) -> Color:
-	return _flag_color(peer_id)
 
 
 func _flag_color(peer_id: int) -> Color:
