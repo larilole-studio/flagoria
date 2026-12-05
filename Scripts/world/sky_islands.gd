@@ -57,10 +57,6 @@ func _invalidate_window_at(cell: Vector2i) -> void:
 		_last_window = Rect2i()
 
 
-func is_sea(cell: Vector2i) -> bool:
-	return _sea.has(cell)
-
-
 func sea_cells() -> Array:
 	return _sea.keys()
 
