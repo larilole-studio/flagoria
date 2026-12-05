@@ -27,17 +27,19 @@ A merge commit made by GitHub may use GitHub's committer. That committer is outs
 
 ## Working style (pstack)
 
-Work in [pstack](https://github.com/cursor/plugins/tree/main/pstack) style by default. pstack is a MIT-licensed plugin; this repository does not vendor a copy.
+Work in [pstack](https://github.com/cursor/plugins/tree/main/pstack) style by default. A thin in-repo copy lives at `.agents/skills/` (pstack 0.15.51, commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, MIT; see `.agents/skills/NOTICE.md`).
 
-When the plugin is available, load `poteto-mode` at the start of a task and the relevant principle skills as the work needs them.
+Load `poteto-mode` at the start of a task and the vendored principle skills as the work needs them.
 
-- Cursor: `/add-plugin pstack`.
-- Claude Code: `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. Commands are prefixed (for example `/pstack:poteto-mode`).
-- Codex and other agents that cannot install that plugin: apply the principles below. Do not copy the plugin into this repository.
+- Codex reads `.agents/skills/` automatically.
+- Cursor also reads `.agents/skills/` automatically. `/add-plugin pstack` remains available for the full plugin.
+- Claude Code's documented project path is `.claude/skills/`. This repository keeps symlinks there to the same skill folders. `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`, still installs the full plugin; commands are prefixed (for example `/pstack:poteto-mode`).
+
+Steps that need a pstack skill or Cursor-only tool not present in this copy are optional. Skip them and continue with the playbook steps and the vendored principles.
 
 Rules in this file that are more specific (privacy, commit identity, human-in-the-loop, and the house rules below) take precedence.
 
-Core principles, and the existing repo checks they already map to:
+Core principles, each with a leaf under `.agents/skills/`, and the existing repo checks they already map to:
 
 - **Subtract before you add.** Remove dead code, redundant paths, and stub references first, then build on the simpler base.
 - **Guard the context window.** Keep briefs and discovery inside the caps enforced by `tools/agent_budget.py` (brief size, at most 10 discovery reads). Prefer the feature map and pinned paths over broad search.
@@ -46,7 +48,8 @@ Core principles, and the existing repo checks they already map to:
 - **Minimize reader load.** Do not restate rules that already live in this file or in those checks. Link, don't copy.
 - **Build the lever.** Prefer a rerunnable tool or drive over a one-off hand procedure.
 - **Prove it works.** Verify against the real artifact (`tools/verify.sh`, the feature drive, screenshots), not a proxy.
-- **Smallest change, never a framework.** Bias toward deletion and the smallest script or edit that solves the problem. Stay within the 1,000-line pull request cap.
+- **Fix root causes.** Trace each symptom to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.
+- **Smallest change, never a framework.** Bias toward deletion and the smallest script or edit that solves the problem. Stay within the 1,000-line pull request cap. This is the laziness-protocol leaf.
 
 ## Deep-work sessions
 
