@@ -78,30 +78,6 @@ func _on_worlds_pressed() -> void:
 	_worlds._on_worlds_pressed()
 
 
-func _on_load_world_pressed() -> void:
-	_worlds._on_load_world_pressed()
-
-
-func _on_delete_world_pressed() -> void:
-	_worlds._on_delete_world_pressed()
-
-
-func _on_rename_world_pressed() -> void:
-	_worlds._on_rename_world_pressed()
-
-
-func _on_rename_yes_pressed(_new_text: String = "") -> void:
-	_worlds._on_rename_yes_pressed(_new_text)
-
-
-func _on_rename_no_pressed() -> void:
-	_worlds._on_rename_no_pressed()
-
-
-func _on_delete_yes_pressed() -> void:
-	_worlds._on_delete_yes_pressed()
-
-
 func _on_worlds_back_pressed() -> void:
 	_worlds._on_worlds_back_pressed()
 
