@@ -1,0 +1,3 @@
+Project load, all scripts and the full test suite passed.
+Feature map, biome coverage, audio and generator smoke checks passed.
+The seed-42 map render matched its golden.
