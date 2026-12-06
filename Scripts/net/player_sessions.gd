@@ -18,6 +18,7 @@ var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
 var _identities: Dictionary[int, String] = {}
 var _offline := {}
+var _progress_slots: Dictionary[int, String] = {}
 var _names: Dictionary[int, String] = {}
 var _join_name := ""
 var _owners: Dictionary[int, int] = {}
@@ -193,6 +194,7 @@ func identity_for(peer_id: int) -> String:
 func load_progress(save: WorldSave) -> void:
 	_offline = save.client_progress.duplicate(true) if save != null else {}
 	_owners.clear()
+	_progress_slots.clear()
 	_next_owner = OwnedState.FIRST_DORMANT_OWNER
 	if save == null:
 		return
@@ -211,6 +213,7 @@ func load_progress(save: WorldSave) -> void:
 
 func place_starting_castle(peer_id: int) -> Variant:
 	if peer_id > 1:
+		_bind_progress_slot(peer_id)
 		var previous := int(progress_for(peer_id).get("owner", 0))
 		var owner := previous if previous >= OwnedState.FIRST_DORMANT_OWNER else _reserve_owner()
 		_owners[peer_id] = owner
@@ -239,8 +242,28 @@ func _receive_ownership(from: int, to: int) -> void:
 	OwnedState.rebind_map(_world.get_node("worldMap"), from, to)
 
 
+func _bind_progress_slot(peer_id: int) -> void:
+	var identity := identity_for(peer_id)
+	if identity.is_empty():
+		return
+	var username := name_for(peer_id).to_lower()
+	var record: Variant = _offline.get(username)
+	var claimed: bool = record is Dictionary and record.get("identity", "") != identity
+	if username.is_empty() or claimed or username in _progress_slots.values():
+		_progress_slots[peer_id] = identity
+		return
+	_progress_slots[peer_id] = username
+	# A profile from an older save takes its existing progress into its first named slot.
+	var legacy: Variant = _offline.get(identity)
+	if record == null and legacy is Dictionary:
+		legacy["identity"] = identity
+		_offline[username] = legacy
+		_offline.erase(identity)
+
+
 func progress_for(peer_id: int) -> Dictionary:
-	var record: Variant = _offline.get(identity_for(peer_id), {})
+	var slot := str(_progress_slots.get(peer_id, ""))
+	var record: Variant = _offline.get(slot) if not slot.is_empty() else null
 	return record if record is Dictionary else {}
 
 
@@ -273,19 +296,19 @@ func capture_save(save: WorldSave) -> void:
 		return
 	save.host_display_name = name_for(1)
 	var progress := _offline.duplicate(true)
-	for peer_id in _identities:
+	for peer_id in _progress_slots:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
 		if body != null and _owners.has(peer_id):
-			progress[identity_for(peer_id)] = _capture_peer(peer_id, body)
+			progress[_progress_slots[peer_id]] = _capture_peer(peer_id, body)
 	save.client_progress = progress
 	OwnedState.replace_saved_owners(save, _owners)
 
 
 func remember_disconnect(peer_id: int, body: Node2D) -> void:
-	var identity := identity_for(peer_id)
+	var slot := str(_progress_slots.get(peer_id, ""))
 	if _owners.has(peer_id):
-		if body != null and not identity.is_empty():
-			_offline[identity] = _capture_peer(peer_id, body)
+		if body != null and not slot.is_empty():
+			_offline[slot] = _capture_peer(peer_id, body)
 		_rebind_owner(peer_id, _owners[peer_id])
 	_inventory.forget_peer_balance(peer_id)
 	var had_name := _names.has(peer_id)
@@ -297,6 +320,7 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 func _forget_peer(peer_id: int) -> void:
 	_challenges.erase(peer_id)
 	_names.erase(peer_id)
+	_progress_slots.erase(peer_id)
 	_identities.erase(peer_id)
 	_owners.erase(peer_id)
 
@@ -304,6 +328,7 @@ func _forget_peer(peer_id: int) -> void:
 func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 	var balance := _inventory.peer_balance(peer_id)
 	return {
+		"identity": identity_for(peer_id),
 		"position": [body.position.x, body.position.y],
 		"wood": balance.x,
 		"stone": balance.y,

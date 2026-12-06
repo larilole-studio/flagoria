@@ -5,6 +5,7 @@ extends "res://tests/helpers/probe_base.gd"
 const Digest := preload("res://tests/helpers/late_join_digest.gd")
 const WAIT_MS := 10000
 const RETURNING_SOLDIER := "returning_guard"
+const RETURNING_USERNAME := "River"
 
 var world_map: TileMap
 var builder: Node2D
@@ -142,9 +143,13 @@ func save_cycle_host(main: Node) -> void:
 	var menu := main.get_node("CanvasLayer1/InGameMenu")
 	main.save_name = option("--save").get_file().get_basename()
 	var result: Dictionary = menu.save_world()
+	var saved: WorldSave = (
+		MapSave.load_world(result["path"])["world"] if result["error"] == "" else null
+	)
 	write_result(
 		{
-			"saved": result["error"].is_empty(),
+			"saved": saved != null,
+			"named_progress": saved != null and saved.client_progress.has("river"),
 			"error": result["error"],
 			"state": snapshot,
 			"player": player,
@@ -173,11 +178,21 @@ func _place_returning_wall(visitor: Node2D, peer: int) -> Vector2i:
 
 
 func _stage_returning_soldier(main: Node, visitor: Node2D, peer: int, gate: Vector2i) -> bool:
+	# Let the returning player arrive at the saved pose without overlapping the fixture soldier.
+	var origin := world_map.local_to_map(visitor.position)
+	var cell := Vector2i.MAX
+	for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var candidate: Vector2i = origin + direction * 3
+		if world_map.predicted_clear(candidate):
+			cell = candidate
+			break
+	if cell == Vector2i.MAX:
+		return false
 	var soldiers := main.get_node("World/Soldiers") as SoldierRequests
 	var soldier := soldiers.spawn_saved(
 		{
 			"name": RETURNING_SOLDIER,
-			"pos": visitor.position,
+			"pos": world_map.map_to_local(cell),
 			"owner": peer,
 			"order": "hold",
 			"barracks_anchor": gate,
@@ -258,10 +273,16 @@ func _check_foreign_gate(main: Node, report: Dictionary) -> bool:
 		return false
 	report["foreign_gate_ready"] = true
 	write_result(report, true)
+	var return_position: Vector2 = PlayerSave.position_of(_state_at(1)["before"])
 	if not await wait_for_state(
-		func() -> bool: return _state_at(3).get("foreign_finished", false), WAIT_MS
+		func() -> bool:
+			return (
+				_state_at(3).get("foreign_finished", false)
+				and visitor.position.distance_to(return_position) > 24.0
+			),
+		WAIT_MS
 	):
-		write_result({"error": "fresh client did not complete the gate request"}, true)
+		write_result({"error": "fresh client did not finish and leave the returning spawn"}, true)
 		return false
 	var state: Dictionary = world_map.wall_state(gate)
 	report["foreign_refused"] = (
@@ -273,6 +294,8 @@ func _check_foreign_gate(main: Node, report: Dictionary) -> bool:
 
 func save_cycle_client(main: Node) -> void:
 	main.get_node("PlayerSessions").key_path_override = probe_out + ".key"
+	if not has_option("--late") and not has_option("--observer"):
+		main.get_node("%JoinName").text = RETURNING_USERNAME
 	main.get_node("World/worldMap").set_process(false)
 	if not await join_ready(main):
 		write_result({"error": "initial join did not settle"}, true)
@@ -328,6 +351,7 @@ func save_cycle_client(main: Node) -> void:
 		write_result(report, true)
 		return
 	main = current_scene
+	main.get_node("%JoinName").text = RETURNING_USERNAME
 	main.get_node("PlayerSessions").key_path_override = probe_out + ".key"
 	install_round_trip(main)
 	main.get_node("World/worldMap").set_process(false)
