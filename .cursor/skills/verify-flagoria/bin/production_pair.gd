@@ -26,6 +26,15 @@ func run() -> void:
 
 
 func play_host(client_pid: int) -> bool:
+	if not await wait_until(
+		func() -> bool: return get_multiplayer().get_peers().size() == 1, START_TIMEOUT_S
+	):
+		printerr("production: the client did not reach the host")
+		return false
+	var sessions: PlayerSessions = current_scene.get_node("PlayerSessions")
+	if not sessions.set_admin(get_multiplayer().get_peers()[0], true):
+		printerr("production: could not designate the signed fixture profile as admin")
+		return false
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	var output := inventory.count_of(output_resource())
@@ -101,6 +110,12 @@ func play_joiner() -> bool:
 		await _walk(action)
 		target = production_site(map, interaction)
 	if target == null:
+		return false
+	var sessions: PlayerSessions = current_scene.get_node("PlayerSessions")
+	if not await wait_until(
+		func() -> bool: return sessions.is_admin(get_multiplayer().get_unique_id()), 5.0
+	):
+		printerr("production: the fixture client did not receive its admin role")
 		return false
 	await grant_resources("AddWood" if is_mine() else "MaxResources")
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
