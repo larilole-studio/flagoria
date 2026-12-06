@@ -49,6 +49,12 @@ func run() -> void:
 		done(false)
 		return
 	await snapshot("wall-tool")
+	await tap_key(KEY_ESCAPE)
+	if radial.visible:
+		printerr("walls cities: the Building picker did not close")
+		await _stop_client(pid, client_out)
+		done(false)
+		return
 	step("city")
 	if not await wait_until(func() -> bool: return _city_ready(client_out), CLIENT_JOIN_S):
 		printerr("walls cities: the client did not close a city: %s" % _client(client_out))
