@@ -227,6 +227,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/ui/trader_panel.gd`
 - `Scripts/ui/tuning_panel.gd`
 - `Scripts/ui/world_save_preview.gd`
+- `Scripts/ui/world_tooltip.gd`
 
 ### `Scripts/world/`
 
