@@ -1,0 +1,4 @@
+128 pages; 68 changed; 88,482 to 86,962 approximate page tokens; saved 1,520
+check-map --self-test: OK
+check-map: OK (389 tests, every one cited; feature index, links and drives checked)
+verify: docs-only fast path — all 68 path(s) allowlisted
