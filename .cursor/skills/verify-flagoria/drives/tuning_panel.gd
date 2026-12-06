@@ -3,7 +3,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
-const TUNING_BUTTON := MENU_ROWS + "/ResourceGrants/Tuning"
+const TUNING_BUTTON := ADMIN_PAGE + "/Tuning"
 const CONTENT := "CanvasLayer1/InGameMenu/TuningPanel/Margin/Content"
 const CATEGORIES := CONTENT + "/Body/CategoryScroll"
 const TABS := CATEGORIES + "/Categories/"
@@ -54,8 +54,9 @@ func run() -> void:
 	step("return to Menu and preview a castle")
 	await _touch(HEADER + "/Close")
 	if not current_scene.get_node(TUNING_BUTTON).is_visible_in_tree():
-		_fail("Close did not return to Menu")
+		_fail("Close did not return to Admin")
 		return
+	await _touch(ADMIN_PAGE + "/Back")
 	await _touch(MENU_ROWS + "/Resume")
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.CASTLE)
@@ -70,6 +71,7 @@ func run() -> void:
 func _reload_with_mine_price() -> bool:
 	step("set Mine wood to 20, save, and load from Worlds")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	await _touch(TUNING_BUTTON)
 	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	for i in 5:
@@ -77,6 +79,7 @@ func _reload_with_mine_price() -> bool:
 	if not _shows_value(MINE_WOOD, "20"):
 		return _fail("Mine wood did not reach 20")
 	await _touch(HEADER + "/Close")
+	await _touch(ADMIN_PAGE + "/Back")
 	await _touch(SAVE_BUTTON)
 	await _touch(MENU_ROWS + "/MainMenu")
 	if not await wait_until(menu_root_visible, 10.0):
@@ -101,6 +104,7 @@ func _reload_with_mine_price() -> bool:
 func _reset_prices() -> bool:
 	step("reset the Mine wood row")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	await _touch(TUNING_BUTTON)
 	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	var reset: Button = current_scene.get_node(MINE_WOOD + RESET)
@@ -161,6 +165,7 @@ func _confirm_reset_all() -> bool:
 func _edit_building_costs() -> bool:
 	step("open Tuning on Building costs")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	if not current_scene.get_node(TUNING_BUTTON).is_visible_in_tree():
 		return _fail("Menu touch did not show Tuning")
 	await _touch(TUNING_BUTTON)

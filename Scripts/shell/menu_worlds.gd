@@ -16,12 +16,38 @@ func _init(main_menu: PanelContainer) -> void:
 
 func _on_worlds_pressed() -> void:
 	var panel := _worlds_panel()
-	menu.main_menu.hide()
-	panel.show()
+	menu.show_worlds()
+	focus_action("HostButton")
 	_refresh_worlds()
 	var scroll := panel.get_node_or_null("Margin/VBox/Body/ListInset/Scroll") as ScrollContainer
 	if scroll:
 		scroll.scroll_vertical = 0
+
+
+func show_pages(worlds: bool, gameplay: bool) -> void:
+	var panel := menu.get_parent().get_node_or_null("WorldsPanel") as PanelContainer
+	if panel == null:
+		if not worlds and not gameplay:
+			return
+		panel = _worlds_panel()
+	panel.get_node("Margin/VBox").visible = worlds
+	panel.get_node("Margin/GameplaySettings").visible = gameplay
+	panel.visible = worlds or gameplay
+
+
+func focus_action(action: String) -> void:
+	_worlds_panel().get_node("Margin/VBox/Body/Actions/" + action).grab_focus()
+
+
+func _open_gameplay() -> void:
+	menu.letter_keyboard.close()
+	menu.show_gameplay_settings()
+	_worlds_panel().get_node("Margin/GameplaySettings/Back").grab_focus()
+
+
+func back_from_gameplay() -> void:
+	menu.show_worlds()
+	focus_action("GameplaySettingsButton")
 
 
 func host_name_entry() -> LineEdit:
@@ -104,8 +130,6 @@ func _worlds_panel() -> PanelContainer:
 	empty.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	empty.offset_top = 12.0
 	list.add_child(empty)
-	var gameplay := GameplayPanel.instantiate()
-	body.add_child(gameplay)
 	var actions := VBoxContainer.new()
 	actions.name = "Actions"
 	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -118,7 +142,8 @@ func _worlds_panel() -> PanelContainer:
 	_world_button(actions, "NewWorld", menu._on_new_world_pressed).text = "New world"
 	_world_button(actions, "HostButton", menu._on_host_button_pressed).text = "Host"
 	_world_button(actions, "MapSettingsButton", menu._on_map_settings_pressed).text = "Map Settings"
-	_world_button(actions, "Back", _on_worlds_back_pressed).add_to_group("ui_back")
+	_world_button(actions, "GameplaySettingsButton", _open_gameplay).text = "Gameplay Settings"
+	_world_button(actions, "Back", menu._on_worlds_back_pressed).add_to_group("ui_back")
 	for button: Button in actions.get_children():
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -157,17 +182,19 @@ func _worlds_panel() -> PanelContainer:
 	# Confirm, rename and status sit under the title, not under the list, so
 	# the letter keyboard does not cover Yes/Confirm.
 	box.move_child(body, box.get_child_count() - 1)
+	var gameplay_page := VBoxContainer.new()
+	gameplay_page.name = "GameplaySettings"
+	gameplay_page.hide()
+	margin.add_child(gameplay_page)
+	var gameplay_title := Label.new()
+	gameplay_title.text = "Gameplay Settings"
+	gameplay_title.theme_type_variation = &"TitleLabel"
+	gameplay_page.add_child(gameplay_title)
+	var gameplay := GameplayPanel.instantiate() as ScrollContainer
+	gameplay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gameplay_page.add_child(gameplay)
+	_world_button(gameplay_page, "Back", back_from_gameplay).add_to_group("ui_back")
 	menu.get_parent().add_child(panel)
-	# Mirror the title space below the shared body.
-	var title_space := ceili(title.get_combined_minimum_size().y)
-	margin.add_theme_constant_override(
-		"margin_bottom",
-		(
-			margin.get_theme_constant("margin_bottom")
-			+ title_space
-			+ box.get_theme_constant("separation")
-		)
-	)
 	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		var style := actions.get_theme_stylebox(state, &"Button").duplicate() as StyleBox
 		style.content_margin_top = 0
@@ -308,7 +335,6 @@ func _on_delete_no_pressed() -> void:
 
 
 func _on_worlds_back_pressed() -> void:
+	menu.letter_keyboard.close()
 	_on_delete_no_pressed()
 	_on_rename_no_pressed()
-	_worlds_panel().hide()
-	menu.main_menu.show()

@@ -114,7 +114,8 @@ func run() -> void:
 func _check_host_game_settings(raw: ScrollContainer) -> bool:
 	step("open-host-game-settings")
 	await click(MENU_BUTTON)
-	await click(MENU_PANEL + "/Panel/Margin/VBox/MapSettings")
+	await click(ADMIN_BUTTON)
+	await click(ADMIN_PAGE + "/MapSettings")
 	await click(ADVANCED)
 	await click(FORM + "/Seeds/Header")
 	var header: Control = current_scene.get_node(FORM + "/Game/Header")

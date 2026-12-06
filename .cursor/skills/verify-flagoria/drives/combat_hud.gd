@@ -8,6 +8,8 @@ const HEARTS := "CanvasLayer1/HeartsHud"
 const SCORE := "CanvasLayer1/ScoreHud"
 const ATTACK_BUTTON := "CanvasLayer1/TouchScreenButton"
 const RESUME_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Resume"
+const SETTINGS_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/Settings"
+const SETTINGS_PAGE := MENU_PANEL + "/Panel/Margin/Settings"
 const FULL_HEALTH := 6  ## half-hearts (Scripts/player/player_health.gd)
 ## The aimed swing: a drag this far from the button's centre (viewport px,
 ## past the 8 px dead zone) at this angle. -60 degrees is 30 degrees right of
@@ -19,6 +21,18 @@ const SWING_TIMEOUT_S := 2.0
 
 
 func run() -> void:
+	if DisplayServer.get_name() != "headless":
+		var configured := OS.get_environment("VERIFY_WINDOW_SIZE").split("x")
+		var window_size := Vector2i(1280, 720)
+		if configured.size() == 2:
+			window_size = Vector2i(configured[0].to_int(), configured[1].to_int())
+		root.size = window_size
+		DisplayServer.window_set_size(window_size)
+		for frame in 12:
+			await process_frame
+		if DisplayServer.window_get_size() != window_size:
+			_fail("could not size the Pause menu drive to %s" % window_size)
+			return
 	if not await start_game():
 		return
 	var ok := true
@@ -82,6 +96,8 @@ func run() -> void:
 	print("combat_hud: swing under the menu %s" % hero().isAttacking)
 	ok = ok and not hero().isAttacking
 	await snapshot("menu-open")
+	if not await _visit_pause_settings():
+		return
 	await click(RESUME_BUTTON)
 	await process_frame
 	print("combat_hud: menu closed %s" % (not panel.is_visible_in_tree()))
@@ -90,6 +106,32 @@ func run() -> void:
 	ok = ok and await _sword_los_shots()
 
 	done(ok)
+
+
+func _visit_pause_settings() -> bool:
+	step("open Pause Settings and return with Back")
+	var menu_rows: Control = current_scene.get_node(RESUME_BUTTON.get_base_dir())
+	var settings: Control = current_scene.get_node(SETTINGS_PAGE)
+	if settings.is_visible_in_tree() or not menu_rows.is_visible_in_tree():
+		return _fail("Pause did not open at the choices")
+	await click(SETTINGS_BUTTON)
+	var music: HSlider = settings.get_node("MusicVolumeRow/MusicVolume")
+	var sfx: HSlider = settings.get_node("SFXVolumeRow/SFXVolume")
+	if (
+		menu_rows.is_visible_in_tree()
+		or not music.is_visible_in_tree()
+		or not sfx.is_visible_in_tree()
+	):
+		return _fail("Settings did not replace the Pause choices with both volume controls")
+	await snapshot("pause-settings")
+	await click(SETTINGS_PAGE + "/Back")
+	if not menu_rows.is_visible_in_tree() or settings.is_visible_in_tree():
+		return _fail("Settings Back did not return to Pause")
+	await tap_key(KEY_ENTER)
+	if not settings.is_visible_in_tree():
+		return _fail("Back did not return focus to the Settings button")
+	await tap_key(KEY_ESCAPE)
+	return menu_rows.is_visible_in_tree() or _fail("Escape did not return to Pause")
 
 
 ## Paint a closed pad east of the hero with a palisade, then an open gate;

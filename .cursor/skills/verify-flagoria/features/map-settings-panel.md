@@ -5,7 +5,7 @@ Source: Scripts/ui/MapAdminPanel.gd
 Source: Scripts/world/MapGenParams.gd
 Source: Scripts/world/map_gen.gd
 
-Main Menu → **Worlds** → **Map Settings** opens the Map Generation panel. The in-game host menu opens the same panel with **Host with these** disabled.
+Main Menu → **Worlds** → **Map Settings** opens the Map Generation panel. In a match, **Menu → Admin → Map Settings** opens the same panel with **Host with these** disabled.
 
 - **Island size** sets island radius, archipelago spacing, archipelago island radius, and half-world extent in tiles. Small uses 80 / 80 / 40 / 512, Medium 140 / 112 / 52 / 768, and Big 200 / 144 / 64 / 1024. Home Island uses Medium’s outer settings and a separate 40-tile home radius. The archipelago fields govern the common presets, including open sea beyond the world extent. The island radius is available to single-island maps when Advanced turns archipelago spacing off.
 - **Biome size** sets biome frequency. Small uses 0.006, Medium 0.003, and Big 0.002. The lower frequency makes larger biome regions.
@@ -13,7 +13,7 @@ Main Menu → **Worlds** → **Map Settings** opens the Map Generation panel. Th
 - New settings start at Home Island / Medium / Any. See [Home island](./home-island.md) for the starting landmass and crossing. A fresh host starts near wood reachable on foot. If there is none within seven walking steps plus an adjacent chop, generation adds up to three trees. The fallback trees regenerate from the saved or synced map inputs like other plants.
 - **Advanced** opens the scrolling raw controls. Tap a header to show or hide its fields. **Seeds** starts open with the five seeds in two columns. **Noise**, **Chunks**, **Terrain**, **Foliage**, and **Game** start closed. **Game** includes the day/night toggle. The headers follow the `@export_group` declarations in MapGenParams.
 - The seed and spin fields use the touch number pad. Existing map values populate the raw fields and presets show **Custom** when the values do not match a preset. Advanced starts closed each time the panel opens.
-- **Random seeds** rerolls seeds. **Random specs** rerolls the common choices and seeds in the common view, or the raw generation specs and seeds in Advanced. **Defaults** restores new-world inputs. **Back** saves the settings and returns to Worlds or, when opened in a match, to the world. **Host with these** starts a world with the selected inputs.
+- **Random seeds** rerolls seeds. **Random specs** rerolls the common choices and seeds in the common view, or the raw generation specs and seeds in Advanced. **Defaults** restores new-world inputs. **Back** saves the settings and returns to Worlds or, when opened in a match, to Admin. **Host with these** starts a world with the selected inputs.
 
 ## Verification
 

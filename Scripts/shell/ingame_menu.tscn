@@ -48,8 +48,9 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="Pause/Panel"]
-custom_minimum_size = Vector2(140, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
+theme_type_variation = &"ScreenMargin"
 
 [node name="VBox" type="VBoxContainer" parent="Pause/Panel/Margin"]
 layout_mode = 2
@@ -76,59 +77,14 @@ text = "Scores"
 layout_mode = 2
 text = "Customize HUD"
 
-[node name="MapSettings" type="Button" parent="Pause/Panel/Margin/VBox"]
+[node name="Settings" type="Button" parent="Pause/Panel/Margin/VBox"]
 layout_mode = 2
-text = "Map Settings"
+text = "Settings"
 
-[node name="ResourceGrants" type="HBoxContainer" parent="Pause/Panel/Margin/VBox"]
+[node name="Admin" type="Button" parent="Pause/Panel/Margin/VBox"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="AddWood" type="Button" parent="Pause/Panel/Margin/VBox/ResourceGrants"]
-custom_minimum_size = Vector2(0, 24)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "+100 wood"
-
-[node name="MaxResources" type="Button" parent="Pause/Panel/Margin/VBox/ResourceGrants"]
-custom_minimum_size = Vector2(0, 24)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "Max resources"
-
-[node name="Tuning" type="Button" parent="Pause/Panel/Margin/VBox/ResourceGrants"]
-visible = false
-custom_minimum_size = Vector2(0, 24)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "Tuning"
-
-[node name="MusicVolumeRow" type="HBoxContainer" parent="Pause/Panel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-
-[node name="Label" type="Label" parent="Pause/Panel/Margin/VBox/MusicVolumeRow"]
-layout_mode = 2
-text = "Music volume"
-
-[node name="MusicVolume" type="HSlider" parent="Pause/Panel/Margin/VBox/MusicVolumeRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-max_value = 1.0
-step = 0.05
-tooltip_text = "Music volume"
-accessibility_name = "Music volume"
-
-[node name="MusicValue" type="Label" parent="Pause/Panel/Margin/VBox/MusicVolumeRow"]
-custom_minimum_size = Vector2(24, 0)
-layout_mode = 2
-text = "100%"
-horizontal_alignment = 2
+text = "Admin"
 
 [node name="MainMenu" type="Button" parent="Pause/Panel/Margin/VBox"]
 layout_mode = 2
@@ -139,6 +95,99 @@ custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="Settings" type="VBoxContainer" parent="Pause/Panel/Margin"]
+visible = false
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Pause/Panel/Margin/Settings"]
+layout_mode = 2
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="MusicVolumeRow" type="HBoxContainer" parent="Pause/Panel/Margin/Settings"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Pause/Panel/Margin/Settings/MusicVolumeRow"]
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+text = "Music"
+
+[node name="MusicVolume" type="HSlider" parent="Pause/Panel/Margin/Settings/MusicVolumeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+accessibility_name = "Music volume"
+
+[node name="MusicValue" type="Label" parent="Pause/Panel/Margin/Settings/MusicVolumeRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="SFXVolumeRow" type="HBoxContainer" parent="Pause/Panel/Margin/Settings"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Pause/Panel/Margin/Settings/SFXVolumeRow"]
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+text = "Sound effects"
+
+[node name="SFXVolume" type="HSlider" parent="Pause/Panel/Margin/Settings/SFXVolumeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+accessibility_name = "Sound effects volume"
+
+[node name="SFXValue" type="Label" parent="Pause/Panel/Margin/Settings/SFXVolumeRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Back" type="Button" parent="Pause/Panel/Margin/Settings" groups=["ui_back"]]
+layout_mode = 2
+text = "Back"
+
+[node name="Admin" type="VBoxContainer" parent="Pause/Panel/Margin"]
+visible = false
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Pause/Panel/Margin/Admin"]
+layout_mode = 2
+text = "Admin"
+horizontal_alignment = 1
+
+[node name="AddWood" type="Button" parent="Pause/Panel/Margin/Admin"]
+layout_mode = 2
+text = "+100"
+tooltip_text = "Add 100 wood"
+accessibility_name = "Add 100 wood"
+expand_icon = true
+theme_override_constants/icon_max_width = 16
+
+[node name="MaxResources" type="Button" parent="Pause/Panel/Margin/Admin"]
+layout_mode = 2
+text = "Max resources"
+
+[node name="MapSettings" type="Button" parent="Pause/Panel/Margin/Admin"]
+layout_mode = 2
+text = "Map Settings"
+
+[node name="Tuning" type="Button" parent="Pause/Panel/Margin/Admin"]
+layout_mode = 2
+text = "Tuning"
+
+[node name="Back" type="Button" parent="Pause/Panel/Margin/Admin" groups=["ui_back"]]
+layout_mode = 2
+text = "Back"
 
 [node name="HudLayoutEdit" parent="." instance=ExtResource("4_hud_edit")]
 
