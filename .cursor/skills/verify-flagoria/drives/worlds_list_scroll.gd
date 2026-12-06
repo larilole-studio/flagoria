@@ -1,12 +1,14 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --display
-## Worlds list inset and touch scroll at desktop and wide landscape sizes.
+## Worlds list inset, action layout and touch scroll at landscape sizes.
 
 const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
-const SCROLL := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/ListInset/Scroll"
+const WORLDS_CONTENT := "CanvasLayer2/WorldsPanel/Margin/VBox"
+const SCROLL := WORLDS_CONTENT + "/Body/ListInset/Scroll"
 const LIST := SCROLL + "/List"
 const SAVE_COUNT := 16
-const WORLDS_BACK := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/Back"
+const WORLDS_ACTIONS := WORLDS_CONTENT + "/Body/Actions"
+const WORLDS_BACK := WORLDS_ACTIONS + "/Back"
 
 
 func run() -> void:
@@ -25,6 +27,7 @@ func run() -> void:
 	for spec in [
 		{"name": "desktop", "size": Vector2i(1920, 1080)},
 		{"name": "landscape", "size": Vector2i(2400, 1080)},
+		{"name": "compact-landscape", "size": Vector2i(960, 540)},
 	]:
 		step("scroll-%s" % spec["name"])
 		if not await _capture_scroll(spec["name"], spec["size"]):
@@ -74,13 +77,56 @@ func _capture_scroll(label: String, size: Vector2i) -> bool:
 	print(
 		"worlds list %s (%s): top %.0f, bottom %.0f px" % [label, root.size, clip_top, bottom_gap]
 	)
-	if root.size != size or bottom_gap < 180.0 or absf(clip_top - bottom_gap) > 32.0:
+	if (
+		root.size != size
+		or bottom_gap < size.y / 6.0
+		or absf(clip_top - bottom_gap) > size.y * 0.03
+	):
 		printerr("worlds_list_scroll drive: the list does not have a matching bottom inset")
 		return false
 	await snapshot("%s-top" % label)
+	if not _check_actions(label, clip_top, clip_bottom):
+		return false
 	var selected := await _select_last_save(label, scroll, list, clip_top, clip_bottom)
 	await click(WORLDS_BACK)
 	return selected
+
+
+func _check_actions(label: String, clip_top: float, clip_bottom: float) -> bool:
+	var actions: Control = current_scene.get_node(WORLDS_ACTIONS)
+	var load_button: Button = actions.get_node("Load")
+	var back_button: Button = actions.get_node("Back")
+	var top := to_window(load_button, Vector2.ZERO).y
+	var bottom := to_window(back_button, back_button.size).y
+	print("worlds actions %s: top %.0f, bottom %.0f px" % [label, top, root.size.y - bottom])
+	if absf(top - clip_top) > 2.0 or absf(bottom - clip_bottom) > 2.0:
+		printerr("worlds_list_scroll drive: actions do not share the list inset at %s" % label)
+		return false
+	var content: Control = current_scene.get_node(WORLDS_CONTENT)
+	var leading := to_window(content, Vector2.ZERO)
+	var trailing := Vector2(root.size) - to_window(content, content.size)
+	if minf(minf(leading.x, leading.y), minf(trailing.x, trailing.y)) < root.size.y * 0.04:
+		printerr("worlds_list_scroll drive: Worlds has insufficient outer margin at %s" % label)
+		return false
+	var previous_bottom := top
+	for button: Button in actions.get_children():
+		var button_top := to_window(button, Vector2.ZERO).y
+		var button_bottom := to_window(button, button.size).y
+		if (
+			not button.is_visible_in_tree()
+			or button_top < previous_bottom
+			or button_bottom > clip_bottom + 2.0
+			or button_bottom - button_top < 40.0
+		):
+			printerr(
+				(
+					"worlds_list_scroll drive: %s does not fit as a tap target at %s"
+					% [button.name, label]
+				)
+			)
+			return false
+		previous_bottom = button_bottom
+	return true
 
 
 func _select_last_save(
