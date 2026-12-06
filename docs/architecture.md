@@ -214,6 +214,7 @@ A walled court still has a way out. The owner's hero walks through the four appr
 - `Scripts/ui/number_pad.gd`
 - `Scripts/ui/parchment_map.gd`
 - `Scripts/ui/radial_menu.gd`
+- `Scripts/ui/resource_amounts.gd`
 - `Scripts/ui/resource_hud.gd`
 - `Scripts/ui/round_hud_style.gd`
 - `Scripts/ui/score_hud.gd`

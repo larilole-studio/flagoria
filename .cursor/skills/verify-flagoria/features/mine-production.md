@@ -4,6 +4,7 @@ Drive: drives/mine_production.gd
 Source: Scripts/mechanics/structures/mine_production.gd
 Source: Scripts/mechanics/structures/building_levels.gd
 Source: Scripts/mechanics/structures/production_upgrades.gd
+Source: Scripts/ui/resource_amounts.gd
 Source: Scripts/mechanics/structures/placement_production.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/structures/structure_saves.gd

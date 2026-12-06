@@ -2,6 +2,8 @@ extends Node
 ## A producer's building menu requests a single upgrade. The host owns the
 ## level, validates access and funds, and broadcasts the updated placement.
 
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
+
 var _selected := 0
 var _panel: PanelContainer
 var _info: RichTextLabel
@@ -25,10 +27,10 @@ func _ready() -> void:
 	var rows := VBoxContainer.new()
 	rows.name = "Rows"
 	_panel.add_child(rows)
-	_info = RoundHudStyle.resource_line(8)
+	_info = ResourceAmounts.resource_line(8)
 	_info.name = "Rate"
 	rows.add_child(_info)
-	_next = RoundHudStyle.resource_line(10)
+	_next = ResourceAmounts.resource_line(10)
 	_next.name = "Quote"
 	rows.add_child(_next)
 	_upgrade = Button.new()
@@ -66,7 +68,7 @@ func _process(_delta: float) -> void:
 	var price := BuildingLevels.price(kind, upgrade + 1)
 	var sticker := "stone" if kind == "mine" else "log"
 	var rate := BuildingLevels.per_minute(kind, upgrade)
-	RoundHudStyle.set_resource_line(
+	ResourceAmounts.set_resource_line(
 		_info, ["%s · Lv %d · " % [kind.capitalize(), upgrade + 1]] + _rate(sticker, rate)
 	)
 	_upgrade.visible = entry["owner"] == peer_id and price != Vector2i.ZERO
@@ -76,15 +78,15 @@ func _process(_delta: float) -> void:
 		var gain := (
 			BuildingLevels.per_minute(kind, upgrade + 1) - BuildingLevels.per_minute(kind, upgrade)
 		)
-		RoundHudStyle.set_resource_line(
-			_next, RoundHudStyle.resource_price(price) + [" · "] + _rate(sticker, gain, "+")
+		ResourceAmounts.set_resource_line(
+			_next, ResourceAmounts.resource_price(price) + [" · "] + _rate(sticker, gain, "+")
 		)
 	_panel.visible = not HudLayoutVisual.blocks_hud_actions()
 
 
 static func _rate(sticker: String, per_minute: float, prefix := "") -> Array:
 	var digits := ("%.1f" % per_minute).trim_suffix(".0")
-	return RoundHudStyle.resource_amount(sticker, "%s%s/min" % [prefix, digits])
+	return ResourceAmounts.resource_amount(sticker, "%s%s/min" % [prefix, digits])
 
 
 func _within_reach(entry: Dictionary, peer_id: int) -> bool:
