@@ -1,6 +1,7 @@
 class_name BuildPreview
 extends RefCounted
 
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 
 const VALID_TINT := Color(0.2, 0.85, 0.3, 0.42)
@@ -28,8 +29,37 @@ static func draw_cells(
 			canvas.draw_rect(rect.grow(-0.5), Color(edge, 0.95), false, 1.0)
 
 
-static func draw_label(canvas: Node2D, point: Vector2, text: String, refused: bool) -> void:
-	if text.is_empty():
+static func label_parts(build: BuildPlacement) -> Array:
+	if build.tool == BuildPlacement.Tool.WALL and not build.wall.refusal.is_empty():
+		return _refusal_label(build, build.wall.refusal)
+	if build.tool == BuildPlacement.Tool.DEMOLISH and build.reasons.is_empty():
+		return ResourceAmounts.resource_price(build.price, "+")
+	var parts := ResourceAmounts.resource_price(build.price) if build.price != Vector2i.ZERO else []
+	if not parts.is_empty() and not build.reasons.is_empty():
+		parts.append(" — ")
+	for i in build.reasons.size():
+		if i > 0:
+			parts.append(", ")
+		parts.append_array(_refusal_label(build, build.reasons[i]))
+	return parts
+
+
+static func _refusal_label(build: BuildPlacement, reason: String) -> Array:
+	match reason:
+		BuildCosts.NOT_ENOUGH_WOOD, BuildCosts.NOT_ENOUGH_STONE, BuildCosts.NOT_ENOUGH_WOOD_AND_STONE:
+			if build.shortfall != Vector2i.ZERO:
+				return ["Short "] + ResourceAmounts.resource_price(build.shortfall)
+			var unit := BuildCosts.price(BuildToolRow.placement_kind(build.tool))
+			if reason == BuildCosts.NOT_ENOUGH_WOOD:
+				unit.y = 0
+			elif reason == BuildCosts.NOT_ENOUGH_STONE:
+				unit.x = 0
+			return ["Need at least "] + ResourceAmounts.resource_price(unit)
+	return [reason]
+
+
+static func draw_label(canvas: Node2D, point: Vector2, parts: Array, refused: bool) -> void:
+	if parts.is_empty():
 		return
 	var font := ThemeDB.fallback_font
 	const FONT_SIZE := 13
@@ -37,23 +67,48 @@ static func draw_label(canvas: Node2D, point: Vector2, text: String, refused: bo
 	var visible := (
 		canvas.get_global_transform_with_canvas().affine_inverse() * canvas.get_viewport_rect()
 	)
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	const ICON_SIZE := 13.0
+	var widths := PackedFloat32Array()
+	var width := 0.0
+	for part: Variant in parts:
+		var part_width := (
+			ICON_SIZE
+			if part is Texture2D
+			else font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+		)
+		widths.append(part_width)
+		width += part_width
 	anchor.x = clampf(
 		anchor.x, visible.position.x + 4, maxf(visible.position.x + 4, visible.end.x - width - 4)
 	)
 	anchor.y = clampf(anchor.y, visible.position.y + FONT_SIZE, visible.end.y - 4)
-	canvas.draw_string_outline(
-		font, anchor, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 3, Color(0.15, 0.10, 0.20)
-	)
-	canvas.draw_string(
-		font,
-		anchor,
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		FONT_SIZE,
-		REASON_COLOR if refused else COST_COLOR
-	)
+	for i in parts.size():
+		var part: Variant = parts[i]
+		if part is Texture2D:
+			canvas.draw_texture_rect(
+				part, Rect2(anchor - Vector2(0, ICON_SIZE - 2), Vector2.ONE * ICON_SIZE), false
+			)
+		else:
+			canvas.draw_string_outline(
+				font,
+				anchor,
+				part,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				FONT_SIZE,
+				3,
+				Color(0.15, 0.10, 0.20)
+			)
+			canvas.draw_string(
+				font,
+				anchor,
+				part,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				FONT_SIZE,
+				REASON_COLOR if refused else COST_COLOR
+			)
+		anchor.x += widths[i]
 
 
 static func show_refusal(

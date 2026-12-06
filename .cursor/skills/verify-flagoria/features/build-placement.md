@@ -112,3 +112,5 @@ and the 10-wood charge through input.
 Client placements use the same host-side range, cost and geometry checks.
 Host refusals reuse the red placement reason. A wall tip advances after the
 host accepts its starter or extension. See the [paired drive](./interact-mode.md#paired-drive).
+
+World-space price and shortage prompts pair HUD resource icons with numeric amounts.
