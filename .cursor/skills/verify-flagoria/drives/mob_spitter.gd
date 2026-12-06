@@ -32,18 +32,28 @@ func run() -> void:
 		return
 	await snapshot("spitter-wind-up")
 	var health := hero().get_node("Health") as PlayerHealth
+	if await _watch_hit(health) and await _use_cover(health):
+		await _defeat_spitter()
+
+
+func _watch_hit(health: PlayerHealth) -> bool:
 	var before := health.health
 	step("stand still and take a projectile hit")
 	if not await wait_until(func() -> bool: return _flight() != null, 2.0):
-		_fail("spitter: no shot appeared")
-		return
+		return _fail("spitter: no shot appeared")
+	var shot := _flight()
+	var from := shot.global_position
+	if not await wait_until(
+		func() -> bool:
+			return is_instance_valid(shot) and shot.global_position.distance_to(from) >= 12.0,
+		1.0
+	):
+		return _fail("spitter: no clear view of the projectile in flight")
 	await snapshot("spit-in-flight")
 	if not await wait_until(func() -> bool: return health.health == before - 1, 3.0):
-		_fail("spitter: projectile did not take a half-heart")
-		return
+		return _fail("spitter: projectile did not take a half-heart")
 	await snapshot("spit-hit")
-	if await _use_cover(health):
-		await _defeat_spitter()
+	return true
 
 
 func _use_cover(health: PlayerHealth) -> bool:
@@ -136,7 +146,7 @@ func _build_cover() -> Vector2i:
 func _wall_impact(cell: Vector2i) -> bool:
 	for child in _shots.get_children():
 		var shot := child as MobSpitProjectile
-		if shot != null and shot.impacted and _cell_at(shot.global_position) == cell:
+		if shot != null and shot.impacted and _cell_at(shot.global_position + shot.heading) == cell:
 			return true
 	return false
 
