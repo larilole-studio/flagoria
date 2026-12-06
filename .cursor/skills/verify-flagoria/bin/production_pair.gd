@@ -19,13 +19,13 @@ func run() -> void:
 	if client_pid == -1:
 		_fail("production: could not start the joiner")
 		return
-	var ok := await play_host(client_pid)
+	var ok := await _designate_fixture_peer() and await play_host(client_pid)
 	if OS.is_process_running(client_pid):
 		OS.kill(client_pid)
 	done(ok)
 
 
-func play_host(client_pid: int) -> bool:
+func _designate_fixture_peer() -> bool:
 	if not await wait_until(
 		func() -> bool: return get_multiplayer().get_peers().size() == 1, START_TIMEOUT_S
 	):
@@ -35,6 +35,10 @@ func play_host(client_pid: int) -> bool:
 	if not sessions.set_admin(get_multiplayer().get_peers()[0], true):
 		printerr("production: could not designate the signed fixture profile as admin")
 		return false
+	return true
+
+
+func play_host(client_pid: int) -> bool:
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	var output := inventory.count_of(output_resource())
@@ -97,7 +101,12 @@ func join_game() -> bool:
 		return false
 	step("join localhost")
 	await click(JOIN_BUTTON)
-	return await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S)
+	var sessions: PlayerSessions = current_scene.get_node("PlayerSessions")
+	return await wait_until(
+		func() -> bool:
+			return hero() != null and sessions.is_admin(get_multiplayer().get_unique_id()),
+		START_TIMEOUT_S
+	)
 
 
 func play_joiner() -> bool:
@@ -110,12 +119,6 @@ func play_joiner() -> bool:
 		await _walk(action)
 		target = production_site(map, interaction)
 	if target == null:
-		return false
-	var sessions: PlayerSessions = current_scene.get_node("PlayerSessions")
-	if not await wait_until(
-		func() -> bool: return sessions.is_admin(get_multiplayer().get_unique_id()), 5.0
-	):
-		printerr("production: the fixture client did not receive its admin role")
 		return false
 	await grant_resources("AddWood" if is_mine() else "MaxResources")
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
