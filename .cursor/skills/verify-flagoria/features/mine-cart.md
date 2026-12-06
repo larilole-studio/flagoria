@@ -25,3 +25,6 @@ loop at 5 fps. When the owner is disconnected, it holds frame 12.
   footprint alignment, and sprite removal through the construction seam.
 - `test_mine_cart_late_join` checks that a real join snapshot shows producing
   and idle mines on both peers, and that the host parks a cart when its owner disconnects.
+
+The paired display drive starts the guest with fixture resources. It places
+through Buildings and checks the real placement debit and production credit.
