@@ -79,35 +79,37 @@ func _trade_target() -> Vector2i:
 
 
 func _trade() -> bool:
-	step("client approaches the trader and attempts an unaffordable exchange")
+	step("client approaches the trader and sees a disabled trade action")
 	var target := await _trade_target()
 	var panel: TraderPanel = current_scene.get_node(TRADER)
 	if target == Vector2i.MAX or not panel.visible:
 		return _check_failure("client could not open the trader from %s" % _feet())
 	var initial := BuildCosts.balance(_inventory)
-	await click(TRADER + "/Body/Exchange")
-	var feedback: RichTextLabel = panel.get_node("Body/Feedback")
-	if not await wait_until(
-		func() -> bool: return " ".join(feedback.get_parsed_text().split(" ", false)) == "Need 5",
-		3.0
-	):
+	var exchange: Button = panel.get_node("Body/Actions/Exchange")
+	var shortage: RichTextLabel = panel.get_node("Body/Details/Shortage")
+	if not exchange.disabled or not shortage.is_visible_in_tree():
 		await snapshot("trade-refusal-missing")
-		return _check_failure("expected host cost refusal, saw '%s'" % feedback.text)
+		return _check_failure("expected a visible shortage and disabled trade action")
+	await click(TRADER + "/Body/Actions/Exchange")
 	if BuildCosts.balance(_inventory) != initial or not await _observe_both("debits", target, 0):
-		return _check_failure("trade refusal changed inventory")
+		return _check_failure("disabled trade changed inventory")
 	await snapshot("trade-cost-refused")
-	await click(TRADER + "/Body/Header/Close")
+	await click(TRADER + "/Body/Actions/Close")
 
 	step("client exchanges wood for stone")
 	await grant_resources("AddWood")
 	await tap_cell(target)
-	await click(TRADER + "/Body/Exchange")
+	await click(TRADER + "/Body/Actions/Exchange")
+	var feedback: RichTextLabel = panel.get_node("Body/Details/Feedback")
 	if not await wait_until(
 		func() -> bool:
-			return " ".join(feedback.get_parsed_text().split(" ", false)) == "Received 2",
+			return (
+				feedback.is_visible_in_tree()
+				and feedback.get_parsed_text().strip_edges() == "+2 received"
+			),
 		3.0
 	):
-		return _check_failure("trade was not accepted: '%s'" % feedback.text)
+		return _check_failure("trade was not accepted: '%s'" % feedback.get_parsed_text())
 	await snapshot("client-trade-complete")
 	return (
 		BuildCosts.balance(_inventory) == initial + Vector2i(95, 2)

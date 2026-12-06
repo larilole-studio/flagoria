@@ -10,6 +10,8 @@ const DISTANCE := &"trader.distance"
 const WALL_CAP_LAYER := 6
 const REACH := 48.0
 const PICK_BOX := Rect2(-9, -24, 18, 30)
+const TOOLTIP_ANCHOR := Vector2(0, -18)
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
 var _finger := -1
 var _start := Vector2.ZERO
@@ -101,7 +103,7 @@ func _buy() -> void:
 		var reported := _inventory.count_of(Inventory.WOOD) + _inventory.processed_charges.x
 		if rpc_id(1, &"request_trade", quoted, reported) == OK:
 			_trade_pending = true
-			_panel.set_trade_enabled(false)
+			_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
 
 
 @rpc("any_peer", "reliable", "call_remote")
@@ -118,24 +120,34 @@ func receive_trade(refusal: String, stone: int) -> void:
 	_trade_pending = false
 	if stone > 0:
 		_inventory.add(Inventory.STONE, stone)
-	_panel.set_trade_enabled(true)
 	if _panel.visible:
 		_show_result(refusal, stone)
 
 
 func _show_result(refusal: String, stone: int) -> void:
 	var price := offer()
-	if refusal == NOT_ENOUGH_WOOD:
-		_panel.present(price, "Need ", Vector2i(price.x, 0))
-	elif refusal.is_empty():
-		_panel.present(price, "Received ", Vector2i(0, stone))
+	var wood := _inventory.count_of(Inventory.WOOD)
+	var feedback: Array = []
+	if refusal.is_empty():
+		feedback = ResourceAmounts.resource_amount("stone", "+%d" % stone) + [" received"]
+	elif refusal == NOT_ENOUGH_WOOD:
+		if wood >= price.x:
+			feedback = ["Need "] + ResourceAmounts.resource_price(Vector2i(price.x, 0))
 	else:
-		_panel.present(price, refusal)
+		feedback = [refusal]
+	_panel.present(price, feedback)
+	_panel.update_availability(wood, _trade_pending)
 
 
 func _process(_delta: float) -> void:
-	if _panel.visible and not _in_reach(_interaction.player, trader()):
+	if not _panel.visible:
+		return
+	var merchant := trader()
+	if not _in_reach(_interaction.player, merchant):
 		_panel.hide()
+		return
+	_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
+	_panel.place_at(merchant.get_global_transform_with_canvas() * TOOLTIP_ANCHOR)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -160,7 +172,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and _can_open_at(event.position)
 		):
 			_panel.present(offer())
-			_panel.set_trade_enabled(not _trade_pending)
+			_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
 			_panel.show()
 			get_viewport().set_input_as_handled()
 
