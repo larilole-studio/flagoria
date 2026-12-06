@@ -22,11 +22,11 @@ syncs to every peer and to late joiners. Named placements have their own
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_wall_health_damage_and_save`
+Time cost: `test_wall_health_damage_and_save`
 about 0.8 s in `tools/verify.sh`; `test_wall_break_two_players` about 10–15 s
 alone; stress runs it at the job's tier.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=wall_health_damage_and_save,wall_break_two_players`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=wall_health_damage_and_save,wall_break_two_players`.
 - **Proof.** `PASS test_wall_health_damage_and_save` and `PASS test_wall_break_two_players` with no following `FAIL`.
 - **Drive (live).** `bin/launch.sh drives/wall_health.gd --seed 11 --display`. Snapshots `wall-line`, `wall-cracked`, and `wall-broken`.
 

@@ -15,9 +15,7 @@ Player sprite sheets come from a layered generator; the Flagbearer sheet is the 
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`.
-
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh`. The generator smoke step (see [Headless verify](./headless-verify.md)) prints `PASS hero sheet (128, 256) used by the player scene` and, when Python 3 with Pillow is present, `PASS hero sheet regenerates identically`. Time cost: a few seconds inside `tools/verify.sh`.
+- **Proof.** The generator smoke step (see [Headless verify](./headless-verify.md)) prints `PASS hero sheet (128, 256) used by the player scene` and, when Python 3 with Pillow is present, `PASS hero sheet regenerates identically`. Time cost: a few seconds inside `tools/verify.sh`.
 
 ## Gotchas
 

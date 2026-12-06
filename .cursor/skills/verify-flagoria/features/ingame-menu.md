@@ -22,8 +22,7 @@ The in-game menu button (three bars, top right) or Esc opens a Pause panel with 
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the four tests add about 1 s to `tools/verify.sh` (~2.2 s alone with `--only=`).
+Time cost: the four tests add about 1 s to `tools/verify.sh` (~2.2 s alone with `--only=`).
 
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_ingame_menu_open_resume`, `-- test_ingame_menu_save`, `-- test_ingame_menu_leave`, `-- test_quit_prompt_on_back` with no `FAIL` after them. The leave test also checks the visible Music slider, immediate Music bus changes, a settings reload, and the next match.
 - **Drive (live).** `bin/launch.sh drives/combat_hud.gd` clicks the menu button, checks a touch aim does not start and no swing happens under the panel, captures `menu-open` with the Music volume row visible, then clicks Resume. `bin/launch.sh drives/chop_trees.gd --seed 49` saves through the panel (see [Chop trees (live drive)](./chop-trees.md)). `combat_hud` takes ~3 s.

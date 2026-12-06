@@ -45,14 +45,14 @@ adds collars ([Wall and tower junctions](./wall-junctions.md)).
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Placement and charge use the shared
+Placement and charge use the shared
 [construction seam](./construction-placement.md).
 `test_build_wall_segment_tip_and_gap` under 0.05 s (~1.8 s alone);
 `test_build_wall_preview_matches_commit` about 0.6 s (~2.3 s alone);
 `test_build_wall_first_must_touch_structure` about 0.5 s (~2.2 s alone). Drive
 about 20 s under xvfb.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_runs,building_seam_refund,build_picker_buttons,build_wall_segment_tip_and_gap,build_wall_preview_matches_commit,build_wall_first_must_touch_structure`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_runs,building_seam_refund,build_picker_buttons,build_wall_segment_tip_and_gap,build_wall_preview_matches_commit,build_wall_first_must_touch_structure`.
 - **Drive (live).** `bin/launch.sh drives/free_form_walls.gd --display`
   drags before Place and checks the one-tile quote, unchanged wood and
   unbuilt starter. It places that tile, enters Extend, drags a two-cell run

@@ -31,13 +31,13 @@ peer. A client cannot place a castle itself.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_castle_owners_two_players`
+Time cost: `test_castle_owners_two_players`
 about 8–15 s alone with `--only=` (three Godot peers). In the Netcode stress
 job it is one scenario at that job's tier (5 or 20). The drive is about 20–40 s
 under xvfb. `test_castle_sync_join` already in `tools/verify.sh` also checks
 the host castle's cells and the joiner's spawn.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=castle_owners_two_players`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=castle_owners_two_players`.
 - **Proof.** `PASS test_castle_owners_two_players`, with no `FAIL` after it. The test fails unless the first client and the host share two castles with owners 1 and the client's peer id, flags blue and red, and a blocking cell on each, and a late joiner matches a three-castle list that also includes a castle owned by the late joiner.
 - **Drive (live).** `bin/launch.sh drives/castle_sync.gd --seed 7 --display`. It hosts, a client joins, and the drive snapshots `host-castles` on an 854×480 phone window (both flags in view). The client writes `client-castles.png` in the same evidence directory, the joiner's view of those castles.
 

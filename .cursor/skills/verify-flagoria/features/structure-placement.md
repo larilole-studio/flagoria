@@ -20,8 +20,7 @@ A parsed structure file can be placed on the generated map at an anchor cell. `S
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: about 0.3 s per test in `tools/verify.sh` (~1.7 s each alone with `--only=`, against ~1.4 s for runner start-up); `test_structure_place_over_stump` and `test_structure_place_refuses_bridge` about 0.2 s each. `test_structure_sync_join` (`tests/net/test_structure_sync.gd`, host and two clients as `tests/cut_sync_probe.gd` processes) takes about 3.3 s alone, so about 2 s in `tools/verify.sh`, and runs 20 times in the Netcode stress job.
+Time cost: about 0.3 s per test in `tools/verify.sh` (~1.7 s each alone with `--only=`, against ~1.4 s for runner start-up); `test_structure_place_over_stump` and `test_structure_place_refuses_bridge` about 0.2 s each. `test_structure_sync_join` (`tests/net/test_structure_sync.gd`, host and two clients as `tests/cut_sync_probe.gd` processes) takes about 3.3 s alone, so about 2 s in `tools/verify.sh`, and runs 20 times in the Netcode stress job.
 
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_structure_place`, `-- test_structure_place_refused`, `-- test_structure_place_refuses_bridge`, `-- test_structure_place_over_stump` and `-- test_structure_sync_join` with no `FAIL` after them.
 - **Drive (live).** Host from the main menu: the starting castle is a placed structure. Join that host from a second instance: the castle's walls block the joiner too.

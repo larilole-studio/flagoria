@@ -18,9 +18,9 @@ A world save keeps the host's own progress in `player`: position, health, wood, 
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the two tests add about 2 s to `tools/verify.sh`. The live drive is about 25 s with `--display`.
+Time cost: the two tests add about 2 s to `tools/verify.sh`. The live drive is about 25 s with `--display`.
 
-- **Run.** `./tools/verify.sh`, or `godot --headless --path . --script res://tests/run_tests.gd -- --only=player_save_round_trip,player_save_legacy_defaults`.
+- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=player_save_round_trip,player_save_legacy_defaults`.
 - **Proof.** `-- test_player_save_round_trip` and `-- test_player_save_legacy_defaults` with no `FAIL` after them. The round trip is the hit, the wood, the score and the charted cell. The legacy test is the default player for fixtures `world_save_v1.json`, `world_save_v2.json` and `world_save_v3.json`.
 - **Drive (live).** `bin/launch.sh drives/player_save.gd --seed 49 --display`. Host, walk, chop the nearest plant, Save, Main menu, Worlds, Load. Shots `before_save` and `loaded` show the hero on the same ground with the same wood. `saved` shows the menu line `Saved:`.
 

@@ -12,9 +12,9 @@ Nights are more dangerous. The host's ambient caps follow the shared clock: the 
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_night_mob_caps` and `test_night_mob_dawn` add about 2 s to `tools/verify.sh`. `test_night_mob_sync` is about 6 s per run and is part of the netcode stress matrix. The live drive is about 15 s under xvfb.
+Time cost: `test_night_mob_caps` and `test_night_mob_dawn` add about 2 s to `tools/verify.sh`. `test_night_mob_sync` is about 6 s per run and is part of the netcode stress matrix. The live drive is about 15 s under xvfb.
 
-- **Run.** `./tools/verify.sh`. The sync scenario is `python3 tools/stress_netcode.py --only=test_night_mob_sync`.
+- **Stress.** `python3 tools/stress_netcode.py --only=test_night_mob_sync`.
 - **Proof.** `-- test_night_mob_caps` and `-- test_night_mob_dawn` appear in the verify log, no `FAIL` line follows either, and the run ends with `All tests passed.` and `Verification passed.` `test_night_mob_sync` passes on the stress run: both peers report the night phase, the same scale, and the same mob rows.
 - **Drive (live).** `bin/launch.sh drives/night_mobs.gd --seed 5 --display`. The mob rate slider is set to 0.5, then Host. The drive walks onto the grass and frames the cluster. Shots `day-mobs` and `night-mobs` are the same map. The night shot shows more mobs.
 

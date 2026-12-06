@@ -29,7 +29,7 @@ it (#493).
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: three headless tests
+Time cost: three headless tests
 `test_structure_rotation_four_turns` (~0.02 s), `test_structure_rotation_blocked`
 (~0.4 s) and `test_structure_rotation_save_roundtrip` (~0.5 s) in
 `tools/verify.sh`; drive `footprint_rotation` about 12 s under xvfb.

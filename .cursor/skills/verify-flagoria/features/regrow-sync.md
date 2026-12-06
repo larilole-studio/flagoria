@@ -15,9 +15,9 @@ In multiplayer the host alone decides when a stump regrows (#298), and tells eve
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_regrow_one_rpc_per_tick` and `test_regrow_refuses_non_host` each add about 0.2 s to `tools/verify.sh` (~2.1 s alone with `--only=`, against ~1.9 s for runner start-up). Both run in one process with a `MultiplayerAPIExtension` stand-in and open no network peer, so they add nothing to the Netcode stress job. The two-process proof is `test_regrow_sync_two_players` in [Cut sync](./cut-sync.md), unchanged in cost.
+Time cost: `test_regrow_one_rpc_per_tick` and `test_regrow_refuses_non_host` each add about 0.2 s to `tools/verify.sh` (~2.1 s alone with `--only=`, against ~1.9 s for runner start-up). Both run in one process with a `MultiplayerAPIExtension` stand-in and open no network peer, so they add nothing to the Netcode stress job. The two-process proof is `test_regrow_sync_two_players` in [Cut sync](./cut-sync.md), unchanged in cost.
 
-- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=regrow_one_rpc_per_tick,regrow_refuses_non_host` with scratch `XDG_*` dirs, or `./.cursor/skills/verify-flagoria/bin/drive-verify.sh`. Two processes: `python3 tools/stress_netcode.py -n 10 --only regrow_sync_two_players`.
+- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=regrow_one_rpc_per_tick,regrow_refuses_non_host` with scratch `XDG_*` dirs. Two processes: `python3 tools/stress_netcode.py -n 10 --only regrow_sync_two_players`.
 - **What the tests do.** `tests/net/test_regrow_batch.gd` loads the main scene with a stand-in `MultiplayerAPI` (`FakeApi`: a connected host with one peer, or client 2, that records RPCs and reports a chosen sender), cuts four plants near the origin on the first of a few seeds that has them, and moves play time past the 30 s delay. The batch test calls `regrow_due` once and reads the recorded RPCs, then applies the recorded message on a client scene of the same map. The guard test calls `apply_regrow_cells` as peers 3, 0 and 1.
 - **Proof.** `PASS test_regrow_one_rpc_per_tick (4 cells, 1 RPC)` and `PASS test_regrow_refuses_non_host`.
 

@@ -21,9 +21,8 @@ On touch screens the hero moves with an on-screen joystick and attacks with a ro
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: these ten tests add about 3.6 s to `tools/verify.sh` (~5 s alone with `--only=`); `test_letter_keyboard_minus_key`, `test_letter_keyboard_first_minus_replaces`, `test_letter_keyboard_third_row_fits`, `test_number_pad_selected_value_edit_keys` and `test_number_pad_minus_zero_commits_zero` are about 0.5 s of that together.
+Time cost: these ten tests add about 3.6 s to `tools/verify.sh` (~5 s alone with `--only=`); `test_letter_keyboard_minus_key`, `test_letter_keyboard_first_minus_replaces`, `test_letter_keyboard_third_row_fits`, `test_number_pad_selected_value_edit_keys` and `test_number_pad_minus_zero_commits_zero` are about 0.5 s of that together.
 
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_joystick_hold_keeps_moving`, `-- test_touch_controls_look`, `-- test_number_pad_first_key_replaces`, `-- test_number_pad_selected_value_edit_keys`, `-- test_number_pad_keycap_style`, `-- test_main_menu_letter_keyboard`, `-- test_letter_keyboard_minus_key`, `-- test_letter_keyboard_first_minus_replaces`, `-- test_letter_keyboard_third_row_fits`, `-- test_number_pad_minus_zero_commits_zero` with no `FAIL` after them.
 - **Drive (live).** `bin/launch.sh drives/combat_hud.gd` drags on the attack button with emulated touch events (see `touch_drag` in `drives/combat_hud.gd`).
 

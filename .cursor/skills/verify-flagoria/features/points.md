@@ -23,9 +23,8 @@ Players earn points for discovering ground and for killing mobs. The host owns e
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the eight tests add about 9 s to `tools/verify.sh` (~10 s alone with `--only=`, mostly engine start, the two-player servers, and `test_points_kill_late_join`). `test_points_mob_kill_once` is one loopback handshake, about 1 s. `test_points_kill_late_join` is a dedicated server plus two join probes, about 5 s.
+Time cost: the eight tests add about 9 s to `tools/verify.sh` (~10 s alone with `--only=`, mostly engine start, the two-player servers, and `test_points_kill_late_join`). `test_points_mob_kill_once` is one loopback handshake, about 1 s. `test_points_kill_late_join` is a dedicated server plus two join probes, about 5 s.
 
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_points_award`, `-- test_points_hud_in_scene`, `-- test_points_mob_kill`, `-- test_points_mob_kill_once`, `-- test_points_sync`, `-- test_points_discovery`, `-- test_points_discovery_two_players`, `-- test_points_kill_late_join` with no `FAIL` after them. `test_points_mob_kill_once` delivers the `mob_0` award twice and checks the score rose once on the host and on the client. `test_points_kill_late_join` credits `mob_0`, then a joiner must already have the map when the kill snapshot arrives, keep that total across a mob respawn, and see the new `mob_0` pay once.
 - **Drive (live).** `bin/launch.sh drives/combat_hud.gd` checks the HUD label matches the points total in a fresh game (the castle's land may already be in it; see [Combat and aiming](./combat-and-aiming.md)).
 
