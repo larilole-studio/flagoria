@@ -10,6 +10,10 @@ const ATTACK_BUTTON := "CanvasLayer1/TouchScreenButton"
 const RESUME_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Resume"
 const SETTINGS_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/Settings"
 const SETTINGS_PAGE := MENU_PANEL + "/Panel/Margin/Settings"
+const QUIT_PROMPT := "QuitLayer/QuitPrompt"
+const QUIT_CARD := QUIT_PROMPT + "/Dim/Center/Panel"
+const QUIT_BUTTONS := QUIT_CARD + "/Rows/Buttons/"
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const FULL_HEALTH := 6  ## half-hearts (Scripts/player/player_health.gd)
 ## The aimed swing: a drag this far from the button's centre (viewport px,
 ## past the 8 px dead zone) at this angle. -60 degrees is 30 degrees right of
@@ -105,7 +109,49 @@ func run() -> void:
 	step("sword-los")
 	ok = ok and await _sword_los_shots()
 
-	done(ok)
+	if not ok:
+		done(false)
+		return
+	await _quit_prompt(panel)
+
+
+func _quit_prompt(menu: Control) -> void:
+	step("request a window close and check the modal quit actions")
+	# Desktop close is a window-manager notification, rather than an InputEvent.
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await process_frame
+	await process_frame
+	await snapshot("quit-confirmation")
+	var card := current_scene.get_node_or_null(QUIT_CARD) as WorldTooltip
+	if card == null or paused or not Bounds.check(self, card, 2):
+		done(false)
+		return
+	await click(MENU_BUTTON)
+	if menu.is_visible_in_tree() or not card.is_visible_in_tree():
+		done(false)
+		return
+	await click(QUIT_BUTTONS + "Cancel")
+	if card.is_visible_in_tree():
+		done(false)
+		return
+
+	step("dismiss the quit prompt with Escape")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await tap_key(KEY_ESCAPE)
+	if card.is_visible_in_tree() or menu.is_visible_in_tree():
+		done(false)
+		return
+
+	step("confirm quit and check that it closes the session")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await process_frame
+	var prompt := current_scene.get_node(QUIT_PROMPT)
+	prompt.connect(
+		&"quit_confirmed",
+		func() -> void: done(get_multiplayer().multiplayer_peer is OfflineMultiplayerPeer)
+	)
+	await click(QUIT_BUTTONS + "Quit")
+	done(false)
 
 
 func _visit_pause_settings() -> bool:
