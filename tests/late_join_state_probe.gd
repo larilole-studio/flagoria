@@ -110,11 +110,6 @@ func save_cycle_host(main: Node) -> void:
 	if not await wait_for_peers(main, 1, WAIT_MS):
 		write_result({"error": "first peer did not connect"}, true)
 		return
-	fund_construction(main)
-	error = stage_construction(main, false)
-	if not error.is_empty():
-		write_result({"error": error}, true)
-		return
 	var peer := int(main.multiplayer.get_peers()[0])
 	var interaction: Interaction = main.get_node("World/Interaction")
 	Inventory.issue_yields(
@@ -130,6 +125,11 @@ func save_cycle_host(main: Node) -> void:
 		WAIT_MS
 	):
 		write_result({"error": "client position did not reach host"}, true)
+		return
+	fund_construction(main)
+	error = stage_construction(main, false)
+	if not error.is_empty():
+		write_result({"error": error}, true)
 		return
 	var gate := _place_returning_wall(visitor, peer)
 	if gate == Vector2i.MAX or not _stage_returning_soldier(main, visitor, peer, gate):
@@ -157,11 +157,17 @@ func save_cycle_host(main: Node) -> void:
 
 func _place_returning_wall(visitor: Node2D, peer: int) -> Vector2i:
 	var origin := world_map.local_to_map(visitor.position)
-	for distance in [2, 3]:
-		for direction: Vector2i in [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN]:
-			var cell := origin + direction * int(distance)
+	for dx in range(-2, 3):
+		for dy in range(-2, 3):
+			var offset := Vector2i(dx, dy)
+			if offset == Vector2i.ZERO or offset.length_squared() > 4:
+				continue
+			var cell := origin + offset
 			var footprint: Array[Vector2i] = [cell]
-			if world_map.is_clear_ground(cell) and world_map.place_wall_cells(footprint, peer):
+			if (
+				world_map.ground_is_walkable(world_map.predict_cell(cell)[0])
+				and world_map.place_wall_cells(footprint, peer)
+			):
 				return cell
 	return Vector2i.MAX
 
@@ -252,10 +258,22 @@ func _check_foreign_gate(main: Node, report: Dictionary) -> bool:
 		return false
 	report["foreign_gate_ready"] = true
 	write_result(report, true)
+	var saved_position: Vector2 = PlayerSave.position_of(_state_at(1)["before"])
+	# The returning client can rejoin as soon as the host reports the refusal.
+	# Leave two player widths clear of its saved point before setting that marker.
 	if not await wait_for_state(
-		func() -> bool: return _state_at(3).get("foreign_finished", false), WAIT_MS
+		func() -> bool:
+			return (
+				_state_at(3).get("foreign_finished", false)
+				and is_instance_valid(visitor)
+				and visitor.position.distance_to(saved_position) >= 16.0
+			),
+		WAIT_MS
 	):
-		write_result({"error": "fresh client did not complete the gate request"}, true)
+		write_result(
+			{"error": "fresh client did not complete the gate request and clear the saved pose"},
+			true
+		)
 		return false
 	var state: Dictionary = world_map.wall_state(gate)
 	report["foreign_refused"] = (
@@ -297,7 +315,7 @@ func save_cycle_client(main: Node) -> void:
 		func(at: Vector2i) -> bool:
 			return (
 				at.distance_to(world_map.resolve_player_spawn()) >= 8.0
-				and _clear_saved_position(at)
+				and world_map.predicted_clear(at)
 			)
 	)
 	if cell == Vector2i.MAX:
@@ -346,14 +364,6 @@ func save_cycle_client(main: Node) -> void:
 		var gates := main.get_node("World/StructureRequests") as StructureRequests
 		if not gates.toggle_wall_gate(_gate_cell()):
 			write_result({"error": "returning client gate request did not send"}, true)
-
-
-func _clear_saved_position(cell: Vector2i) -> bool:
-	for y in range(-1, 2):
-		for x in range(-1, 2):
-			if not world_map.is_clear_ground(cell + Vector2i(x, y)):
-				return false
-	return true
 
 
 func _watch_owner_restore(main: Node) -> void:
