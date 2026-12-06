@@ -104,9 +104,12 @@ A walled court still has a way out. The owner's hero walks through the four appr
 
 - `Scripts/mechanics/mobs/mob.gd`
 - `Scripts/mechanics/mobs/mob_catalog.gd`
+- `Scripts/mechanics/mobs/mob_projectiles.gd`
 - `Scripts/mechanics/mobs/mob_spawner.gd`
+- `Scripts/mechanics/mobs/mob_spit_projectile.gd`
 - `Scripts/mechanics/mobs/raid_director.gd`
 - `Scripts/mechanics/mobs/raid_step.gd`
+- `Scripts/mechanics/mobs/spitter.gd`
 
 #### `npcs/`
 

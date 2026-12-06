@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://Mobs/mob.tscn" id="1_base"]
+[ext_resource type="Script" path="res://Scripts/mechanics/mobs/spitter.gd" id="2_spitter"]
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_wind_up"]
+properties/0/path = NodePath(".:spit_winding")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+
+[node name="Spitter" instance=ExtResource("1_base")]
+script = ExtResource("2_spitter")
+
+[node name="WindUpSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_wind_up")

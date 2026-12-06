@@ -474,7 +474,11 @@ func _test_points_mob_kill() -> int:
 	print("-- test_points_mob_kill")
 	var fail := 0
 	var want_values := {
-		MobCatalog.SLIME: 5, MobCatalog.CRAB: 8, MobCatalog.PIGLET: 10, MobCatalog.SOLDIER: 10
+		MobCatalog.SLIME: 5,
+		MobCatalog.CRAB: 8,
+		MobCatalog.PIGLET: 10,
+		MobCatalog.SPITTER: 8,
+		MobCatalog.SOLDIER: 10
 	}
 	if (
 		Points.MOB_KILL_POINTS != want_values

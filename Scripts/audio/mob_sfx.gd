@@ -163,7 +163,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	var mob := get_parent() as Mob
 	if mob:
-		mob_type = mob.mob_type
+		mob_type = "slime" if mob.mob_type == MobCatalog.SPITTER else mob.mob_type
 	_rng.randomize()
 	idle_left = next_idle_delay()
 	for event in EVENTS:

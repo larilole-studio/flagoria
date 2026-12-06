@@ -21,6 +21,8 @@ func _test_mob_chase() -> int:
 	var fail := 0
 	var tested := 0
 	for mob in scene.get_node("World/Mobs").mobs():
+		if mob is Spitter:
+			continue
 		var spot = _chase_spot(world, mob, 3)
 		if spot == null:
 			continue

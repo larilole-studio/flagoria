@@ -47,6 +47,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Tool wheel](./tool-wheel.md) — hold the button beside Run for the centered tool radial; a short tap swaps back; Customize HUD can move that button (#574, #575).
 - [Shared radial menu](./radial-menu.md) — centered open ring, option explanations, confirmation, and modal input.
 - [Mobs](./mobs.md) — seeded placement, spawn rate, wander, chase, contact damage, sword hits, hidden on ungenerated ground, sounds, sync.
+- [Spitter](./mob-spitter.md) — a ranged grass mob, with wind-up and avoidable shots that hit cover.
 - [Mob home wandering](./mob-home-wander.md) — idle mobs wander and pause around individual home anchors.
 - [Trader NPC](./trader.md) — the host trades wood for stone with a stationary NPC in Interact mode.
 - [Mob band](./mob-band.md) — server spawn and despawn around players, caps, late joiners see the same names.
