@@ -104,13 +104,13 @@ func run() -> void:
 		done(false)
 		return
 
-	done(await _place_on_other_ground(map, interaction, hud, first))
+	done(await _refuse_second_sawmill(map, interaction, hud, first))
 
 
-func _place_on_other_ground(
+func _refuse_second_sawmill(
 	map: TileMap, interaction: Interaction, hud: ResourceHud, first: Vector2i
 ) -> bool:
-	step("place on different generated ground")
+	step("refuse a second sawmill on different generated ground")
 	var first_ground: Vector2i = map.get_cell_atlas_coords(0, first)
 	var second: Variant = _site_on_other_ground(map, interaction, first_ground)
 	for action in ["ui_down", "ui_right", "ui_up", "ui_left", "ui_left", "ui_down"]:
@@ -121,9 +121,20 @@ func _place_on_other_ground(
 	if second == null:
 		printerr("place sawmill: no reachable site on a different ground tile")
 		return false
-	await _drag(map, interaction, second)
-	await snapshot("sawmill-placed-other-ground")
-	return _placed(map, hud, second, "969")
+	var limit_shown := [false]
+	await _drag(
+		map,
+		interaction,
+		second,
+		func() -> void:
+			limit_shown[0] = interaction.build.reasons.has(ConstructionPlacer.BUILDING_LIMIT)
+			await snapshot("sawmill-limit-refused")
+	)
+	return (
+		limit_shown[0]
+		and map.structure_placement_at(second).is_empty()
+		and _placed(map, hud, first, "984")
+	)
 
 
 func _sites(map: TileMap, interaction: Interaction) -> Dictionary:

@@ -44,6 +44,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not is_instance_valid(_interaction.player):
+		return
 	if event is InputEventScreenTouch and not event.pressed and not event.canceled:
 		if _interaction.touch_on_hud(event.position):
 			return

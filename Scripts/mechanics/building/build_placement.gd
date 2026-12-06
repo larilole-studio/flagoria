@@ -322,6 +322,8 @@ func _update_footprint_preview(
 	cell_ok.clear()
 	var one: Array[Vector2i] = [anchor]
 	reasons = _placer.can_place_geometry(kind, one, _rotate.quarter_turns)
+	if _placer.placement_limit_reached(kind, _interaction.multiplayer.get_unique_id()):
+		reasons.append(ConstructionPlacer.BUILDING_LIMIT)
 	var clear := reasons.is_empty() and _interaction.in_reach(anchor)
 	var amount := _placer.price(kind, one)
 	var why := BuildCosts.shortage(BuildCosts.balance(inventory), amount)
