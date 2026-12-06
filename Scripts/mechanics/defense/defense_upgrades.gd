@@ -3,42 +3,80 @@ extends Node
 ## One upgrade to an owned tower. The host validates the purchase and
 ## publishes the new placement state. Saved and join rows carry that state.
 
-const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 const PRICE: Vector2i = DefenseStats.UPGRADE["cost"]
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
+var _panel: WorldTooltip
+var _title: Label
+var _shortage: RichTextLabel
 var _button: Button
-var _price_line: RichTextLabel
 @onready var _map: TileMap = $"../worldMap"
 @onready var _land: LandScore = $"../LandScore"
 @onready var _health: BuildingHealth = $"../BuildingHealth"
 @onready var _inventory: Inventory = $"../../Inventory"
+@onready var _menu = $"../../CanvasLayer1/InGameMenu"
 
 
 func _ready() -> void:
+	_panel = WorldTooltip.new()
+	_panel.name = "TowerUpgrade"
+	var rows := VBoxContainer.new()
+	rows.name = "Rows"
+	rows.custom_minimum_size.x = 108
+	_panel.add_child(rows)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", 13)
+	rows.add_child(_title)
+	rows.add_child(HSeparator.new())
+	var price := _resource_row(rows, "Price")
+	ResourceAmounts.set_resource_line(price, ResourceAmounts.resource_price(PRICE))
+	var gain := Label.new()
+	gain.text = "+%d max health" % DefenseStats.UPGRADE["health"]
+	gain.add_theme_color_override("font_color", WorldTooltip.ACCENT)
+	rows.add_child(gain)
+	_shortage = _resource_row(rows, "Shortage")
+	_shortage.add_theme_color_override("default_color", WorldTooltip.SHORTAGE)
 	_button = Button.new()
-	_button.name = "TowerUpgrade"
+	_button.name = "Upgrade"
+	_button.text = "Upgrade"
 	_button.accessibility_name = "Upgrade, %d wood and %d stone" % [PRICE.x, PRICE.y]
-	_button.theme = preload("res://art/ui/main_menu_theme.tres")
-	_price_line = ResourceAmounts.resource_button_line(_button)
-	ResourceAmounts.set_resource_line(
-		_price_line, ["Upgrade · "] + ResourceAmounts.resource_price(PRICE)
-	)
-	_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_button.offset_left = -100
-	_button.offset_right = 100
-	_button.offset_top = 32
-	_button.offset_bottom = 58
-	_button.hide()
-	$"../../CanvasLayer1".add_child.call_deferred(_button)
+	_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	rows.add_child(_button)
+	_panel.register_action(_button)
+	_panel.hide()
+	$"../../CanvasLayer1".add_child.call_deferred(_panel)
 	_button.pressed.connect(func() -> void: upgrade(_land.selected_tower))
+
+
+static func _resource_row(rows: VBoxContainer, row_name: String) -> RichTextLabel:
+	var row := ResourceAmounts.resource_line(10)
+	row.name = row_name
+	row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rows.add_child(row)
+	return row
 
 
 func _process(_delta: float) -> void:
 	var id := _land.selected_tower
-	var eligible := can_upgrade(id, multiplayer.get_unique_id())
-	_button.visible = eligible and not HudLayoutVisual.blocks_hud_actions()
-	_button.disabled = not BuildCosts.shortage(BuildCosts.balance(_inventory), PRICE).is_empty()
-	_price_line.modulate.a = 0.55 if _button.disabled else 1.0
+	if (
+		_menu.is_open()
+		or HudLayoutVisual.blocks_hud_actions()
+		or not can_upgrade(id, multiplayer.get_unique_id())
+	):
+		_panel.hide()
+		return
+	var entry: Dictionary = _map._structures.placement_details(id)
+	_title.text = "Ballista" if entry["name"] == DefenseStats.BALLISTA else "Tower"
+	var short := (PRICE - BuildCosts.balance(_inventory)).max(Vector2i.ZERO)
+	_button.disabled = short != Vector2i.ZERO
+	_shortage.visible = _button.disabled
+	if _shortage.visible:
+		ResourceAmounts.set_resource_line(
+			_shortage, ["Short "] + ResourceAmounts.resource_price(short)
+		)
+	_panel.show()
+	var target := _map.get_global_transform_with_canvas() * _map.map_to_local(entry["anchor"])
+	_panel.place_at(target)
 
 
 func can_upgrade(id: int, peer_id: int) -> bool:
