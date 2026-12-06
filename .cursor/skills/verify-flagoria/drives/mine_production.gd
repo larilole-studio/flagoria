@@ -61,9 +61,10 @@ func run() -> void:
 				self,
 				target,
 				"mine",
+				"Short 14",
 				[
-					[Vector2i(25, 15), "25 + 15 · +1/min", "Mine · Lv 2 · 2/min"],
-					[Vector2i(45, 25), "45 + 25 · +1/min", "Mine · Lv 3 · 3/min"],
+					[Vector2i(25, 15), "25 + 15", "2/min +1/min"],
+					[Vector2i(45, 25), "45 + 25", "3/min"],
 				]
 			)
 		)

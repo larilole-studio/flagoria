@@ -5,6 +5,7 @@ Source: Scripts/mechanics/structures/mine_production.gd
 Source: Scripts/mechanics/structures/building_levels.gd
 Source: Scripts/mechanics/structures/production_upgrades.gd
 Source: Scripts/ui/resource_amounts.gd
+Source: Scripts/ui/world_tooltip.gd
 Source: Scripts/mechanics/structures/placement_production.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/structures/structure_saves.gd
@@ -56,3 +57,5 @@ saved with the world and sent to joining peers.
   payouts, and Level 3 persistence through a world save and a join snapshot.
 
 The menu pairs HUD resource icons with the numeric upgrade price and production rates.
+
+The production drive checks the anchored tooltip with funds and with a visible, disabled Upgrade action when funds are short. The shared bounds assertion checks the card and action at the building and exercises the layout at all four viewport corners. Review display evidence at 1920×1080, 2400×1080, 960×540, and portrait 1080×1920.

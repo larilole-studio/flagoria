@@ -55,7 +55,8 @@ func run() -> void:
 				self,
 				target,
 				"sawmill",
-				[[Vector2i(20, 10), "20 + 10 · +1/min", "Sawmill · Lv 2 · 2/min"]]
+				"Short 19 + 10",
+				[[Vector2i(20, 10), "20 + 10", "2/min +1/min"]]
 			)
 		)
 	)
