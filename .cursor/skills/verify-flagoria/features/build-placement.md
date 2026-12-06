@@ -23,14 +23,13 @@ from its tip (see [Free-form walls](./free-form-walls.md)). [Demolish](./demolis
 previews and removes by tapping the target.
 The preview greens exactly the cells `commit` will place and shows that resource costs;
 the rest is red. A refusal reason appears when nothing is placeable (including an
-empty wall gap). On release, placement goes through `ConstructionPlacer`
-(`can_place` / `cost` / `place`). Dead-player gating stays
+empty wall gap). On release, [construction placement](./construction-placement.md) validates, charges and commits the build. Dead-player gating stays
 on `Interaction.player_dead`. `BuildToolRow.MP_HIDDEN` is empty, so nothing hides
 when a peer connects; every picker tool stays available in multiplayer (#297,
 #497, #498, #527, #528, #556). `update_preview` skips the snap / `can_place` work
 only when the snapped cells, resource balances, player position and map revision are
 unchanged, so a spend, a walk out of reach, or a map change cannot leave a
-stale green preview. The tool wheel and picker use sage discs from `art/ui/hud_e4/`.
+stale green preview. The tool wheel and picker share the [sage HUD style](./hud-button-styles.md).
 
 For a center-origin Plank drag, leading shore and existing deck stay red.
 Preview and commit use up to 10 consecutive cells from the first reachable
