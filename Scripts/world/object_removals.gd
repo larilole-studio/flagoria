@@ -123,15 +123,6 @@ func destroy(cell: Vector2i) -> bool:
 	return true
 
 
-func remove_any(cell: Vector2i) -> bool:
-	## Remove whatever flower or stones are on `cell`.
-	var decor := decor_at(cell)
-	if decor == _map.NO_PLANT:
-		return false
-	_mark_removed(cell)
-	return true
-
-
 func _mark_removed(cell: Vector2i) -> void:
 	_removed[cell] = true
 	_rock_hits.erase(cell)

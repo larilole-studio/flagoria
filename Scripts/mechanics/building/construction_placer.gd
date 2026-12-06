@@ -22,9 +22,6 @@ const MULTIPLAYER_ON := BuildCosts.MULTIPLAYER_ON
 const UNKNOWN_KIND := BuildCosts.UNKNOWN_KIND
 
 const TOWER_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.TOWER]
-const CASTLE_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.CASTLE]
-const GUARD_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.GUARD_POST]
-const BARRACKS_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.BARRACKS]
 
 const _REASON_ORDER := [
 	EMPTY_CELLS,
@@ -247,14 +244,6 @@ func footprint_of(
 
 func tower_footprint(anchor_cell: Vector2i, quarter_turns: int = 0) -> Array[Vector2i]:
 	return footprint_of(BuildCosts.TOWER, anchor_cell, quarter_turns)
-
-
-func castle_footprint(anchor_cell: Vector2i, quarter_turns: int = 0) -> Array[Vector2i]:
-	return footprint_of(BuildCosts.CASTLE, anchor_cell, quarter_turns)
-
-
-func guard_footprint(anchor_cell: Vector2i, quarter_turns: int = 0) -> Array[Vector2i]:
-	return footprint_of(BuildCosts.GUARD_POST, anchor_cell, quarter_turns)
 
 
 func _units(kind: StringName, cells: Array) -> int:
