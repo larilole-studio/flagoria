@@ -3,6 +3,7 @@
 Drive: drives/map_settings_random.gd
 Source: Scripts/ui/MapAdminPanel.gd
 Source: Scripts/world/MapGenParams.gd
+Source: Scripts/world/map_gen.gd
 
 Main Menu → **Worlds** → **Map Settings** opens the Map Generation panel. The in-game host menu opens the same panel with **Host with these** disabled.
 
