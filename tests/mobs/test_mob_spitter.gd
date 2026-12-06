@@ -128,6 +128,9 @@ func _test_mob_spitter_late_join() -> int:
 	var peer_path := peer_root.get_path()
 	var host_path := host_root.get_path()
 	host_mobs.clear_mobs()
+	budget = WaitBudget.new(5000)
+	while budget.has_time() and is_instance_valid(peer_mob):
+		await process_frame
 	peer_root.queue_free()
 	host_root.queue_free()
 	await process_frame
