@@ -1,6 +1,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 
+const LevelDrive := preload("res://.cursor/skills/verify-flagoria/bin/production_level_drive.gd")
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
@@ -52,7 +53,31 @@ func run() -> void:
 	await snapshot("after-cycle")
 	if not credited:
 		printerr("mine production: expected one stone in the inventory and HUD")
-	done(credited)
+	var upgraded := (
+		credited
+		and await (
+			LevelDrive
+			. upgrade(
+				self,
+				target,
+				"mine",
+				[
+					[
+						Vector2i(25, 15),
+						"25 wood + 15 stone · +1.0 stone/min",
+						"Mine · Lv 2 · 2.0 stone/min"
+					],
+					[
+						Vector2i(45, 25),
+						"45 wood + 25 stone · +1.0 stone/min",
+						"Mine · Lv 3 · 3.0 stone/min"
+					],
+				]
+			)
+		)
+	)
+	var marker := map.get_node_or_null("MineCart_%d/LevelMarker" % mine["id"]) as Label
+	done(upgraded and marker != null and marker.text == "Lv 3")
 
 
 func _find_site(map: TileMap, interaction: Interaction, origin: Vector2i) -> Variant:
