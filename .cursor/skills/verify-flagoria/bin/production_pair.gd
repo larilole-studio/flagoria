@@ -102,11 +102,11 @@ func play_joiner() -> bool:
 		target = production_site(map, interaction)
 	if target == null:
 		return false
-	await grant_resources("AddWood" if is_mine() else "MaxResources")
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
+	inventory.add(Inventory.WOOD, 100 if is_mine() else 999)
+	if not is_mine():
+		inventory.add(Inventory.STONE, 999)
 	var input := Inventory.WOOD if is_mine() else Inventory.STONE
-	if not await wait_until(func() -> bool: return inventory.count_of(input) >= 15, 5.0):
-		return false
 	var starting_input := inventory.count_of(input)
 	var output := inventory.count_of(output_resource())
 	await click(BUILDINGS)

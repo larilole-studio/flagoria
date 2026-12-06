@@ -40,6 +40,20 @@ func run() -> void:
 				interaction.build.reasons == [BuildCosts.NOT_ENOUGH_STONE]
 				and interaction.build.cells.has(anchor)
 				and interaction.build.price == Vector2i(14, 6)
+				and (
+					BuildPreview.label_parts(interaction.build)
+					== [
+						RoundHudStyle.texture("log"),
+						" 14",
+						" + ",
+						RoundHudStyle.texture("stone"),
+						" 6",
+						" — ",
+						"Short ",
+						RoundHudStyle.texture("stone"),
+						" 6"
+					]
+				)
 			)
 			if not refused[0]:
 				printerr(
@@ -73,6 +87,16 @@ func run() -> void:
 			valid[0] = (
 				interaction.build.reasons.is_empty()
 				and (interaction.build.price == Vector2i(14, 6))
+				and (
+					BuildPreview.label_parts(interaction.build)
+					== [
+						RoundHudStyle.texture("log"),
+						" 14",
+						" + ",
+						RoundHudStyle.texture("stone"),
+						" 6"
+					]
+				)
 			)
 			await snapshot("funded-preview")
 	)
@@ -109,7 +133,18 @@ func _refund_guard_post(
 		anchor,
 		func() -> void:
 			refundable[0] = (
-				interaction.build.reasons.is_empty() and (interaction.build.price == Vector2i(7, 3))
+				interaction.build.reasons.is_empty()
+				and (interaction.build.price == Vector2i(7, 3))
+				and (
+					BuildPreview.label_parts(interaction.build)
+					== [
+						RoundHudStyle.texture("log"),
+						" +7",
+						" + ",
+						RoundHudStyle.texture("stone"),
+						" +3"
+					]
+				)
 			)
 			await snapshot("demolish-preview")
 	)

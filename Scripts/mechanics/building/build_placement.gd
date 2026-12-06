@@ -15,6 +15,7 @@ var cost: int:
 	get:
 		return price.x
 var reasons: Array[String] = []
+var shortfall := Vector2i.ZERO
 var cost_viewport := Vector2.ZERO  ## viewport position of the snapped target
 
 var _interaction: Interaction
@@ -82,6 +83,7 @@ func clear_preview() -> void:
 	cell_ok.clear()
 	price = Vector2i.ZERO
 	reasons.clear()
+	shortfall = Vector2i.ZERO
 	cost_viewport = Vector2.ZERO
 	_pointer_origin = Vector2.INF
 	_snap_valid = false
@@ -222,14 +224,7 @@ func draw_preview(ci: Node2D) -> void:
 		BuildPreview.draw_footprint(
 			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns, _placer
 		)
-	var label := ", ".join(PackedStringArray(reasons))
-	if tool == Tool.DEMOLISH and reasons.is_empty():
-		label = BuildCosts.label(price, "+")
-	elif price != Vector2i.ZERO:
-		var quote := BuildCosts.label(price)
-		label = quote if reasons.is_empty() else "%s — %s" % [quote, label]
-	if tool == Tool.WALL and not wall.refusal.is_empty():
-		label = wall.refusal
+	var label := BuildPreview.label_parts(self)
 	var label_at := _interaction.to_world(cost_viewport)
 	if tool == Tool.DEMOLISH:
 		label_at.y -= 18.0
@@ -306,6 +301,8 @@ func _update_plank_preview(
 	if placeable.is_empty():
 		price = Vector2i.ZERO
 		reasons = _placer.can_place(BuildCosts.PLANK, anchored_run, inventory)
+		var requested := _placer.price(BuildCosts.PLANK, anchored_run)
+		shortfall = (requested - BuildCosts.balance(inventory)).max(Vector2i.ZERO)
 	else:
 		price = _placer.price(BuildCosts.PLANK, placeable)
 		reasons = []
@@ -326,7 +323,9 @@ func _update_footprint_preview(
 		reasons.append(ConstructionPlacer.BUILDING_LIMIT)
 	var clear := reasons.is_empty() and _interaction.in_reach(anchor)
 	var amount := _placer.price(kind, one)
-	var why := BuildCosts.shortage(BuildCosts.balance(inventory), amount)
+	var available := BuildCosts.balance(inventory)
+	shortfall = (amount - available).max(Vector2i.ZERO)
+	var why := BuildCosts.shortage(available, amount)
 	if not why.is_empty():
 		reasons.append(why)
 	elif reasons.is_empty() and not clear:
