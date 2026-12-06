@@ -31,7 +31,7 @@ func _designate_fixture_peer() -> bool:
 	):
 		printerr("production: the client did not reach the host")
 		return false
-	var sessions: PlayerSessions = current_scene.get_node("PlayerSessions")
+	var sessions = current_scene.get_node("PlayerSessions")
 	if not sessions.set_admin(get_multiplayer().get_peers()[0], true):
 		printerr("production: could not designate the signed fixture profile as admin")
 		return false
@@ -101,7 +101,7 @@ func join_game() -> bool:
 		return false
 	step("join localhost")
 	await click(JOIN_BUTTON)
-	var sessions: PlayerSessions = current_scene.get_node("PlayerSessions")
+	var sessions = current_scene.get_node("PlayerSessions")
 	return await wait_until(
 		func() -> bool:
 			return hero() != null and sessions.is_admin(get_multiplayer().get_unique_id()),
