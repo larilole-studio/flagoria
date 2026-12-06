@@ -25,7 +25,13 @@ func run() -> void:
 		return
 	await toggle_mode()
 	await tap_cell(cell)
-	if not panel.visible or panel.quoted != Vector2i(5, 2):
+	var quote := panel.get_node("Body/Exchange/ResourceAmounts") as RichTextLabel
+	var feedback := panel.get_node("Body/Feedback") as RichTextLabel
+	if (
+		not panel.visible
+		or panel.quoted != Vector2i(5, 2)
+		or " ".join(quote.get_parsed_text().split(" ", false)) != "5 → 2"
+	):
 		_fail("the default trade offer did not open")
 		return
 	await snapshot("wood-for-stone-offer")
@@ -33,7 +39,7 @@ func run() -> void:
 	step("refuse a trade with no wood")
 	await click(PANEL + "/Body/Exchange")
 	if (
-		panel.get_node("Body/Feedback").text != "Not enough wood."
+		" ".join(feedback.get_parsed_text().split(" ", false)) != "Need 5"
 		or inventory.count_of(Inventory.WOOD) != 0
 		or inventory.count_of(Inventory.STONE) != 0
 	):
@@ -48,7 +54,7 @@ func run() -> void:
 	await click(PANEL + "/Body/Exchange")
 	if (
 		not panel.visible
-		or panel.get_node("Body/Feedback").text != "Received 2 stone."
+		or " ".join(feedback.get_parsed_text().split(" ", false)) != "Received 2"
 		or inventory.count_of(Inventory.WOOD) != 95
 		or inventory.count_of(Inventory.STONE) != 2
 	):
