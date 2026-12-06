@@ -113,6 +113,23 @@ func mark_upgraded(id: int) -> void:
 	_sprites[id].add_child(marker)
 
 
+func set_level_marker(sprite: Node2D, level: int) -> void:
+	if sprite == null:
+		return
+	var label := sprite.get_node_or_null("LevelMarker") as Label
+	if label == null:
+		label = Label.new()
+		label.name = "LevelMarker"
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.position = Vector2(-10, -22)
+		label.rotation = -sprite.rotation
+		label.z_index = 2
+		label.add_theme_font_size_override("font_size", 10)
+		label.add_theme_constant_override("outline_size", 3)
+		sprite.add_child(label)
+	label.text = "Lv %d" % (level + 1)
+
+
 func update_owner(id: int, owner: int, is_tower: bool) -> void:
 	if not _sprites.has(id):
 		return

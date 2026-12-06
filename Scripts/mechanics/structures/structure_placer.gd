@@ -172,10 +172,16 @@ func clear() -> void:
 
 
 func set_upgrade_level(id: int, level: int, hp: int) -> bool:
-	if not _placed.has(id) or not DefenseStats.TYPES.has(_placed[id]["name"]) or level != 1:
+	if not _placed.has(id):
+		return false
+	var kind: String = _placed[id]["name"]
+	if DefenseStats.TYPES.has(kind) and level == 1:
+		_art.mark_upgraded(id)
+	elif BuildingLevels.valid_upgrade(kind, level):
+		_art.set_level_marker(_production_sprites.get(id), level)
+	else:
 		return false
 	_placed[id]["upgrade_level"] = level
-	_art.mark_upgraded(id)
 	set_building_hp(id, hp)
 	return true
 
@@ -341,7 +347,7 @@ func replace_from_host(list: Array) -> int:
 			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
 				var hp := int(entry[6])
 				if hp > 0 or (hp == 0 and _placed[placed_id].get("start_castle", false)):
-					if entry.size() < 8 or entry[7] != 1 or not set_upgrade_level(placed_id, 1, hp):
+					if entry.size() < 8 or not set_upgrade_level(placed_id, int(entry[7]), hp):
 						set_building_hp(placed_id, hp)
 	return _placed.size()
 
@@ -417,6 +423,8 @@ func _write(
 	elif is_sawmill:
 		_map.sawmill_production.register_sawmill(id)
 		_production_sprites[id] = SawmillAnim.attach(_map, id, anchor_cell - placed.anchor, turns)
+	if BuildingLevels.supports(structure.name):
+		_art.set_level_marker(_production_sprites[id], 0)
 	if not flags.is_empty():
 		_flags[id] = flags
 	if not is_mine and not is_sawmill:
