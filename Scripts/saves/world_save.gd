@@ -32,6 +32,7 @@ var host_display_name := ""
 ## Host-owned position and resources keyed by username. Unnamed clients and
 ## older saves use the client public key fingerprint as the key.
 var client_progress: Dictionary = {}
+var admin_profiles: Array[String] = []
 ## Game version string of the build that last wrote the file. Empty when the
 ## file was migrated from an older version and has not been saved again.
 var game_version: String = ""
@@ -64,6 +65,8 @@ func world_to_dict() -> Dictionary:
 		out["host_display_name"] = host_display_name
 	if not client_progress.is_empty():
 		out["client_progress"] = client_progress
+	if not admin_profiles.is_empty():
+		out["admin_profiles"] = admin_profiles
 	if not soldier_training.is_empty():
 		out["soldier_training"] = soldier_training
 	if not tuning_overrides.is_empty():
@@ -86,6 +89,12 @@ func world_from_dict(data: Dictionary) -> String:
 	host_display_name = host_name if host_name is String else ""
 	var progress: Variant = data.get("client_progress", {})
 	client_progress = progress.duplicate(true) if progress is Dictionary else {}
+	admin_profiles.clear()
+	var admins: Variant = data.get("admin_profiles")
+	if admins is Array:
+		for profile in admins:
+			if profile is String and profile.length() == 64 and profile.is_valid_hex_number():
+				admin_profiles.append(profile)
 	var troops = data.get("soldiers", [])
 	if troops == null:
 		troops = []

@@ -26,9 +26,12 @@ func run() -> void:
 	if not _shows_value(CASTLE_WOOD, "40"):
 		_fail("host did not set Castle wood to 40")
 		return
-	step("wait for the joiner's Mine wood edit")
-	if not await wait_until(func() -> bool: return BuildCosts.cost(BuildCosts.MINE) == 16, 60):
-		_fail("the joiner's Mine wood edit did not reach the host")
+	await snapshot("host-tuning")
+	step("wait for the non-admin to join")
+	if not await wait_until(
+		func() -> bool: return not get_multiplayer().get_peers().is_empty(), 60
+	):
+		_fail("the joiner did not reach the host")
 		return
 	step("wait for the joiner to return to the main menu")
 	done(await wait_until(func() -> bool: return get_multiplayer().get_peers().is_empty(), 45))

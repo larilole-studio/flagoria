@@ -9,8 +9,9 @@ const BUILD_RESOURCES: Array[StringName] = [Inventory.WOOD, Inventory.STONE]
 @export var inventory: Inventory
 
 
-func is_admin(_peer_id: int) -> bool:
-	return true
+func is_admin(peer_id: int) -> bool:
+	var sessions := get_node_or_null("../PlayerSessions")
+	return peer_id == 1 or (sessions != null and sessions.is_admin(peer_id))
 
 
 func can_grant() -> bool:

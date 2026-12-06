@@ -104,7 +104,7 @@ func _check_host_grant(
 ) -> bool:
 	var peer_id := joiner_api.get_unique_id()
 	server.allowed = false
-	joiner.grant(true)
+	joiner.request_grant.rpc_id(1, true)
 	var budget := WaitBudget.new(2000)
 	while server.checked_peer == 0 and budget.has_time():
 		await process_frame
@@ -114,7 +114,7 @@ func _check_host_grant(
 	# Read the client count before the next frame lets the host poll.
 	server.allowed = true
 	server.checked_peer = 0
-	joiner.grant(false)
+	joiner.request_grant.rpc_id(1, false)
 	var before_host := joiner.inventory.count_of(Inventory.WOOD)
 	budget = WaitBudget.new(2000)
 	while joiner.inventory.count_of(Inventory.WOOD) == 0 and budget.has_time():
