@@ -1,0 +1,4 @@
+Project load and script parsing passed.
+Map-settings parameter coverage, water reopen and number-pad application tests passed.
+Feature-map lint and its self-test passed.
+The full local suite also reported recurring HUD and multiplayer failures.
