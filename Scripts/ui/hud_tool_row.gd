@@ -209,7 +209,10 @@ func _hud_obstacles(layer: Node, exclude: CanvasItem = null) -> Array[Rect2]:
 		if rect.has_area():
 			blocked.append(rect)
 	var paths := [
-		"InGameMenu/MenuButton", "StatusPlate", "ScoreboardPanel", "FootprintRotateButton"
+		"InGameMenu/MenuButton",
+		"StatusPlate",
+		"ScoreboardPanel",
+		"BuildPlacementPrompt/Actions/FootprintRotateButton"
 	]
 	for path in paths:
 		var control := layer.get_node_or_null(path) as Control

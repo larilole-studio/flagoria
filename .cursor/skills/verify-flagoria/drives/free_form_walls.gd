@@ -2,7 +2,10 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const HUD := "CanvasLayer1/"
+const WALL_PROMPT := HUD + "WallPrompt"
+const WALL_ACTION := WALL_PROMPT + "/Actions/WallAction"
 
 
 func run() -> void:
@@ -11,6 +14,7 @@ func run() -> void:
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
+	var popup: WorldTooltip = current_scene.get_node(WALL_PROMPT)
 	await grant_resources()
 	await hold("ui_down", 12)
 	await toggle_mode()
@@ -33,7 +37,11 @@ func run() -> void:
 		from,
 		end,
 		func() -> void:
-			positioning[0] = interaction.build.cells == [starter] and interaction.build.cost == 2
+			positioning[0] = (
+				interaction.build.cells == [starter]
+				and interaction.build.cost == 2
+				and Bounds.check(self, popup, 1)
+			)
 			await snapshot("position-drag")
 	)
 	if not positioning[0] or map.has_wall(starter) or inventory.count_of(Inventory.WOOD) != wood:
@@ -44,13 +52,17 @@ func run() -> void:
 	step("place the quoted starter")
 	await snapshot("place-ready")
 	await _touch_wall_action()
-	if not map.has_wall(starter) or inventory.count_of(Inventory.WOOD) != wood - 2:
+	if (
+		not map.has_wall(starter)
+		or inventory.count_of(Inventory.WOOD) != wood - 2
+		or not Bounds.check(self, popup, 1)
+	):
 		done(false)
 		return
 	await snapshot("starter-confirmed")
 
 	step("enable Extend and drag two more blocks from the tip")
-	await click(HUD + "WallAction")
+	await click(WALL_ACTION)
 	var extending := [false]
 	await BuildDrag.drag_touch(
 		self,
@@ -58,7 +70,9 @@ func run() -> void:
 		to_window(map, map.map_to_local(run_cells[2])),
 		func() -> void:
 			extending[0] = (
-				interaction.build.cells == run_cells.slice(1) and interaction.build.cost == 4
+				interaction.build.cells == run_cells.slice(1)
+				and interaction.build.cost == 4
+				and Bounds.check(self, popup, 1)
 			)
 			await snapshot("extend-drag")
 	)
@@ -71,14 +85,17 @@ func run() -> void:
 		return
 
 	step("return to Position and try an unsupported starter")
-	await click(HUD + "WallAction")
+	await click(WALL_ACTION)
 	var unsupported := starter + direction * 4
 	await tap_cell(unsupported)
 	await snapshot("return-to-position")
-	await click(HUD + "WallAction")
+	var action: Button = current_scene.get_node(WALL_ACTION)
+	var refused := action.disabled and Bounds.check(self, popup, 1)
+	await click(WALL_ACTION)
 	done(
 		(
-			interaction.build.cells == [unsupported]
+			refused
+			and interaction.build.cells == [unsupported]
 			and not interaction.build.reasons.is_empty()
 			and not map.has_wall(unsupported)
 			and inventory.count_of(Inventory.WOOD) == wood - 6
@@ -87,7 +104,7 @@ func run() -> void:
 
 
 func _touch_wall_action() -> void:
-	var button: Button = current_scene.get_node(HUD + "WallAction")
+	var button: Button = current_scene.get_node(WALL_ACTION)
 	var at := to_window(button, button.size / 2.0)
 	for pressed in [true, false]:
 		var contact := InputEventScreenTouch.new()
