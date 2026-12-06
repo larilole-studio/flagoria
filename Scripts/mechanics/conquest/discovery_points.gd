@@ -81,6 +81,13 @@ func save_found() -> Dictionary:
 	return out
 
 
+func rebind_owner(from: int, to: int) -> void:
+	for chunk in _discovered:
+		if _discovered[chunk] == from:
+			_discovered[chunk] = to
+	_last_chunk.erase(from)
+
+
 func restore_found(found: Dictionary) -> void:
 	## Server: replace the paid set from a save. A bad key or peer id is
 	## dropped. Empty clears the set, which is a new world's state.

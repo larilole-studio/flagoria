@@ -111,11 +111,21 @@ func replace_chunks(chunks: Dictionary) -> void:
 	## Replace the chart. `chunks` is chunk -> a CHUNK_BYTES bitset. A short
 	## or empty bitset is dropped, which is the same as not explored.
 	_chunks.clear()
+	merge_chunks(chunks)
+
+
+func merge_chunks(chunks: Dictionary) -> void:
 	for chunk in chunks:
 		if not chunk is Vector2i:
 			continue
 		var bits: PackedByteArray = chunks[chunk]
 		if bits.size() != CHUNK_BYTES:
+			continue
+		if _chunks.has(chunk):
+			var merged: PackedByteArray = _chunks[chunk]
+			for i in CHUNK_BYTES:
+				merged[i] |= bits[i]
+			_chunks[chunk] = merged
 			continue
 		var any := false
 		for b in bits:

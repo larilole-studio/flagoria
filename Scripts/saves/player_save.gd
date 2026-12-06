@@ -18,16 +18,19 @@ static func capture(game: Node) -> Dictionary:
 	var out := {
 		"wood": _resource_count(game, Inventory.WOOD),
 		"stone": _resource_count(game, Inventory.STONE),
-		"score": _score_of(game, who),
-		"charted": _chart_to_dict(_chart(game)),
-		"discovered": _found(game),
+		"score": score_of(game, who),
 	}
+	out.merge(capture_map(game))
 	if body is Node2D:
 		out["position"] = [body.position.x, body.position.y]
 		var health := body.get_node_or_null("Health")
 		if health:
 			out["health"] = int(health.health)
 	return out
+
+
+static func capture_map(game: Node) -> Dictionary:
+	return {"charted": encode_chart(_chart(game)), "discovered": _found(game)}
 
 
 static func position_of(data: Dictionary) -> Variant:
@@ -54,7 +57,7 @@ static func apply(game: Node, body: Node, data: Dictionary) -> void:
 	_apply_chart(game, data.get("charted", {}))
 	_apply_resource(game, Inventory.WOOD, data.get("wood", 0))
 	_apply_resource(game, Inventory.STONE, data.get("stone", 0))
-	_apply_score(game, who, data.get("score", 0))
+	apply_score(game, who, data.get("score", 0))
 	_apply_found(game, data.get("discovered", {}))
 	if body is Node2D:
 		var at: Variant = position_of(data)
@@ -97,7 +100,7 @@ static func _chart(game: Node) -> ExploredMap:
 	return panel.explored
 
 
-static func _chart_to_dict(chart: ExploredMap) -> Dictionary:
+static func encode_chart(chart: ExploredMap) -> Dictionary:
 	var out := {}
 	if chart == null:
 		return out
@@ -110,7 +113,7 @@ static func _chart_to_dict(chart: ExploredMap) -> Dictionary:
 	return out
 
 
-static func _chart_from_dict(data) -> Dictionary:
+static func decode_chart(data) -> Dictionary:
 	## chunk (Vector2i) -> bitset. A bad chunk is dropped.
 	var out := {}
 	if not data is Dictionary:
@@ -129,7 +132,7 @@ static func _chart_from_dict(data) -> Dictionary:
 static func _apply_chart(game: Node, data) -> void:
 	var panel := game.get_node_or_null("CanvasLayer1/MapChart")
 	if panel and panel.has_method("restore_chart"):
-		panel.restore_chart(_chart_from_dict(data))
+		panel.restore_chart(decode_chart(data))
 
 
 static func _resource_count(game: Node, resource: StringName) -> int:
@@ -149,7 +152,7 @@ static func _apply_resource(game: Node, resource: StringName, value: Variant) ->
 		inventory.spend(resource, have - want)
 
 
-static func _score_of(game: Node, who: int) -> int:
+static func score_of(game: Node, who: int) -> int:
 	## Earned points only. The live land count is derived from the city and
 	## applied again on load, so a save does not add it twice.
 	var points := game.get_node_or_null("Points")
@@ -160,7 +163,7 @@ static func _score_of(game: Node, who: int) -> int:
 	return int(points.total_of(who))
 
 
-static func _apply_score(game: Node, who: int, value) -> void:
+static func apply_score(game: Node, who: int, value) -> void:
 	var points := game.get_node_or_null("Points")
 	if points and points.has_method("restore_total"):
 		points.restore_total(who, maxi(_whole(value, 0), 0))

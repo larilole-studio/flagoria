@@ -422,6 +422,8 @@ func add_player(peer_id):
 	$World.add_child(player)
 	if _saved_player_ready and player.name == "1":
 		PlayerSave.apply(self, player, _saved_player)
+		player.camera.force_update_scroll()
+		world.restore_visible_ground(player.position)
 		_saved_player_ready = false
 		_saved_player = {}
 	# Remotes' MultiplayerSpawner copies start at (0, 0) until the owner's

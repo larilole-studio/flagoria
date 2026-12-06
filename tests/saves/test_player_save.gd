@@ -1,11 +1,12 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Player section of a world save (#197): position, health, wood, stone, score,
-## charted ground. An older save with no player section loads as a new player.
+## charted ground and paid discovery chunks. A save without a player section
+## loads as a new player.
 
 
 func _test_player_save_round_trip() -> int:
 	## Walk-away state saved from the in-game menu comes back when that file
-	## is hosted: same spot, health, resources, score, charted cell and paid chunk.
+	## is hosted: same spot, health, resources, score and exact persistent map state.
 	## The file stays version 3.
 	print("-- test_player_save_round_trip")
 	var fail := 0
@@ -20,12 +21,19 @@ func _test_player_save_round_trip() -> int:
 	scene.get_node("Inventory").add(Inventory.WOOD, 3)
 	scene.get_node("Inventory").add(Inventory.STONE, 7)
 	scene.get_node("Points").award(1, 8, "test")
-	scene.get_node("Discovery").restore_found({"3,-1": 1})
-	var far := Vector2i(80, 40)
-	var west := Vector2i(-10, 5)
+	var found := {"3,-1": 1, "-2,0": 1}
+	scene.get_node("Discovery").restore_found(found)
 	var chart_now: ExploredMap = scene.get_node("CanvasLayer1/MapChart").explored
-	chart_now.reveal_cells(far, 0)
-	chart_now.reveal_cells(west, 0)
+	chart_now.reveal_cells(Vector2i(80, 40), 0)
+	chart_now.reveal_cells(Vector2i(-10, 5), 0)
+	var expected_map := {"charted": _chart_set(chart_now), "discovered": found}
+	var map_fields: Array = PlayerSave.capture_map(scene).keys()
+	map_fields.sort()
+	if map_fields != ["charted", "discovered"]:
+		printerr(
+			"FAIL player_save_round_trip: update persistent map fixtures for %s" % [map_fields]
+		)
+		fail += 1
 	var saved: Dictionary = scene.get_node("CanvasLayer1/InGameMenu").save_world()
 	var doc := (
 		MapSave.read_document(saved["path"])
@@ -69,7 +77,6 @@ func _test_player_save_round_trip() -> int:
 		again._restore_loaded_world()
 		again.add_player(1)
 		var loaded: Node2D = again.get_node("World/1")
-		var chart: ExploredMap = again.get_node("CanvasLayer1/MapChart").explored
 		if (
 			not is_equal_approx(loaded.position.x, spot.x)
 			or not is_equal_approx(loaded.position.y, spot.y)
@@ -81,24 +88,17 @@ func _test_player_save_round_trip() -> int:
 			or again.get_node("Inventory").count_of(Inventory.WOOD) != 3
 			or again.get_node("Inventory").count_of(Inventory.STONE) != 7
 			or again.get_node("Points").total_of(1) != 8
-			or again.get_node("Discovery").discoverer_of(Vector2i(3, -1)) != 1
-			or not chart.is_explored(far)
-			or not chart.is_explored(west)
 		):
-			printerr(
-				(
-					"FAIL player_save_round_trip: health %s wood %s stone %s score %s found %s chart %s"
-					% [
-						loaded.health.health,
-						again.get_node("Inventory").count_of(Inventory.WOOD),
-						again.get_node("Inventory").count_of(Inventory.STONE),
-						again.get_node("Points").total_of(1),
-						again.get_node("Discovery").discoverer_of(Vector2i(3, -1)),
-						chart.is_explored(far)
-					]
-				)
-			)
+			printerr("FAIL player_save_round_trip: health, inventory or earned score changed")
 			fail += 1
+		var actual_map := {
+			"charted": _chart_set(again.get_node("CanvasLayer1/MapChart").explored),
+			"discovered": again.get_node("Discovery").save_found(),
+		}
+		for field: String in expected_map:
+			if actual_map[field] != expected_map[field]:
+				printerr("FAIL player_save_round_trip: persistent map field '%s' changed" % field)
+				fail += 1
 		again.queue_free()
 		await process_frame
 	if path != "":
@@ -108,6 +108,13 @@ func _test_player_save_round_trip() -> int:
 	if fail == 0:
 		print("PASS test_player_save_round_trip")
 	return fail
+
+
+func _chart_set(chart: ExploredMap) -> Dictionary:
+	var chunks := {}
+	for chunk: Vector2i in chart.chunks():
+		chunks[chunk] = chart.chunk_bits(chunk)
+	return chunks
 
 
 func _test_player_save_legacy_defaults() -> int:

@@ -127,6 +127,10 @@ func generate_chunk(position) -> void:
 	WORLD_CHUNKS.generate_chunk(self, position)
 
 
+func restore_visible_ground(position: Vector2) -> void:
+	WORLD_CHUNKS.restore_visible_ground(self, position)
+
+
 func cell_altitude(cell: Vector2i, biome_id: int) -> float:
 	return _terrain.cell_altitude(cell, biome_id)
 
