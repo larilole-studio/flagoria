@@ -43,6 +43,7 @@ func _worlds_panel() -> PanelContainer:
 	panel.visible = false
 	var margin := MarginContainer.new()
 	margin.name = "Margin"
+	margin.theme_type_variation = &"ScreenMargin"
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -78,7 +79,7 @@ func _worlds_panel() -> PanelContainer:
 	list_inset.name = "ListInset"
 	list_inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_inset.size_flags_stretch_ratio = 3.0
-	for side in ["margin_left", "margin_top", "margin_right"]:
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
 		list_inset.add_theme_constant_override(side, 0)
 	body.add_child(list_inset)
 	var scroll := ScrollContainer.new()
@@ -105,13 +106,11 @@ func _worlds_panel() -> PanelContainer:
 	list.add_child(empty)
 	var gameplay := GameplayPanel.instantiate()
 	body.add_child(gameplay)
-	# Slim column on the right, bottom-aligned for a landscape thumb.
 	var actions := VBoxContainer.new()
 	actions.name = "Actions"
-	actions.alignment = BoxContainer.ALIGNMENT_END
 	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
 	actions.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	actions.add_theme_constant_override("separation", 2)
+	actions.add_theme_constant_override("separation", 1)
 	body.add_child(actions)
 	_world_button(actions, "Load", _on_load_world_pressed)
 	_world_button(actions, "Delete", _on_delete_world_pressed)
@@ -122,7 +121,7 @@ func _worlds_panel() -> PanelContainer:
 	_world_button(actions, "Back", _on_worlds_back_pressed).add_to_group("ui_back")
 	for button: Button in actions.get_children():
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 28
+		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 14)
 	var confirm := HBoxContainer.new()
 	confirm.name = "Confirm"
@@ -159,11 +158,22 @@ func _worlds_panel() -> PanelContainer:
 	# the letter keyboard does not cover Yes/Confirm.
 	box.move_child(body, box.get_child_count() - 1)
 	menu.get_parent().add_child(panel)
-	# Mirror the title space below the scroll clip and leave the actions full height.
+	# Mirror the title space below the shared body.
 	var title_space := ceili(title.get_combined_minimum_size().y)
-	list_inset.add_theme_constant_override(
-		"margin_bottom", title_space + box.get_theme_constant("separation")
+	margin.add_theme_constant_override(
+		"margin_bottom",
+		(
+			margin.get_theme_constant("margin_bottom")
+			+ title_space
+			+ box.get_theme_constant("separation")
+		)
 	)
+	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var style := actions.get_theme_stylebox(state, &"Button").duplicate() as StyleBox
+		style.content_margin_top = 0
+		style.content_margin_bottom = 0
+		for button: Button in actions.get_children():
+			button.add_theme_stylebox_override(state, style)
 	MenuGameplaySettings.bind_controls(gameplay.get_node("Rows"))
 	return panel
 
