@@ -1,0 +1,5 @@
+128 pages; 6 changed; 86,962 to 86,681 approximate page tokens; saved 280
+check-map --self-test: OK
+check-map: OK (389 tests, every one cited; feature index, links and drives checked)
+Drive-pick output matched before and after for the same feature pages and source paths.
+verify: docs-only fast path — all 6 path(s) allowlisted
