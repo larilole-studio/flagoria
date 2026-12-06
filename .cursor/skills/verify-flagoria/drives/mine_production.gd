@@ -62,16 +62,8 @@ func run() -> void:
 				target,
 				"mine",
 				[
-					[
-						Vector2i(25, 15),
-						"25 wood + 15 stone · +1.0 stone/min",
-						"Mine · Lv 2 · 2.0 stone/min"
-					],
-					[
-						Vector2i(45, 25),
-						"45 wood + 25 stone · +1.0 stone/min",
-						"Mine · Lv 3 · 3.0 stone/min"
-					],
+					[Vector2i(25, 15), "25 + 15 · +1/min", "Mine · Lv 2 · 2/min"],
+					[Vector2i(45, 25), "45 + 25 · +1/min", "Mine · Lv 3 · 3/min"],
 				]
 			)
 		)
