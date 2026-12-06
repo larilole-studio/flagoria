@@ -62,6 +62,7 @@ func _ready() -> void:
 	admin_page.get_node("Back").pressed.connect(_return_to_root.bind(admin_button))
 	map_settings_button.pressed.connect(_on_map_settings_pressed)
 	add_wood_button.icon = RoundHudStyle.texture("log")
+	add_wood_button.texture_filter = RoundHudStyle.FILTER
 	if resource_grants != null:
 		add_wood_button.pressed.connect(resource_grants.grant.bind(false))
 		max_resources_button.pressed.connect(resource_grants.grant.bind(true))

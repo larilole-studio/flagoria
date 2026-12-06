@@ -12,6 +12,10 @@ func after_place(map: TileMap, anchor: Vector2i) -> bool:
 	if not await wait_until(button.is_visible_in_tree, 3.0):
 		printerr("tower upgrade: selecting the flag did not show the upgrade button")
 		return false
+	var quote := button.get_node("ResourceAmounts") as RichTextLabel
+	if " ".join(quote.get_parsed_text().split(" ", false)) != "Upgrade · 10 + 8":
+		printerr("tower upgrade: incorrect price")
+		return false
 	await snapshot("upgrade-available")
 	step("pay for the upgrade")
 	await click(UPGRADE_BUTTON)
