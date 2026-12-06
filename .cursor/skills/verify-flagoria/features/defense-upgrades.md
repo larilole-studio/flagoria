@@ -12,3 +12,5 @@ Select the flag on an owned wooden tower or ballista. Upgrade spends 10 wood and
 - `test_upgraded_tower_fire` checks that the upgraded tower hits a target beyond its old radius and deals the increased damage.
 - `test_ballista_placement_two_players` checks that a client spends the upgrade price exactly once and that both connected players and a late joiner see the upgraded defense.
 - `tower_upgrade.gd` places a ballista with the picker, selects its flag and buys the upgrade using the HUD button.
+
+The Upgrade button pairs both HUD resource icons with the amounts it spends.

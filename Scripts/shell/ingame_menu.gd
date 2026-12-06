@@ -45,8 +45,11 @@ func _ready() -> void:
 	scores_button.pressed.connect(_on_scores_pressed)
 	customize_hud_button.pressed.connect(_on_customize_hud_pressed)
 	map_settings_button.pressed.connect(_on_map_settings_pressed)
+	var add_wood := grant_buttons.get_node("AddWood") as Button
+	add_wood.icon = RoundHudStyle.texture("log")
+	add_wood.texture_filter = RoundHudStyle.FILTER
 	if resource_grants != null:
-		grant_buttons.get_node("AddWood").pressed.connect(resource_grants.grant.bind(false))
+		add_wood.pressed.connect(resource_grants.grant.bind(false))
 		grant_buttons.get_node("MaxResources").pressed.connect(resource_grants.grant.bind(true))
 	tuning_panel.tuning_sync = tuning_sync
 	tuning_button.pressed.connect(_open_tuning)
