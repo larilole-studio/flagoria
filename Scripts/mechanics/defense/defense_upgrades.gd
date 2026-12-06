@@ -3,9 +3,11 @@ extends Node
 ## One upgrade to an owned tower. The host validates the purchase and
 ## publishes the new placement state. Saved and join rows carry that state.
 
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 const PRICE: Vector2i = DefenseStats.UPGRADE["cost"]
 
 var _button: Button
+var _price_line: RichTextLabel
 @onready var _map: TileMap = $"../worldMap"
 @onready var _land: LandScore = $"../LandScore"
 @onready var _health: BuildingHealth = $"../BuildingHealth"
@@ -15,8 +17,12 @@ var _button: Button
 func _ready() -> void:
 	_button = Button.new()
 	_button.name = "TowerUpgrade"
-	_button.text = "Upgrade · " + BuildCosts.label(PRICE)
+	_button.accessibility_name = "Upgrade, %d wood and %d stone" % [PRICE.x, PRICE.y]
 	_button.theme = preload("res://art/ui/main_menu_theme.tres")
+	_price_line = ResourceAmounts.resource_button_line(_button)
+	ResourceAmounts.set_resource_line(
+		_price_line, ["Upgrade · "] + ResourceAmounts.resource_price(PRICE)
+	)
 	_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_button.offset_left = -100
 	_button.offset_right = 100
@@ -32,6 +38,7 @@ func _process(_delta: float) -> void:
 	var eligible := can_upgrade(id, multiplayer.get_unique_id())
 	_button.visible = eligible and not HudLayoutVisual.blocks_hud_actions()
 	_button.disabled = not BuildCosts.shortage(BuildCosts.balance(_inventory), PRICE).is_empty()
+	_price_line.modulate.a = 0.55 if _button.disabled else 1.0
 
 
 func can_upgrade(id: int, peer_id: int) -> bool:

@@ -98,15 +98,6 @@ static func refund(kind: StringName, units := 1) -> Vector2i:
 	return Vector2i(floori(amount.x * share), floori(amount.y * share))
 
 
-static func label(amount: Vector2i, prefix := "") -> String:
-	var wood := "%s%d wood" % [prefix, amount.x]
-	if amount.y == 0:
-		return wood
-	if amount.x == 0:
-		return "%s%d stone" % [prefix, amount.y]
-	return "%s + %d stone" % [wood, amount.y]
-
-
 static func balance(inventory: Inventory) -> Vector2i:
 	return Vector2i(inventory.count_of(Inventory.WOOD), inventory.count_of(Inventory.STONE))
 

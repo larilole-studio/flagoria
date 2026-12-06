@@ -67,6 +67,8 @@ func run() -> void:
 		)
 		done(false)
 		return
+	var grant := current_scene.get_node(MENU_ROWS + "/ResourceGrants/AddWood") as Button
+	var grant_displayed := grant.icon == RoundHudStyle.texture("log") and grant.text == "+100"
 	await snapshot("grant-buttons")
 	await click(MENU_ROWS + "/ResourceGrants/AddWood")
 	await click(MENU_ROWS + "/Resume")
@@ -99,7 +101,7 @@ func run() -> void:
 		await snapshot("tower-placed")
 	else:
 		printerr("admin grants: tower placement or its wood charge failed")
-	done(placed)
+	done(placed and grant_displayed)
 
 
 func _tower_anchor(map: TileMap, interaction: Interaction, origin: Vector2i) -> Vector2i:
