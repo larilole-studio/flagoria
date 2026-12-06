@@ -2,13 +2,13 @@ extends "res://tests/helpers/probe_base.gd"
 ## One peer of a wall and city sync session (#498).
 ## Host: --host --save --port --out --mode. Client: --port --out --mode [--shot].
 
-const PLACE_REPLICATE_FRAMES := 12
 const PLACE_FRAMES := 480
 const PLACE_RESEND_EVERY := 15
 
 var _refused_wood := -1
 var _place_error := ""
 var _shot := false
+var _placed_tower_id := -1
 var _gap := Vector2i(1 << 20, 0)
 ## Cell the host erased after the open request. The sentinel means it has not.
 var _erased := Vector2i(1 << 20, 0)
@@ -68,7 +68,7 @@ func _run() -> void:
 			and mode == "drive"
 			and phase == "done"
 			and not _shot
-			and _tower_in_cities(main, world)
+			and _tower_in_cities(main)
 		):
 			if shot != "" and DisplayServer.get_name() != "headless":
 				await _frames(20)
@@ -160,16 +160,22 @@ func _place_city(
 		return "no 5x5 clear ring"
 	var anchor: Vector2i = spot["anchor"]
 	_gap = spot["gap"]
-	var err := await _ready_to_build(main, me, interaction.cell_center(_gap), mode)
+	var err := await _wait_host_position(main, me, interaction.cell_center(_gap), 5000)
 	if err != "":
 		return err
 	var tower_cell: Array[Vector2i] = [anchor]
 	if not requests.place(BuildCosts.TOWER, tower_cell):
 		return "tower place was not sent"
-	if not await wait_for_state(func() -> bool: return _tower_id(world) >= 0, 8000):
-		return "tower was not applied"
-	var flag: Vector2i = _tower_flag(world)
-	err = await _ready_to_build(main, me, interaction.cell_center(flag), mode)
+	var owner: int = main.multiplayer.get_unique_id()
+	if not await wait_for_state(
+		func() -> bool:
+			_placed_tower_id = _tower_at(world, anchor, owner)
+			return _placed_tower_id > 0,
+		8000
+	):
+		return "wooden tower at %s was not applied for peer %d" % [anchor, owner]
+	var flag: Vector2i = ConstructionPlacer.new(world).flag_for(BuildCosts.TOWER, anchor, 0)
+	err = await _wait_host_position(main, me, interaction.cell_center(flag), 5000)
 	if err != "":
 		return err
 	for side in spot["sides"]:
@@ -207,26 +213,6 @@ func _place_wall_side_until_applied(me: Node2D, requests, world, run: Array[Vect
 	if not sent:
 		return "wall side was not sent"
 	return "wall side was not applied after %d physics frames" % frames
-
-
-func _ready_to_build(main, me: Node2D, where: Vector2, mode: String) -> String:
-	## Stress peers publish positions in the host probe's status file. The live
-	## drive hosts from the game itself, which does not write that file.
-	if mode == "drive":
-		# Drive hosts from the game itself and does not publish the host
-		# probe file, so wait on physics frames after the teleport instead
-		# of a wall-clock settle that starves under load.
-		await _drive_settle(me, where, PLACE_REPLICATE_FRAMES)
-		return ""
-	return await _wait_host_position(main, me, where, 5000)
-
-
-func _drive_settle(me: Node2D, where: Vector2, frames: int) -> void:
-	## Bounded settle for the screenshot drive only. Stress mode does not call this.
-	var tree := me.get_tree()
-	for _i in frames:
-		_pin(me, where)
-		await tree.physics_frame
 
 
 func _wait_host_position(main, me: Node2D, where: Vector2, ms: int) -> String:
@@ -366,20 +352,20 @@ func _tower_id(world) -> int:
 	return -1
 
 
-func _tower_flag(world) -> Vector2i:
-	var id := _tower_id(world)
-	var towers: Dictionary = world._structures.towers()
-	if towers.has(id) and not towers[id].is_empty():
-		return towers[id][0]
-	return Vector2i.ZERO
+func _tower_at(world, anchor: Vector2i, owner: int) -> int:
+	var entry: Dictionary = world.structure_placement_at(anchor)
+	if (
+		entry.get("name") == DefenseStats.WOOD
+		and entry.get("owner") == owner
+		and entry.get("anchor") == anchor
+	):
+		return int(entry["id"])
+	return -1
 
 
-func _tower_in_cities(main, world) -> bool:
-	var id := _tower_id(world)
-	if id < 0:
-		return false
+func _tower_in_cities(main) -> bool:
 	var cities = main.get_node("World/Cities")
-	return cities.cities.has(id)
+	return cities.cities.has(_placed_tower_id)
 
 
 func _wait(ms: int) -> void:
@@ -399,7 +385,7 @@ func _write(main, world, me: Node2D) -> void:
 	var cities: Array = []
 	var tower := -1
 	if main != null and main.world_params != null:
-		tower = _tower_id(world)
+		tower = _tower_id(world) if main.multiplayer.is_server() else _placed_tower_id
 		var cells: Array = world.free_wall_cells()
 		cells.sort_custom(
 			func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y)

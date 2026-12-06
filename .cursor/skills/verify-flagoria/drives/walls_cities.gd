@@ -6,6 +6,8 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const CLIENT_JOIN_S := 40.0
 const CLIENT_SHOT_S := 25.0
 
+var _last_client_position := Vector2.INF
+
 
 func run() -> void:
 	step("start")
@@ -23,6 +25,7 @@ func run() -> void:
 		printerr("walls cities: the client process did not start")
 		done(false)
 		return
+	process_frame.connect(_publish_client_position.bind(evidence.path_join("p0.json")))
 	if not await wait_until(
 		func() -> bool: return _client(client_out).get("ready", false), CLIENT_JOIN_S
 	):
@@ -46,14 +49,22 @@ func run() -> void:
 		done(false)
 		return
 	await snapshot("wall-tool")
+	await tap_key(KEY_ESCAPE)
+	if radial.visible:
+		printerr("walls cities: the Building picker did not close")
+		await _stop_client(pid, client_out)
+		done(false)
+		return
 	step("city")
 	if not await wait_until(func() -> bool: return _city_ready(client_out), CLIENT_JOIN_S):
 		printerr("walls cities: the client did not close a city: %s" % _client(client_out))
 		await _stop_client(pid, client_out)
 		done(false)
 		return
-	var flag: Vector2i = _flag()
+	var tower := int(_client(client_out)["tower_id"])
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var anchor: Vector2i = map.placed_structures()[tower]["anchor"]
+	var flag: Vector2i = ConstructionPlacer.new(map).flag_for(BuildCosts.TOWER, anchor, 0)
 	hero().global_position = map.to_global(map.map_to_local(flag))
 	var shown := Time.get_ticks_msec()
 	if not await wait_until(func() -> bool: return Time.get_ticks_msec() > shown + 400, 2.0):
@@ -79,23 +90,32 @@ func run() -> void:
 func _city_ready(path: String) -> bool:
 	var info := _client(path)
 	var tower := int(info.get("tower_id", -1))
-	if tower <= 0 or str(info.get("place_error", "")) != "":
+	var owner := int(info.get("id", 0))
+	if tower <= 0 or owner <= 0 or str(info.get("place_error", "")) != "":
 		return false
-	var cities: Node = current_scene.get_node("World/Cities")
+	var cities: Cities = current_scene.get_node("World/Cities")
 	for row in info.get("cities", []):
-		if int(row[0]) == tower and cities.cities.has(tower):
+		if int(row[0]) == tower and int(row[1]) == owner and cities.owner_of(tower) == owner:
 			return true
 	return false
 
 
-func _flag() -> Vector2i:
-	var map: TileMap = current_scene.get_node(WORLD_MAP)
-	var placed: Dictionary = map.placed_structures()
-	var towers: Dictionary = map._structures.towers()
-	for id in placed.keys():
-		if str(placed[id]["name"]) == "tower_wood" and towers.has(id):
-			return towers[id][0]
-	return Vector2i.ZERO
+func _publish_client_position(path: String) -> void:
+	# The client waits for the host's position snapshot before sending a build request.
+	var peers := get_multiplayer().get_peers()
+	if peers.size() != 1:
+		return
+	var body := current_scene.get_node_or_null("World/%d" % peers[0]) as Node2D
+	if body == null or body.global_position == _last_client_position:
+		return
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if file != null:
+		var pos := body.global_position
+		var positions := {str(peers[0]): [pos.x, pos.y]}
+		file.store_string(JSON.stringify({"peers": positions}))
+		file.close()
+		if DirAccess.rename_absolute(path + ".tmp", path) == OK:
+			_last_client_position = pos
 
 
 func _launch_client(client_out: String, shot: String) -> int:
