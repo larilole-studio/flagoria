@@ -3,6 +3,13 @@ extends RefCounted
 ## Production building level data. Saved placements count upgrades from zero.
 
 const PROFILES := {
+	"mine":
+	{
+		"costs": [Vector2i(25, 15), Vector2i(45, 25)],
+		"cycle": &"mine.cycle_seconds",
+		"output": &"mine.stone_per_cycle",
+		"resource": "stone",
+	},
 	"sawmill":
 	{
 		"costs": [Vector2i(20, 10), Vector2i(40, 20)],
