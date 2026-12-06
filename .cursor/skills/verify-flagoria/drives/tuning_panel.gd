@@ -5,7 +5,8 @@ const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.
 const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
 const TUNING_BUTTON := MENU_ROWS + "/ResourceGrants/Tuning"
 const CONTENT := "CanvasLayer1/InGameMenu/TuningPanel/Margin/Content"
-const TABS := CONTENT + "/Body/Categories/"
+const CATEGORIES := CONTENT + "/Body/CategoryScroll"
+const TABS := CATEGORIES + "/Categories/"
 const ECONOMY := TABS + "EconomyCategories/"
 const COMBAT := TABS + "UnitsandcombatCategories/"
 const WORLD := TABS + "WorldandvisualsCategories/"
@@ -16,9 +17,11 @@ const CONFIRM_RESET := CONTENT + "/ConfirmReset"
 const CASTLE_WOOD := ROWS + "/building_castle_wood"
 const PLANK_WOOD := ROWS + "/building_plank_wood"
 const MINE_WOOD := ROWS + "/building_mine_wood"
+const REFUND_SHARE := ROWS + "/building_refund_share"
 const RESET := "/ResetSlot/Reset"
 const WINDOW_SIZE := Vector2i(2400, 1080)
-const DESKTOP_SIZE := Vector2i(1920, 1080)
+const SCREEN_MARGIN := 12.0
+const MARGIN_TOLERANCE := 1.0
 const ROW_COUNTS := {
 	ECONOMY + "Buildingcosts": 13,
 	ECONOMY + "Mine": 2,
@@ -43,7 +46,7 @@ func run() -> void:
 
 	if (
 		not await _edit_building_costs()
-		or not await _scroll_costs()
+		or not await _check_costs_layouts()
 		or not await _visit_categories()
 	):
 		return
@@ -165,8 +168,6 @@ func _edit_building_costs() -> bool:
 		_fail("Building costs or its category tabs are missing")
 		return false
 	await snapshot("building-costs")
-	if not await _capture_desktop():
-		return false
 
 	step("increase Castle wood from 35 to 36")
 	var increase: Button = current_scene.get_node(CASTLE_WOOD + "/Increase")
@@ -190,36 +191,64 @@ func _edit_building_costs() -> bool:
 	)
 
 
-func _capture_desktop() -> bool:
+func _check_costs_layouts() -> bool:
 	if DisplayServer.get_name() == "headless":
-		return true
-	root.size = DESKTOP_SIZE
-	await process_frame
-	await process_frame
-	var world: Control = current_scene.get_node(TABS + "Worldandvisuals")
-	if not root.get_visible_rect().encloses(world.get_global_rect()):
-		return _fail("the tuning categories extend outside the desktop window")
-	await snapshot("building-costs-desktop")
-	root.size = WINDOW_SIZE
-	await process_frame
-	await process_frame
+		return await _check_costs_layout("headless")
+	for spec in [
+		["desktop", Vector2i(1920, 1080)],
+		["compact-landscape", Vector2i(960, 540)],
+		["landscape", WINDOW_SIZE],
+	]:
+		root.size = spec[1]
+		await process_frame
+		await process_frame
+		if root.size != spec[1]:
+			return _fail("could not resize Tuning to %s" % spec[1])
+		await _touch(ECONOMY + "Buildingcosts")
+		if not await _check_costs_layout(spec[0]):
+			return false
 	return true
 
 
-func _scroll_costs() -> bool:
-	step("drag to scroll Building costs")
+func _check_costs_layout(label: String) -> bool:
+	step("check Tuning margins and scroll Building costs at %s" % label)
+	var content: Control = current_scene.get_node(CONTENT)
+	var bounds := content.get_global_rect()
+	var viewport := root.get_visible_rect()
+	var leading := bounds.position - viewport.position
+	var trailing := viewport.end - bounds.end
+	for gap in [leading.x, leading.y, trailing.x, trailing.y]:
+		if absf(gap - SCREEN_MARGIN) > MARGIN_TOLERANCE:
+			return _fail("Tuning margins at %s: %s, %s logical px" % [label, leading, trailing])
+	for path in [HEADER, CATEGORIES, SCROLL]:
+		var region: Control = current_scene.get_node(path)
+		if not region.is_visible_in_tree() or not bounds.encloses(region.get_global_rect()):
+			return _fail("%s escapes the Tuning content at %s" % [region.name, label])
+	return await _scroll_costs(label)
+
+
+func _scroll_costs(label: String) -> bool:
 	var scroll: ScrollContainer = current_scene.get_node(SCROLL)
+	var last: Control = current_scene.get_node(REFUND_SHARE)
+	var clip := scroll.get_global_rect()
+	if scroll.scroll_vertical != 0 or last.get_global_rect().end.y <= clip.end.y:
+		return _fail("expected the final Building costs row below the clip at %s" % label)
 	var plus: Button = current_scene.get_node(CASTLE_WOOD + "/Increase")
 	var start := to_window(plus, plus.size / 2.0)
-	var end := (
-		start
-		- Vector2(0, (to_window(scroll, scroll.size) - to_window(scroll, Vector2.ZERO)).y * 0.4)
-	)
-	await BuildDrag.drag_touch(self, start, end)
-	return (
-		(scroll.scroll_vertical > 0 and _shows_value(CASTLE_WOOD, "36"))
-		or _fail("a drag from the stepper should scroll without changing Castle wood")
-	)
+	var height := to_window(scroll, scroll.size).y - to_window(scroll, Vector2.ZERO).y
+	await BuildDrag.drag_touch(self, start, start - Vector2(0, height * 0.4))
+	if scroll.scroll_vertical <= 0 or not _shows_value(CASTLE_WOOD, "36"):
+		return _fail("a drag from the stepper should scroll without changing Castle wood")
+	var lower := to_window(scroll, scroll.size * Vector2(0.3, 0.8))
+	var upper := to_window(scroll, scroll.size * Vector2(0.3, 0.2))
+	for _drag in 8:
+		if clip.encloses(last.get_global_rect()):
+			break
+		await BuildDrag.drag_touch(self, lower, upper)
+	if not last.is_visible_in_tree() or not clip.encloses(last.get_global_rect()):
+		return _fail("the final Building costs row is clipped at %s" % label)
+	await snapshot("building-costs-%s-last-row" % label)
+	return true
 
 
 func _choose_category(section: String, tab: String) -> void:
