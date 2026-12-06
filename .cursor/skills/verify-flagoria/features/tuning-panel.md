@@ -25,9 +25,15 @@ Changed values are gold and have an inline **Reset** button.
 Save keeps the world's overrides. New worlds and saves without overrides use
 the registry defaults.
 
-The player-path drive checks group expansion and collapse, every category, compact touch targets, touch drag,
-the minimum clamp, and the live castle price. For #738 it saves and reloads a
-world through the menus, checks the Mine preview at 20 wood, and shows the
+The player-path drive checks group expansion and collapse, every category,
+compact touch targets, touch drag, the minimum clamp, and the live castle price.
+For #994, the display run checks the 12 logical pixel outer margin on all four
+edges at 1920×1080, 2400×1080, and 960×540. The header, category column, and row
+viewport stay inside that margin. The drive drags Building costs until the
+entire **Demolish refund share** row is visible and takes a screenshot at each size.
+
+For #738 the drive saves and reloads a world through the menus, checks the
+Mine preview at 20 wood, and shows the
 changed row, the Reset all confirmation, and the panel after clearing overrides.
 It checks that cancel preserves the changes and that confirming also resets a
 value on another tab.
