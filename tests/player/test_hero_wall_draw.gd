@@ -34,8 +34,17 @@ func _test_hero_draws_over_wall_face() -> int:
 		var anchors: Array[Vector2i] = []
 		for x in range(member_count):
 			anchors.append(Vector2i(x, 0))
-		var soldier := troops.spawn_saved(
-			{"owner": 1, "pos": edge, "order": "hold", "members": anchors}
+		var soldier := (
+			troops
+			. spawn_saved(
+				{
+					"owner": 1,
+					"pos": edge,
+					"order": "hold",
+					"members": anchors,
+					"hp": SoldierFormations.single_hp() * member_count,
+				}
+			)
 		)
 		soldier.set_physics_process(false)
 		# Tall formations still graze where a single standing frame is clear.

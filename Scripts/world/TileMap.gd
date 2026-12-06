@@ -323,6 +323,10 @@ func free_wall_cells(include_state := false) -> Array:
 	return _walls.snapshot() if include_state else _walls.free_cells()
 
 
+func upgrade_wall_cell(cell: Vector2i) -> bool:
+	return _walls.upgrade(cell)
+
+
 func wall_state(cell: Vector2i) -> Dictionary:
 	return _walls.state(cell)
 

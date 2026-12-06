@@ -31,7 +31,7 @@ func _test_hud_round_buttons() -> int:
 		printerr("FAIL hud_round_buttons: picker starts open")
 		fail += 1
 	_tap_sequence(buildings.get_global_rect().get_center(), ["touch_down", "touch_up"])
-	if not picker.visible or picker.option_count() != 10:
+	if not picker.visible or picker.option_count() != 11:
 		printerr("FAIL hud_round_buttons: Buildings did not open the picker")
 		fail += 1
 	var plank := BuildToolRow.picker_tools().find(BuildPlacement.Tool.PLANK)
@@ -119,7 +119,7 @@ func _test_build_picker_saved_layout_tap() -> int:
 	for i in picker.option_count():
 		if root.get_visible_rect().has_point(picker.option_position(i)):
 			visible_count += 1
-	var opened := buildings.button_pressed and visible_count == 10
+	var opened := buildings.button_pressed and visible_count == 11
 	_tap_sequence(at, ["touch_down", "touch_up"])
 	await process_frame
 	var closed := not buildings.button_pressed

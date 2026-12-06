@@ -7,6 +7,7 @@ const PLACE_FRAMES := 480
 const PLACE_RESEND_EVERY := 15
 
 var _refused_wood := -1
+var _saved_upgrade := false
 var _place_error := ""
 var _shot := false
 var _gap := Vector2i(1 << 20, 0)
@@ -25,7 +26,7 @@ func _run() -> void:
 		quit(1)
 		return
 	main.get_node("CanvasLayer2/MainMenu").hide()
-	if mode == "wall":
+	if mode in ["wall", "upgrade"]:
 		install_round_trip(main)
 	if host:
 		var error := host_saved_game(main, save)
@@ -46,7 +47,7 @@ func _run() -> void:
 			break
 		var me: Node2D = local_player(main)
 		var ready := main.world_params != null and me != null
-		if not host and mode in ["wall", "city", "drive"] and phase == "idle" and ready:
+		if not host and mode in ["wall", "upgrade", "city", "drive"] and phase == "idle" and ready:
 			phase = "working"
 			_place_error = await _do_place(main, world, me, mode)
 			phase = "done"
@@ -76,6 +77,10 @@ func _run() -> void:
 				_shot = root.get_texture().get_image().save_png(shot) == OK
 			else:
 				_shot = true
+		if host and mode == "upgrade" and not _saved_upgrade and not has_option("--reload"):
+			_place_error = _stage_wall_upgrade_save(main, world, save)
+			if not _place_error.is_empty():
+				break
 		if snapshot_due(main):
 			_write(main, world, me)
 		await process_frame
@@ -92,8 +97,11 @@ func _do_place(main, world, me: Node2D, mode: String) -> String:
 	var inventory: Inventory = main.get_node("Inventory")
 	var requests = main.get_node("World/StructureRequests")
 	var interaction: Interaction = main.get_node("World/Interaction")
-	if mode == "wall":
-		return await _place_one_wall(main, world, me, inventory, requests, interaction)
+	if mode in ["wall", "upgrade"]:
+		var error := await _place_one_wall(main, world, me, inventory, requests, interaction)
+		if error.is_empty() and mode == "upgrade":
+			return await _upgrade_wall(main, world, inventory, requests)
+		return error
 	return await _place_city(main, world, me, inventory, requests, interaction, mode)
 
 
@@ -144,6 +152,60 @@ func _place_one_wall(
 	wall.start_extension()
 	if not wall.extending():
 		return "confirmed starter did not enable Extend"
+	return ""
+
+
+func _stage_wall_upgrade_save(main: Node, world: TileMap, save: String) -> String:
+	var walls: Array = world.free_wall_cells()
+	if walls.is_empty():
+		return ""
+	var target: Vector2i = walls[0]
+	if world.wall_hp(target) == 3:
+		var requests: StructureRequests = main.get_node("World/StructureRequests")
+		if not requests.host_damage_wall(target):
+			return "could not damage the wooden wall"
+	elif world.wall_hp(target) == 5:
+		main.save_name = save.get_file().get_basename()
+		var menu: Node = main.get_node("CanvasLayer1/InGameMenu")
+		var result: Dictionary = menu.save_world()
+		_saved_upgrade = result["error"] == ""
+		return result["error"]
+	return ""
+
+
+func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequests) -> String:
+	var target: Vector2i = world.free_wall_cells()[0]
+	if (
+		not requests.toggle_wall_gate(target)
+		or not await wait_for_state(
+			func() -> bool:
+				return world.wall_hp(target) == 2 and world.wall_state(target).get("gate", false),
+			5000
+		)
+	):
+		return "the host did not send the damaged wooden gate"
+	if (
+		not requests.place(BuildCosts.WALL_UPGRADE, [target])
+		or not await wait_for_round_trip(main)
+		or world.wall_hp(target) != 2
+		or inventory.count_of(Inventory.STONE) != 0
+	):
+		return "unaffordable upgrade did not preserve the damaged wall and stone"
+	inventory.add(Inventory.STONE, 4)
+	if (
+		not requests.place(BuildCosts.WALL_UPGRADE, [target])
+		or not await wait_for_state(
+			func() -> bool:
+				return world.wall_hp(target) == 5 and inventory.count_of(Inventory.STONE) == 0,
+			5000
+		)
+	):
+		return "the host did not upgrade and charge the wall"
+	inventory.add(Inventory.STONE, 4)
+	if not requests.place(BuildCosts.WALL_UPGRADE, [target]) or not await wait_for_round_trip(main):
+		return "could not send a repeat upgrade request"
+	if world.wall_hp(target) != 5 or inventory.count_of(Inventory.STONE) != 4:
+		return "repeat upgrade altered the wall or charged stone"
 	return ""
 
 
@@ -325,6 +387,8 @@ func _ring_at(world, structure: Structure, cell: Vector2i) -> Dictionary:
 
 
 func _rect_clear(world, origin: Vector2i, size: int) -> bool:
+	if not WorldCellQueries.area_on_land(world, origin, Vector2i(size, size)):
+		return false
 	for y in size:
 		for x in size:
 			var c := origin + Vector2i(x, y)
@@ -412,7 +476,8 @@ func _write(main, world, me: Node2D) -> void:
 					cell.y,
 					WallBuilder._atlas_wall_name(world._walls.piece(cell)),
 					",".join(caps),
-					world.wall_state(cell).get("owner", 0)
+					world.wall_state(cell).get("owner", 0),
+					world.wall_hp(cell)
 				]
 			)
 		var auto_cells: Array = world._structures.auto_cells().keys()
@@ -440,6 +505,7 @@ func _write(main, world, me: Node2D) -> void:
 			"ready": main != null and main.world_params != null and me != null,
 			"wood": inventory.count_of(Inventory.WOOD) if inventory != null else -1,
 			"refused_wood": _refused_wood,
+			"saved_upgrade": _saved_upgrade,
 			"place_error": _place_error,
 			"shot": _shot,
 			"tower_id": tower,
