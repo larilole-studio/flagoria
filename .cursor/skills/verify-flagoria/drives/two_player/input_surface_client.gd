@@ -86,8 +86,11 @@ func _trade() -> bool:
 		return _check_failure("client could not open the trader from %s" % _feet())
 	var initial := BuildCosts.balance(_inventory)
 	await click(TRADER + "/Body/Exchange")
-	var feedback: Label = panel.get_node("Body/Feedback")
-	if not await wait_until(func() -> bool: return feedback.text == "Not enough wood.", 3.0):
+	var feedback: RichTextLabel = panel.get_node("Body/Feedback")
+	if not await wait_until(
+		func() -> bool: return " ".join(feedback.get_parsed_text().split(" ", false)) == "Need 5",
+		3.0
+	):
 		await snapshot("trade-refusal-missing")
 		return _check_failure("expected host cost refusal, saw '%s'" % feedback.text)
 	if BuildCosts.balance(_inventory) != initial or not await _observe_both("debits", target, 0):
@@ -99,7 +102,11 @@ func _trade() -> bool:
 	await grant_resources("AddWood")
 	await tap_cell(target)
 	await click(TRADER + "/Body/Exchange")
-	if not await wait_until(func() -> bool: return feedback.text == "Received 2 stone.", 3.0):
+	if not await wait_until(
+		func() -> bool:
+			return " ".join(feedback.get_parsed_text().split(" ", false)) == "Received 2",
+		3.0
+	):
 		return _check_failure("trade was not accepted: '%s'" % feedback.text)
 	await snapshot("client-trade-complete")
 	return (

@@ -29,6 +29,16 @@ static func resource_line(font_size: int) -> RichTextLabel:
 	return line
 
 
+static func resource_button_line(button: Button) -> RichTextLabel:
+	var line := resource_line(button.get_theme_font_size("font_size"))
+	line.name = "ResourceAmounts"
+	line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_theme_color_override("default_color", button.get_theme_color("font_color"))
+	button.add_child(line)
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return line
+
+
 static func set_resource_line(line: RichTextLabel, parts: Array) -> void:
 	if line.get_meta(&"resource_parts", []) == parts:
 		return

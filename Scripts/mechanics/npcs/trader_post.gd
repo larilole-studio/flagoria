@@ -3,6 +3,7 @@ extends Node2D
 ## One host-placed trader, replicated through the mob scene's spawn data.
 
 const TRADER_NAME := &"Trader"
+const NOT_ENOUGH_WOOD := "Not enough wood."
 const WOOD_PRICE := &"trader.wood_price"
 const STONE_YIELD := &"trader.stone_yield"
 const DISTANCE := &"trader.distance"
@@ -82,7 +83,7 @@ func host_trade(
 		_inventory.count_of(Inventory.WOOD) if local else maxi(reported_wood, charged) - charged
 	)
 	if available < price.x:
-		return "Not enough wood."
+		return NOT_ENOUGH_WOOD
 	if local:
 		_inventory.spend(Inventory.WOOD, price.x)
 		_inventory.add(Inventory.STONE, price.y)
@@ -123,7 +124,13 @@ func receive_trade(refusal: String, stone: int) -> void:
 
 
 func _show_result(refusal: String, stone: int) -> void:
-	_panel.present(offer(), refusal if not refusal.is_empty() else "Received %d stone." % stone)
+	var price := offer()
+	if refusal == NOT_ENOUGH_WOOD:
+		_panel.present(price, "Need ", Vector2i(price.x, 0))
+	elif refusal.is_empty():
+		_panel.present(price, "Received ", Vector2i(0, stone))
+	else:
+		_panel.present(price, refusal)
 
 
 func _process(_delta: float) -> void:
