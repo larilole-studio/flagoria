@@ -23,9 +23,8 @@ Each player starts with one castle (#271): `structures/castle.txt`, a walled cou
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_start_castle` about 0.8 s in `tools/verify.sh` (~2.3 s alone with `--only=start_castle`, against ~1.5 s for runner start-up; the gate-fit check adds no measurable time). `test_start_castle_fits_default_seeds` about 25–35 s alone (~same in verify when that test runs); it is the #371 regression over 204 seeds. `test_castle_sync_join` (`tests/net/test_structure_sync.gd`, host and client as `tests/cut_sync_probe.gd` processes) takes about 2.8 s alone, so about 1.3 s in `tools/verify.sh`, and runs 20 times in the Netcode stress job.
+Time cost: `test_start_castle` about 0.8 s in `tools/verify.sh` (~2.3 s alone with `--only=start_castle`, against ~1.5 s for runner start-up; the gate-fit check adds no measurable time). `test_start_castle_fits_default_seeds` about 25–35 s alone (~same in verify when that test runs); it is the #371 regression over 204 seeds. `test_castle_sync_join` (`tests/net/test_structure_sync.gd`, host and client as `tests/cut_sync_probe.gd` processes) takes about 2.8 s alone, so about 1.3 s in `tools/verify.sh`, and runs 20 times in the Netcode stress job.
 
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_start_castle`, `-- test_start_castle_fits_default_seeds` and `-- test_castle_sync_join` with no `FAIL` after them.
 - **Drive (live).** Host from the main menu and check the player stands outside the castle gate; join from a second instance and check the joiner cannot walk through the walls.
 

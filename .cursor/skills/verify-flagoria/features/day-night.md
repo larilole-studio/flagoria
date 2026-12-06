@@ -19,9 +19,9 @@ The host owns a 10 minute clock. The world is tinted through day, dusk, night an
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the three headless tests add about 2 s to `tools/verify.sh`. The sync scenario is about 8 s alone and is part of the netcode stress matrix. The live drive is about 30 s with `--display`.
+Time cost: the three headless tests add about 2 s to `tools/verify.sh`. The sync scenario is about 8 s alone and is part of the netcode stress matrix. The live drive is about 30 s with `--display`.
 
-- **Run.** `./tools/verify.sh`. The sync scenario is `python3 tools/stress_netcode.py --only=test_day_night_sync`.
+- **Stress.** `python3 tools/stress_netcode.py --only=test_day_night_sync`.
 - **Proof.** `-- test_day_night_phases`, `-- test_day_night_save` and `-- test_day_night_cycle_off` with no `FAIL` after them. `test_day_night_sync` passes on the stress run.
 - **Drive (live).** `bin/launch.sh drives/day_night.gd --seed 11 --display`. Shots `day`, `dusk` and `night` are the same map. The HUD matches in all three. At night the ground, hero and water stay readable.
 

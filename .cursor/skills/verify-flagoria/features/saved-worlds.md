@@ -22,9 +22,9 @@ The main menu Worlds screen lists every world save by name and the time the file
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the three headless tests add about 1 s to `tools/verify.sh`.
+Time cost: the three headless tests add about 1 s to `tools/verify.sh`.
 
-- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=saved_world_round_trip,two_worlds_stay_separate,legacy_save_stays_in_the_list,saved_world_rename_panel,worlds_list_scroll,world_save_preview`, or `./tools/verify.sh`.
+- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=saved_world_round_trip,two_worlds_stay_separate,legacy_save_stays_in_the_list,saved_world_rename_panel,worlds_list_scroll,world_save_preview`.
 - **Drive (live).** `VERIFY_WINDOW_SIZE=2400x1080 bin/launch.sh drives/worlds_list_scroll.gd --display`. Open 16 saved worlds at 1920×1080, 2400×1080, and 960×540. Check the outer margins, the shared top and bottom edges of the buttons and scroll viewport, and at least 40 window pixels of tap height per button. Touch-scroll to and select the last save. The `*-top` and `*-last-save` captures show the list at its two ends.
 - **Related drives.** `drives/saved_worlds.gd` hosts and saves two worlds, then reloads them to check that only one holds the cut plant and that the first restores its saved host name. `drives/worlds_rename.gd` covers rename. `drives/worlds_list_previews.gd` captures three terrain previews in an 854×480 window.
 - **Proof.** `-- test_saved_world_round_trip` hosts the save that was chosen. `-- test_two_worlds_stay_separate` rewrites one file and leaves the other, then deletes one. `-- test_legacy_save_stays_in_the_list` loads `tests/fixtures/world_save_v1.json` without changing the file. `-- test_saved_world_rename_panel` renames through the panel, rejects a duplicate, and cancel leaves the file. `-- test_worlds_list_scroll` checks overflow scrolling by wheel and touch drag, and row tap selection without hosting, at 1280x720 and 2400x1080. `-- test_world_save_preview` builds a stable preview from params, lists a save with no cache and loads it.

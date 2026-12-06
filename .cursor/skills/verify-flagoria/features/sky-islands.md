@@ -24,7 +24,7 @@ Host a world. The shore around the start is an island edge over blue sky. Clouds
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the drive is about 15 s and is not part of `tools/verify.sh`.
+Time cost: the drive is about 15 s and is not part of `tools/verify.sh`.
 
 - **Run.** `./.cursor/skills/verify-flagoria/bin/launch.sh drives/sky_islands.gd --seed 42 --display`
 - **Proof.** The run prints `sky_islands: shore=true zoom=(0.7, 0.7)` and `01-island_edge.png` shows an island edge over sky, with the hero standing on the coast.

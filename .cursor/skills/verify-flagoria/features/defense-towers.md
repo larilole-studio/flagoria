@@ -40,9 +40,6 @@ cracks. At zero health the sprite clears with the plot.
 
 The [wave defense drive](./wave-defense.md) shows a two-tower base during a raid on the host and a connected client.
 
-Preconditions: `doctor.sh` exits `0`.
-
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_tower_guns`, `-- test_tower_guns_hostile_mobs`, `-- test_tower_arrow_flight`, `-- test_tower_guns_enemy_soldiers` and `-- test_tower_gun_two_players` with no `FAIL` after them.
 - **Time cost.** Each tower unit test is about 0.4 s in `tools/verify.sh`. `test_tower_gun_two_players` runs once in `tools/verify.sh` and at the stress tier in the Netcode stress job. The mob phase adds about 3 s and the soldier phase adds about 6 s.
 - **Drive (live).** `./.cursor/skills/verify-flagoria/bin/launch.sh drives/defense_tower.gd --display`. On seed 49, the offline host castle shoots a body named `2` on clear land south of the gate. The drive then moves that body to clear land beyond the firing range.

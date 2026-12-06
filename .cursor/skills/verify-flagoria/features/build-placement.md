@@ -60,7 +60,7 @@ water cell at one wood per cell (#684). Cells beyond the cap stay red.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_build_placement_snap_run`
+Time cost: `test_build_placement_snap_run`
 under 0.05 s in `tools/verify.sh`; `test_build_picker_switches_tool` about 0.3 s;
 `test_build_plank_preview_tint_and_cost` about 0.5 s;
 `test_build_cut_mode_unchanged` about 0.4 s;
@@ -72,7 +72,7 @@ under 0.05 s in `tools/verify.sh`; `test_build_picker_switches_tool` about 0.3 s
 with `--only=`, against ~1.7 s runner start-up). The centered-preview scene
 test adds one scene boot, about 0.5 s.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_placement_snap_run,build_preview_starts_centered_and_moves_relatively,build_picker_switches_tool,build_plank_preview_tint_and_cost,build_cut_mode_unchanged,build_plank_drag_places,build_preview_matches_commit_short_wood,build_preview_matches_commit_mid_invalid,build_preview_cache_invalidates_on_wood,build_picker_buttons`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_placement_snap_run,build_preview_starts_centered_and_moves_relatively,build_picker_switches_tool,build_plank_preview_tint_and_cost,build_cut_mode_unchanged,build_plank_drag_places,build_preview_matches_commit_short_wood,build_preview_matches_commit_mid_invalid,build_preview_cache_invalidates_on_wood,build_picker_buttons`.
 - **Proof.** Headers `-- test_build_placement_snap_run`,
   `-- test_build_preview_starts_centered_and_moves_relatively`,
   `-- test_build_picker_switches_tool`,

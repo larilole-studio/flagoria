@@ -22,9 +22,9 @@ Map and Menu start on the top edge. Attack mirrors the joystick, with Run and th
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_hud_round_buttons` is about 0.8 s in `tools/verify.sh`. The live drive is about 25 s under xvfb.
+Time cost: `test_hud_round_buttons` is about 0.8 s in `tools/verify.sh`. The live drive is about 25 s under xvfb.
 
-- **Run.** `./tools/verify.sh`, or `godot --headless --path . --script res://tests/run_tests.gd -- --only=hud_round_buttons,hud_no_overlap,build_picker_saved_layout_tap`.
+- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=hud_round_buttons,hud_no_overlap,build_picker_saved_layout_tap`.
 - **Proof.** `PASS test_hud_round_buttons`, `PASS test_hud_no_overlap` and `PASS test_build_picker_saved_layout_tap`.
 - **Drive (live).** `bin/launch.sh drives/hud_round_buttons.gd --seed 49 --display` captures `match-start`, `building-list` with the Barracks explanation, `building-dismissed` after a blocked pause-button tap, `building-selected` after confirming Plank, `parchment`, and `interact`.
 

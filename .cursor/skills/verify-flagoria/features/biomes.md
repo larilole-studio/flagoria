@@ -22,9 +22,8 @@ The world is split into biomes (oceanic, temperate, continental, dense archipela
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the island shape tests and `-- test_new_world_biomes_on` ~1.9 s alone with `--only=`.
+Time cost: the island shape tests and `-- test_new_world_biomes_on` ~1.9 s alone with `--only=`.
 
-- **Run.** Run `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` (or `./tools/verify.sh`) and read `artifacts/verify.log`.
 - **Proof.** Each header `-- test_biomes`, `-- test_biome_terrain`, `-- test_biome_plants`, `-- test_biome_structures`, `-- test_biome_seed_panel_round_trip`, `-- test_new_world_biomes_on`, `-- test_island_falloff`, `-- test_archipelago`, `-- test_archipelago_count`, `-- test_archipelago_count_land_masses` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
 
 ## Gotchas

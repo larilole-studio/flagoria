@@ -343,10 +343,6 @@ func replace_wall_cells_from_host(cells: Array) -> void:
 	_walls.replace_from_host(cells)
 
 
-func set_wall_hp(cell: Vector2i, amount: int) -> void:
-	_walls.set_hp(cell, amount)
-
-
 func auto_structure_cells() -> Array:
 	return _structures.auto_cells().keys()
 

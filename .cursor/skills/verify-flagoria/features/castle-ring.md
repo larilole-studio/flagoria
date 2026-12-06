@@ -36,7 +36,7 @@ exit, and the enemy check.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the live drive is about
+Time cost: the live drive is about
 45 s under xvfb. The nested enemy drive is about 30 s and is not selected
 by the gameplay drive job. No new headless test.
 
