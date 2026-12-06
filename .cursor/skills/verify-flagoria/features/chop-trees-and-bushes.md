@@ -12,14 +12,14 @@ In interact mode the hero chops trees and bushes for wood. Each choppable kind i
 
 ## Sub-features
 
-- `chop-tap` a short press on the attack button chops in the facing direction at full reach: two hits (140 ms and 460 ms), it falls at 560 ms (`ChopAction.step_chop`, `fell_at` in `Scripts/mechanics/trees/chop_action.gd`, driven by `Interaction`). A drag of more than 6 viewport pixels from the button centre aims the cone (`Interaction._release_drag`).
+- [Chop trees](./chop-trees.md) covers the shared tap and drag gesture, hit timing, and cancellation before the fall.
 - `chop-range` that drag aims a cone (`CHOP_REACH` 240 px, 135°). Reach is the drag's world length, clamped to `CHOP_REACH`. Every choppable in that cone is queued and each plays a full chop, nearest first (`ChopAction.enqueue`). The map itself does not start a chop, and the range circle is not drawn.
 - `chop-yield` a fallen plant gives its type's `yields` (tree and pine 3 wood, bush 1, tunable in the `.tres`).
 - `bush-effects` a bush hit draws `art/flagoria/fx/bush_hit.png` in place of the bush tile (the tile switches to its invisible alternative 1 with the same collision) and `fx_leaves.png` frames 0-1; the fall plays frames 2-3, the bush break sound, and no puff.
 - `hit-sheet-reference` `InteractableCatalog.sprites_at` resolves the sprite set by the chop target's atlas. Unknown tiles have no sprite set. The three generated hit sheets match the SHA-256 hashes and dimensions in `tests/golden/hit_sheets.txt`.
 - `tree-effects` a hit hides the idle tiles while keeping collision and plays two sway frames at 50 ms each. The canopy shifts 2 px right on impact. In the return frame the top shifts 2 px left of idle and the lower canopy returns to idle. The trunk stays put. `TREE` and `TREE_BUSHY` use rows 0 and 1 of `tree_hit.png`. Birch uses two 16×32 frames from `birch_hit.png`, and pine uses `pine_hit.png`. Each variant has its own FX sheet. Frames 0–1 show chips and foliage during a hit, and frames 2–3 show falling foliage over the stump. `tools/art/gen_tree_chop_frames.py` draws the frames from the atlas tiles and palette.
-- `chop-sounds` each type's sound slots (`hit_sounds`, `hit_layer_sounds`, `last_hit_sounds`, `fell_sounds`, `pickup_sounds`, `hit_no_repeat`); the tree fills all of them, the bush only `hit_sounds` and `fell_sounds` (`docs/audio.md`, Chop sounds).
-- `chop-death` the hero dying before the fall cancels the chop with no stump and no wood (`ChopAction.step_chop`). A dead hero's taps and drags cut nothing ([Dead player cuts nothing](./dead-player-cut.md)).
+- `bush-sounds` a bush fills only `hit_sounds` and `fell_sounds`. See [Chop trees](./chop-trees.md#sub-features) for the full tree sound sequence.
+- A dead hero's taps and drags cut nothing ([Dead player cuts nothing](./dead-player-cut.md)).
 - `stump-kept` the stump stays when the chunk is drawn again and is open ground for mobs. Repainting or predicting the canopy cell above a cut birch keeps the canopy gone (`TileMap.cut_choppable`, kept in `TreeCuts._cut_cells` in `Scripts/mechanics/trees/tree_cuts.gd`).
 - `wood-hud` the wood counter (`ResourceHud`) sits in the top-left status row, starts at 0 and follows the inventory.
 - `type-checklist` every `.tres` in `data/interactables/` is in `InteractableCatalog.TYPES` and passes each machine-checkable step of the `docs/interactables.md` checklist (#269, #326); a broken copy fails naming the type and step.
