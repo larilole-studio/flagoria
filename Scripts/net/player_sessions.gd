@@ -11,6 +11,8 @@ const MAX_NAME_LENGTH := 24
 const NAMED_PROOF := 0
 const KEY_DIR := "user://multiplayer-identities"
 const KEY_LOCK_SECONDS := 30
+const CHART_CHUNKS_PER_MESSAGE := 128
+const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
 var _crypto := Crypto.new()
@@ -24,9 +26,17 @@ var _admin_profiles: Array[String] = []
 var _admin_peers := PackedInt32Array()
 var _join_name := ""
 var _owners: Dictionary[int, int] = {}
+var _peer_charts: Dictionary[int, ExploredMap] = {}
+var _joining_chart := {}
 var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 @onready var _inventory: Inventory = $"../Inventory"
 @onready var _world: Node = $"../World"
+@onready var _chart: MapChart = $"../CanvasLayer1/MapChart"
+@onready var _discovery: DiscoveryPoints = $"../Discovery"
+
+
+func _ready() -> void:
+	_chart.cells_revealed.connect(_send_chart_sample)
 
 
 func listen(peer: ENetMultiplayerPeer, port: int) -> Error:
@@ -226,6 +236,8 @@ func load_progress(save: WorldSave) -> void:
 	if save != null:
 		_admin_profiles.assign(save.admin_profiles)
 	_owners.clear()
+	_peer_charts.clear()
+	_joining_chart.clear()
 	_progress_slots.clear()
 	_next_owner = OwnedState.FIRST_DORMANT_OWNER
 	if save == null:
@@ -241,6 +253,8 @@ func load_progress(save: WorldSave) -> void:
 		if owner < OwnedState.FIRST_DORMANT_OWNER and not legacy.has(owner):
 			legacy[owner] = _reserve_owner()
 	OwnedState.replace_saved_owners(save, legacy)
+	var found: Variant = save.player.get("discovered")
+	_discovery.restore_found(found if found is Dictionary else {})
 
 
 func place_starting_castle(peer_id: int) -> Variant:
@@ -265,6 +279,7 @@ func _rebind_owner(from: int, to: int) -> void:
 	var changed := OwnedState.rebind_map(map, from, to)
 	var soldiers := _world.get_node("Soldiers") as SoldierRequests
 	soldiers._rebind_owner(from, to)
+	_discovery.rebind_owner(from, to)
 	if changed and not multiplayer.get_peers().is_empty():
 		_receive_ownership.rpc(from, to)
 
@@ -314,13 +329,66 @@ func initial_position(peer_id: int, fallback: Vector2, host_progress: Dictionary
 
 
 func sync_to_peer(peer_id: int) -> void:
-	if not progress_for(peer_id).is_empty():
-		_receive_inventory.rpc_id(peer_id, _inventory.peer_balance(peer_id))
+	var record := progress_for(peer_id)
+	if record.is_empty():
+		return
+	_receive_inventory.rpc_id(peer_id, _inventory.peer_balance(peer_id))
+	PlayerSave.apply_score(get_parent(), peer_id, record.get("score", 0))
+	var charted: Variant = record.get("charted")
+	if charted is Dictionary and not charted.is_empty():
+		var chart := ExploredMap.new()
+		chart.replace_chunks(PlayerSave.decode_chart(charted))
+		_peer_charts[peer_id] = chart
+		_send_chart(peer_id, charted)
 
 
 @rpc("authority", "reliable", "call_remote")
 func _receive_inventory(balance: Vector2i) -> void:
 	_inventory.restore_balance(balance)
+
+
+func _send_chart(peer_id: int, charted: Dictionary) -> void:
+	var part := {}
+	for chunk in charted:
+		part[chunk] = charted[chunk]
+		if part.size() == CHART_CHUNKS_PER_MESSAGE:
+			_receive_chart.rpc_id(peer_id, part, false)
+			part.clear()
+	_receive_chart.rpc_id(peer_id, part, true)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_chart(part: Dictionary, complete: bool) -> void:
+	_joining_chart.merge(PlayerSave.decode_chart(part))
+	if complete:
+		_chart.restore_chart(_joining_chart, true)
+		_joining_chart.clear()
+
+
+func _send_chart_sample(cell: Vector2i) -> void:
+	if not multiplayer.is_server() and multiplayer.get_peers().has(1):
+		_record_chart_sample.rpc_id(1, cell)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _record_chart_sample(cell: Vector2i) -> void:
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not multiplayer.is_server() or not _progress_slots.has(peer_id):
+		return
+	var body := _world.get_node_or_null(str(peer_id)) as Node2D
+	if body == null:
+		return
+	var map := _world.get_node("worldMap") as TileMap
+	var observed := map.local_to_map(map.to_local(body.global_position))
+	# Position and chart samples travel separately. The margin allows a
+	# report to arrive before the latest replicated position.
+	if Vector2(cell).distance_squared_to(Vector2(observed)) > CHART_POSITION_TOLERANCE ** 2:
+		return
+	var chart: ExploredMap = _peer_charts.get(peer_id)
+	if chart == null:
+		chart = ExploredMap.new()
+		_peer_charts[peer_id] = chart
+	chart.reveal(cell)
 
 
 func capture_save(save: WorldSave) -> void:
@@ -356,6 +424,7 @@ func _forget_peer(peer_id: int) -> void:
 	_progress_slots.erase(peer_id)
 	_identities.erase(peer_id)
 	_owners.erase(peer_id)
+	_peer_charts.erase(peer_id)
 
 
 func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
@@ -365,5 +434,7 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 		"position": [body.position.x, body.position.y],
 		"wood": balance.x,
 		"stone": balance.y,
+		"score": PlayerSave.score_of(get_parent(), peer_id),
+		"charted": PlayerSave.encode_chart(_peer_charts.get(peer_id)),
 		"owner": _owners[peer_id]
 	}

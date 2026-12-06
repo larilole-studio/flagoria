@@ -6,6 +6,7 @@ const Digest := preload("res://tests/helpers/late_join_digest.gd")
 const WAIT_MS := 10000
 const RETURNING_SOLDIER := "returning_guard"
 const RETURNING_USERNAME := "River"
+const DISCOVERED_CHUNK := Vector2i(-22, 13)
 
 var world_map: TileMap
 var builder: Node2D
@@ -136,6 +137,9 @@ func save_cycle_host(main: Node) -> void:
 	if gate == Vector2i.MAX or not _stage_returning_soldier(main, visitor, peer, gate):
 		write_result({"error": "returning client wall or soldier fixture did not fit"}, true)
 		return
+	var discovery := main.get_node("Discovery") as DiscoveryPoints
+	discovery.observe(peer, DISCOVERED_CHUNK)
+	discovery.observe(peer, DISCOVERED_CHUNK)
 	world_map.mine_production.advance(7.25)
 	world_map.sawmill_production.advance(11.5)
 	var snapshot := saved_world_state(main)
@@ -153,6 +157,7 @@ func save_cycle_host(main: Node) -> void:
 			"error": result["error"],
 			"state": snapshot,
 			"player": player,
+			"paid_chunks": discovery.save_found(),
 			"peers": main.multiplayer.get_peers().size(),
 			"gate": [gate.x, gate.y],
 		},
@@ -245,6 +250,11 @@ func publish_reloaded_world(main: Node) -> void:
 		write_result({"error": "missing returning client"}, true)
 		return
 	report["rejoined"] = saved_world_state(main)
+	var discovery := main.get_node("Discovery") as DiscoveryPoints
+	var returning: int = int(_state_at(1)["peer"])
+	discovery.observe(returning, DISCOVERED_CHUNK)
+	report["discovery_repaid"] = discovery.observe(returning, DISCOVERED_CHUNK)
+	report["paid_chunks"] = discovery.save_found()
 	write_result(report, true)
 	var gate := _gate_cell()
 	if not await wait_for_state(
@@ -297,6 +307,8 @@ func save_cycle_client(main: Node) -> void:
 	if not has_option("--late") and not has_option("--observer"):
 		main.get_node("%JoinName").text = RETURNING_USERNAME
 	main.get_node("World/worldMap").set_process(false)
+	var chart := main.get_node("CanvasLayer1/MapChart") as MapChart
+	chart.set_physics_process(false)
 	if not await join_ready(main):
 		write_result({"error": "initial join did not settle"}, true)
 		return
@@ -332,9 +344,22 @@ func save_cycle_client(main: Node) -> void:
 	if cell == Vector2i.MAX:
 		write_result({"error": "no client position fixture"}, true)
 		return
+	chart.reveal_around(world_map.resolve_player_spawn())
+	chart.reveal_around(cell)
 	local_player(main).position = world_map.map_to_local(cell)
-	var report := {"before": player_state(main), "before_peer": main.multiplayer.get_unique_id()}
+	if not await wait_for_round_trip(main):
+		write_result({"error": "client chart did not get a round trip"}, true)
+		return
+	var report := {
+		"before": player_state(main),
+		"before_peer": main.multiplayer.get_unique_id(),
+		"charted_before": PlayerSave.capture(main)["charted"],
+	}
 	write_result(report, true)
+	await rejoin_after_restart(main, report)
+
+
+func rejoin_after_restart(main: Node, report: Dictionary) -> void:
 	var reloaded := probe_out.get_base_dir().path_join("p2.json")
 	var initial_scene := main.get_instance_id()
 	if not await wait_for_state(
@@ -355,6 +380,7 @@ func save_cycle_client(main: Node) -> void:
 	main.get_node("PlayerSessions").key_path_override = probe_out + ".key"
 	install_round_trip(main)
 	main.get_node("World/worldMap").set_process(false)
+	main.get_node("CanvasLayer1/MapChart").set_physics_process(false)
 	if not await join_ready(main):
 		report["error"] = "rejoin did not settle"
 	elif not await wait_for_state(
@@ -365,6 +391,9 @@ func save_cycle_client(main: Node) -> void:
 		report["rejoined"] = saved_world_state(main)
 		report["player"] = player_state(main)
 		report["peer"] = main.multiplayer.get_unique_id()
+		var data := PlayerSave.capture(main)
+		report["charted_after"] = data["charted"]
+		report["score"] = data["score"]
 	write_result(report, true)
 
 	if (
@@ -384,6 +413,7 @@ func _watch_owner_restore(main: Node) -> void:
 	var result := {
 		"late": saved_world_state(main),
 		"player": player_state(main),
+		"charted": PlayerSave.capture(main)["charted"],
 		"peer": main.multiplayer.get_unique_id(),
 	}
 	write_result(result, true)
@@ -434,6 +464,9 @@ func prepare_construction(main: Node) -> void:
 	interaction = main.get_node("World/Interaction")
 	for path in ["TowerCapture", "Soldiers", "TowerGuns", "Mobs"]:
 		main.get_node("World/" + path).set_physics_process(false)
+	if has_option("--save-cycle"):
+		main.get_node("Discovery").set_physics_process(false)
+		main.get_node("World/LandScore").set_physics_process(false)
 	world_map.set_process(false)
 
 

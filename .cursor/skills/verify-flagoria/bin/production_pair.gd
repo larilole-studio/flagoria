@@ -19,10 +19,23 @@ func run() -> void:
 	if client_pid == -1:
 		_fail("production: could not start the joiner")
 		return
-	var ok := await play_host(client_pid)
+	var ok := await _designate_fixture_peer() and await play_host(client_pid)
 	if OS.is_process_running(client_pid):
 		OS.kill(client_pid)
 	done(ok)
+
+
+func _designate_fixture_peer() -> bool:
+	if not await wait_until(
+		func() -> bool: return get_multiplayer().get_peers().size() == 1, START_TIMEOUT_S
+	):
+		printerr("production: the client did not reach the host")
+		return false
+	var sessions = current_scene.get_node("PlayerSessions")
+	if not sessions.set_admin(get_multiplayer().get_peers()[0], true):
+		printerr("production: could not designate the signed fixture profile as admin")
+		return false
+	return true
 
 
 func play_host(client_pid: int) -> bool:
@@ -88,7 +101,12 @@ func join_game() -> bool:
 		return false
 	step("join localhost")
 	await click(JOIN_BUTTON)
-	return await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S)
+	var sessions = current_scene.get_node("PlayerSessions")
+	return await wait_until(
+		func() -> bool:
+			return hero() != null and sessions.is_admin(get_multiplayer().get_unique_id()),
+		START_TIMEOUT_S
+	)
 
 
 func play_joiner() -> bool:
