@@ -273,10 +273,16 @@ func _check_foreign_gate(main: Node, report: Dictionary) -> bool:
 		return false
 	report["foreign_gate_ready"] = true
 	write_result(report, true)
+	var return_position: Vector2 = PlayerSave.position_of(_state_at(1)["before"])
 	if not await wait_for_state(
-		func() -> bool: return _state_at(3).get("foreign_finished", false), WAIT_MS
+		func() -> bool:
+			return (
+				_state_at(3).get("foreign_finished", false)
+				and visitor.position.distance_to(return_position) > 24.0
+			),
+		WAIT_MS
 	):
-		write_result({"error": "fresh client did not complete the gate request"}, true)
+		write_result({"error": "fresh client did not finish and leave the returning spawn"}, true)
 		return false
 	var state: Dictionary = world_map.wall_state(gate)
 	report["foreign_refused"] = (
