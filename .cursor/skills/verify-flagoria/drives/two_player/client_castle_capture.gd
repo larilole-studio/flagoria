@@ -198,7 +198,7 @@ func _attack_and_capture() -> bool:
 		return false
 	await snapshot("client-flag-dropped")
 	step("joiner stands at the lowered flag until capture")
-	if not await _walk_to(_anchor) or not await wait_until(_captured, 10.0):
+	if not await wait_until(_captured, 10.0):
 		return false
 	await snapshot("client-captured")
 	return alerts.alert_count() == 0
@@ -211,7 +211,6 @@ func _captured() -> bool:
 	return (
 		owner > 1
 		and _health.hp(_id) == _health.max_hp(_id)
-		and _map.get_cell_atlas_coords(1, _anchor + Vector2i.UP) == TileCatalog.PROP_FLAG_RED
 		and land.covered_of(1) == 0
 		and land.covered_of(owner) >= 30
 		and pts.total_of(owner) >= 30

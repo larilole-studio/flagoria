@@ -9,9 +9,8 @@ extends Node2D
 ## `enabled` is true. A tap on a flag cell selects that tower and draws the
 ## disk. Clients draw the ring locally; they do not award.
 
-## Default disk. A starting castle's flag sits at most 2 cells from any
-## courtyard cell, so 5 covers that courtyard. A wider city needs another
-## tower. Flags-held stays available when `enabled` is false.
+## The default disk covers the starting castle plot from its gate. A wider
+## city needs another tower. Flags-held stays available when `enabled` is false.
 static var range_cells := 5
 static var enabled := true
 

@@ -34,15 +34,13 @@ const DIR := "res://structures"
 const INVISIBLE_COLLISION_TILE := 1
 
 ## Placed cell -> [ground atlas, object atlas, placement id, hero exit].
-## NO_PLANT keeps generated ground or leaves the object layer empty.
 var _cells: Dictionary = {}
 ## Auto wall or tower-ring cell -> WallSolver entry.
 var _auto: Dictionary = {}
 ## Placement id -> name, owner, anchor and optional rotation, start_castle and hp.
 var _placed: Dictionary = {}
 var _footprints: Dictionary = {}  ## Placement id -> occupied cells.
-## Placement id -> its `team` flag cells, the towers TowerCapture watches.
-var _flags: Dictionary = {}
+var _flags: Dictionary = {}  ## Placement id -> capture cells.
 var _next_id := 1
 var _map: _WorldMap
 ## Placement id -> facing sprite at the anchor (#493).
@@ -75,8 +73,11 @@ func paint_object(cell: Vector2i) -> void:
 	var atlas := object_at(cell)
 	if atlas != _WorldMap.NO_PLANT:
 		var id := placement_at(cell)
-		var is_tower: bool = DefenseStats.TYPES.has(_placed[id]["name"])
-		var elevated := _art.has_sprite(id) and (_auto.has(cell) or is_tower)
+		var kind: String = _placed[id]["name"]
+		var elevated := _art.has_sprite(id) and (_auto.has(cell) or DefenseStats.TYPES.has(kind))
+		if kind == "castle":
+			atlas = TileCatalog.CASTLE_KEEP_SOLID
+			elevated = true
 		var hidden := _production_sprites.has(id) or elevated
 		var alternative := INVISIBLE_COLLISION_TILE if hidden else 0
 		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas, alternative)
@@ -388,12 +389,12 @@ func _write(
 		if not o.is_empty():
 			var tile: String = o["tile"]
 			var attrs: PackedStringArray = o["attributes"]
-			if "auto" in attrs and _remember_auto(placed, anchor_cell, cell, tile, attrs):
-				pass
-			else:
-				if "team" in attrs and tile.begins_with("PROP_FLAG_"):
-					tile = OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG)
-					flags.append(cell)
+			if "team" in attrs and tile.begins_with("PROP_FLAG_"):
+				flags.append(cell)
+				tile = OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG)
+			elif "team" in attrs and tile == "WALL_GATE_H":
+				flags.append(cell)
+			if "auto" not in attrs or not _remember_auto(placed, anchor_cell, cell, tile, attrs):
 				object = _atlas(tile)
 		_cells[cell] = [ground, object, id, "hero_exit" in o.get("attributes", [])]
 		occupied.append(cell)
@@ -477,6 +478,8 @@ func set_owner(id: int, owner: int) -> void:
 	_art.update_owner(id, owner, DefenseStats.TYPES.has(_placed[id]["name"]))
 	var flag := _atlas(OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG))
 	for cell: Vector2i in _flags.get(id, []):
+		if _auto.has(cell):
+			continue  # A capture point on a solved gate does not replace its wall tile.
 		_cells[cell][1] = flag
 		_map._predict_cache.erase(cell)
 		if _map.get_cell_source_id(1, cell) != -1:

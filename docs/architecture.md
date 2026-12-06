@@ -26,7 +26,7 @@ Where each part of the game lives today, how data moves between the parts, and w
 
 ## Exits and gates
 
-A walled court still has a way out. The owner's hero walks through the four approaches of their own castle, tower and other buildings (`Scripts/player/player_input.gd`). A short tap on an owned palisade turns that segment into a gate and back (`Scripts/mechanics/walls/wall_builder.gd`, asked through `Scripts/mechanics/building/structure_requests.gd`). The owner and that owner's soldiers pass the open gate. Enemies and mobs stop on it and can strike it. The live check is the castle-ring drive: a palisade ring around the starting castle, a walk out through the gate, a walk out through a building side the ring leaves clear, and an enemy soldier that stays outside.
+The Compact Gatehouse fills the starting castle's footprint. The land in front of its closed gate is the spawn and provides access to the capture point. The owner's hero can cross the marked approaches on other buildings (`Scripts/player/player_input.gd`). A short tap on an owned palisade turns that segment into a gate and back (`Scripts/mechanics/walls/wall_builder.gd`, asked through `Scripts/mechanics/building/structure_requests.gd`). The owner and that owner's soldiers pass the open palisade gate. Enemies and mobs stop on it and can strike it. The castle-ring drive shows the owner passing the ring gate, taking the path around the castle, and an enemy soldier staying outside the ring.
 
 ## Production script inventory
 

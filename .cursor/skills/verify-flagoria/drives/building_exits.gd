@@ -17,20 +17,7 @@ func run() -> void:
 	_map = current_scene.get_node(WORLD_MAP)
 	_feet = hero().get_node("CollisionShape2D")
 	_interaction = current_scene.get_node(INTERACTION)
-	var home: Vector2i = _map.spawn_point
-	var castle: Dictionary = _map.structure_placement_at(home + Vector2i.UP)
-	if castle.get("name") != "castle":
-		printerr("building_exits: no starter castle north of ", home)
-		done(false)
-		return
-	var gate: Vector2i = castle["anchor"]
-	if not await _check_castle(gate):
-		done(false)
-		return
 	await grant_resources()
-	if not await _wall_blocks_west(gate):
-		done(false)
-		return
 	for building in [
 		[BuildCosts.SAWMILL, "sawmill", BuildPlacement.Tool.SAWMILL, Vector2i.ZERO],
 		[BuildCosts.MINE, "mine", BuildPlacement.Tool.MINE, Vector2i.ZERO],
@@ -61,60 +48,6 @@ func host_from_menu() -> void:
 		Input.parse_input_event(event)
 		await process_frame
 	await click(HOST_BUTTON)
-
-
-func _check_castle(gate: Vector2i) -> bool:
-	if not await _walk_to(gate + Vector2i.UP):
-		printerr("building_exits: could not enter the starter gate")
-		return false
-	var sides := {
-		"west": [gate + Vector2i(-2, -1), gate + Vector2i(-4, -1)],
-		"north": [gate + Vector2i(-2, -3), gate + Vector2i(-2, -5)],
-		"east": [gate + Vector2i(2, -1), gate + Vector2i(4, -1)],
-		"south": [gate + Vector2i.UP, gate + Vector2i.DOWN],
-	}
-	for side: String in sides:
-		step("walk through the castle's " + side + " side")
-		var inside: Vector2i = sides[side][0]
-		var outside: Vector2i = sides[side][1]
-		if not await _walk_to(inside):
-			printerr("building_exits: could not reach the inside of ", side)
-			return false
-		var exited := await _walk_to(outside)
-		await snapshot("castle-" + side + ("-exit" if exited else "-blocked"))
-		if not exited or not await _walk_to(inside):
-			return false
-		if not await _walk_to(Vector2i(inside.x, gate.y - 1)):
-			return false
-	return true
-
-
-func _wall_blocks_west(gate: Vector2i) -> bool:
-	var inside := gate + Vector2i(-2, -1)
-	var outside := gate + Vector2i(-4, -1)
-	step("place a palisade immediately outside the west exit")
-	var stand := outside + Vector2i.UP
-	if not _map.predicted_clear(stand) or not await _walk_to(inside):
-		return false
-	if not await _walk_to(outside) or not await _walk_to(stand):
-		return false
-	await tap_key(KEY_3)
-	await click(BUILDINGS)
-	await _choose_building(BuildPlacement.Tool.WALL)
-	await tap_cell(outside)
-	await click("CanvasLayer1/WallAction")
-	if not _map.has_wall(outside):
-		printerr("building_exits: could not place the west palisade at ", outside)
-		return false
-	await tap_key(KEY_1)
-	var north := gate + Vector2i(-2, -5)
-	if not await _walk_path(_ground_grid(stand).get_id_path(stand, north)):
-		return false
-	if not await _walk_to(inside):
-		return false
-	var blocked := not await _walk_to(outside)
-	await snapshot("palisade-blocks-west-exit")
-	return blocked and await _walk_to(inside) and await _walk_to(north)
 
 
 func _check_building(building: Array) -> bool:
