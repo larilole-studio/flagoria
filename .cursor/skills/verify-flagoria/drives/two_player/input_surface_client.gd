@@ -8,7 +8,7 @@ const Fixture := preload("res://tests/helpers/construction_fixture.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
 const WALL_ACTION := "CanvasLayer1/WallPrompt/Actions/WallAction"
 const ORDERS := "CanvasLayer1/SoldierOrderButton"
-const TRAIN := "CanvasLayer1/TrainButton"
+const TRAIN := "CanvasLayer1/BarracksTrain/Rows/TrainButton"
 const TRADER := "CanvasLayer1/TraderPanel"
 
 var _sync: String

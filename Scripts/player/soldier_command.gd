@@ -56,6 +56,7 @@ func arm_move_to(order := "move") -> void:
 		_move_mode = SoldierMoveMode.new()
 		_move_mode.name = SoldierMoveMode.NODE_NAME
 		_move_mode.hud_at = _on_hud
+		_move_mode.anchor_at = func() -> Vector2: return get_global_transform_with_canvas().origin
 		hud.get_parent().add_child(_move_mode)
 		hud.visibility_changed.connect(_check_move_hud.bind(hud))
 		tree_exiting.connect(_remove_move_mode)

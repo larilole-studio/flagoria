@@ -4,7 +4,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Stage a reachable barracks. Train recruits and move the squad through the HUD.
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
-const TRAIN := "CanvasLayer1/TrainButton"
+const TRAIN := "CanvasLayer1/BarracksTrain/Rows/TrainButton"
 
 
 func run() -> void:

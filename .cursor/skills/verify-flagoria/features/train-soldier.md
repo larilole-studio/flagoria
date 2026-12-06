@@ -11,12 +11,13 @@ The training drive selects Medium before hosting to use its seeded barracks site
 
 ## What it does
 
-An owned barracks shows the living hero a Train chip beside the gate within
+An owned barracks shows the living hero an anchored Train tooltip within
 20 world pixels of the footprint. The chip stays pinned until the hero goes
 beyond 32 pixels or the barracks is removed. The host checks training range,
-ownership, slots, and payment before queuing the job. The chip shows both
-costs. If resources are short, the disabled chip shows each unaffordable cost
-in red on its usual two-line layout. Other disabled states keep a reason line.
+ownership, slots, and payment before queuing the job. The tooltip shows the
+price with resource icons. If resources are short, Train stays visible and
+dimmed and the tooltip shows the missing amounts. Other disabled states show
+a reason line.
 
 The Soldiers tuning group defaults to 8 wood, 4 stone, 4 seconds, and 20
 soldiers per barracks. Pending jobs and living soldiers count toward the cap.
@@ -37,9 +38,8 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 ## Screens
 
 - `train-hidden-far` shows the new barracks before the hero approaches it.
-- `train-short-of-stone` and `train-short-of-wood` show only the short cost in red.
-- `train-short-of-both` shows both costs in red. All three chips have a grey face
-  and two lines.
+- `train-short-of-stone` and `train-short-of-wood` show the missing amount for the affected resource.
+- `train-short-of-both` shows both missing amounts. The Train action is dimmed in all three shortage states.
 - `train-ready` shows the same chip enabled after granting resources.
 - `training-paid` shows the two balances and the full-barracks reason after tapping Train.
 - `train-hidden-after-walk` shows the hero leaving while training continues.
@@ -47,7 +47,7 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
   Orders together at the barracks, with Scores open and then closed.
 - `soldier-following` and `soldier-holding` show the Orders disc away from the gate.
 - `soldier-order-explanation` shows the Move to explanation on the left.
-- `move-to-armed` shows the one-shot map mode banner and Cancel button.
+- `move-to-armed` shows the map targeting tooltip and Cancel button.
 
 ## Proof
 
@@ -61,9 +61,11 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
   while training is pending and after the soldier spawns. The host, client, and
   late joiner see the same soldier and owner. The soldier survives destruction
   of its barracks on the host and despawns on every peer after a lethal hit.
-- **Drive.** `drives/train_soldier.gd` checks chip visibility before and after
-  walking. It checks the rendered grey face, red costs, and absence of a shortage
-  line for all three resource combinations and taps each disabled chip. It then
+- **Drive.** `drives/train_soldier.gd` checks tooltip visibility before and after
+  walking. It checks the missing amounts for all three resource combinations
+  and taps each disabled action. `WorldTooltipBounds.check` verifies the actual
+  Train button fits inside both the tooltip and viewport in the shortage,
+  funded, and full-barracks states. The drive then
   checks payment, the full-barracks reason, and the timed spawn. It opens and
   closes Scores with both controls visible and checks their bounds against the
   status plate and open panel. Away from the barracks, it confirms Follow, Hold
