@@ -44,7 +44,8 @@ func _test_mob_spitter_shots() -> int:
 		)
 		fail += 1
 	health.set_health_now(6)
-	world.place_wall_cells([wall], 1)
+	var cover: Array[Vector2i] = [wall]
+	world.place_wall_cells(cover, 1)
 	await physics_frame
 	await physics_frame
 	mob.think(1.2)
@@ -124,13 +125,16 @@ func _test_mob_spitter_late_join() -> int:
 		if not moved or is_instance_valid(replica):
 			printerr("FAIL mob_spitter_late_join projectile did not move and expire on peer")
 			fail += 1
-	peer.close()
-	host.close()
-	tree.set_multiplayer(null, peer_root.get_path())
-	tree.set_multiplayer(null, host_root.get_path())
+	var peer_path := peer_root.get_path()
+	var host_path := host_root.get_path()
+	host_mobs.clear_mobs()
 	peer_root.queue_free()
 	host_root.queue_free()
 	await process_frame
+	peer.close()
+	host.close()
+	tree.set_multiplayer(null, peer_path)
+	tree.set_multiplayer(null, host_path)
 	if fail == 0:
 		print("PASS test_mob_spitter_late_join")
 	return fail
