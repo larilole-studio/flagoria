@@ -23,9 +23,9 @@ Customize HUD opens the same editor from [main-menu Settings](./settings-client.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the `tests/ui/test_hud_layout.gd` cases are about 2.5 s in `tools/verify.sh`. The live drive is about 35 s under xvfb.
+Time cost: the `tests/ui/test_hud_layout.gd` cases are about 2.5 s in `tools/verify.sh`. The live drive is about 35 s under xvfb.
 
-- **Run.** `./tools/verify.sh`, or `godot --headless --path . --script res://tests/run_tests.gd -- --only=hud_layout_round_trip,hud_layout_clamp_overlap,hud_layout_reset,hud_layout_edit_blocks_map`.
+- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=hud_layout_round_trip,hud_layout_clamp_overlap,hud_layout_reset,hud_layout_edit_blocks_map`.
 - **Proof.** Headers for the four `test_hud_layout_*` cases with no `FAIL` after them.
 - **Drive (live).** `bin/launch.sh drives/hud_customize.gd --seed 49 --display`. The `settings-toolbar-drag` and `match-toolbar-drag` screenshots show the toolbar and slider while Attack is held. Their `-toolbar-released` counterparts show the toolbar clear of the controls. Other snapshots: `default-layout`, `edit-mode`, `moved-control` (attack and Map moved; edit bar clear of every control visual rect), `moved-wheel` (wheel button moved and resized), `no-overlap`, `after-save-restart`, `wheel-open` (centered ring opened from the saved spot), `reset-layout`.
 

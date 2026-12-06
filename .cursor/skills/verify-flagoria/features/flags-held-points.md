@@ -16,9 +16,8 @@ Every owned flag tower pays points on a timer (#275) when land score is off. `Fl
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the three tests in `tests/mechanics/conquest/test_flags_held_points.gd` take about 0.5 s together in `tools/verify.sh` (about 0.15–0.2 s each; ~2 s alone with `--only=` for all three, against ~1.5 s for runner start-up). They call `FlagsHeldPoints.tick` by hand, so no test waits on real time.
+Time cost: the three tests in `tests/mechanics/conquest/test_flags_held_points.gd` take about 0.5 s together in `tools/verify.sh` (about 0.15–0.2 s each; ~2 s alone with `--only=` for all three, against ~1.5 s for runner start-up). They call `FlagsHeldPoints.tick` by hand, so no test waits on real time.
 
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_flags_held_awards_per_tower`, `-- test_flags_held_skips_non_players`, `-- test_flags_held_off_in_multiplayer` with no `FAIL` after them.
 - **Drive (live).** None. Watching the score tick up while holding towers is covered by play, not by an automated drive (5 s per tick is slow for CI evidence).
 

@@ -22,7 +22,6 @@ Two-player Host/Join starts a listen-server on one instance and connects a secon
 Preconditions:
 
 - Two display-capable game processes for the GUI checklist; none for the headless peer tests or the two-launch drive.
-- `doctor.sh` exits `0`.
 
 - **Automated today.** `test_two_player_smoke` (`tests/net/test_two_player_smoke.gd`) starts one headless dedicated server and two headless clients. Client A holds an input action (`ui_right`, `ui_left`, `ui_down`, or `ui_up`) until it has moved at least 4 px. The server and client B see A within 1 px of where A has itself. `test_dedicated_server_join` is one client and map params. `test_mob_*_two_players` and `test_mobs_sync_to_peer` are headless mob sync. None of these click Main Menu Host or Join. Do not mark the GUI path of `mp-host` / `mp-join` verified from `./tools/verify.sh` alone. The Join-port drive in [Join an address with an optional port](./join-port.md) does click Join, for one client, and checks that server's seeds and nearby ground. It is not this pair and it does not prove two humans, a synced cut, or a synced sword hit. See [Dedicated server](./dedicated-server.md).
 - **Drive (two launches, #283).** Launch `drives/two_player/two_player_host.gd` under xvfb, then `drives/two_player/two_player_client.gd` after the host prints `VERIFY_READY`. The host enters Grove, the client enters River, and both open Scores.

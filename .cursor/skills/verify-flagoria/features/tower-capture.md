@@ -24,9 +24,8 @@ Flag towers change hands (#274). Every placement with a `team` flag (the castle'
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the eight tests in `tests/mechanics/conquest/test_tower_capture.gd` take about 1 s together in `tools/verify.sh` (about 0.12 s each; ~2.5 s alone with `--only=` for all eight, against ~1.5 s for runner start-up). They call `TowerCapture.tick` by hand with a 0.125 s step, so no test waits on real time.
+Time cost: the eight tests in `tests/mechanics/conquest/test_tower_capture.gd` take about 1 s together in `tools/verify.sh` (about 0.12 s each; ~2.5 s alone with `--only=` for all eight, against ~1.5 s for runner start-up). They call `TowerCapture.tick` by hand with a 0.125 s step, so no test waits on real time.
 
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` and read `artifacts/verify.log`.
 - **Proof.** Headers `-- test_tower_capture_completes`, `-- test_tower_capture_defender_pauses`, `-- test_tower_capture_drains_when_empty`, `-- test_tower_capture_contested`, `-- test_tower_capture_dead_players`, `-- test_tower_capture_mob`, `-- test_tower_capture_changes_owner_and_flag_only`, `-- test_tower_capture_off_in_multiplayer` with no `FAIL` after them.
 - **Drive (live).** Host from the main menu, lure a mob into the castle courtyard and leave it there: the purple bar fills in 5 s and the flag turns purple. Step back in and the next capture needs your side to be the only one inside.
 - **Two-peer drive.** `bin/launch.sh drives/tower_capture.gd --display`. A client probe places a tower and moves aside. The host uses movement input to walk one cell south from spawn, east along a clear row, then south to capture range at the tower's north edge. The drive advances the capture clock in fixed steps. `red-before-capture.png` shows the red banner on the bastion. `host-captured.png` and `client-captured.png` both show the banner after it turns blue.

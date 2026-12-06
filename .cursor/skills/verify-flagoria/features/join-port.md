@@ -22,7 +22,7 @@ Join in Multiplayer accepts a hostname or an IPv4 address, with an optional `:po
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `join_port_button` ~7 s in verify (one ~6 s no-listener wait); `join_port_dedicated` ~5 s in verify and ~5 s × 8 on the full netcode-stress tier (4 at a time). Live drive ~12 s.
+Time cost: `join_port_button` ~7 s in verify (one ~6 s no-listener wait); `join_port_dedicated` ~5 s in verify and ~5 s × 8 on the full netcode-stress tier (4 at a time). Live drive ~12 s.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=join_port_button,join_port_dedicated`, or full `tools/verify.sh`. Both tests press the Join button.
 - **Drive (live).** `bin/launch.sh drives/join_port.gd --display` (## launch: --seed 42). The drive starts dedicated servers on loopback `9786` and `9799`, enters `localhost` and clicks Join, returns to the menu, opens Multiplayer, types `host:abc` and `127.0.0.1:1` and `127.0.0.1:9799`, and clicks Join each time. Snapshots: `default-address`, `joined-default`, `invalid-address`, `join-timeout`, `joined-9799`.
