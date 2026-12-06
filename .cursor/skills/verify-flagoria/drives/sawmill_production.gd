@@ -3,6 +3,7 @@
 extends "res://.cursor/skills/verify-flagoria/drives/place_sawmill.gd"
 
 const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
+const UPGRADE := "CanvasLayer1/ProductionLevel/Rows/Upgrade"
 
 
 func run() -> void:
@@ -47,7 +48,41 @@ func run() -> void:
 	await snapshot("after-cycle")
 	if not credited:
 		printerr("sawmill production: expected one wood and zero stone in the inventory and HUD")
-	done(credited)
+	done(credited and await _upgrade_sawmill(map, inventory, target))
+
+
+func _upgrade_sawmill(map: TileMap, inventory: Inventory, target: Vector2i) -> bool:
+	step("open the sawmill menu and buy level two")
+	await grant_resources()
+	await tap_key(KEY_1)
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.position = to_window(map, map.map_to_local(target))
+		touch.pressed = pressed
+		Input.parse_input_event(touch)
+		await process_frame
+	var button: Button = current_scene.get_node(UPGRADE)
+	if not await wait_until(button.is_visible_in_tree, 3.0):
+		printerr("sawmill production: the upgrade menu did not open")
+		return false
+	var wood := inventory.count_of(Inventory.WOOD)
+	var stone := inventory.count_of(Inventory.STONE)
+	await snapshot("sawmill-level-one")
+	await click(UPGRADE)
+	if map.structure_placement_at(target).get("upgrade_level") != 1:
+		printerr("sawmill production: level did not increase")
+		return false
+	if (
+		inventory.count_of(Inventory.WOOD) != wood - 20
+		or inventory.count_of(Inventory.STONE) != stone - 10
+	):
+		printerr("sawmill production: incorrect upgrade charge")
+		return false
+	step("show the upgraded rate")
+	var rate: Label = current_scene.get_node(UPGRADE.get_base_dir() + "/Rate")
+	var shown := await wait_until(func() -> bool: return rate.text.contains("2.0 wood/min"), 3.0)
+	await snapshot("sawmill-level-two")
+	return shown
 
 
 func _production_site(map: TileMap, interaction: Interaction) -> Variant:

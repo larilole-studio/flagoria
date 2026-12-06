@@ -148,6 +148,8 @@ func _host_place(
 		return reach_refusal
 	var local := peer_id == multiplayer.get_unique_id()
 	var placer := ConstructionPlacer.new(map)
+	if placer.placement_limit_reached(kind, peer_id):
+		return ConstructionPlacer.BUILDING_LIMIT
 	var amount := placer.price(kind, cells)
 	if not local:
 		var charged := inventory.issued_charges(peer_id)

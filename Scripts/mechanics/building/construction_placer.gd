@@ -20,6 +20,7 @@ const EMPTY_CELLS := "empty cells"
 const NOT_ENOUGH_WOOD := BuildCosts.NOT_ENOUGH_WOOD
 const MULTIPLAYER_ON := BuildCosts.MULTIPLAYER_ON
 const UNKNOWN_KIND := BuildCosts.UNKNOWN_KIND
+const BUILDING_LIMIT := "one per player"
 
 const TOWER_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.TOWER]
 const CASTLE_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.CASTLE]
@@ -58,6 +59,11 @@ func can_place(
 	## every cell in `cells`.
 	var reasons := can_place_geometry(kind, cells, quarter_turns)
 	if not cells.is_empty() and _can_build(kind):
+		if (
+			inventory != null
+			and placement_limit_reached(kind, inventory.multiplayer.get_unique_id())
+		):
+			reasons.append(BUILDING_LIMIT)
 		var why := BuildCosts.refusal(inventory, kind, _units(kind, cells))
 		if why != "":
 			reasons.append(why)
@@ -164,6 +170,16 @@ func apply_replica(
 			_map._structures.mark_start_castle(id)
 
 
+func placement_limit_reached(kind: StringName, owner: int) -> bool:
+	var name := named_structure_file(kind)
+	if not BuildingLevels.supports(name):
+		return false
+	for entry: Dictionary in _map.placed_structures().values():
+		if entry["owner"] == owner and entry["name"] == name:
+			return true
+	return false
+
+
 func _purchase(
 	kind: StringName,
 	cells: Array[Vector2i],
@@ -172,6 +188,8 @@ func _purchase(
 	turns: int,
 	from_host: bool
 ) -> bool:
+	if placement_limit_reached(kind, owner):
+		return false
 	var write := func() -> bool:
 		if from_host and not can_place_geometry(kind, cells, turns).is_empty():
 			return false
