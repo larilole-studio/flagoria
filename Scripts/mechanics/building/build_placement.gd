@@ -232,7 +232,7 @@ func draw_preview(ci: Node2D) -> void:
 
 
 func refresh_hud(pointer_down: bool) -> void:
-	var can_show := (
+	var can_show: bool = (
 		not _list_open
 		and _interaction.mode == Interaction.Mode.INTERACT
 		and _interaction.player != null
