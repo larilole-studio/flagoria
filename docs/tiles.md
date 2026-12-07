@@ -2,7 +2,7 @@
 
 The map uses the in-house Flagoria tileset v3.1 (Solaria replacement, #97 / #100). All tiles are 16×16 px. Atlas coordinates are `(column, row)` in 16 px cells.
 
-- Atlas: `art/flagoria/flagoria_tiles_v4.png`, 448×304 px, 28×19 cells (same grid as v3; every v3 cell is pixel-identical). Row 14 and columns 13-15 of rows 8-13 hold the sand fringe pieces (see Sand fringe). Rows 15-18 hold the wood pieces; the plank bridge cells (columns 8-15) are named, the railed bridge cells (columns 16-23) are not named yet. Rows 3-4 and 6 hold the eight structure finals (#499).
+- The atlas is `art/flagoria/flagoria_tiles_v4.png`, 448×304 px on a 28×19 grid. Row 14 and columns 13–15 of rows 8–13 hold the sand fringe pieces (see Sand fringe). Rows 15–18 hold the wood pieces. Columns 8–15 name the plank bridge cells. Columns 16–23 contain the railed bridge cells. Rows 3–4 and 6 hold the eight structure finals (#499).
 - TileSet: `art/flagoria/flagoria_tiles_v3.tres`, one `TileSetAtlasSource` (source id `0`) with the v4 atlas texture, 296+ named cells, one physics layer, and terrain set `0` (Match Corners and Sides) with terrain `0` "Island".
 - Names: `Scripts/world/tile_catalog.gd` (`TileCatalog`) is the only place that maps names to source id and atlas coords. Credits: `art/flagoria/CREDITS.md`.
 
