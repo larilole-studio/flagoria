@@ -51,5 +51,5 @@
 1 tests/ui/test_number_pad.gd
 10 tests/ui/test_parchment_map.gd
 2 tests/ui/test_worlds_list_scroll.gd
-6 tests/wall_sync_probe.gd
+5 tests/wall_sync_probe.gd
 2 tests/world/test_chunk_refresh_frames.gd
