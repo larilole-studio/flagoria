@@ -11,18 +11,14 @@ signal quit_confirmed
 var navigate_back := Callable()
 
 @onready var panel: Control = $Dim
-@onready var quit_button: Button = $Dim/Center/Panel/Rows/Buttons/Quit
-@onready var cancel_button: Button = $Dim/Center/Panel/Rows/Buttons/Cancel
-@onready var _card: WorldTooltip = $Dim/Center/Panel
+@onready var quit_button: Button = $Dim/Panel/Margin/VBox/Buttons/Quit
+@onready var cancel_button: Button = $Dim/Panel/Margin/VBox/Buttons/Cancel
 
 
 func _ready() -> void:
 	# Back and window close arrive as notifications instead of quitting.
 	get_tree().set_quit_on_go_back(false)
 	get_tree().set_auto_accept_quit(false)
-	_card.register_action(cancel_button)
-	_card.register_action(quit_button)
-	$Dim/Center/Panel/Rows/Question.add_theme_color_override("font_color", WorldTooltip.ACCENT)
 	quit_button.pressed.connect(quit_confirmed.emit)
 	cancel_button.pressed.connect(close)
 

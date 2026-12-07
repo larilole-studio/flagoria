@@ -11,9 +11,9 @@ const RESUME_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Resume"
 const SETTINGS_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/Settings"
 const SETTINGS_PAGE := MENU_PANEL + "/Panel/Margin/Settings"
 const QUIT_PROMPT := "QuitLayer/QuitPrompt"
-const QUIT_CARD := QUIT_PROMPT + "/Dim/Center/Panel"
-const QUIT_BUTTONS := QUIT_CARD + "/Rows/Buttons/"
-const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
+const QUIT_DIM := QUIT_PROMPT + "/Dim"
+const QUIT_DIALOG := QUIT_DIM + "/Panel"
+const QUIT_BUTTONS := QUIT_DIALOG + "/Margin/VBox/Buttons/"
 const FULL_HEALTH := 6  ## half-hearts (Scripts/player/player_health.gd)
 ## The aimed swing: a drag this far from the button's centre (viewport px,
 ## past the 8 px dead zone) at this angle. -60 degrees is 30 degrees right of
@@ -117,29 +117,41 @@ func run() -> void:
 
 func _quit_prompt(menu: Control) -> void:
 	step("request a window close and check the modal quit actions")
-	# Desktop close is a window-manager notification, rather than an InputEvent.
+	# Desktop close arrives as a window-manager notification.
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	await process_frame
 	await process_frame
-	await snapshot("quit-confirmation")
-	var card := current_scene.get_node_or_null(QUIT_CARD) as WorldTooltip
-	if card == null or paused or not Bounds.check(self, card, 2):
-		done(false)
+	var dim: Control = current_scene.get_node(QUIT_DIM)
+	if not dim.is_visible_in_tree() or paused:
+		_fail("window close did not open the quit prompt over the running match")
 		return
+	await snapshot("quit-confirmation")
+	var dialog: Control = current_scene.get_node(QUIT_DIALOG)
+	var viewport := root.get_visible_rect()
+	for button_name in ["Cancel", "Quit"]:
+		var button: Button = current_scene.get_node(QUIT_BUTTONS + button_name)
+		var rect := button.get_global_rect()
+		if (
+			not button.is_visible_in_tree()
+			or not dialog.get_global_rect().encloses(rect)
+			or not viewport.encloses(rect)
+		):
+			_fail("%s does not fit inside the quit dialog and viewport" % button_name)
+			return
 	await click(MENU_BUTTON)
-	if menu.is_visible_in_tree() or not card.is_visible_in_tree():
-		done(false)
+	if menu.is_visible_in_tree() or not dim.is_visible_in_tree():
+		_fail("the quit dimmer let a click reach the Pause menu")
 		return
 	await click(QUIT_BUTTONS + "Cancel")
-	if card.is_visible_in_tree():
-		done(false)
+	if dim.is_visible_in_tree():
+		_fail("Cancel did not dismiss the quit prompt")
 		return
 
 	step("dismiss the quit prompt with Escape")
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	await tap_key(KEY_ESCAPE)
-	if card.is_visible_in_tree() or menu.is_visible_in_tree():
-		done(false)
+	if dim.is_visible_in_tree() or menu.is_visible_in_tree():
+		_fail("Escape did not dismiss just the quit prompt")
 		return
 
 	step("confirm quit and check that it closes the session")
