@@ -27,6 +27,8 @@ func _run() -> void:
 		mobs.set_physics_process(false)
 		for mob in mobs.get_children():
 			mob.set_physics_process(false)
+		# A starter castle's arrow can make the target immune when the bomb lands.
+		main.get_node("World/TowerGuns").set_physics_process(false)
 		host_listening()
 	else:
 		await join_game(main)
