@@ -170,10 +170,6 @@ layout_mode = 2
 theme_override_constants/icon_max_width = 14
 text = "+100"
 accessibility_name = "Grant 100 wood"
-tooltip_text = "Add 100 wood"
-accessibility_name = "Add 100 wood"
-expand_icon = true
-theme_override_constants/icon_max_width = 16
 
 [node name="MaxResources" type="Button" parent="Pause/Panel/Margin/Admin"]
 layout_mode = 2

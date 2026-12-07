@@ -182,6 +182,9 @@ func _worlds_panel() -> PanelContainer:
 	# Confirm, rename and status sit under the title, not under the list, so
 	# the letter keyboard does not cover Yes/Confirm.
 	box.move_child(body, box.get_child_count() - 1)
+	var bottom_inset := Control.new()
+	bottom_inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(bottom_inset)
 	var gameplay_page := VBoxContainer.new()
 	gameplay_page.name = "GameplaySettings"
 	gameplay_page.hide()
@@ -195,6 +198,8 @@ func _worlds_panel() -> PanelContainer:
 	gameplay_page.add_child(gameplay)
 	_world_button(gameplay_page, "Back", back_from_gameplay).add_to_group("ui_back")
 	menu.get_parent().add_child(panel)
+	# Balance the Worlds title above the list without changing the shared margins.
+	bottom_inset.custom_minimum_size.y = ceilf(title.get_combined_minimum_size().y)
 	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		var style := actions.get_theme_stylebox(state, &"Button").duplicate() as StyleBox
 		style.content_margin_top = 0
