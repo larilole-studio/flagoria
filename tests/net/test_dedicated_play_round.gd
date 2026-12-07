@@ -3,6 +3,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const PROBE := "res://tests/dedicated_play_probe.gd"
 const Startup := preload("res://tests/helpers/probe_startup.gd")
+const STARTUP_MS := 20000
 const WAIT_MS := 8000
 
 
@@ -15,11 +16,26 @@ func _test_dedicated_play_round() -> int:
 	var launch: Callable = session["launch"]
 	var read: Callable = session["read"]
 	launch.call(session["server_args"])
-	var ready := await Startup.wait_ready(probes[0], "dedicated_play_round", 20000, process_frame)
+	var ready := await Startup.wait_ready(
+		probes[0], "dedicated_play_round", STARTUP_MS, process_frame
+	)
 	var ok := not ready.is_empty()
 	if ok:
 		launch.call([])
 		launch.call([])
+		ok = await wait_until(
+			func() -> bool:
+				return read.call(1).get("ready", false) and read.call(2).get("ready", false),
+			STARTUP_MS
+		)
+		if not ok:
+			printerr(
+				(
+					"FAIL dedicated play: client startup did not complete: A %s, B %s"
+					% [read.call(1), read.call(2)]
+				)
+			)
+	if ok:
 		ok = await wait_until(
 			func() -> bool: return _players_agree(read, [1, 2]) and _clients_see_plant(read),
 			WAIT_MS
