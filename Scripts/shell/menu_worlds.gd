@@ -86,6 +86,7 @@ func _worlds_panel() -> PanelContainer:
 	var title := Label.new()
 	title.text = "Worlds"
 	title.theme_type_variation = &"TitleLabel"
+	title.add_theme_font_size_override("font_size", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	var host_name := LineEdit.new()
@@ -199,7 +200,7 @@ func _worlds_panel() -> PanelContainer:
 	_world_button(gameplay_page, "Back", back_from_gameplay).add_to_group("ui_back")
 	menu.get_parent().add_child(panel)
 	# Balance the Worlds title above the list without changing the shared margins.
-	bottom_inset.custom_minimum_size.y = ceilf(title.get_combined_minimum_size().y)
+	bottom_inset.custom_minimum_size.y = ceilf(header.get_combined_minimum_size().y)
 	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		var style := actions.get_theme_stylebox(state, &"Button").duplicate() as StyleBox
 		style.content_margin_top = 0
