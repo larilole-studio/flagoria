@@ -51,7 +51,7 @@ func _ready() -> void:
 	_cancel_button.name = "Cancel"
 	_cancel_button.text = "Cancel"
 	_cancel_button.focus_mode = Control.FOCUS_NONE
-	_cancel_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_cancel_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_cancel_button.pressed.connect(cancel)
 	row.add_child(_cancel_button)
 	_banner.register_action(_cancel_button)

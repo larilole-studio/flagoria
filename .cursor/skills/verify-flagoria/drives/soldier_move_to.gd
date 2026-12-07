@@ -45,7 +45,12 @@ func run() -> void:
 		return
 	await tap_cell(setup[3])
 	if not mode.active or soldier.order != "hold" or soldier.position != start:
-		printerr("move to: a short tap changed the order")
+		printerr(
+			"move to: a short map tap changed armed, order, or position state: ",
+			[mode.active, soldier.order, soldier.position],
+			" expected ",
+			[true, "hold", start]
+		)
 		done(false)
 		return
 	await snapshot("move-to-armed")
