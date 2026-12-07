@@ -75,12 +75,10 @@ func paint_object(cell: Vector2i) -> void:
 		var id := placement_at(cell)
 		var kind: String = _placed[id]["name"]
 		var elevated := _art.has_sprite(id) and (_auto.has(cell) or DefenseStats.TYPES.has(kind))
-		if kind == "castle":
-			atlas = TileCatalog.CASTLE_KEEP_SOLID
-			elevated = true
-		var hidden := _production_sprites.has(id) or elevated
+		var hidden := kind == "castle" or _production_sprites.has(id) or elevated
 		var alternative := INVISIBLE_COLLISION_TILE if hidden else 0
-		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas, alternative)
+		var painted_atlas := TileCatalog.CASTLE_KEEP_SOLID if kind == "castle" else atlas
+		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, painted_atlas, alternative)
 
 
 func placements() -> Dictionary:
@@ -452,7 +450,6 @@ func _remember_auto(
 
 
 func towers() -> Dictionary:
-	## Placement id -> its `team` flag cells, for placements that have one.
 	return _flags.duplicate(true)
 
 
