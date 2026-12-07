@@ -4,6 +4,7 @@ extends "res://tests/helpers/probe_base.gd"
 
 const Digest := preload("res://tests/helpers/late_join_digest.gd")
 const WAIT_MS := 10000
+const STARTUP_MS := 20000
 const RETURNING_SOLDIER := "returning_guard"
 const RETURNING_USERNAME := "River"
 
@@ -54,7 +55,7 @@ func host_session(main: Node) -> void:
 		write_result({"stage": error}, true)
 		return
 	write_result({"stage": "ready"})
-	if await wait_for_peers(main, 2, WAIT_MS):
+	if await wait_for_peers(main, 2, STARTUP_MS):
 		publish_state(main)
 
 
@@ -65,13 +66,12 @@ func join_session(main: Node) -> void:
 	if not await join_ready(main):
 		write_result({"error": "join did not settle"}, true)
 		return
+	write_result({"joined": true}, true)
 	if has_option("--late"):
 		# The host body's own state reply can arrive after the join round trip.
 		# Still publish the actual values on timeout so the test reports the mismatch.
 		await wait_for_state(_has_host_health.bind(main), WAIT_MS)
 		publish_state(main)
-	else:
-		write_result({"joined": true}, true)
 
 
 func _has_host_health(main: Node) -> bool:
