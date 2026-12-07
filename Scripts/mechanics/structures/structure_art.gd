@@ -27,12 +27,28 @@ const MILL_FEET := [
 
 const TOWER := DefenseStats.WOOD
 const TOWER_ELEVATION := 16.0
+const TOWER_CAST_LENGTH := 7
+const TOWER_FOOT := [
+	Vector2(7, 53),
+	Vector2(37, 49),
+	Vector2(42, 52),
+	Vector2(40, 55),
+	Vector2(35, 58),
+	Vector2(22, 60),
+	Vector2(12, 61),
+	Vector2(7, 58)
+]
+const TOWER_DOOR_APPROACH := Rect2i(16, 57, 12, 12)
 const TOWER_BLUE := preload("res://art/structures/tower_bastion_blue.png")
 const TOWER_RED := preload("res://art/structures/tower_bastion_red.png")
 const TOWER_NEUTRAL := preload("res://art/structures/tower_bastion_neutral.png")
 const TOWER_MOBS := preload("res://art/structures/tower_bastion_mobs.png")
+const GroundCast := preload("res://Scripts/mechanics/structures/ground_cast.gd")
+
+static var _placed_tower_textures: Dictionary[Texture2D, Texture2D] = {}
 
 var _map: TileMap
+var _ground_cast: GroundCast
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
 var _castles: Dictionary[int, Sprite2D] = {}
@@ -43,6 +59,7 @@ var _wall_joins: Dictionary[int, Array] = {}
 
 func _init(map: TileMap) -> void:
 	_map = map
+	_ground_cast = GroundCast.new(map)
 
 
 func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -> void:
@@ -85,6 +102,7 @@ func _attach_tower(id: int, top_left: Vector2i, owner: int) -> void:
 	_attach(id, tower_position(_map, top_left), 0.0)
 	update_owner(id, owner, true)
 	_tower_origins[id] = top_left
+	_sync_tower_cast(id, [])
 
 
 func _attach(id: int, at: Vector2, angle: float) -> void:
@@ -126,7 +144,7 @@ func update_owner(id: int, owner: int, is_tower: bool) -> void:
 	if not _sprites.has(id):
 		return
 	if is_tower:
-		_sprites[id].texture = tower_texture(owner)
+		_sprites[id].texture = _placed_tower_texture(owner)
 	else:
 		var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
 		_sprites[id].texture = load(path) as Texture2D
@@ -142,6 +160,19 @@ static func tower_texture(owner: int) -> Texture2D:
 			return TOWER_MOBS
 		_:
 			return TOWER_RED
+
+
+static func _placed_tower_texture(owner: int) -> Texture2D:
+	var source := tower_texture(owner)
+	if not _placed_tower_textures.has(source):
+		var image := source.get_image()
+		for y in image.get_height():
+			for x in image.get_width():
+				# The preview keeps its authored art. Placed towers cast on the map.
+				if image.get_pixel(x, y).to_rgba32() == 0x2a223838:
+					image.set_pixel(x, y, Color.TRANSPARENT)
+		_placed_tower_textures[source] = ImageTexture.create_from_image(image)
+	return _placed_tower_textures[source]
 
 
 static func tower_tint(kind: String) -> Color:
@@ -165,6 +196,8 @@ func sync_wall_joins(walls: Dictionary) -> void:
 					var stone: bool = neighbor["family"] == WallSolver.STONE
 					joins.append([offset, step, stone, stone and neighbor.get("gate", false)])
 		var at := _map.map_to_local(origin) - Vector2(8, 8)
+		if joins != _wall_joins.get(id, []):
+			_sync_tower_cast(id, joins)
 		_update_joins(id, "BastionFoundation", Transform2D(0.0, at), joins, _draw_foundation)
 	for id: int in _castles:
 		var castle_transform := _castles[id].transform.translated_local(CASTLE_ELEVATION)
@@ -318,9 +351,37 @@ static func _draw_foundation(foundation: Node2D, joins: Array) -> void:
 		_draw_foundation_piece(foundation, join[0], join[1], join[2], join[3])
 
 
-static func _draw_foundation_piece(
-	foundation: Node2D, offset: Vector2i, step: Vector2i, stone: bool, gate: bool
-) -> void:
+func _sync_tower_cast(id: int, joins: Array) -> void:
+	var sprite_origin := _sprites[id].position
+	var plot_origin := sprite_origin + Vector2(0, TOWER_ELEVATION)
+	var base := PackedVector2Array()
+	for point: Vector2 in TOWER_FOOT:
+		base.append(sprite_origin + point)
+	var feet: Array[PackedVector2Array] = [base]
+	var approach := TOWER_DOOR_APPROACH
+	approach.position += Vector2i(sprite_origin)
+	var clear: Array[Rect2i] = [approach]
+	for join: Array in joins:
+		var offset: Vector2i = join[0]
+		var step: Vector2i = join[1]
+		var gate: bool = join[3]
+		if gate:
+			var gate_origin := Vector2i(plot_origin) + (offset + step) * _map.tile_set.tile_size
+			clear.append(Rect2i(gate_origin, _map.tile_set.tile_size))
+			continue
+		var shape := _foundation_shape(offset, step, join[2], gate)
+		var footing := plot_origin + shape[0]
+		var end := plot_origin + shape[1]
+		var across := shape[2]
+		feet.append(
+			PackedVector2Array([footing - across, end - across, end + across, footing + across])
+		)
+	_ground_cast.set_cast(id, feet, TOWER_CAST_LENGTH, clear)
+
+
+static func _foundation_shape(
+	offset: Vector2i, step: Vector2i, stone: bool, gate: bool
+) -> Array[Vector2]:
 	# The upright sprite is narrower than its 48 px plot and its stone face
 	# starts below the rear wall row. Bring each solved arm into that face.
 	var edge := Vector2(offset * 16) + Vector2(8, 8) + Vector2(step * 8)
@@ -338,6 +399,16 @@ static func _draw_foundation_piece(
 		end = edge + Vector2(step * 3)
 	var width := 8.0 if stone and step.y > 0 else 4.0
 	var across := Vector2(0, width) if step.x != 0 else Vector2(width, 0)
+	return [footing, end, across]
+
+
+static func _draw_foundation_piece(
+	foundation: Node2D, offset: Vector2i, step: Vector2i, stone: bool, gate: bool
+) -> void:
+	var shape := _foundation_shape(offset, step, stone, gate)
+	var footing := shape[0]
+	var end := shape[1]
+	var across := shape[2]
 	var face := Vector2(0, 2) if step.x != 0 else Vector2(1, 0)
 	_draw_attachment_face(
 		foundation,
@@ -378,6 +449,7 @@ static func _draw_attachment_face(
 
 
 func erase(id: int) -> void:
+	_ground_cast.erase(id)
 	_erase_attachment(id)
 	_wall_joins.erase(id)
 	_production.erase(id)
