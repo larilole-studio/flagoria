@@ -22,8 +22,8 @@ updates when the host returns the new value.
 
 Changed values are gold and have an inline **Reset** button.
 **Reset all** asks for confirmation and restores defaults across every tab.
-Save keeps the world's overrides. New worlds and saves without overrides use
-the registry defaults.
+Save keeps each world's own overrides. New worlds and saves without overrides
+use the registry defaults.
 
 The player-path drive checks group expansion and collapse, every category,
 compact touch targets, touch drag, the minimum clamp, and the live castle price.
@@ -38,8 +38,11 @@ changed row, the Reset all confirmation, and the panel after clearing overrides.
 It checks that cancel preserves the changes and that confirming also resets a
 value on another tab.
 
-The save test `_test_tuning_save_round_trip` checks the sparse save document
-and missing and invalid overrides. `_test_tuning_save_legacy` checks older
-world saves.
+The headless save test `_test_tuning_save_round_trip` writes two distinct files
+through the in-game Save path and loads each through MapGen. It checks that
+Mine wood returns to 20 in the first world and 30 in the second, while a new
+world starts at 15 and the registry defaults stay unchanged. It also checks
+sparse saves, missing overrides and invalid values. `_test_tuning_save_legacy`
+checks older world saves.
 
 The paired `drives/two_player/tuning_sync_host.gd` and `drives/two_player/tuning_sync_client.gd` drives show the host editing Castle wood and the non-admin seeing that price in the build preview with the admin buttons hidden. The `test_tuning_sync` peer test sends grant and edit requests through the real server boundary and checks rejection before designation and after revocation.
