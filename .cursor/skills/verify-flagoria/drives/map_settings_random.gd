@@ -76,7 +76,14 @@ func run() -> void:
 	await click(FORM + "/Chunks/Header")
 	layout_ok = _only_group_open("Chunks") and layout_ok
 	await _scroll_down(raw, 3.2)
-	layout_ok = raw.get_global_rect().encloses(chunks.get_global_rect()) and layout_ok
+	for _attempt in 4:
+		if chunks.get_global_rect().end.y <= raw.get_global_rect().end.y:
+			break
+		await _scroll_down(raw, 0.5)
+	var chunks_fit := raw.get_global_rect().encloses(chunks.get_global_rect())
+	if not chunks_fit:
+		printerr("Map Settings: could not scroll all three Chunks fields into view")
+	layout_ok = chunks_fit and layout_ok
 	await snapshot("map-settings-chunks")
 	step("collapse-chunks")
 	await click(FORM + "/Chunks/Header")
