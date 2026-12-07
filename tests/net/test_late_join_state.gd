@@ -2,6 +2,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const STATE_PROBE := "res://tests/late_join_state_probe.gd"
 const WAIT_MS := 12000
+const STARTUP_MS := 20000
 
 
 func _test_late_join_state() -> int:
@@ -234,6 +235,15 @@ func seeded_params() -> MapGenParams:
 
 
 func compare_join(read: Callable) -> int:
+	var joined := await wait_until(
+		func() -> bool:
+			var late: Dictionary = read.call(2)
+			return late.has("joined") or late.has("state") or late.has("error"),
+		STARTUP_MS
+	)
+	if not joined or read.call(2).has("error"):
+		printerr("FAIL late join startup: ", read.call(2))
+		return 1
 	await wait_until(
 		func() -> bool: return read.call(0).has("state") and read.call(2).has("state"), WAIT_MS
 	)

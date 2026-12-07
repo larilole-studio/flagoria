@@ -15,12 +15,12 @@ func run() -> void:
 	var castle_anchor: Variant = _placement_anchor(map, "castle")
 	if (
 		castle_anchor == null
-		or not _is_prefix(map, castle_anchor + Vector2i(-3, -4), "WALL_CORNER_OUT_")
+		or map.predict_cell(castle_anchor + Vector2i(-3, -4))[1] != TileCatalog.WALL_CORNER_OUT_NW
 	):
 		printerr("wall_junctions: castle corner is not a solved outside corner")
 		done(false)
 		return
-	await _look(map, castle_anchor)
+	await _look(map, castle_anchor + Vector2i.DOWN)
 	await snapshot("castle")
 
 	step("guard-post")

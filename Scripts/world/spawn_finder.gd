@@ -5,6 +5,7 @@ extends RefCounted
 ## on one another. Every function takes the map it searches.
 
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
+const WORLD_CELL_QUERIES := preload("res://Scripts/world/world_cell_queries.gd")
 
 const SPAWN_NEIGHBORS := [
 	Vector2i(0, -1),
@@ -212,12 +213,13 @@ static func free_spawn_position(
 	## fall back to origin_cell itself.
 	var span := 2 * ceili(SPAWN_CLEARANCE / map.tile_set.tile_size.x) + 1
 	var per_taken := span * span
-	for spot in spawn_spots(
+	for centre in spawn_spots(
 		map, origin_cell, maxi(SPAWN_SEARCH_LIMIT, per_taken * taken.size() + 1)
 	):
+		var spot := WORLD_CELL_QUERIES.standing_position(map, map.local_to_map(centre))
 		if _clear_of(spot, taken):
 			return spot
-	return map.map_to_local(origin_cell)
+	return WORLD_CELL_QUERIES.standing_position(map, origin_cell)
 
 
 static func _clear_of(at: Vector2, taken: Array[Vector2]) -> bool:

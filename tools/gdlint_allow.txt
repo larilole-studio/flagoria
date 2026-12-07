@@ -39,7 +39,6 @@ Scripts/mechanics/building/structure_requests.gd	load-constant-name	Constant (lo
 Scripts/mechanics/building/structure_requests.gd	max-returns	Function "place" has more than 6 return statements
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	0b8ae95b82d6bb19
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	44ccdf3e6a1f5f0d
-Scripts/mechanics/conquest/cities.gd	unused-argument	unused function argument 'id'
 Scripts/mechanics/conquest/land_score.gd	class-definitions-order	Definition out of order in global scope	1f12cc2aa2fd90ad
 Scripts/mechanics/conquest/land_score.gd	class-definitions-order	Definition out of order in global scope	79fa04398b7f6c2a
 Scripts/mechanics/day_night/day_night.gd	load-constant-name	Constant (load/preload) name "_NightLights" is not valid
@@ -274,7 +273,6 @@ tests/net/test_server_args.gd	duplicated-load	duplicated loading of "res://flago
 tests/net/test_server_args.gd	duplicated-load	duplicated loading of "res://flagoria_main.gd"
 tests/net/test_structure_sync.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/net/test_structure_sync.gd	max-line-length	Max allowed line length (100) exceeded	1ff0d2565043967c
-tests/net/test_structure_sync.gd	max-line-length	Max allowed line length (100) exceeded	2cd9e4d00e9e1ff1
 tests/player/test_player_health.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/player/test_player_health.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/player/test_player_health.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
@@ -339,7 +337,6 @@ tests/world/test_spawn.gd	duplicated-load	duplicated loading of "res://flagoria_
 tests/world/test_spawn.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/world/test_spawn.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/world/test_start_castle.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
-tests/world/test_start_castle.gd	max-line-length	Max allowed line length (100) exceeded	fccf4b509291aff2
 tests/world/test_structure_final_tiles.gd	duplicated-load	duplicated loading of "res://art/flagoria/flagoria_tiles_v3.tres"
 tests/world/test_structure_final_tiles.gd	max-line-length	Max allowed line length (100) exceeded	28c1b1eb80810782
 tools/audio_check.gd	max-line-length	Max allowed line length (100) exceeded	41e3ad89e7192035

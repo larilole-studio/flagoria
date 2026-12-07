@@ -111,7 +111,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Free-form walls](./free-form-walls.md) — connected palisade chain via Wall tip, 2 wood per block (#276, #498).
 - [Player-built wall gates](./wall-gates.md) — tap a nearby owned palisade to convert it into a gate or restore the wall (#809).
 - [Gate passage](./gate-passage.md) — the owner hero and soldiers cross, while enemies and mobs encounter a closed gate (#810).
-- [Castle ring exits and gates](./castle-ring.md) — a palisade ring around the starting castle, a walk out through its gate and through a free building side, and an enemy soldier stopped outside (#811).
+- [Castle ring exits and gates](./castle-ring.md) — a palisade ring around the starting castle, a walk out through its gate and around the building, and an enemy soldier stopped outside (#811).
 - [Wall health](./wall-health.md) — sword breaks on free-form palisades, hp sync and saves (#35).
 - [Castle siege](./castle-siege.md) — breach a starting castle and capture its lowered flag (#782).
 - [Building health](./building-health.md) — sword and bomb damage, building destruction, and saved HP (#763).
@@ -142,7 +142,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Structures (data format)](./structures.md) — `flagoria-structure 1` text files.
 - [Structure placement](./structure-placement.md) — place `castle.txt`, `tower_wood.txt`, `guard_post.txt` or `barracks.txt` at an anchor cell; refusal reasons, kept on redraw, a placed stump does not regrow; the host places the starting castle directly, clients use `StructureRequests`, joiners receive the host list.
 - [Starting castle](./start-castle.md) — each player's castle next to the spawn, player starts outside the gate; placed by the host while alone, sent to joining peers.
-- [Castle elevation](./castle-lineup.md) — hip-roof keep, south curtain, courtyard flag and scale lineup.
+- [Castle elevation](./castle-lineup.md) — Compact Gatehouse, main-spire flag and scale lineup.
 - [Cities](./cities.md) — closed wall loop around a flag tower makes a city; world tint and parchment walls; capture transfers; the host decides in multiplayer (#277, #498).
 - [Tower capture](./tower-capture.md) — flag towers taken by a lone other side or mobs standing by the flag for 5 s; the host decides, peers receive owner and progress (#274, #497).
 - [Defense towers](./defense-towers.md) — a player-owned flag tower shoots the nearest other living player in range; the host applies damage and a short tracer (#37).

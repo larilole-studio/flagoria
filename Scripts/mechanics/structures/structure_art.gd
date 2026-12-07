@@ -4,6 +4,7 @@ extends RefCounted
 const CASTLE_BLUE := "res://art/structures/castle_a_blue.png"
 const CASTLE_RED := "res://art/structures/castle_a_red.png"
 const CASTLE_NEUTRAL := "res://art/structures/castle_a_neutral.png"
+const CASTLE_ELEVATION := Vector2(0, 48)
 const CASTLE_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)
 ]
@@ -71,9 +72,10 @@ func _remember_production(id: int, mine: bool, top_left: Vector2i, turns: int) -
 
 func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void:
 	var tile := Vector2(_map.tile_set.tile_size)
-	var at := _map.map_to_local(top_left) - tile / 2.0 + CASTLE_OFFSETS[turns]
-	# The castle rotates with its plot.
-	_attach(id, at, -float(turns) * PI / 2.0)
+	var base := _map.map_to_local(top_left) - tile / 2.0 + CASTLE_OFFSETS[turns]
+	var angle := FootprintOrientation.angle_rad(turns)
+	# Raise the sprite from the footprint's feet. Wall joins keep the plot origin.
+	_attach(id, base - CASTLE_ELEVATION.rotated(angle), angle)
 	update_owner(id, owner, false)
 	_castles[id] = _sprites[id]
 
@@ -165,7 +167,7 @@ func sync_wall_joins(walls: Dictionary) -> void:
 		var at := _map.map_to_local(origin) - Vector2(8, 8)
 		_update_joins(id, "BastionFoundation", Transform2D(0.0, at), joins, _draw_foundation)
 	for id: int in _castles:
-		var castle_transform := _castles[id].transform
+		var castle_transform := _castles[id].transform.translated_local(CASTLE_ELEVATION)
 		var joins := _castle_joins(castle_transform, walls)
 		_update_joins(
 			id,

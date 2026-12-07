@@ -105,7 +105,10 @@ func _viewpoint(map: TileMap) -> Vector2:
 	if n == 0:
 		return hero().global_position
 	var mid := Vector2i(roundi(sum.x / n), roundi(sum.y / n))
-	return map.to_global(map.map_to_local(mid + Vector2i(0, 2)))
+	var view := mid + Vector2i(0, 2)
+	if not map.predicted_clear(view):
+		view = map.resolve_player_spawn()
+	return map.to_global(map.map_to_local(view))
 
 
 func _launch_client(client_out: String, shot: String) -> int:

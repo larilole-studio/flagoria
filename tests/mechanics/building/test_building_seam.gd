@@ -60,10 +60,13 @@ func _test_building_seam_placement() -> int:
 		inventory.add(Inventory.STONE, stone)
 		if row[1] != "barracks":
 			var flag_offset: Vector2i = {
-				&"tower": Vector2i.RIGHT, &"castle": Vector2i(3, 0), &"guard_post": Vector2i.DOWN
+				&"tower": Vector2i.RIGHT, &"castle": Vector2i(4, 0), &"guard_post": Vector2i.DOWN
 			}[kind]
-			if world.predict_cell(cell + flag_offset)[1] != Vector2i(2, 7):
-				printerr("FAIL %s: missing owner flag at %s" % [kind, cell + flag_offset])
+			var want := (
+				TileCatalog.WALL_GATE_V if kind == BuildCosts.CASTLE else TileCatalog.PROP_FLAG_BLUE
+			)
+			if world.predict_cell(cell + flag_offset)[1] != want:
+				printerr("FAIL %s: missing gate or flag at %s" % [kind, cell + flag_offset])
 				fail += 1
 		fail += _refused(placer, world, inventory, kind, [cell], turns, "occupied")
 		fail += _refused(placer, world, inventory, &"wall_block", [cell + row[5]], 0, "occupied")

@@ -86,7 +86,7 @@ func _castle_count(world) -> int:
 
 
 func _viewpoint(world) -> Vector2:
-	## South of the castles, so both courtyards sit in the phone view.
+	## South of the castles, so both castles sit in the phone view.
 	var sum := Vector2.ZERO
 	var n := 0
 	for entry in world.placed_structures().values():
@@ -98,7 +98,10 @@ func _viewpoint(world) -> Vector2:
 	if n == 0:
 		return Vector2.ZERO
 	var mid := Vector2i(roundi(sum.x / n), roundi(sum.y / n))
-	return world.to_global(world.map_to_local(mid + Vector2i(0, 2)))
+	var view := mid + Vector2i(0, 2)
+	if not world.predicted_clear(view):
+		view = world.resolve_player_spawn()
+	return world.to_global(world.map_to_local(view))
 
 
 func _without_clear_margin(image: Image) -> Image:
@@ -188,7 +191,7 @@ func _write(main, world, me: Node2D) -> void:
 			cells.sort()
 			if flag != Vector2i.ZERO:
 				world.is_clear_ground(flag)
-			var flag_atlas: Vector2i = world.get_cell_atlas_coords(1, flag)
+			var gate: Vector2i = world.predict_cell(flag)[1]
 			(
 				castles
 				. append(
@@ -196,7 +199,8 @@ func _write(main, world, me: Node2D) -> void:
 						"owner": int(placed[id]["owner"]),
 						"x": anchor.x,
 						"y": anchor.y,
-						"flag": [flag_atlas.x, flag_atlas.y],
+						"gate": [gate.x, gate.y],
+						"flag_at_gate": flag == anchor,
 						"blocks": blocks,
 						"cells": "|".join(cells),
 					}

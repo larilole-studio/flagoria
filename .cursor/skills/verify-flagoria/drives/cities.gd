@@ -17,7 +17,7 @@ func run() -> void:
 	var cities: Cities = current_scene.get_node("World/Cities")
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	inventory.add(Inventory.WOOD, 80)
-	# Castle courtyard is a city once Cities has ticked.
+	# The enclosed castle plot is a city once Cities has ticked.
 	cities.rebuild()
 	await snapshot("start")
 	if cities.cities.is_empty():

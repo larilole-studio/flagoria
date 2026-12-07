@@ -12,8 +12,7 @@ Also driven by: drives/two_player/castle_ring_enemy.gd
 
 A closed palisade around the starting castle still has a way out. The owner
 taps one segment into a gate and walks through it. The castle's own west
-approach stays clear of that ring, so the owner also leaves the building
-there. An enemy soldier stops at the gate and spends one wall HP. The sea
+approach stays clear so the owner can walk around the solid building. An enemy soldier stops at the gate and spends one wall HP. The sea
 on this shore closes the southwest corner the palisade does not cover.
 
 A palisade touching the rear battlements draws a masonry attachment under its
@@ -32,7 +31,7 @@ exit, and the enemy check.
 1. Host a world and stand by the starting castle.
 2. Open Buildings, choose Wall, and lay a ring that meets the shore.
 3. Tap one palisade to turn it into a gate. Walk out. Enemies stay outside.
-4. Walk back through the castle's west side, which the ring does not block.
+4. Walk back around the castle’s west side, which the ring does not block.
 
 ## Driving it with verify-flagoria helpers
 
@@ -42,7 +41,7 @@ by the gameplay drive job. No new headless test.
 
 - **Drive (live).** `bin/launch.sh drives/castle_ring.gd --display` (under xvfb).
   Steps `closed ring around the castle`, `tap the north palisade into a gate`,
-  `walk out through the gate`, `walk back in and out through the castle's west side`,
+  `walk out through the gate`, `walk back in and around to the castle's west side`,
   and `an enemy soldier tries the gate`.
 - **Proof.** Snapshots `walled-in`, `gate`, `outside-gate`, `building-side`,
   and `enemy-blocked`. The nested script's snapshots are `building-side` and

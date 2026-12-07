@@ -64,6 +64,9 @@ func _run() -> void:
 			return
 		_park_mobs(main)
 		_stop_regen(main)
+		# The builder joins beside the defending castle before moving to the
+		# test lane. Observe gunfire once a purchased defense is in place.
+		guns.set_physics_process(false)
 		host_listening()
 	else:
 		if mode == "watch":
@@ -121,6 +124,10 @@ func _run() -> void:
 					soldier.set_physics_process(true)
 					_soldier_moving = true
 			var info := _tower(world, "tower_wood")
+			if not guns.is_physics_processing():
+				guns.set_physics_process(
+					not info.is_empty() or not _tower(world, DefenseStats.BALLISTA).is_empty()
+				)
 			if ready and not info.is_empty() and phase in ["in", "out"]:
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
