@@ -68,7 +68,8 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 		"castle":
 			_attach_castle(id, top_left, owner, turns)
 		TOWER, DefenseStats.BALLISTA:
-			_attach_tower(id, top_left, owner)
+			_attach_tower(id, top_left)
+			update_owner(id, owner, kind)
 			_sprites[id].self_modulate = tower_tint(kind)
 			set_tower_level(id, 0)
 		"mine", "sawmill":
@@ -94,14 +95,13 @@ func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void
 	var angle := FootprintOrientation.angle_rad(turns)
 	# Raise the sprite from the footprint's feet. Wall joins keep the plot origin.
 	_attach(id, base - CASTLE_ELEVATION.rotated(angle), angle)
-	update_owner(id, owner, false)
+	update_owner(id, owner, "castle")
 	_castles[id] = _sprites[id]
 
 
-func _attach_tower(id: int, top_left: Vector2i, owner: int) -> void:
+func _attach_tower(id: int, top_left: Vector2i) -> void:
 	# The camera always sees the upright tower. The marker shows the plot's facing.
 	_attach(id, tower_position(_map, top_left), 0.0)
-	update_owner(id, owner, true)
 	_tower_origins[id] = top_left
 
 
@@ -141,7 +141,12 @@ func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -
 	label.text = "Lv %d" % (level + 1)
 
 
-func update_badge(id: int, kind: String, owner: int, production: AnimatedSprite2D) -> void:
+func attach_production(id: int, kind: String, owner: int, sprite: AnimatedSprite2D) -> void:
+	set_level_marker(sprite, 0)
+	_update_badge(id, kind, owner, sprite)
+
+
+func _update_badge(id: int, kind: String, owner: int, production: AnimatedSprite2D) -> void:
 	var sprite: Node2D
 	var mount: Vector2
 	if production != null:
@@ -185,10 +190,11 @@ static func _badge_texture(blue: bool) -> Texture2D:
 	return _badge_textures[blue]
 
 
-func update_owner(id: int, owner: int, is_tower: bool) -> void:
+func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2D = null) -> void:
+	_update_badge(id, kind, owner, production)
 	if not _sprites.has(id):
 		return
-	if is_tower:
+	if DefenseStats.TYPES.has(kind):
 		_sprites[id].texture = tower_texture(owner)
 	else:
 		var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
