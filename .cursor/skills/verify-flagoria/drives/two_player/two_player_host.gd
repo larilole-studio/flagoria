@@ -1,24 +1,50 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Host half of the two-launch Host/Join drive (see features/two-player-host-join.md).
 ## Clicks Host, waits for a second player under World, prints the players and
-## seeds, and stays up a few seconds so the client can finish its own checks.
+## seeds, checks both Scores labels, and waits for the client to finish.
 ## It lives in drives/two_player/, outside the drives/*.gd glob that
 ## verify-drive.yml runs one by one, because alone it waits for a client and fails.
 ## Start it first: `bin/launch.sh drives/two_player/two_player_host.gd`, then the client.
 
 const JOIN_TIMEOUT_S := 60.0
-const LINGER_S := 5.0
+const SCOREBOARD := "CanvasLayer1/ScoreboardPanel"
+const SCORES_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/Scores"
+
+
+func host_from_menu() -> void:
+	await click(WORLDS_BUTTON)
+	await _enter_text(WORLDS_VIEW + "/Header/HostName", "Grove")
+	await click(HOST_BUTTON)
+
+
+func check_scores(local_name: String, remote_name: String) -> bool:
+	await click(MENU_BUTTON)
+	await click(SCORES_BUTTON)
+	var scoreboard: ScoreboardPanel = current_scene.get_node(SCOREBOARD)
+	var lines := "\n".join(scoreboard.display_lines())
+	return (
+		scoreboard.is_open()
+		and lines.contains(local_name + " (You)")
+		and lines.contains(remote_name)
+	)
 
 
 func run() -> void:
 	if not await start_game():
 		return
 	step("wait-for-client")
-	var joined := await wait_until(func() -> bool: return players().size() >= 2, JOIN_TIMEOUT_S)
+	var sessions := current_scene.get_node("PlayerSessions")
+	var joined := await wait_until(
+		func() -> bool:
+			return players().size() >= 2 and sessions.name_for(int(players()[1])) == "River",
+		JOIN_TIMEOUT_S
+	)
 	print_world("host")
-	await snapshot("host-joined")
-	await create_timer(LINGER_S).timeout
-	done(joined)
+	var names_ok := joined and await check_scores("Grove", "River")
+	await snapshot("host-scores")
+	if joined:
+		await wait_until(func() -> bool: return players().size() == 1, JOIN_TIMEOUT_S)
+	done(names_ok)
 
 
 ## Names of the player nodes under World: each is its peer id.

@@ -25,7 +25,7 @@ This is not the listen Host/Join pair. That pair clicks Host and is [Two-player 
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Nothing else is using UDP 9786. Time cost: 27.1 seconds worst across four concurrent runs, within the 60-second per-run stress budget. The three-launch drive keeps the server up for 110 s so both clients can finish.
+Nothing else is using UDP 9786. Time cost: 27.1 seconds worst across four concurrent runs, within the 60-second per-run stress budget. The three-launch drive keeps the server up for 110 s so both clients can finish.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=dedicated_play_round`. Three passes before Ready: `python3 tools/stress_netcode.py -n 3 --only=dedicated_play_round`.
 - **Proof.** The runner reports each agreed action and ends with `PASS test_dedicated_play_round` after the reconnect. It checks the stump, resource payout, mob hurt and death, both bridge cells, all placements and production, soldier owner and Hold state, the captured tower, and the removed wall. It compares the final shared state with the state before the reconnect using the returning client's new peer ID.

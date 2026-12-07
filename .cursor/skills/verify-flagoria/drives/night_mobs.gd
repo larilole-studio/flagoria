@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Day, then night, on one map. The host ticks the ambient band once at
 ## each hold. The night shot has more mobs. The 45 s band is not waited out.
 
-const RATE := 0.5
 const FRAME_ZOOMS: Array[float] = [0.525, 0.42, 0.34]
 
 
@@ -16,10 +15,7 @@ func run() -> void:
 		return
 	step("rate")
 	await click(WORLDS_BUTTON)
-	var slider: HSlider = current_scene.get_node(
-		WORLDS_VIEW + "/Body/GameplayScroll/Rows/MobRateRow/MobRate"
-	)
-	slider.value = RATE
+	await _lower_mob_rate()
 	await click(HOST_BUTTON)
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
 		_fail("no local hero under World after clicking Host")

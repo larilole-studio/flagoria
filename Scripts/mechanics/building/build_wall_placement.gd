@@ -62,7 +62,7 @@ func keep_aim() -> void:
 		_starter = cells[0]
 
 
-func refresh(pointer_down: bool, picker_closed: bool) -> void:
+func refresh(pointer_down: bool, picker_closed: bool, can_show: bool) -> void:
 	var build := _interaction.build
 	var active := (
 		build.tool == BuildPlacement.Tool.WALL
@@ -73,12 +73,18 @@ func refresh(pointer_down: bool, picker_closed: bool) -> void:
 	)
 	if active and positioning() and not pointer_down:
 		_preview_starter()
-	_action.refresh(
-		active and not HudLayoutVisual.blocks_hud_actions(),
-		_mode,
-		_pending_request != 0,
-		not build.cell_ok.is_empty() and build.cell_ok[0]
-	)
+	var shown := active and can_show
+	var target := Vector2.ZERO
+	if shown:
+		var cell := tip
+		if _pending_request != 0:
+			cell = _requested_tip
+		elif not build.cells.is_empty():
+			cell = build.cost_cell
+		elif positioning():
+			cell = _starter
+		target = _interaction.get_canvas_transform() * _interaction.cell_center(cell)
+	_action.refresh(shown, _mode, _pending_request != 0, build, target)
 
 
 func _preview_starter() -> void:
@@ -178,15 +184,17 @@ func start_extension() -> void:
 
 func preview(from_cell: Vector2i, to_cell: Vector2i, inventory: Inventory) -> void:
 	var build := _interaction.build
+	var available := BuildCosts.balance(inventory)
+	build.shortfall = Vector2i.ZERO
 	if positioning():
 		build.cells.assign([to_cell])
 		build.reasons = _placer.can_place(BuildCosts.WALL_BLOCK, build.cells, inventory)
 		if not _interaction.in_reach(to_cell):
 			build.reasons.append("out of reach")
 		build.cell_ok.assign([build.reasons.is_empty()])
-		build.price = (
-			_placer.price(BuildCosts.WALL_BLOCK, build.cells) if build.cell_ok[0] else Vector2i.ZERO
-		)
+		var requested := _placer.price(BuildCosts.WALL_BLOCK, build.cells)
+		build.price = requested if build.cell_ok[0] else Vector2i.ZERO
+		build.shortfall = (requested - available).max(Vector2i.ZERO)
 	elif extending():
 		build.cells = BuildToolRow.wall_segment(tip, from_cell, to_cell)
 		build.cell_ok.clear()
@@ -201,9 +209,9 @@ func preview(from_cell: Vector2i, to_cell: Vector2i, inventory: Inventory) -> vo
 		var placeable := build.reasons.is_empty()
 		for cell in build.cells:
 			build.cell_ok.append(placeable and cell in reachable)
-		build.price = (
-			_placer.price(BuildCosts.WALL_BLOCK, reachable) if placeable else Vector2i.ZERO
-		)
+		var requested := _placer.price(BuildCosts.WALL_BLOCK, reachable)
+		build.price = requested if placeable else Vector2i.ZERO
+		build.shortfall = (requested - available).max(Vector2i.ZERO)
 
 
 func commit_extension(inventory: Inventory) -> bool:

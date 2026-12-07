@@ -6,7 +6,7 @@ const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const Fixture := preload("res://tests/helpers/construction_fixture.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const WALL_ACTION := "CanvasLayer1/WallAction"
+const WALL_ACTION := "CanvasLayer1/WallPrompt/Actions/WallAction"
 const ORDERS := "CanvasLayer1/SoldierOrderButton"
 const TRAIN := "CanvasLayer1/TrainButton"
 const TRADER := "CanvasLayer1/TraderPanel"
@@ -79,28 +79,37 @@ func _trade_target() -> Vector2i:
 
 
 func _trade() -> bool:
-	step("client approaches the trader and attempts an unaffordable exchange")
+	step("client approaches the trader and sees a disabled trade action")
 	var target := await _trade_target()
 	var panel: TraderPanel = current_scene.get_node(TRADER)
 	if target == Vector2i.MAX or not panel.visible:
 		return _check_failure("client could not open the trader from %s" % _feet())
 	var initial := BuildCosts.balance(_inventory)
-	await click(TRADER + "/Body/Exchange")
-	var feedback: Label = panel.get_node("Body/Feedback")
-	if not await wait_until(func() -> bool: return feedback.text == "Not enough wood.", 3.0):
+	var exchange: Button = panel.get_node("Body/Actions/Exchange")
+	var shortage: RichTextLabel = panel.get_node("Body/Details/Shortage")
+	if not exchange.disabled or not shortage.is_visible_in_tree():
 		await snapshot("trade-refusal-missing")
-		return _check_failure("expected host cost refusal, saw '%s'" % feedback.text)
+		return _check_failure("expected a visible shortage and disabled trade action")
+	await click(TRADER + "/Body/Actions/Exchange")
 	if BuildCosts.balance(_inventory) != initial or not await _observe_both("debits", target, 0):
-		return _check_failure("trade refusal changed inventory")
+		return _check_failure("disabled trade changed inventory")
 	await snapshot("trade-cost-refused")
-	await click(TRADER + "/Body/Header/Close")
+	await click(TRADER + "/Body/Actions/Close")
 
 	step("client exchanges wood for stone")
 	await grant_resources("AddWood")
 	await tap_cell(target)
-	await click(TRADER + "/Body/Exchange")
-	if not await wait_until(func() -> bool: return feedback.text == "Received 2 stone.", 3.0):
-		return _check_failure("trade was not accepted: '%s'" % feedback.text)
+	await click(TRADER + "/Body/Actions/Exchange")
+	var feedback: RichTextLabel = panel.get_node("Body/Details/Feedback")
+	if not await wait_until(
+		func() -> bool:
+			return (
+				feedback.is_visible_in_tree()
+				and feedback.get_parsed_text().strip_edges() == "+2 received"
+			),
+		3.0
+	):
+		return _check_failure("trade was not accepted: '%s'" % feedback.get_parsed_text())
 	await snapshot("client-trade-complete")
 	return (
 		BuildCosts.balance(_inventory) == initial + Vector2i(95, 2)
@@ -469,7 +478,7 @@ func _build() -> bool:
 		if not await _pick(tool):
 			return _check_failure("Buildings did not select " + str(kind))
 		if turns > 0:
-			await click("CanvasLayer1/FootprintRotateButton")
+			await click("CanvasLayer1/BuildPlacementPrompt/Actions/FootprintRotateButton")
 		await _drag_site(target)
 		if not await _observe_both("structure", target, BuildCosts.NAMED_STRUCTURES[kind]):
 			success = false

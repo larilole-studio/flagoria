@@ -227,7 +227,7 @@ func _test_biome_terrain() -> int:
 	for d in decor:
 		world.erase_cell(1, d[1])
 		world.erase_cell(world.GROUND_DECOR_LAYER, d[1])
-		world.set_tile_type_z1(d[1], d[2], 0.5, 0.0, d[3], d[4])
+		world.set_tile_type_z1(d[1], d[2], 0.5, d[3], d[4])
 		var got1: Vector2i = world.get_cell_atlas_coords(1, d[1])
 		var got2: Vector2i = world.get_cell_atlas_coords(world.GROUND_DECOR_LAYER, d[1])
 		if got1 != d[5] or got2 != d[6]:
@@ -554,7 +554,7 @@ func _test_biome_structures() -> int:
 	for d in decor:
 		world.erase_cell(1, d[1])
 		world.erase_cell(world.GROUND_DECOR_LAYER, d[1])
-		world.set_tile_type_z1(d[1], d[2], d[3], 0.0, d[4], d[5])
+		world.set_tile_type_z1(d[1], d[2], d[3], d[4], d[5])
 		var got1: Vector2i = world.get_cell_atlas_coords(1, d[1])
 		var got2: Vector2i = world.get_cell_atlas_coords(world.GROUND_DECOR_LAYER, d[1])
 		if got1 != d[6] or got2 != d[7]:

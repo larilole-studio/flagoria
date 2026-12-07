@@ -51,8 +51,8 @@ func run_save_restart(session: Dictionary) -> int:
 	launch.call(session["host_args"])
 	launch.call([])
 	var saved: Dictionary = await wait_result(session["probes"][0], WAIT_MS)
-	if not saved.get("saved", false) or saved.get("peers") != 1:
-		printerr("FAIL save/restart: host did not save with one client connected")
+	if not saved.get("named_progress", false) or saved.get("peers") != 1:
+		printerr("FAIL save/restart: host did not save progress under the client's username")
 		return 1
 	var original_host: Dictionary = session["probes"][0]
 	await stop_probes([original_host], 3000)

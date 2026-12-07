@@ -260,7 +260,7 @@ func _hit_option(at: Vector2) -> int:
 
 func _side_rect() -> Rect2:
 	var scale := _ring_scale()
-	var size := Vector2(83.0, 58.0) * scale
+	var size := Vector2(68.0, 32.0) * scale
 	var x := _ink.size.x * 0.75 + (OUTER * scale - size.x) * 0.5
 	return Rect2(Vector2(x, (_ink.size.y - size.y) * 0.5), size)
 
@@ -306,7 +306,12 @@ func _draw_menu() -> void:
 		_ink.draw_rect(frame.grow(scale), INK)
 		_ink.draw_rect(frame, SELECTED_FACE if selected else FACE)
 		_ink.draw_rect(frame, GOLD if selected else SAGE, false, scale)
-		_draw_option(_side_entry, frame.get_center(), scale * 0.86, selected)
+		var at := frame.get_center()
+		if _side_entry.icon != null:
+			var icon_rect := Rect2(at - Vector2(31, 9) * scale, Vector2(18, 18) * scale)
+			_ink.draw_texture_rect(_side_entry.icon, icon_rect, false)
+			at.x += 10.0 * scale
+		_text(at, _side_entry.title, 8.0 * scale, GOLD if selected else OFFWHITE)
 
 	if _tap_mode and highlighted >= 0:
 		_draw_explanation(center, scale)

@@ -99,7 +99,6 @@ def net_scenarios(sources: list[str]) -> list[str]:
 DEFAULT_WORST_S = 8.0
 SCENARIO_WORST_S = {
     "test_attack_angle_two_players": 5.3,
-    "test_building_merge_two_players": 12.0,
     "test_build_costs_buy": 7.0,
     "test_build_picker_buttons": 6.9,
     "test_barracks_build_two_players": 12.0,

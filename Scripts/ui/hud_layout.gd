@@ -157,11 +157,6 @@ func forget_memory() -> void:
 	_editing = false
 
 
-func capture_into_draft(layer: CanvasLayer) -> void:
-	_draft = capture_from_layer(layer)
-	_editing = true
-
-
 func scale_of(id: String, layer: CanvasLayer) -> float:
 	return HudLayoutDefaults.scale_of(id, layer, PATHS)
 

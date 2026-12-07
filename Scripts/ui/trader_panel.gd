@@ -1,24 +1,61 @@
 class_name TraderPanel
-extends PanelContainer
+extends WorldTooltip
 
 signal exchange_requested
 
-var quoted := Vector2i.ZERO
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
-@onready var _exchange: Button = $Body/Exchange
-@onready var _feedback: Label = $Body/Feedback
+var quoted := Vector2i.ZERO
+var _quote: RichTextLabel
+var _feedback: RichTextLabel
+var _shortage: RichTextLabel
+
+@onready var _details: VBoxContainer = $Body/Details
+@onready var _exchange: Button = $Body/Actions/Exchange
+@onready var _close: Button = $Body/Actions/Close
 
 
 func _ready() -> void:
+	super._ready()
+	_quote = _resource_row("Quote")
+	_feedback = _resource_row("Feedback")
+	_shortage = _resource_row("Shortage")
+	_shortage.add_theme_color_override("default_color", WorldTooltip.SHORTAGE)
 	_exchange.pressed.connect(exchange_requested.emit)
-	$Body/Header/Close.pressed.connect(hide)
+	_close.pressed.connect(hide)
+	register_action(_exchange)
+	register_action(_close)
 
 
-func present(price: Vector2i, message := "") -> void:
+func present(price: Vector2i, feedback: Array = []) -> void:
 	quoted = price
-	_exchange.text = "%d wood  →  %d stone" % [price.x, price.y]
-	_feedback.text = message
+	_exchange.accessibility_name = "Trade, %d wood for %d stone" % [price.x, price.y]
+	ResourceAmounts.set_resource_line(
+		_quote,
+		(
+			ResourceAmounts.resource_amount("log", str(price.x))
+			+ [" → "]
+			+ ResourceAmounts.resource_amount("stone", str(price.y))
+		)
+	)
+	_feedback.visible = not feedback.is_empty()
+	if _feedback.visible:
+		ResourceAmounts.set_resource_line(_feedback, feedback)
 
 
-func set_trade_enabled(enabled: bool) -> void:
-	_exchange.disabled = not enabled
+func update_availability(wood: int, pending: bool) -> void:
+	var missing := maxi(quoted.x - wood, 0)
+	_exchange.disabled = pending or missing > 0
+	_shortage.visible = missing > 0
+	if _shortage.visible:
+		ResourceAmounts.set_resource_line(
+			_shortage, ["Short "] + ResourceAmounts.resource_amount("log", str(missing))
+		)
+
+
+func _resource_row(row_name: String) -> RichTextLabel:
+	var row := ResourceAmounts.resource_line(10)
+	row.name = row_name
+	row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_details.add_child(row)
+	return row

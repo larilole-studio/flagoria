@@ -1,7 +1,8 @@
 extends "res://.cursor/skills/verify-flagoria/drives/place_sawmill.gd"
 
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
-const WORLD_LIST := WORLDS_VIEW + "/Body/Scroll/List"
+const WORLD_LIST := WORLDS_VIEW + "/Body/ListInset/Scroll/List"
+const LEAVE_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/MainMenu"
 const CLIENT := "--production-drive-client"
 
 
@@ -102,11 +103,11 @@ func play_joiner() -> bool:
 		target = production_site(map, interaction)
 	if target == null:
 		return false
-	await grant_resources("AddWood" if is_mine() else "MaxResources")
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
+	inventory.add(Inventory.WOOD, 100 if is_mine() else 999)
+	if not is_mine():
+		inventory.add(Inventory.STONE, 999)
 	var input := Inventory.WOOD if is_mine() else Inventory.STONE
-	if not await wait_until(func() -> bool: return inventory.count_of(input) >= 15, 5.0):
-		return false
 	var starting_input := inventory.count_of(input)
 	var output := inventory.count_of(output_resource())
 	await click(BUILDINGS)
@@ -132,7 +133,7 @@ func play_joiner() -> bool:
 	):
 		return false
 	await click(MENU_BUTTON)
-	await click(MENU_ROWS + "/MainMenu")
+	await click(LEAVE_BUTTON)
 	return await wait_until(menu_root_visible, 5.0) and write_marker("left")
 
 
@@ -257,7 +258,7 @@ func capture_frame(sprite: AnimatedSprite2D, frame: int, label: String) -> bool:
 func _reload() -> bool:
 	if not await menu_save():
 		return false
-	await click(MENU_ROWS + "/MainMenu")
+	await click(LEAVE_BUTTON)
 	if not await wait_until(menu_root_visible, 10.0):
 		return false
 	await click(WORLDS_BUTTON)

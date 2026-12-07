@@ -11,7 +11,6 @@ signal trees_sprouted(cells: Array[Vector2i])  # one sprout pass (#361)
 
 var count = 0
 var moisture = FastNoiseLite.new()
-var temperature = FastNoiseLite.new()
 var altitude = FastNoiseLite.new()
 var items_chance = FastNoiseLite.new()
 var biome = FastNoiseLite.new()
@@ -162,8 +161,8 @@ func get_random_ground_vec(chance):
 	return WORLD_CHUNKS.get_random_ground_vec(self, chance)
 
 
-func set_tile_type_z1(pos_vec, alt, moist, _temp, chance, biome_id: int = BiomeCatalog.TEMPERATE):
-	WORLD_CHUNKS.set_tile_type_z1(self, pos_vec, alt, moist, _temp, chance, biome_id)
+func set_tile_type_z1(pos_vec, alt, moist, chance, biome_id: int = BiomeCatalog.TEMPERATE):
+	WORLD_CHUNKS.set_tile_type_z1(self, pos_vec, alt, moist, chance, biome_id)
 
 
 func plant_tile(
@@ -342,10 +341,6 @@ func erase_wall_cells(cells: Array[Vector2i]) -> bool:
 
 func replace_wall_cells_from_host(cells: Array) -> void:
 	_walls.replace_from_host(cells)
-
-
-func set_wall_hp(cell: Vector2i, amount: int) -> void:
-	_walls.set_hp(cell, amount)
 
 
 func auto_structure_cells() -> Array:

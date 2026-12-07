@@ -25,6 +25,32 @@ Run `python3 tools/commit_identity_hook.py install` in this checkout, including 
 
 A merge commit made by GitHub may use GitHub's committer. That committer is outside this local check. The check is not a CI gate or a security control.
 
+## Working style (pstack)
+
+Work in [pstack](https://github.com/cursor/plugins/tree/main/pstack) style by default. A thin in-repo copy lives at `.agents/skills/` (pstack 0.15.51, commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, MIT; see `.agents/skills/NOTICE.md`).
+
+Load `poteto-mode` at the start of a task and the vendored principle skills as the work needs them.
+
+- Codex reads `.agents/skills/` automatically.
+- Cursor also reads `.agents/skills/` automatically. `/add-plugin pstack` remains available for the full plugin.
+- Claude Code's documented project path is `.claude/skills/`. This repository keeps symlinks there to the same skill folders. `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`, still installs the full plugin; commands are prefixed (for example `/pstack:poteto-mode`).
+
+Steps that need a pstack skill or Cursor-only tool not present in this copy are optional. Skip them and continue with the playbook steps and the vendored principles.
+
+Rules in this file that are more specific (privacy, commit identity, human-in-the-loop, and the house rules below) take precedence.
+
+Core principles, each with a leaf under `.agents/skills/`, and the existing repo checks they already map to:
+
+- **Subtract before you add.** Remove dead code, redundant paths, and stub references first, then build on the simpler base.
+- **Guard the context window.** Keep briefs and discovery inside the caps enforced by `tools/agent_budget.py` (brief size, at most 10 discovery reads). Prefer the feature map and pinned paths over broad search.
+- **Sequence verifiable units.** One concern per pull request; each unit ends in a checkable state. The small-PR rule and the one-verify, one-drive Ready path already require this.
+- **Encode lessons in structure.** Prefer a lint, script, or check over repeating a rule in prose. The known-mistakes table below lists the checks that already do this.
+- **Minimize reader load.** Do not restate rules that already live in this file or in those checks. Link, don't copy.
+- **Build the lever.** Prefer a rerunnable tool or drive over a one-off hand procedure.
+- **Prove it works.** Verify against the real artifact (`tools/verify.sh`, the feature drive, screenshots), not a proxy.
+- **Fix root causes.** Trace each symptom to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.
+- **Smallest change, never a framework.** Bias toward deletion and the smallest script or edit that solves the problem. Stay within the 1,000-line pull request cap. This is the laziness-protocol leaf.
+
 ## Deep-work sessions
 
 Follow the [deep-work playbook](.cursor/skills/deep-work/SKILL.md).
@@ -135,6 +161,8 @@ low
 - Every new player-facing mechanic (a new choppable, a tower, a wall type, a city rule) adds its feature file `.cursor/skills/verify-flagoria/features/<feature>.md` and its index line in `features/README.md` in the same pull request. It also adds a drive under `.cursor/skills/verify-flagoria/drives/` when a player can reach the feature in a running game. Before each checkpoint in #253's gate, a verification maintenance pass checks the skill against the game. The rule and the pass are described in [docs/architecture.md](docs/architecture.md#rules).
 - Before a pull request is Ready: run that feature's drive locally under xvfb (`./.cursor/skills/verify-flagoria/bin/launch.sh drives/<name>.gd --display`, using the feature file's `Drive:` line), compare the screenshots to the screens the feature file promises, fix mismatches, and attach the screenshots on the pull request (or point at the CI `drive-screenshots` artifact). Pull requests that are not player-facing skip the drive and say so under Feature file. Record the one-pass Verify/Drive receipt lines in the PR body.
 - Merges require these four checks to pass on the current pull request head: `Load project and parse scripts`, `Privacy and size check`, `Netcode stress`, and `Gameplay drives`. Review threads must be resolved. Gameplay pull requests also require the contributor's own feature drive run and reviewed screenshot evidence, as described above. These requirements do not replace the approval rules under Human in the loop.
+- Resource amounts next to a player action are icon-first. Build and upgrade prices, production rates, trader offers, construction and demolish prompts, training costs, and the shortage or result lines beside those actions show the game's pixel-art resource icons (`RoundHudStyle.texture("log")` for wood and `RoundHudStyle.texture("stone")` for stone, the same stickers as the resource HUD) plus digits. Do not write resource words such as "wood" or "stone" in those labels, and do not use a system emoji font. Compact forms such as icon-plus-digits for a price and icon-plus-`+1/min` for a rate are the default. Accessibility names may still use words. Tuning field names, code identifiers, and flavor text that is not next to an action are out of scope.
+- In-world popups use one shared anchored tooltip (style C): a bubble with inset padding, a tail aimed at the target, and viewport clamping that flips the side or tail near edges. Action buttons stay fully inside both the popup and the viewport at 1920×1080, 2400×1080, 960×540, and portrait 1080×1920. Do not add new full-width flush panels for world-floating menus. Every in-world popup, including new ones, must be covered by the popup button-bounds check. Can't-afford actions stay visible and dimmed. Resource amounts on those popups follow the icon-first rule above. See [In-world popups](docs/world-popups.md). Pause, main, Worlds, Tuning, HUD chrome, and radials are out of scope.
 - Roadmap and epic trackers follow [docs/issue-trackers.md](docs/issue-trackers.md).
 
 ## Writing netcode stress scenarios
@@ -173,6 +201,8 @@ Mistakes that have cost time in this repository before. "Enforced by" says what 
 | Rebasing a branch with an open PR and force-pushing it (review threads lose context, other worktrees break) | Bring the branch up to date by merging `origin/main` into it and pushing normally. Force-push only with the maintainer's approval (see below). | Review. |
 | A PR that leaks an email address, a local path or an attribution, or that runs far over the size cap without saying why | Follow the privacy rule and the size rule above, and fill in `.github/pull_request_template.md` (including the `Size:` line). Run `python3 tools/pr_hygiene.py --base origin/main --title "…" --body-file body.md` before opening the PR. False positive: add an entry to `.github/pr-hygiene-allow.txt` (format in the header of `tools/pr_hygiene.py`). | The `pr-hygiene` workflow fails on email addresses, local paths, and over-cap PRs with no `## Why this is large` section or `Size justification:` line. Attribution phrases, the PR author's login and a missing `Size:` line are warnings only. Names: review. |
 | A flaky netcode stress run fails the job only after the whole matrix (about 30 minutes) | Stress scenarios are deterministic: fixed seed, no sleep-based timing, wait on explicit state with a bounded timeout. The job stops at the first failed run. Each run has a 60 s budget. See [Writing netcode stress scenarios](#writing-netcode-stress-scenarios). | `tools/stress_scenario_lint.py` in `tools/verify.sh`. The job is `tools/stress_netcode.py`. |
+| In-world popups drawn as full-width flush panels, or action buttons clipped at the popup or screen edge | All in-world popups use the shared anchored tooltip: padding, tail, viewport clamping, and an action button fully inside the popup and the viewport. Every new in-world popup is covered by the button-bounds check. | [Popup button-bounds check](.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd) in gameplay drives. |
+| Action UIs spelling out "wood" or "stone" next to a build, upgrade, trade or train action (harder to scan, uses space, and fails for players who cannot read that language) | Resource amounts next to a player action use the HUD pixel-art icons plus digits, never resource words or system emoji. | Review. |
 
 ## Human in the loop
 

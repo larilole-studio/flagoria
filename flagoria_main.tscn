@@ -35,7 +35,7 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/land_score.gd" id="22_land"]
 [ext_resource type="Script" path="res://Scripts/mechanics/defense/tower_guns.gd" id="23_tower_guns"]
 [ext_resource type="Script" path="res://Scripts/mechanics/defense/defense_upgrades.gd" id="23_tower_upgrades"]
-[ext_resource type="Script" path="res://Scripts/mechanics/building_blocks/generated_buildings.gd" id="23_buildings"]
+[ext_resource type="Script" path="res://Scripts/mechanics/structures/production_upgrades.gd" id="23_production_upgrades"]
 [ext_resource type="Script" path="res://Scripts/mechanics/structures/building_health.gd" id="24_building_health"]
 [ext_resource type="Script" path="res://Scripts/ui/building_health_display.gd" id="24_building_display"]
 [ext_resource type="Script" path="res://Scripts/mechanics/combat/bomb_throws.gd" id="24_bombs"]
@@ -232,13 +232,6 @@ layer_6/y_sort_enabled = false
 layer_6/y_sort_origin = 0
 layer_6/z_index = 5
 layer_6/tile_data = PackedInt32Array()
-layer_7/name = "buildings"
-layer_7/enabled = true
-layer_7/modulate = Color(1, 1, 1, 1)
-layer_7/y_sort_enabled = false
-layer_7/y_sort_origin = 0
-layer_7/z_index = 0
-layer_7/tile_data = PackedInt32Array()
 script = ExtResource("7_n5hto")
 
 [node name="Interaction" type="Node2D" parent="World"]
@@ -264,12 +257,12 @@ script = ExtResource("17_cities")
 [node name="LandScore" type="Node2D" parent="World"]
 script = ExtResource("22_land")
 
-[node name="GeneratedBuildings" type="Node" parent="World"]
-script = ExtResource("23_buildings")
-
 [node name="BuildingHealth" type="Node2D" parent="World"]
 z_index = 11
 script = ExtResource("24_building_health")
+
+[node name="ProductionUpgrades" type="Node" parent="World"]
+script = ExtResource("23_production_upgrades")
 
 [node name="DefenseUpgrades" type="Node" parent="World"]
 script = ExtResource("23_tower_upgrades")
@@ -412,6 +405,14 @@ text = "Yes"
 layout_mode = 2
 text = "No"
 
+[node name="JoinName" type="LineEdit" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+max_length = 24
+theme_override_font_sizes/font_size = 14
+placeholder_text = "Username"
+virtual_keyboard_type = 0
+
 [node name="Actions" type="HBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
 layout_mode = 2
 alignment = 2
@@ -450,6 +451,7 @@ visible = false
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_horizontal = 4
+theme_type_variation = &"ScreenMargin"
 
 [node name="SettingsLayout" type="VBoxContainer" parent="CanvasLayer2/MainMenu/SettingsPanel"]
 layout_mode = 2

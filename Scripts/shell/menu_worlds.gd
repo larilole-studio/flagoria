@@ -16,16 +16,46 @@ func _init(main_menu: PanelContainer) -> void:
 
 func _on_worlds_pressed() -> void:
 	var panel := _worlds_panel()
-	menu.main_menu.hide()
-	panel.show()
+	menu.show_worlds()
+	focus_action("HostButton")
 	_refresh_worlds()
-	var scroll := panel.get_node_or_null("Margin/VBox/Body/Scroll") as ScrollContainer
+	var scroll := panel.get_node_or_null("Margin/VBox/Body/ListInset/Scroll") as ScrollContainer
 	if scroll:
 		scroll.scroll_vertical = 0
 
 
+func show_pages(worlds: bool, gameplay: bool) -> void:
+	var panel := menu.get_parent().get_node_or_null("WorldsPanel") as PanelContainer
+	if panel == null:
+		if not worlds and not gameplay:
+			return
+		panel = _worlds_panel()
+	panel.get_node("Margin/VBox").visible = worlds
+	panel.get_node("Margin/GameplaySettings").visible = gameplay
+	panel.visible = worlds or gameplay
+
+
+func focus_action(action: String) -> void:
+	_worlds_panel().get_node("Margin/VBox/Body/Actions/" + action).grab_focus()
+
+
+func _open_gameplay() -> void:
+	menu.letter_keyboard.close()
+	menu.show_gameplay_settings()
+	_worlds_panel().get_node("Margin/GameplaySettings/Back").grab_focus()
+
+
+func back_from_gameplay() -> void:
+	menu.show_worlds()
+	focus_action("GameplaySettingsButton")
+
+
+func host_name_entry() -> LineEdit:
+	return _worlds_panel().get_node("Margin/VBox/Header/HostName") as LineEdit
+
+
 func _worlds_list() -> ItemList:
-	return _worlds_panel().get_node("Margin/VBox/Body/Scroll/List") as ItemList
+	return _worlds_panel().get_node("Margin/VBox/Body/ListInset/Scroll/List") as ItemList
 
 
 func _worlds_panel() -> PanelContainer:
@@ -39,6 +69,7 @@ func _worlds_panel() -> PanelContainer:
 	panel.visible = false
 	var margin := MarginContainer.new()
 	margin.name = "Margin"
+	margin.theme_type_variation = &"ScreenMargin"
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -49,25 +80,42 @@ func _worlds_panel() -> PanelContainer:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(box)
+	var header := HBoxContainer.new()
+	header.name = "Header"
+	box.add_child(header)
 	var title := Label.new()
 	title.text = "Worlds"
 	title.theme_type_variation = &"TitleLabel"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	title.add_theme_font_size_override("font_size", 24)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var host_name := LineEdit.new()
+	host_name.name = "HostName"
+	host_name.placeholder_text = "Host name"
+	host_name.max_length = 24
+	host_name.custom_minimum_size.x = 144.0
+	host_name.add_theme_font_size_override("font_size", 14)
+	header.add_child(host_name)
 	var body := HBoxContainer.new()
 	body.name = "Body"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 4)
 	box.add_child(body)
+	var list_inset := MarginContainer.new()
+	list_inset.name = "ListInset"
+	list_inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_inset.size_flags_stretch_ratio = 3.0
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		list_inset.add_theme_constant_override(side, 0)
+	body.add_child(list_inset)
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_stretch_ratio = 3.0
 	scroll.custom_minimum_size = Vector2(0, 48)
-	body.add_child(scroll)
+	list_inset.add_child(scroll)
 	var list := WorldsSaveList.new()
 	list.name = "List"
 	list.auto_height = true
@@ -83,15 +131,11 @@ func _worlds_panel() -> PanelContainer:
 	empty.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	empty.offset_top = 12.0
 	list.add_child(empty)
-	var gameplay := GameplayPanel.instantiate()
-	body.add_child(gameplay)
-	# Slim column on the right, bottom-aligned for a landscape thumb.
 	var actions := VBoxContainer.new()
 	actions.name = "Actions"
-	actions.alignment = BoxContainer.ALIGNMENT_END
 	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
 	actions.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	actions.add_theme_constant_override("separation", 2)
+	actions.add_theme_constant_override("separation", 1)
 	body.add_child(actions)
 	_world_button(actions, "Load", _on_load_world_pressed)
 	_world_button(actions, "Delete", _on_delete_world_pressed)
@@ -99,10 +143,11 @@ func _worlds_panel() -> PanelContainer:
 	_world_button(actions, "NewWorld", menu._on_new_world_pressed).text = "New world"
 	_world_button(actions, "HostButton", menu._on_host_button_pressed).text = "Host"
 	_world_button(actions, "MapSettingsButton", menu._on_map_settings_pressed).text = "Map Settings"
-	_world_button(actions, "Back", _on_worlds_back_pressed).add_to_group("ui_back")
+	_world_button(actions, "GameplaySettingsButton", _open_gameplay).text = "Gameplay Settings"
+	_world_button(actions, "Back", menu._on_worlds_back_pressed).add_to_group("ui_back")
 	for button: Button in actions.get_children():
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 28
+		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 14)
 	var confirm := HBoxContainer.new()
 	confirm.name = "Confirm"
@@ -138,7 +183,30 @@ func _worlds_panel() -> PanelContainer:
 	# Confirm, rename and status sit under the title, not under the list, so
 	# the letter keyboard does not cover Yes/Confirm.
 	box.move_child(body, box.get_child_count() - 1)
+	var bottom_inset := Control.new()
+	bottom_inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(bottom_inset)
+	var gameplay_page := VBoxContainer.new()
+	gameplay_page.name = "GameplaySettings"
+	gameplay_page.hide()
+	margin.add_child(gameplay_page)
+	var gameplay_title := Label.new()
+	gameplay_title.text = "Gameplay Settings"
+	gameplay_title.theme_type_variation = &"TitleLabel"
+	gameplay_page.add_child(gameplay_title)
+	var gameplay := GameplayPanel.instantiate() as ScrollContainer
+	gameplay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gameplay_page.add_child(gameplay)
+	_world_button(gameplay_page, "Back", back_from_gameplay).add_to_group("ui_back")
 	menu.get_parent().add_child(panel)
+	# Balance the Worlds title above the list without changing the shared margins.
+	bottom_inset.custom_minimum_size.y = ceilf(header.get_combined_minimum_size().y)
+	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var style := actions.get_theme_stylebox(state, &"Button").duplicate() as StyleBox
+		style.content_margin_top = 0
+		style.content_margin_bottom = 0
+		for button: Button in actions.get_children():
+			button.add_theme_stylebox_override(state, style)
 	MenuGameplaySettings.bind_controls(gameplay.get_node("Rows"))
 	return panel
 
@@ -273,7 +341,6 @@ func _on_delete_no_pressed() -> void:
 
 
 func _on_worlds_back_pressed() -> void:
+	menu.letter_keyboard.close()
 	_on_delete_no_pressed()
 	_on_rename_no_pressed()
-	_worlds_panel().hide()
-	menu.main_menu.show()

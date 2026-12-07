@@ -21,9 +21,9 @@ The starting castle's gate is the centre of its flag disk. The default radius of
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_land_score_range` and `test_land_score_client_skips` together about 1 s in `tools/verify.sh` (~0.5 s each). `test_land_score_two_players` about 6 s alone; the stress job runs it at the job's tier. The drive is about 15 s under xvfb.
+Time cost: `test_land_score_range` and `test_land_score_client_skips` together about 1 s in `tools/verify.sh` (~0.5 s each). `test_land_score_two_players` about 6 s alone; the stress job runs it at the job's tier. The drive is about 15 s under xvfb.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=land_score_range,land_score_client_skips,land_score_two_players`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=land_score_range,land_score_client_skips,land_score_two_players`.
 - **Client capture.** `test_castle_siege_two_players` checks that capturing
   the host castle shifts its 15 land points to the client and that the
   scoreboard totals agree on the two live peers and a late joiner.

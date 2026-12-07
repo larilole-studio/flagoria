@@ -3,6 +3,7 @@
 extends "res://.cursor/skills/verify-flagoria/drives/place_sawmill.gd"
 
 const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
+const LevelDrive := preload("res://.cursor/skills/verify-flagoria/bin/production_level_drive.gd")
 
 
 func run() -> void:
@@ -47,7 +48,18 @@ func run() -> void:
 	await snapshot("after-cycle")
 	if not credited:
 		printerr("sawmill production: expected one wood and zero stone in the inventory and HUD")
-	done(credited)
+	done(
+		(
+			credited
+			and await LevelDrive.upgrade(
+				self,
+				target,
+				"sawmill",
+				"Short 19 + 10",
+				[[Vector2i(20, 10), "20 + 10", "2/min +1/min"]]
+			)
+		)
+	)
 
 
 func _production_site(map: TileMap, interaction: Interaction) -> Variant:

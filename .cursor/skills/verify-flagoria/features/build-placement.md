@@ -15,7 +15,7 @@ side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
 Selecting Tower, Castle,
 Guard post or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
-travel. Cost and refusals are drawn beside the snapped preview. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
+travel. An anchored tooltip shows the cost and any refusal at the snapped preview. Footprint previews put Rotate inside it. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
 [Build guard post](./build-guard-post.md) and [Build barracks](./build-barracks.md).
 Plank runs start at the snapped center and extend by the drag delta along the
 dominant axis. Position and Place a Wall starter, then use Extend to drag runs
@@ -23,18 +23,18 @@ from its tip (see [Free-form walls](./free-form-walls.md)). [Demolish](./demolis
 previews and removes by tapping the target.
 The preview greens exactly the cells `commit` will place and shows that resource costs;
 the rest is red. A refusal reason appears when nothing is placeable (including an
-empty wall gap). On release, placement goes through `ConstructionPlacer`
-(`can_place` / `cost` / `place`). Dead-player gating stays
+empty wall gap). On release, [construction placement](./construction-placement.md) validates, charges and commits the build. Dead-player gating stays
 on `Interaction.player_dead`. `BuildToolRow.MP_HIDDEN` is empty, so nothing hides
 when a peer connects; every picker tool stays available in multiplayer (#297,
 #497, #498, #527, #528, #556). `update_preview` skips the snap / `can_place` work
 only when the snapped cells, resource balances, player position and map revision are
 unchanged, so a spend, a walk out of reach, or a map change cannot leave a
-stale green preview. The tool wheel and picker use sage discs from `art/ui/hud_e4/`.
+stale green preview. The tool wheel and picker share the [sage HUD style](./hud-button-styles.md).
 
 For a center-origin Plank drag, leading shore and existing deck stay red.
 Preview and commit use up to 10 consecutive cells from the first reachable
 water cell at one wood per cell (#684). Cells beyond the cap stay red.
+The plank tooltip shows the quote with no button. The drag and release still place the run.
 
 ## Sub-features
 
@@ -60,7 +60,7 @@ water cell at one wood per cell (#684). Cells beyond the cap stay red.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_build_placement_snap_run`
+Time cost: `test_build_placement_snap_run`
 under 0.05 s in `tools/verify.sh`; `test_build_picker_switches_tool` about 0.3 s;
 `test_build_plank_preview_tint_and_cost` about 0.5 s;
 `test_build_cut_mode_unchanged` about 0.4 s;
@@ -72,7 +72,7 @@ under 0.05 s in `tools/verify.sh`; `test_build_picker_switches_tool` about 0.3 s
 with `--only=`, against ~1.7 s runner start-up). The centered-preview scene
 test adds one scene boot, about 0.5 s.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_placement_snap_run,build_preview_starts_centered_and_moves_relatively,build_picker_switches_tool,build_plank_preview_tint_and_cost,build_cut_mode_unchanged,build_plank_drag_places,build_preview_matches_commit_short_wood,build_preview_matches_commit_mid_invalid,build_preview_cache_invalidates_on_wood,build_picker_buttons`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_placement_snap_run,build_preview_starts_centered_and_moves_relatively,build_picker_switches_tool,build_plank_preview_tint_and_cost,build_cut_mode_unchanged,build_plank_drag_places,build_preview_matches_commit_short_wood,build_preview_matches_commit_mid_invalid,build_preview_cache_invalidates_on_wood,build_picker_buttons`.
 - **Proof.** Headers `-- test_build_placement_snap_run`,
   `-- test_build_preview_starts_centered_and_moves_relatively`,
   `-- test_build_picker_switches_tool`,
@@ -113,3 +113,5 @@ and the 10-wood charge through input.
 Client placements use the same host-side range, cost and geometry checks.
 Host refusals reuse the red placement reason. A wall tip advances after the
 host accepts its starter or extension. See the [paired drive](./interact-mode.md#paired-drive).
+
+World-space price and shortage prompts pair HUD resource icons with numeric amounts.

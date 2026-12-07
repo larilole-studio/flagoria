@@ -18,9 +18,9 @@ Wall pieces are picked from their neighbours by `WallSolver` (`Scripts/mechanics
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: each test below is under 0.5 s in `tools/verify.sh` (~1.1-1.3 s alone with `--only`).
+Time cost: each test below is under 0.5 s in `tools/verify.sh` (~1.1-1.3 s alone with `--only`).
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=wall_solver,wall_collision,bridge_planks`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=wall_solver,wall_collision,bridge_planks`.
 - **Proof.** Until a build action lands the proof is headless: each header `-- test_wall_solver`, `-- test_wall_collision`, `-- test_bridge_planks` appears in `artifacts/verify.log`, no `FAIL` line follows it, and the run ends with `All tests passed.`. Live plank bridges go through the build picker (`build-placement.md`). Free-form walls are reachable through the build picker; see [Free-form walls](./free-form-walls.md).
 
 ## Gotchas

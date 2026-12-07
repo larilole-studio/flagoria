@@ -29,7 +29,8 @@ var _late_impact_seen := false
 var _preview_range := 0.0
 var _ballista_preview_range := 0.0
 var _captured_ballista: Dictionary = {}
-var _upgrade_sent := false
+var _upgrade_sent := 0
+var _upgrade_funded := false
 var _soldier_staged := false
 var _soldier_moving := false
 var _soldier_goal := Vector2.ZERO
@@ -95,6 +96,12 @@ func _run() -> void:
 			_gate_late_join(main, guns, late_gate)
 			_park_mobs(main)
 			_stop_regen(main)
+			if not _upgrade_funded:
+				var ballista := _tower(world, DefenseStats.BALLISTA)
+				if int(ballista.get("owner", 0)) > 1:
+					var inventory: Inventory = main.get_node("Inventory")
+					inventory.record_peer_credit(ballista["owner"], Vector2i(30, 24))
+					_upgrade_funded = true
 			var phase := (
 				FileAccess.get_file_as_string(probe_out + ".phase").strip_edges()
 				if FileAccess.file_exists(probe_out + ".phase")
@@ -176,7 +183,7 @@ func _run() -> void:
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
 				_pin(me, centre + dir * 200.0)
-				if mode == "ballista" and not _upgrade_sent:
+				if mode == "ballista" and _upgrade_sent < 2:
 					_try_ballista_upgrade(main, info["id"])
 		if snapshot_due(main):
 			_write(main, world, me, held, dropped_outside)
@@ -203,15 +210,18 @@ func _read_preview(interaction: Interaction, tool: BuildPlacement.Tool) -> float
 
 
 func _try_ballista_upgrade(main: Node, id: int) -> void:
-	if not FileAccess.file_exists(probe_out + ".upgrade"):
+	var requested := int(FileAccess.get_file_as_string(probe_out + ".upgrade"))
+	if requested != _upgrade_sent + 1:
 		return
-	_upgrade_sent = true
-	var inventory := main.get_node("Inventory") as Inventory
-	inventory.add(Inventory.WOOD, 10)
-	inventory.add(Inventory.STONE, 8)
 	var upgrades := main.get_node("World/DefenseUpgrades") as DefenseUpgrades
-	upgrades.upgrade(id)
-	upgrades.upgrade(id)
+	if requested == 1:
+		var inventory := main.get_node("Inventory") as Inventory
+		inventory.add(Inventory.WOOD, 30)
+		inventory.add(Inventory.STONE, 24)
+		upgrades.upgrade(id, 2)  # A request to skip Lv 2 must be refused.
+	upgrades.upgrade(id, requested)
+	upgrades.upgrade(id, requested)
+	_upgrade_sent = requested
 
 
 func _stage_raider(world: TileMap, me: Node2D) -> void:
@@ -535,7 +545,7 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 		level = placement.get("upgrade_level", 0)
 		ballista_hp = main.get_node("World/BuildingHealth").hp(ballista["id"])
 		upgrade_range = main.get_node("World/TowerGuns").firing_range(DefenseStats.BALLISTA, level)
-		if level == 1:
+		if level == 2:
 			_capture_ballista("--upgrade-shot")
 	write_result(
 		{

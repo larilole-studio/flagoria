@@ -84,4 +84,19 @@ func _legacy_cycle(world: TileMap, inventory: Inventory) -> bool:
 	if inventory.count_of(Inventory.WOOD) != 3:
 		return false
 	WorldChunks.refresh(world, 0.25)
-	return inventory.count_of(Inventory.WOOD) == 4
+	return inventory.count_of(Inventory.WOOD) == 4 and _check_level_round_trip(world, inventory)
+
+
+func _check_level_round_trip(world: TileMap, inventory: Inventory) -> bool:
+	if world.replace_structures([["sawmill", 1, SITE, 0, 1, false, 100, 1]]) != 1:
+		return false
+	if world.structure_placement_at(SITE).get("upgrade_level") != 1:
+		return false
+	var saved := StructureSaves.to_changes(world)
+	if StructureSaves.restore(saved, world) != 1:
+		return false
+	WorldChunks.refresh(world, 60.0)
+	return (
+		world.structure_placement_at(SITE).get("upgrade_level") == 1
+		and inventory.count_of(Inventory.WOOD) == 6
+	)

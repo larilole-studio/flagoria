@@ -144,8 +144,14 @@ func _test_mob_spawn_rate() -> int:
 		"CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
 	)
 	worlds_button.pressed.emit()
+	(
+		scene
+		. get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/GameplaySettingsButton")
+		. pressed
+		. emit()
+	)
 	var row: HBoxContainer = scene.get_node(
-		"CanvasLayer2/WorldsPanel/Margin/VBox/Body/GameplayScroll/Rows/MobRateRow"
+		"CanvasLayer2/WorldsPanel/Margin/GameplaySettings/GameplayScroll/Rows/MobRateRow"
 	)
 	var slider: HSlider = row.get_node("MobRate")
 	var label: Label = row.get_node("MobRateValue")

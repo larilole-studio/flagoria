@@ -210,6 +210,7 @@ func _restore_loaded_world() -> int:
 		_saved_player_ready = false
 		_saved_player = {}
 		return 0
+	$PlayerSessions.set_host_name(loaded.host_display_name)
 	_saved_player = loaded.player.duplicate(true)
 	_saved_player_ready = true
 	var bridges: int = world.replace_bridges(BridgeBuilder.from_changes(loaded.tile_edits, world))
@@ -327,6 +328,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 		world.resolve_player_spawn()
 	)
 	$PlayerSessions.sync_to_peer(peer_id)
+	$PlayerSessions.publish_names()
 	var requests := get_node_or_null("World/StructureRequests")
 	if requests != null:
 		requests.sync_to_peer(peer_id)
@@ -336,9 +338,6 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	var capture := get_node_or_null("World/TowerCapture")
 	if capture != null:
 		capture.sync_to_peer(peer_id)
-	var generated := get_node_or_null("World/GeneratedBuildings")
-	if generated != null:
-		generated.sync_to_peer(peer_id)
 	for i in range(1, parts.size()):
 		rpc_id(peer_id, "receive_join_cuts", parts[i])
 	$World/TowerGuns.sync_to_peer(peer_id)

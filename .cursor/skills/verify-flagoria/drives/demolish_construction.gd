@@ -2,6 +2,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
 const PROMPT := "CanvasLayer1/DemolishPrompt"
 const CANCEL := PROMPT + "/Actions/Cancel"
@@ -30,6 +31,7 @@ func run() -> void:
 
 	step("place a tower through Buildings")
 	await click(BUILDINGS)
+	await snapshot("demolish-control")
 	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var start_cell := map.local_to_map(map.to_local(interaction.to_world(center)))
@@ -56,9 +58,14 @@ func demonstrate_demolition(
 
 	step("arm Demolish from Sword with one tap on the side control")
 	await arm_demolish()
-	var prompt := current_scene.get_node_or_null(PROMPT) as Control
+	var prompt := current_scene.get_node_or_null(PROMPT) as WorldTooltip
 	var radial := current_scene.get_node(BuildPlacement.RADIAL_PATH) as RadialMenu
-	if not started_in_sword or prompt == null or not prompt.visible or radial.visible:
+	if (
+		not started_in_sword
+		or prompt == null
+		or radial.visible
+		or not Bounds.check(self, prompt, 1)
+	):
 		printerr("demolish: expected one tap from Sword to close Buildings and show the hint")
 		await snapshot("demolish-arm-failed")
 		done(false)
@@ -93,7 +100,7 @@ func demonstrate_demolition(
 		at + root.get_final_transform().basis_xform(Vector2(8, 0)),
 		func() -> void:
 			preview[0] = (
-				prompt.visible
+				Bounds.check(self, prompt, 1)
 				and interaction.build.cells.has(anchor)
 				and interaction.build.cost == 5
 				and interaction.build.reasons.is_empty()

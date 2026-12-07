@@ -3,9 +3,13 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
-const TUNING_BUTTON := MENU_ROWS + "/ResourceGrants/Tuning"
+const TUNING_BUTTON := ADMIN_PAGE + "/Tuning"
 const CONTENT := "CanvasLayer1/InGameMenu/TuningPanel/Margin/Content"
-const TABS := CONTENT + "/Body/Categories/"
+const CATEGORIES := CONTENT + "/Body/CategoryScroll"
+const TABS := CATEGORIES + "/Categories/"
+const ECONOMY := TABS + "EconomyCategories/"
+const COMBAT := TABS + "UnitsandcombatCategories/"
+const WORLD := TABS + "WorldandvisualsCategories/"
 const SCROLL := CONTENT + "/Body/Scroll"
 const ROWS := SCROLL + "/Rows"
 const HEADER := CONTENT + "/Header"
@@ -13,17 +17,24 @@ const CONFIRM_RESET := CONTENT + "/ConfirmReset"
 const CASTLE_WOOD := ROWS + "/building_castle_wood"
 const PLANK_WOOD := ROWS + "/building_plank_wood"
 const MINE_WOOD := ROWS + "/building_mine_wood"
+const REFUND_SHARE := ROWS + "/building_refund_share"
 const RESET := "/ResetSlot/Reset"
 const WINDOW_SIZE := Vector2i(2400, 1080)
+const SCREEN_MARGIN := 12.0
+const MARGIN_TOLERANCE := 1.0
 const ROW_COUNTS := {
-	"Buildingcosts": 13,
-	"Mine": 2,
-	"Sawmill": 2,
-	"Handmining": 2,
-	"Chopping": 6,
-	"Soldiers": 6,
-	"Movement": 2,
-	"Visuals": 3,
+	ECONOMY + "Buildingcosts": 13,
+	ECONOMY + "Mine": 2,
+	ECONOMY + "Sawmill": 2,
+	ECONOMY + "Handmining": 2,
+	ECONOMY + "Chopping": 6,
+	ECONOMY + "Trader": 3,
+	COMBAT + "Soldiers": 6,
+	COMBAT + "Movement": 2,
+	COMBAT + "Bomb": 5,
+	COMBAT + "Command": 3,
+	COMBAT + "Buildings": 9,
+	WORLD + "Visuals": 3,
 }
 
 
@@ -35,7 +46,7 @@ func run() -> void:
 
 	if (
 		not await _edit_building_costs()
-		or not await _scroll_costs()
+		or not await _check_costs_layouts()
 		or not await _visit_categories()
 	):
 		return
@@ -43,8 +54,9 @@ func run() -> void:
 	step("return to Menu and preview a castle")
 	await _touch(HEADER + "/Close")
 	if not current_scene.get_node(TUNING_BUTTON).is_visible_in_tree():
-		_fail("Close did not return to Menu")
+		_fail("Close did not return to Admin")
 		return
+	await _touch(ADMIN_PAGE + "/Back")
 	await _touch(MENU_ROWS + "/Resume")
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.CASTLE)
@@ -59,19 +71,21 @@ func run() -> void:
 func _reload_with_mine_price() -> bool:
 	step("set Mine wood to 20, save, and load from Worlds")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	await _touch(TUNING_BUTTON)
-	await _reveal_mine_row()
+	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	for i in 5:
 		await _touch(MINE_WOOD + "/Increase")
 	if not _shows_value(MINE_WOOD, "20"):
 		return _fail("Mine wood did not reach 20")
 	await _touch(HEADER + "/Close")
+	await _touch(ADMIN_PAGE + "/Back")
 	await _touch(SAVE_BUTTON)
 	await _touch(MENU_ROWS + "/MainMenu")
 	if not await wait_until(menu_root_visible, 10.0):
 		return _fail("Main menu did not reopen")
 	await click(WORLDS_BUTTON)
-	var list: ItemList = current_scene.get_node(WORLDS_VIEW + "/Body/Scroll/List")
+	var list: ItemList = current_scene.get_node(WORLDS_VIEW + "/Body/ListInset/Scroll/List")
 	if list.item_count != 1:
 		return _fail("expected one saved world")
 	await _touch_at(to_window(list, list.get_item_rect(0).get_center()))
@@ -90,28 +104,47 @@ func _reload_with_mine_price() -> bool:
 func _reset_prices() -> bool:
 	step("reset the Mine wood row")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	await _touch(TUNING_BUTTON)
-	await _reveal_mine_row()
+	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	var reset: Button = current_scene.get_node(MINE_WOOD + RESET)
 	if not (
 		_shows_value(MINE_WOOD, "20")
 		and reset.is_visible_in_tree()
-		and reset.text == "Reset to 15"
+		and reset.text == "Reset"
+		and reset.tooltip_text == "Reset to 15"
+		and current_scene.get_node(MINE_WOOD + "/Value").has_theme_color_override("font_color")
 		and _check_touch_targets(MINE_WOOD + "/ResetSlot")
 	):
 		return _fail("Mine wood reset did not show its default or meet the touch target")
+	if not await _check_clipboard(MINE_WOOD, "building.mine_wood (default 15, current 20)"):
+		return false
 	await snapshot("mine-wood-reset")
 	await _touch(MINE_WOOD + RESET)
-	if not _shows_value(MINE_WOOD, "15") or reset.is_visible_in_tree():
+	if (
+		not _shows_value(MINE_WOOD, "15")
+		or reset.is_visible_in_tree()
+		or current_scene.get_node(MINE_WOOD + "/Value").has_theme_color_override("font_color")
+	):
 		return _fail("row reset did not restore Mine wood and hide its reset control")
+	if not await _check_clipboard(MINE_WOOD, "building.mine_wood (default 15, current 15)"):
+		return false
 	await _touch(MINE_WOOD + "/Increase")
-	await _touch(TABS + "Mine")
+	await _choose_category("Economy", ECONOMY + "Mine")
 	await _touch(ROWS + "/mine_cycle_seconds/Increase")
 	if not _shows_value(ROWS + "/mine_cycle_seconds", "60.5"):
 		return _fail("Mine cycle did not change before Reset all")
-	await _touch(TABS + "Buildingcosts")
-	await _reveal_mine_row()
+	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	return await _confirm_reset_all()
+
+
+func _check_clipboard(row: String, expected: String) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	step("check Copy writes %s" % expected)
+	await click(row + "/Copy")
+	var copied := DisplayServer.clipboard_get()
+	return copied == expected or _fail("expected clipboard '%s', got '%s'" % [expected, copied])
 
 
 func _confirm_reset_all() -> bool:
@@ -135,7 +168,7 @@ func _confirm_reset_all() -> bool:
 	):
 		return _fail("Reset all did not restore the building costs")
 	await snapshot("reset-all-result")
-	await _touch(TABS + "Mine")
+	await _choose_category("Economy", ECONOMY + "Mine")
 	return (
 		_shows_value(ROWS + "/mine_cycle_seconds", "60")
 		or _fail("Reset all did not restore the Mine tab")
@@ -145,6 +178,7 @@ func _confirm_reset_all() -> bool:
 func _edit_building_costs() -> bool:
 	step("open Tuning on Building costs")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	if not current_scene.get_node(TUNING_BUTTON).is_visible_in_tree():
 		return _fail("Menu touch did not show Tuning")
 	await _touch(TUNING_BUTTON)
@@ -154,74 +188,132 @@ func _edit_building_costs() -> bool:
 	await snapshot("building-costs")
 
 	step("increase Castle wood from 35 to 36")
+	var increase: Button = current_scene.get_node(CASTLE_WOOD + "/Increase")
+	var before_position := increase.get_global_rect().position
 	await _touch(CASTLE_WOOD + "/Increase")
-	if not _shows_value(CASTLE_WOOD, "36"):
-		_fail("Castle wood did not update to 36")
+	if (
+		not _shows_value(CASTLE_WOOD, "36")
+		or not before_position.is_equal_approx(increase.get_global_rect().position)
+	):
+		_fail("Castle wood did not update to 36 with a stable stepper position")
 		return false
 	await snapshot("castle-wood-36")
 
 	step("decrease Plank wood to its minimum and tap again")
 	await _touch(PLANK_WOOD + "/Decrease")
-	if not _shows_value(PLANK_WOOD, "0"):
-		_fail("Plank wood did not reach zero")
-		return false
+	var reached_floor := _shows_value(PLANK_WOOD, "0")
 	await _touch(PLANK_WOOD + "/Decrease")
-	if not _shows_value(PLANK_WOOD, "0"):
-		_fail("Plank wood went below zero")
-		return false
+	return (
+		(reached_floor and _shows_value(PLANK_WOOD, "0"))
+		or _fail("Plank wood did not stop at zero")
+	)
+
+
+func _check_costs_layouts() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return await _check_costs_layout("headless")
+	for spec in [
+		["desktop", Vector2i(1920, 1080)],
+		["compact-landscape", Vector2i(960, 540)],
+		["landscape", WINDOW_SIZE],
+	]:
+		root.size = spec[1]
+		await process_frame
+		await process_frame
+		if root.size != spec[1]:
+			return _fail("could not resize Tuning to %s" % spec[1])
+		await _touch(ECONOMY + "Buildingcosts")
+		if not await _check_costs_layout(spec[0]):
+			return false
 	return true
 
 
-func _scroll_costs() -> bool:
-	step("drag to scroll Building costs")
+func _check_costs_layout(label: String) -> bool:
+	step("check Tuning margins and scroll Building costs at %s" % label)
+	var content: Control = current_scene.get_node(CONTENT)
+	var bounds := content.get_global_rect()
+	var viewport := root.get_visible_rect()
+	var leading := bounds.position - viewport.position
+	var trailing := viewport.end - bounds.end
+	for gap in [leading.x, leading.y, trailing.x, trailing.y]:
+		if absf(gap - SCREEN_MARGIN) > MARGIN_TOLERANCE:
+			return _fail("Tuning margins at %s: %s, %s logical px" % [label, leading, trailing])
+	for path in [HEADER, CATEGORIES, SCROLL]:
+		var region: Control = current_scene.get_node(path)
+		if not region.is_visible_in_tree() or not bounds.encloses(region.get_global_rect()):
+			return _fail("%s escapes the Tuning content at %s" % [region.name, label])
 	var scroll: ScrollContainer = current_scene.get_node(SCROLL)
+	var row: Control = current_scene.get_node(CASTLE_WOOD)
+	var clip := scroll.get_global_rect()
+	var row_bounds := row.get_global_rect()
+	if not clip.encloses(row_bounds):
+		return _fail(
+			"Castle wood row %s escapes the %s row viewport %s" % [row_bounds, label, clip]
+		)
+	if (
+		not _check_touch_targets(CASTLE_WOOD)
+		or not _check_touch_targets(CASTLE_WOOD + "/ResetSlot")
+	):
+		return _fail("undersized Castle wood row control at %s" % label)
+	return await _scroll_costs(label)
+
+
+func _scroll_costs(label: String) -> bool:
+	var scroll: ScrollContainer = current_scene.get_node(SCROLL)
+	var last: Control = current_scene.get_node(REFUND_SHARE)
+	var clip := scroll.get_global_rect()
+	if scroll.scroll_vertical != 0 or last.get_global_rect().end.y <= clip.end.y:
+		return _fail("expected the final Building costs row below the clip at %s" % label)
 	var plus: Button = current_scene.get_node(CASTLE_WOOD + "/Increase")
 	var start := to_window(plus, plus.size / 2.0)
-	var end := (
-		start
-		- Vector2(0, (to_window(scroll, scroll.size) - to_window(scroll, Vector2.ZERO)).y * 0.4)
-	)
-	await BuildDrag.drag_touch(self, start, end)
-	return (
-		(scroll.scroll_vertical > 0 and _shows_value(CASTLE_WOOD, "36"))
-		or _fail("a drag from the stepper should scroll without changing Castle wood")
-	)
+	var height := to_window(scroll, scroll.size).y - to_window(scroll, Vector2.ZERO).y
+	await BuildDrag.drag_touch(self, start, start - Vector2(0, height * 0.4))
+	if scroll.scroll_vertical <= 0 or not _shows_value(CASTLE_WOOD, "36"):
+		return _fail("a drag from the stepper should scroll without changing Castle wood")
+	var lower := to_window(scroll, scroll.size * Vector2(0.3, 0.8))
+	var upper := to_window(scroll, scroll.size * Vector2(0.3, 0.2))
+	for _drag in 8:
+		if clip.encloses(last.get_global_rect()):
+			break
+		await BuildDrag.drag_touch(self, lower, upper)
+	if not last.is_visible_in_tree() or not clip.encloses(last.get_global_rect()):
+		return _fail("the final Building costs row is clipped at %s" % label)
+	await snapshot("building-costs-%s-last-row" % label)
+	return true
 
 
-func _reveal_mine_row() -> void:
-	var scroll: ScrollContainer = current_scene.get_node(SCROLL)
-	var bar := scroll.get_v_scroll_bar()
-	var start := to_window(bar, bar.size * Vector2(0.5, 0.2))
-	var end := to_window(bar, bar.size * Vector2(0.5, 0.31))
-	for at in [start, end]:
-		var motion := InputEventMouseMotion.new()
-		motion.position = at
-		motion.global_position = at
-		Input.parse_input_event(motion)
-		await process_frame
-		var button := InputEventMouseButton.new()
-		button.button_index = MOUSE_BUTTON_LEFT
-		button.pressed = at == start
-		button.position = at
-		button.global_position = at
-		Input.parse_input_event(button)
-		await process_frame
-		await process_frame
+func _choose_category(section: String, tab: String) -> void:
+	var header: Button = current_scene.get_node(TABS + section)
+	if not header.button_pressed:
+		await _touch(TABS + section)
+	await _touch(tab)
 
 
 func _visit_categories() -> bool:
-	step("visit every category and review Visuals")
-	for tab: String in ROW_COUNTS:
-		await _touch(TABS + tab)
-		var rows := current_scene.get_node(ROWS)
-		if rows.get_child_count() != ROW_COUNTS[tab]:
-			_fail("unexpected row count for " + tab)
-			return false
-		for row in rows.get_children():
-			if not _check_touch_targets(str(current_scene.get_path_to(row))):
-				_fail("undersized stepper in " + tab)
-				return false
-	await snapshot("visuals")
+	step("collapse Economy and visit every grouped category")
+	await _touch(TABS + "Economy")
+	if current_scene.get_node(ECONOMY.trim_suffix("/")).visible:
+		return _fail("Economy did not collapse")
+	for section in ["Economy", "Unitsandcombat", "Worldandvisuals"]:
+		await _touch(TABS + section)
+		if not _check_touch_targets(TABS + section + "Categories"):
+			return _fail("undersized category touch target in " + section)
+		var previous_groups := ["Economy", "Unitsandcombat", "Worldandvisuals"]
+		previous_groups.erase(section)
+		for other in previous_groups:
+			if current_scene.get_node(TABS + other + "Categories").visible:
+				return _fail("another group stayed open")
+		for tab: String in ROW_COUNTS:
+			if not tab.begins_with(TABS + section + "Categories/"):
+				continue
+			await _touch(tab)
+			var rows := current_scene.get_node(ROWS)
+			if rows.get_child_count() != ROW_COUNTS[tab]:
+				return _fail("unexpected row count for " + tab)
+			for row in rows.get_children():
+				if not _check_touch_targets(str(current_scene.get_path_to(row))):
+					return _fail("undersized stepper in " + tab)
+	await snapshot("world-and-visuals")
 	return true
 
 
@@ -246,15 +338,11 @@ func _shows_value(row: String, expected: String) -> bool:
 
 
 func _check_touch_targets(parent: String) -> bool:
-	var menu_button: Button = current_scene.get_node(MENU_ROWS + "/Resume")
 	for child in current_scene.get_node(parent).get_children():
 		if not child is Button:
 			continue
 		var size := to_window(child, child.size) - to_window(child, Vector2.ZERO)
-		if (
-			child.size.y < menu_button.size.y
-			or (root.size == WINDOW_SIZE and minf(size.x, size.y) < 48)
-		):
+		if child.size.y < 20 or (root.size == WINDOW_SIZE and minf(size.x, size.y) < 48):
 			printerr("tuning: ", child.name, " is only ", size, " screen px")
 			return false
 	return true

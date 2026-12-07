@@ -123,15 +123,6 @@ func destroy(cell: Vector2i) -> bool:
 	return true
 
 
-func remove_any(cell: Vector2i) -> bool:
-	## Remove whatever flower or stones are on `cell`.
-	var decor := decor_at(cell)
-	if decor == _map.NO_PLANT:
-		return false
-	_mark_removed(cell)
-	return true
-
-
 func _mark_removed(cell: Vector2i) -> void:
 	_removed[cell] = true
 	_rock_hits.erase(cell)
@@ -222,11 +213,10 @@ func _redraw(cell: Vector2i) -> void:
 	_map.erase_cell(1, cell)
 	_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
 	var moist := _map.moisture.get_noise_2d(cell.x, cell.y)
-	var temp := _map.temperature.get_noise_2d(cell.x, cell.y)
 	var chance := _map.items_chance.get_noise_2d(cell.x, cell.y)
 	var b := _map.biome_at(cell)
 	var alt := _map.cell_altitude(cell, b)
-	_map.set_tile_type_z1(cell, alt, moist, temp, chance, b)
+	_map.set_tile_type_z1(cell, alt, moist, chance, b)
 
 
 func object_changes_with(cuts: TreeCuts) -> Dictionary[String, Dictionary]:

@@ -33,11 +33,11 @@ and world saves. Soldier training is #553.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: unit tests about 2 s together;
+Time cost: unit tests about 2 s together;
 `test_barracks_save_round_trip` about 0.5 s; `test_barracks_build_two_players`
 about 8–12 s per stress run. Drive about 25–45 s under xvfb.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_placement,barracks_not_a_tower,build_picker_buttons,barracks_save_round_trip,barracks_build_two_players`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_placement,barracks_not_a_tower,build_picker_buttons,barracks_save_round_trip,barracks_build_two_players`.
 - **Proof.** `PASS test_building_seam_placement`, `PASS test_barracks_not_a_tower`, `PASS test_build_picker_buttons`, `PASS test_barracks_save_round_trip`, and `PASS test_barracks_build_two_players` with no `FAIL` after them.
 - **Drive (live).** `bin/launch.sh drives/build_barracks.gd --seed 11 --display`.
 

@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/production_pair.gd"
 ## launch: --seed 4
 

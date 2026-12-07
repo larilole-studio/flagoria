@@ -57,10 +57,6 @@ func _invalidate_window_at(cell: Vector2i) -> void:
 		_last_window = Rect2i()
 
 
-func is_sea(cell: Vector2i) -> bool:
-	return _sea.has(cell)
-
-
 func sea_cells() -> Array:
 	return _sea.keys()
 
@@ -177,7 +173,6 @@ func paint_window(map, center: Vector2i, size: Vector2i) -> void:
 			cell,
 			map.cell_altitude(cell, b),
 			map.moisture.get_noise_2d(cell.x, cell.y),
-			map.temperature.get_noise_2d(cell.x, cell.y),
 			map.items_chance.get_noise_2d(cell.x, cell.y),
 			b
 		)

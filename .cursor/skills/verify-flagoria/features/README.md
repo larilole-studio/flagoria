@@ -30,8 +30,9 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 
 - [Headless verify](./headless-verify.md) — `tools/verify.sh` file budget, load, parse, tests, biome, audio, generator and map render golden checks.
 - [Map characterization](./map-characterization.md) — pinned map-output / golden atlas check, `tools/cli.gd` map render and stats.
-- [Map Settings panel](./map-settings-panel.md) — map parameters before Host, five seeds and a noise selector, numeric and toggle rows, number pad, Generate building, and five pinned actions.
+- [Map Settings panel](./map-settings-panel.md) — map parameters before Host, five seeds and a noise selector, numeric and toggle rows, number pad, and five pinned actions.
 - [Two-player Host/Join](./two-player-host-join.md) — multiplayer boot (headless peers scripted; two-launch menu drive; GUI checklist manual).
+- [Player names](./player-names.md) — per-world host names and multiplayer usernames in Scores.
 - [Late-join world state](./late-join-state.md) — seeded three-peer snapshot comparison across gameplay features.
 - [Join failure returns to the main menu](./join-fail.md) — failed Join shows `Could not join …` on Multiplayer; host quit reloads to the menu (#348).
 - [Join requires a host address](./join-no-ip.md) — a blank address keeps Multiplayer open and prompts for the host's IP address.
@@ -70,6 +71,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Cut sync (two-player)](./cut-sync.md) — host-decided tree and bush cuts, same stump on every peer, wood to the cutter, late joiners get the exact set, sent in parts of at most 500 cuts.
 - [Regrowth sync messages](./regrow-sync.md) — one `apply_regrow_cells` per regrowth tick, applied only when the host (peer 1) sent it.
 - [Tree sprouts](./tree-sprouts.md) — trees, including birch trunks, sprout where a biome is below its target tree share, host-decided, batched `apply_sprout_cells`, kept in saves and join lists.
+- [Generated tree canopies](./tree-canopies.md) — pixel-grid canopy size and generated-tree comparison (#966).
 - [Dead player cuts nothing](./dead-player-cut.md) — interact-mode taps and drags ignored while the hero is dead, host refuses `request_cut` from a dead peer.
 - [Cut request limit](./cut-rate-limit.md) — host-side per-peer bucket on `request_cut` (162 at once, 162.5 a second), drops a flood with no reply, never limits a real drag or walk.
 - [Explored map](./explored-map.md) — parchment full map from Map or M; cells revealed within 10 cells of the hero.
@@ -77,15 +79,12 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build costs](./build-costs.md) — the shared price table, affordability checks, and purchase rollback.
 - [Stone building costs](./stone-costs.md) — split prices for castles, guard posts and barracks, targeted multiplayer charges, and split demolish refunds.
 - [Construction placement](./construction-placement.md) — shared `can_place` / `cost` / `place` for six buildable kinds (plank, tower, castle, guard post, barracks, wall block) through `BuildCosts.buy`; live path is the build picker.
-- [Building block pieces](./building-block-pieces.md) — WFC modular pieces and sockets (#23); debug scene; `test_building_block_sockets` and `test_wfc_solver` (#24).
-- [Generated building](./generated-building.md) — host debug key and Map Settings button place one WFC building at the player; clients and a late joiner solve the same seed (#26).
-- [Building merge](./building-merge.md) — full-edge neighbours share a wall; removal re-seals; two-player and late-joiner replay (#27).
 - [Build placement](./build-placement.md) — interact-mode build picker (Plank, Tower, Castle, Guard post, Barracks, Wall) closed until Buildings is open; centered footprints and relative dragging for footprints, walls and planks (#711), green/red tint and resource costs; places through ConstructionPlacer (#225 / #273 / #276 / #527 / #528 / #556); nothing hides when a peer connects.
 - [Building exits](./building-exits.md) — four approaches for the owner hero, with nearby terrain and walls still blocking movement (#808).
 - [Build sync](./build-sync.md) — plank bridges decided by the host and synced to every peer; late joiner gets the list (#297).
 - [Build tower](./build-tower.md) — roofed bastion for 10 wood, land only, builder-owned flag; multiplayer asks the host (#273, #497).
 - [Build a stone ballista](./build-ballista.md) — a stone-cost defense with a longer firing radius, heavier shot and slower cooldown (#892).
-- [Upgrade a tower in place](./defense-upgrades.md) — one wood-and-stone upgrade for each owned tower or ballista (#894).
+- [Upgrade a tower in place](./defense-upgrades.md) — two paid defense upgrades for each owned wooden tower or ballista (#963).
 - [Build castle](./build-castle.md) — extra `castle.txt` for 35 wood and 15 stone with rotation, save/reload and multiplayer sync (#527).
 - [Build guard post](./build-guard-post.md) — `guard_post.txt` for 14 wood and 6 stone from the build picker, save/reload and multiplayer sync (#528).
 - [Demolish construction](./demolish-construction.md) — host and client removal, footprint clearance, and resource refunds.
@@ -123,12 +122,12 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Bridge joins](./bridge-joins.md) — adjoining plank placements share plain interior planks; rope and tips stay on shores and open ends (#416).
 - [Audio](./audio.md) — buses, music, combat, UI and mob SFX, footsteps, `audio_check` gate.
 - [Main menu](./main-menu.md) — menu theme, menu navigation and letter keyboard.
-- [Client settings](./settings-client.md) — audio and HUD preview in Settings, host gameplay options in Worlds.
+- [Client settings](./settings-client.md) — audio and HUD preview in Settings, host gameplay options under Worlds → Gameplay Settings.
 - [Main menu navigation](./menu-worlds-root.md) — Worlds, Multiplayer, Settings and Back (#708).
 - [Saved servers](./saved-servers.md) — reuse and remove addresses from successful multiplayer connections.
 - [Saved worlds](./saved-worlds.md) — main-menu list of every save, load, a new world in its own file, delete with a confirm.
-- [In-game menu and quit prompt](./ingame-menu.md) — menu button, Pause panel (Resume, Save, Main menu), quit confirm.
-- [Admin resource grants](./admin-grant-resources.md) — +100 wood and Max resources in the in-game menu, with host authorization in multiplayer (#717).
+- [In-game menu and quit prompt](./ingame-menu.md) — menu button, Pause choices and Settings, quit confirm.
+- [Admin resource grants](./admin-grant-resources.md) — resource grant actions under Menu → Admin, with host authorization in multiplayer (#717).
 - [Tuning panel](./tuning-panel.md) — admin tabs and live touch steppers for the tuning registry (#737).
 - [Multiplayer tuning](./tuning-sync.md) — host costs on join and authorized client tuning requests (#739).
 - [Interact mode](./interact-mode.md) — chop on the tool wheel; Space still swings the sword in interact mode; aimed attacks stay combat-only (#351).

@@ -70,9 +70,6 @@ func _attempt_placements(
 	var cells: Array[Vector2i] = [cell]
 	if map.place_wall_cells(cells, 1):
 		failures.append("wall")
-	var generated: GeneratedBuildings = main.get_node("World/GeneratedBuildings")
-	if generated.generate(cell, 6, 6, 11, 0):
-		failures.append("generated building")
 	return failures
 
 

@@ -3,6 +3,10 @@
 Drive: drives/sawmill_production.gd
 Source: Scripts/mechanics/structures/sawmill_production.gd
 Source: Scripts/mechanics/structures/placement_production.gd
+Source: Scripts/mechanics/structures/building_levels.gd
+Source: Scripts/mechanics/structures/production_upgrades.gd
+Source: Scripts/ui/resource_amounts.gd
+Source: Scripts/ui/world_tooltip.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/structures/structure_saves.gd
 Source: Scripts/mechanics/building/structure_requests.gd
@@ -41,3 +45,14 @@ automatically. Each completed cycle credits the owner directly.
   building client, while the host and late joiner retain their starting balances.
 - The paired `drives/sawmill_anim.gd` takes client HUD snapshots before and
   after a full cycle (999 to 1000 wood) and verifies that the host receives no wood.
+
+
+## Sawmill levels
+
+Each player can place one sawmill. Tap a nearby sawmill to see its level, output per minute, and the next upgrade's price and increase. Level 2 costs 20 wood and 10 stone, and Level 3 costs 40 wood and 20 stone. They pay two and three times the base output. The host charges the purchase and shares the level with peers. Legacy sawmills begin at Level 1, and upgrades survive save and reload.
+
+The sawmill production drive opens the menu, buys Level 2, and captures `sawmill-level-one` and `sawmill-level-two`. The save test restores an upgraded join snapshot, saves it again, and verifies the level and increased payout after reload.
+
+The menu pairs HUD resource icons with the numeric upgrade price and production rates.
+
+The production drive checks the anchored tooltip with funds and with a visible, disabled Upgrade action when funds are short. The shared bounds assertion checks the card and action at the building and exercises the layout at all four viewport corners. Review display evidence at 1920×1080, 2400×1080, 960×540, and portrait 1080×1920.

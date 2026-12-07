@@ -23,6 +23,7 @@ var _points: Points
 var _self_id := 0
 var _list: VBoxContainer
 var _title: Label
+@onready var _sessions := get_node_or_null("/root/Flagoria/PlayerSessions")
 
 
 func _ready() -> void:
@@ -53,6 +54,8 @@ func _ready() -> void:
 	_list.mouse_filter = MOUSE_FILTER_IGNORE
 	vbox.add_child(_list)
 	get_viewport().size_changed.connect(follow_hud_row)
+	if _sessions != null:
+		_sessions.names_changed.connect(_refresh)
 
 
 func bind(points: Points, self_id: int) -> void:
@@ -87,13 +90,6 @@ func close() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
-func toggle() -> void:
-	if visible:
-		close()
-	else:
-		open()
-
-
 ## For tests: [[peer_id, total], ...] highest total first, then lower peer id.
 func sorted_rows() -> Array:
 	var rows: Array = []
@@ -116,10 +112,6 @@ func display_lines() -> PackedStringArray:
 	for peer_id in _join_order():
 		lines.append(_row_text(peer_id, _points.total_of(peer_id)))
 	return lines
-
-
-func panel_height() -> float:
-	return custom_minimum_size.y * scale.y
 
 
 func follow_hud_row() -> void:
@@ -190,6 +182,9 @@ func _row_text(peer_id: int, total: int) -> String:
 
 
 func _player_name(peer_id: int) -> String:
+	var username := str(_sessions.name_for(peer_id)) if _sessions != null else ""
+	if not username.is_empty():
+		return "%s (You)" % username if peer_id == _self_id else username
 	if peer_id == _self_id:
 		return "You"
 	var custom := _display_name_of(peer_id)
@@ -219,10 +214,6 @@ func _join_order() -> Array:
 
 func _join_index(peer_id: int) -> int:
 	return _join_order().find(peer_id) + 1
-
-
-func flag_color(peer_id: int) -> Color:
-	return _flag_color(peer_id)
 
 
 func _flag_color(peer_id: int) -> Color:

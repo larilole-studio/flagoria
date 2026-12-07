@@ -41,7 +41,7 @@ Walls and towers are requested from the host
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost:
+Time cost:
 `test_build_sync_two_players` about 8–15 s alone with `--only=` (three Godot
 peers); in the Netcode stress job it is one scenario × 8 runs on the full tier.
 

@@ -2,7 +2,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 ## Place a barracks for 20 wood and 10 stone, save and reload.
 
-const ROTATE_BTN := "CanvasLayer1/FootprintRotateButton"
+const ROTATE_BTN := "CanvasLayer1/BuildPlacementPrompt/Actions/FootprintRotateButton"
 const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
 const STAND_OFFS := [
 	Vector2i(0, 5),

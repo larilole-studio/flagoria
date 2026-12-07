@@ -52,6 +52,7 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 		TOWER, DefenseStats.BALLISTA:
 			_attach_tower(id, top_left, owner)
 			_sprites[id].modulate = tower_tint(kind)
+			set_tower_level(id, 0)
 		"mine", "sawmill":
 			_remember_production(id, kind == "mine", top_left, turns)
 
@@ -100,19 +101,25 @@ func has_sprite(id: int) -> bool:
 	return _sprites.has(id)
 
 
-func mark_upgraded(id: int) -> void:
-	if not _sprites.has(id) or _sprites[id].has_node("UpgradeMarker"):
+func set_tower_level(id: int, level: int) -> void:
+	set_level_marker(_sprites.get(id), level, Vector2(32, 2))
+
+
+func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -> void:
+	if sprite == null:
 		return
-	var marker := Label.new()
-	marker.name = "UpgradeMarker"
-	marker.text = "+"
-	marker.position = Vector2(29, -4)
-	marker.z_index = 2
-	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	marker.add_theme_font_size_override("font_size", 12)
-	marker.add_theme_color_override("font_color", Color(0.5, 1.0, 1.0))
-	marker.add_theme_constant_override("outline_size", 3)
-	_sprites[id].add_child(marker)
+	var label := sprite.get_node_or_null("LevelMarker") as Label
+	if label == null:
+		label = Label.new()
+		label.name = "LevelMarker"
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.position = offset
+		label.rotation = -sprite.rotation
+		label.z_index = 2
+		label.add_theme_font_size_override("font_size", 10)
+		label.add_theme_constant_override("outline_size", 3)
+		sprite.add_child(label)
+	label.text = "Lv %d" % (level + 1)
 
 
 func update_owner(id: int, owner: int, is_tower: bool) -> void:

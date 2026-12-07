@@ -3,7 +3,9 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Two tower placements at rotation 0 and 90°, green previews, rotate button.
 
 const SETTLE := 10
-const ROTATE_BTN := "CanvasLayer1/FootprintRotateButton"
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
+const POPUP := "CanvasLayer1/BuildPlacementPrompt"
+const ROTATE_BTN := POPUP + "/Actions/FootprintRotateButton"
 const WOOD := 30
 const STAND_OFFS := [
 	Vector2i(0, 5),
@@ -206,6 +208,7 @@ func _preview_valid(
 	return (
 		it.build.footprint_rotation == want_rot
 		and it.build.cell_ok.all(func(ok: bool) -> bool: return ok)
+		and Bounds.check(self, current_scene.get_node(POPUP) as WorldTooltip, 1)
 	)
 
 

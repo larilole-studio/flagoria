@@ -17,7 +17,9 @@ var closing := false
 
 
 func begin(main: Node) -> void:
-	main.get_node("PlayerSessions").configure_client(main._join_host, main._join_port)
+	main.get_node("PlayerSessions").configure_client(
+		main._join_host, main._join_port, main.get_node("%JoinName").text
+	)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS
 	redial_at = now + REDIAL_MS
