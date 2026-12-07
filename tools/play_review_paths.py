@@ -92,8 +92,10 @@ STRESS_MATRIX = [
     "tests/net/*",  # multiplayer scenarios the stress job runs
     "tests/*_probe.gd",  # headless peer processes those scenarios start
     "tools/stress_netcode.py",
+    "tools/stress_exempt.py",
     "tools/stress_scenario_lint.py",
     "tools/stress_scenario_lint_allow.txt",
+    "tests/netcode/*",  # known-flaky list for the #1039 merge track
 ]
 # Netcode files: spawners, RPC-only scripts, and the stress matrix above.
 # Any change to them gets the full stress tier.
@@ -236,6 +238,7 @@ def self_test() -> int:
         # Stress tooling is not player-facing gameplay. runs_stress() still
         # starts the full matrix for these paths; see the matrix cases below.
         (["tools/stress_netcode.py", "tools/stress_scenario_lint.py"], None, None, False),
+        (["tools/stress_exempt.py", "tests/netcode/known_flaky_1039.txt"], None, None, False),
         (["tools/stress_scenario_lint_allow.txt"], None, None, False),
         (["tests/wall_sync_probe.gd", "tests/net/test_wall_sync.gd"], None, None, False),
         (["tests/wall_break_probe.gd", "tests/net/test_wall_break_sync.gd"], None, None, False),
@@ -311,6 +314,8 @@ def self_test() -> int:
     # with or without a diff. A UI test and a verify script do not.
     matrix_cases = [
         ["tools/stress_netcode.py"],
+        ["tools/stress_exempt.py"],
+        ["tests/netcode/known_flaky_1039.txt"],
         ["tools/stress_scenario_lint.py"],
         ["tools/stress_scenario_lint_allow.txt"],
         ["tests/wall_sync_probe.gd"],
