@@ -5,6 +5,7 @@ signal close_requested
 
 const TARGET_SIZE := Vector2(24, 20)
 const VALUE_SIZE := Vector2(40, 0)
+const ROW_BUTTON_STYLE := &"TuningRowButton"
 const CHANGED_COLOR := Color("#f1cf87")
 const SECTIONS := {
 	"Economy":
@@ -42,6 +43,7 @@ var _defaults: Dictionary[StringName, float] = {}
 
 
 func _ready() -> void:
+	_setup_row_button_style()
 	_categories = Tuning.entries_by_category()
 	_sections.allow_unpress = true
 	for section: String in SECTIONS:
@@ -51,6 +53,17 @@ func _ready() -> void:
 	%CancelReset.pressed.connect(_show_reset_confirmation.bind(false))
 	%ApplyReset.pressed.connect(_reset_all_values)
 	Tuning.events.changed.connect(_refresh_value)
+
+
+func _setup_row_button_style() -> void:
+	var row_theme := theme.duplicate() as Theme
+	row_theme.set_type_variation(ROW_BUTTON_STYLE, &"Button")
+	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var style := get_theme_stylebox(state, &"Button").duplicate() as StyleBox
+		style.set_content_margin(SIDE_LEFT, 3.0)
+		style.set_content_margin(SIDE_RIGHT, 3.0)
+		row_theme.set_stylebox(state, ROW_BUTTON_STYLE, style)
+	theme = row_theme
 
 
 func _add_section(title: String, categories: Array) -> void:
@@ -115,6 +128,7 @@ func _add_row(entry: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.name = String(key).replace(".", "_")
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_theme_constant_override("separation", 3)
 	_rows.add_child(row)
 
 	var label := Label.new()
@@ -143,6 +157,7 @@ func _add_row(entry: Dictionary) -> void:
 	var reset_button := Button.new()
 	reset_button.name = "Reset"
 	reset_button.text = "Reset"
+	reset_button.theme_type_variation = ROW_BUTTON_STYLE
 	reset_button.tooltip_text = "Reset to %s" % _value_text(entry["default"])
 	reset_button.accessibility_name = "%s (%s)" % [reset_button.tooltip_text, entry["label"]]
 	reset_button.custom_minimum_size = TARGET_SIZE
@@ -154,6 +169,18 @@ func _add_row(entry: Dictionary) -> void:
 	reset_slot.custom_minimum_size.x = reset_button.get_combined_minimum_size().x
 	_resets[key] = reset_button
 	_defaults[key] = entry["default"]
+
+	var copy_button := Button.new()
+	copy_button.name = "Copy"
+	copy_button.text = "Copy"
+	copy_button.theme_type_variation = ROW_BUTTON_STYLE
+	copy_button.tooltip_text = "Copy key, default, and current value"
+	copy_button.accessibility_name = "Copy %s tuning value" % entry["label"]
+	copy_button.custom_minimum_size = TARGET_SIZE
+	copy_button.add_theme_font_size_override("font_size", 11)
+	copy_button.mouse_filter = Control.MOUSE_FILTER_PASS
+	copy_button.pressed.connect(_copy_value.bind(key))
+	row.add_child(copy_button)
 	_refresh_value(key)
 
 
@@ -161,6 +188,7 @@ func _stepper(action: String, glyph: String, entry: Dictionary, direction: float
 	var button := Button.new()
 	button.name = action
 	button.text = glyph
+	button.theme_type_variation = ROW_BUTTON_STYLE
 	button.add_theme_font_size_override("font_size", 13)
 	button.accessibility_name = "%s %s" % [action, entry["label"]]
 	button.custom_minimum_size = TARGET_SIZE
@@ -171,6 +199,12 @@ func _stepper(action: String, glyph: String, entry: Dictionary, direction: float
 
 func _step_value(key: StringName, delta: float) -> void:
 	tuning_sync.step_value(key, delta)
+
+
+func _copy_value(key: StringName) -> void:
+	var default_text := _value_text(_defaults[key])
+	var current_text := _value_text(Tuning.value(key))
+	DisplayServer.clipboard_set("%s (default %s, current %s)" % [key, default_text, current_text])
 
 
 func _refresh_value(key: StringName) -> void:

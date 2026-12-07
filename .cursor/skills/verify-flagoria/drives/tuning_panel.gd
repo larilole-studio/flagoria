@@ -117,6 +117,8 @@ func _reset_prices() -> bool:
 		and _check_touch_targets(MINE_WOOD + "/ResetSlot")
 	):
 		return _fail("Mine wood reset did not show its default or meet the touch target")
+	if not await _check_clipboard(MINE_WOOD, "building.mine_wood (default 15, current 20)"):
+		return false
 	await snapshot("mine-wood-reset")
 	await _touch(MINE_WOOD + RESET)
 	if (
@@ -125,6 +127,8 @@ func _reset_prices() -> bool:
 		or current_scene.get_node(MINE_WOOD + "/Value").has_theme_color_override("font_color")
 	):
 		return _fail("row reset did not restore Mine wood and hide its reset control")
+	if not await _check_clipboard(MINE_WOOD, "building.mine_wood (default 15, current 15)"):
+		return false
 	await _touch(MINE_WOOD + "/Increase")
 	await _choose_category("Economy", ECONOMY + "Mine")
 	await _touch(ROWS + "/mine_cycle_seconds/Increase")
@@ -132,6 +136,15 @@ func _reset_prices() -> bool:
 		return _fail("Mine cycle did not change before Reset all")
 	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	return await _confirm_reset_all()
+
+
+func _check_clipboard(row: String, expected: String) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	step("check Copy writes %s" % expected)
+	await click(row + "/Copy")
+	var copied := DisplayServer.clipboard_get()
+	return copied == expected or _fail("expected clipboard '%s', got '%s'" % [expected, copied])
 
 
 func _confirm_reset_all() -> bool:
@@ -229,6 +242,19 @@ func _check_costs_layout(label: String) -> bool:
 		var region: Control = current_scene.get_node(path)
 		if not region.is_visible_in_tree() or not bounds.encloses(region.get_global_rect()):
 			return _fail("%s escapes the Tuning content at %s" % [region.name, label])
+	var scroll: ScrollContainer = current_scene.get_node(SCROLL)
+	var row: Control = current_scene.get_node(CASTLE_WOOD)
+	var clip := scroll.get_global_rect()
+	var row_bounds := row.get_global_rect()
+	if not clip.encloses(row_bounds):
+		return _fail(
+			"Castle wood row %s escapes the %s row viewport %s" % [row_bounds, label, clip]
+		)
+	if (
+		not _check_touch_targets(CASTLE_WOOD)
+		or not _check_touch_targets(CASTLE_WOOD + "/ResetSlot")
+	):
+		return _fail("undersized Castle wood row control at %s" % label)
 	return await _scroll_costs(label)
 
 
