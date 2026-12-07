@@ -323,6 +323,20 @@ func snapshot(label: String) -> String:
 	return base + ".json"
 
 
+func _edge_control_is_clear(path: String, target: Vector2, bottom := true) -> bool:
+	var control := current_scene.get_node_or_null(path) as Control
+	if control == null or not control.is_visible_in_tree():
+		printerr("targeting HUD: missing or hidden ", path)
+		return false
+	var rect := control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)
+	var viewport := control.get_viewport_rect()
+	var inset := viewport.end.y - rect.end.y if bottom else rect.position.y - viewport.position.y
+	if not viewport.encloses(rect) or inset > 74.0 or rect.has_point(target):
+		printerr("targeting HUD: ", path, " is off the edge or covers target ", target, ": ", rect)
+		return false
+	return true
+
+
 ## The state snapshot() records, read from the nodes; never sets anything.
 func snapshot_state() -> Dictionary:
 	var state := {}

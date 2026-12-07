@@ -8,8 +8,8 @@ Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/structure_requests.gd
 
 Free-form wooden palisades cost 2 wood per block. In Position mode, pressing
-or dragging on the playfield moves a one-tile preview. The anchored tooltip
-shows the quote, action, and any refusal. **Place** confirms a
+or dragging on the playfield moves a one-tile preview. A strip at the bottom shows the quote or refusal. The disc below it shows
+the current action and mode caption. **Place** confirms a
 reachable starter that shares a side with a structure or wall. In multiplayer,
 the host validates the starter and replies before **Extend** becomes available.
 A refusal keeps Position mode active and shows the host's reason.
@@ -58,8 +58,8 @@ about 20 s under xvfb.
   drags before Place and checks the one-tile quote, unchanged wood and
   unbuilt starter. It places that tile, enters Extend, drags a two-cell run
   and checks the wall and charge. It returns to Position and attempts a
-  refused starter. `WorldTooltipBounds.check` checks the action in each
-  phase, including the visibly disabled Place button for the refused starter.
+  refused starter. It checks that the disc stays at the edge and Place is
+  visibly disabled for a refused starter.
   The drive captures each state from real input.
 - **Proof.** The drive captures `position-drag`, `place-ready`,
   `starter-confirmed`, `extend-drag` and `return-to-position`. The building
