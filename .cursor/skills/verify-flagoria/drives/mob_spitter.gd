@@ -1,6 +1,7 @@
 ## launch: --seed 22
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
+const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const HUD := "CanvasLayer1/"
 
@@ -131,25 +132,82 @@ func _flight() -> MobSpitProjectile:
 
 func _build_cover() -> Vector2i:
 	var interaction := current_scene.get_node(INTERACTION) as Interaction
-	await toggle_mode()
-	await click(HUD + "BuildingsButton")
-	await _choose_building(BuildPlacement.Tool.WALL)
-	var start := hero().global_position
-	var target := _spitter.global_position
 	var placer := ConstructionPlacer.new(_map)
-	for fraction: float in [0.43, 0.6, 0.27]:
-		var cell := _cell_at(start.lerp(target, fraction))
-		if (
-			not interaction.in_reach(cell)
-			or not placer.can_place_geometry(BuildCosts.WALL_BLOCK, [cell]).is_empty()
-		):
+	var ray := _shot_cells()
+	await toggle_mode()
+	for wall: Vector2i in ray.slice(1, -1):
+		if not interaction.in_reach(wall):
 			continue
-		await tap_cell(cell)
-		await click(HUD + "WallAction")
-		if _map.has_wall(cell):
+		var why := placer.can_place_geometry(BuildCosts.WALL_BLOCK, [wall])
+		if why == [ConstructionPlacer.NOT_ADJACENT]:
+			if not await _place_support(interaction, placer, wall, ray):
+				continue
+		elif not why.is_empty():
+			continue
+		await click(HUD + "BuildingsButton")
+		await _choose_building(BuildPlacement.Tool.WALL)
+		await tap_cell(wall)
+		var button := current_scene.get_node(HUD + "WallAction") as Button
+		var at := to_window(button, button.size / 2.0)
+		for pressed: bool in [true, false]:
+			var event := InputEventScreenTouch.new()
+			event.position = at
+			event.pressed = pressed
+			Input.parse_input_event(event)
+			await process_frame
+			await process_frame
+		if _map.has_wall(wall):
 			await tap_key(KEY_1)
-			return cell
+			return wall
+		return Vector2i.MAX
 	return Vector2i.MAX
+
+
+func _shot_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var from := _spitter.to_global(Vector2(0, -6))
+	var to := hero().to_global(AttackAim.ORIGIN)
+	for i in 21:
+		var cell := _cell_at(to.lerp(from, i / 20.0))
+		if cell not in cells:
+			cells.append(cell)
+	return cells
+
+
+func _place_support(
+	interaction: Interaction, placer: ConstructionPlacer, wall: Vector2i, ray: Array[Vector2i]
+) -> bool:
+	for choice in [
+		[BuildCosts.MINE, BuildPlacement.Tool.MINE],
+		[BuildCosts.SAWMILL, BuildPlacement.Tool.SAWMILL],
+		[BuildCosts.BARRACKS, BuildPlacement.Tool.BARRACKS],
+	]:
+		var kind: StringName = choice[0]
+		for dx in range(-3, 4):
+			for dy in range(-3, 4):
+				var anchor := wall + Vector2i(dx, dy)
+				if not interaction.in_reach(anchor):
+					continue
+				var footprint := placer.footprint_of(kind, anchor)
+				if footprint.any(func(cell: Vector2i) -> bool: return cell in ray):
+					continue
+				if not footprint.any(
+					func(cell: Vector2i) -> bool: return (cell - wall).length_squared() == 1
+				):
+					continue
+				if not placer.can_place_geometry(kind, [anchor]).is_empty():
+					continue
+				await click(HUD + "BuildingsButton")
+				await _choose_building(choice[1])
+				var centre := root.get_visible_rect().get_center()
+				var origin := _cell_at(interaction.to_world(centre))
+				var start := root.get_final_transform() * (centre + Vector2(-60, -64))
+				var offset := to_window(_map, _map.map_to_local(anchor))
+				offset -= to_window(_map, _map.map_to_local(origin))
+				await BuildDrag.drag_touch(self, start, start + offset)
+				var placed: Dictionary = _map.structure_placement_at(anchor)
+				return placed.get("name", "") == String(kind)
+	return false
 
 
 func _wall_impact(cell: Vector2i) -> bool:
