@@ -33,8 +33,19 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 		TileCatalog.PINE: true,
 		TileCatalog.TREE_BIRCH_TOP: true,
 	}
+	var restyled_ground := {
+		TileCatalog.GRASS_A: true,
+		TileCatalog.GRASS_B: true,
+		TileCatalog.GRASS_C: true,
+		TileCatalog.GRASS_D: true,
+		TileCatalog.SAND: true,
+		TileCatalog.SWAMP: true,
+		TileCatalog.SWAMP_SPECIAL: true,
+	}
 	# Wall fronts and their collars have new perspective art.
 	for tile_name: String in TileCatalog.TILES:
+		if tile_name.begins_with("ISLAND_BLOB_"):
+			restyled_ground[TileCatalog.TILES[tile_name]["atlas"]] = true
 		if (
 			tile_name.begins_with("WALL_")
 			or tile_name.begins_with("PALISADE_")
@@ -44,6 +55,7 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 	var cols := v4.get_width() / 16
 	var rows := v4.get_height() / 16
 	var fail := 0
+	var coast_ink := Color("#2a2238")
 	for cy in rows:
 		for cx in cols:
 			if redrawn.has(Vector2i(cx, cy)):
@@ -64,7 +76,12 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 				for x in 16:
 					var p3 := v3.get_pixel(ox + x, oy + y)
 					var p4 := v4.get_pixel(ox + x, oy + y)
-					if p3 != p4:
+					var recolored := (
+						restyled_ground.has(Vector2i(cx, cy))
+						and p3.a == p4.a
+						and (p3 == coast_ink) == (p4 == coast_ink)
+					)
+					if p3 != p4 and not recolored:
 						printerr(
 							(
 								"FAIL structure_final_tiles: cell (%d,%d) pixel (%d,%d) changed"
