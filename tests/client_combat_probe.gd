@@ -28,8 +28,8 @@ func _run() -> void:
 		mobs.clear_mobs()
 		mobs.set_physics_process(false)
 		main.get_node("World/TowerGuns").set_physics_process(false)
+		# Keep the host on its land spawn so both peers agree which spot is occupied.
 		clear_sword_lane(main.get_node("World/worldMap"))
-		local_player(main).position = Vector2(8, 8)
 		mobs.spawner.spawn(
 			{
 				"name": MOB_NAME,
