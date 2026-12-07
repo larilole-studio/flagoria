@@ -7,13 +7,15 @@ name: play-review
 # .cursor/skills/verify-flagoria/ci-netcode-stress.md — do not restate tier
 # rules here. pull_request uses read-only contents and no secrets (fork-safe).
 # play-review-label.yml does not re-trigger this workflow on label add, so the
-# gate step also honours needs-play-review via --labeled.
+# gate step also honours needs-play-review via --labeled. Adding or removing
+# gameplay-netcode-exempt also retriggers, so the #1039 known-flaky exemption
+# can apply or drop without a new push. See docs/merge-tracks.md.
 #
 # Stress scenarios are split across STRESS_SHARD_COUNT parallel jobs; job
 # "stress" aggregates shard results under the required check name.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -30,7 +32,7 @@ env:
 jobs:
   stress-shard:
     name: Netcode stress shard ${{ matrix.shard }}
-    if: github.event.action != 'labeled' || github.event.label.name == 'needs-play-review'
+    if: github.event.action != 'labeled' && github.event.action != 'unlabeled' || github.event.label.name == 'needs-play-review' || github.event.label.name == 'gameplay-netcode-exempt'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -57,12 +59,29 @@ jobs:
         if: steps.gate.outputs.run_stress == 'true'
         uses: ./.github/actions/install-godot
 
+      - name: Known-flaky exemption?
+        id: exempt
+        if: steps.gate.outputs.run_stress == 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'gameplay-netcode-exempt') }}
+          PATHS_FILE: ${{ steps.gate.outputs.paths_file }}
+        run: |
+          set -euo pipefail
+          args=(--event "$EVENT" --files "$PATHS_FILE")
+          if [ "$LABELED" = "true" ]; then args+=(--labeled); fi
+          if [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/play-review-change.diff" ]; then
+            args+=(--diff "$RUNNER_TEMP/play-review-change.diff")
+          fi
+          python3 tools/stress_exempt.py "${args[@]}"
+
       - name: Stress multiplayer scenarios (${{ steps.gate.outputs.stress_runs }} runs each, 4 at a time)
         if: steps.gate.outputs.run_stress == 'true'
         env:
           STRESS_RUNS: ${{ steps.gate.outputs.stress_runs }}
           STRESS_SHARD_INDEX: ${{ matrix.shard }}
           STRESS_SHARD_COUNT: ${{ env.STRESS_SHARD_COUNT }}
+          STRESS_ACCEPT_KNOWN_FLAKY: ${{ steps.exempt.outputs.accept }}
         run: python3 tools/stress_netcode.py
 
       - name: Upload failed run logs (also retried ones)
@@ -76,7 +95,7 @@ jobs:
   stress:
     name: Netcode stress
     needs: stress-shard
-    if: ${{ always() && (github.event.action != 'labeled' || github.event.label.name == 'needs-play-review') }}
+    if: ${{ always() && (github.event.action != 'labeled' && github.event.action != 'unlabeled' || github.event.label.name == 'needs-play-review' || github.event.label.name == 'gameplay-netcode-exempt') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

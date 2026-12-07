@@ -48,3 +48,7 @@ A single flaky run otherwise shows up only after every scenario has finished, wh
 - `python3 tools/play_review_paths.py --self-test` includes tier cases for both `FULL_RUNS` and `LIGHT_RUNS`.
 - Required check name stays **Netcode stress** (aggregator job); shards use other display names.
 - Scenarios are split by longest-processing-time: heaviest worst-run weight first, onto the lightest shard, ties to the lower index (`SCENARIO_WORST_S` in `tools/stress_netcode.py`). A name with no weight uses the default. Alphabetical `i % count` piled the slow scenarios onto one shard (about 20 min vs about 11 min on the measured main run). The split stays deterministic and still covers every scenario once. Each shard log prints its scenario list.
+
+## Temporary #1039 merge track
+
+While #1039 is open, a gameplay pull request labeled `gameplay-netcode-exempt` that does not touch netcode paths may accept failures listed in `tests/netcode/known_flaky_1039.txt` as warnings. Unlabeled pull requests, netcode changes, and pushes to main stay fully gated. See [Merge tracks](../../../docs/merge-tracks.md).
