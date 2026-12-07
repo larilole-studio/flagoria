@@ -245,7 +245,7 @@ func can_place(
 			found[BUSH] = true
 		if _outside_world(cell):
 			found[OUT_OF_MAP] = true
-		if _cells.has(cell):
+		if _cells.has(cell) or _map.has_wall(cell):
 			found[OVERLAPS_STRUCTURE] = true
 		if actors and _overlaps_player(players, cell):
 			found[OVERLAPS_PLAYER] = true
