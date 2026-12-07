@@ -10,8 +10,8 @@ Source: Scripts/world/map_gen.gd
 
 # Tuning panel (#737)
 
-In a match, open **Menu → Tuning** beside the resource grants. The button is
-available to the host and to designated admins. The host is the default admin on a new or older world. The game stores designated signed profiles with the world. Every peer receives the resulting values, and the host accepts edits and resource grants only from admins. Close or Android back returns to Menu.
+In a match, open **Menu → Admin → Tuning**. The button is
+available to the host and to designated admins. The host is the default admin on a new or older world. The game stores designated signed profiles with the world. Every peer receives the resulting values, and the host accepts edits and resource grants only from admins. Close or Android back returns to Admin.
 
 The panel opens on **Economy → Building costs** and remembers the latest
 category until the match ends. Tap a section to expand or collapse its category

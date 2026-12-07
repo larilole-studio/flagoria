@@ -20,6 +20,7 @@ func run() -> void:
 		return
 	step("raise Castle wood to 40 before the client joins")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	await _touch(TUNING_BUTTON)
 	for i in 5:
 		await _touch(CASTLE_WOOD + "/Increase")

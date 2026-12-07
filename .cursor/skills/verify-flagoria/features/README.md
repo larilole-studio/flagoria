@@ -122,12 +122,12 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Bridge joins](./bridge-joins.md) — adjoining plank placements share plain interior planks; rope and tips stay on shores and open ends (#416).
 - [Audio](./audio.md) — buses, music, combat, UI and mob SFX, footsteps, `audio_check` gate.
 - [Main menu](./main-menu.md) — menu theme, menu navigation and letter keyboard.
-- [Client settings](./settings-client.md) — audio and HUD preview in Settings, host gameplay options in Worlds.
+- [Client settings](./settings-client.md) — audio and HUD preview in Settings, host gameplay options under Worlds → Gameplay Settings.
 - [Main menu navigation](./menu-worlds-root.md) — Worlds, Multiplayer, Settings and Back (#708).
 - [Saved servers](./saved-servers.md) — reuse and remove addresses from successful multiplayer connections.
 - [Saved worlds](./saved-worlds.md) — main-menu list of every save, load, a new world in its own file, delete with a confirm.
-- [In-game menu and quit prompt](./ingame-menu.md) — menu button, Pause panel (Resume, Save, Main menu), quit confirm.
-- [Admin resource grants](./admin-grant-resources.md) — a log icon with +100 and Max resources in the in-game menu, with host authorization in multiplayer (#717).
+- [In-game menu and quit prompt](./ingame-menu.md) — menu button, Pause choices and Settings, quit confirm.
+- [Admin resource grants](./admin-grant-resources.md) — resource grant actions under Menu → Admin, with host authorization in multiplayer (#717).
 - [Tuning panel](./tuning-panel.md) — admin tabs and live touch steppers for the tuning registry (#737).
 - [Multiplayer tuning](./tuning-sync.md) — host costs on join and authorized client tuning requests (#739).
 - [Interact mode](./interact-mode.md) — chop on the tool wheel; Space still swings the sword in interact mode; aimed attacks stay combat-only (#351).

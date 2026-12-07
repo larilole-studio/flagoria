@@ -21,6 +21,8 @@ const MAIN := "res://flagoria_main.tscn"
 const MENU_ROOT := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer"
 const WORLDS_BUTTON := MENU_ROOT + "/WorldsButton"
 const WORLDS_VIEW := "CanvasLayer2/WorldsPanel/Margin/VBox"
+const GAMEPLAY_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/GameplaySettingsButton"
+const GAMEPLAY_SETTINGS := "CanvasLayer2/WorldsPanel/Margin/GameplaySettings"
 const HOST_BUTTON := WORLDS_VIEW + "/Body/Actions/HostButton"
 const MAP_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/MapSettingsButton"
 const MULTIPLAYER_BUTTON := MENU_ROOT + "/MultiplayerButton"
@@ -29,6 +31,8 @@ const JOIN_BUTTON := MULTIPLAYER_VIEW + "/Actions/JoinButton"
 const TOOL_BUTTON := "CanvasLayer1/ToolWheel/ToolButton"
 const MENU_BUTTON := "CanvasLayer1/InGameMenu/MenuButton"
 const MENU_PANEL := "CanvasLayer1/InGameMenu/Pause"
+const ADMIN_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/Admin"
+const ADMIN_PAGE := MENU_PANEL + "/Panel/Margin/Admin"
 const SAVE_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Save"
 const WORLD_MAP := "World/worldMap"
 ## Movement (Scripts/player/player.gd) and attack, as named in project.godot.
@@ -191,10 +195,29 @@ func tap_cell(cell: Vector2i, while_pressed := Callable()) -> void:
 			await while_pressed.call()
 
 
+func _lower_mob_rate() -> void:
+	await click(GAMEPLAY_SETTINGS_BUTTON)
+	var rate: HSlider = current_scene.get_node(
+		GAMEPLAY_SETTINGS + "/GameplayScroll/Rows/MobRateRow/MobRate"
+	)
+	var at := to_window(rate, Vector2(1.0, rate.size.y * 0.5))
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		Input.parse_input_event(event)
+		await process_frame
+	await click(GAMEPLAY_SETTINGS + "/Back")
+
+
 func grant_resources(button := "MaxResources") -> void:
 	var rows := MENU_PANEL + "/Panel/Margin/VBox"
 	await click(MENU_BUTTON)
-	await click(rows + "/ResourceGrants/" + button)
+	await click(ADMIN_BUTTON)
+	await click(ADMIN_PAGE + "/" + button)
+	await click(ADMIN_PAGE + "/Back")
 	await click(rows + "/Resume")
 
 

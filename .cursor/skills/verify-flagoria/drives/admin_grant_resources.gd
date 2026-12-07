@@ -54,6 +54,7 @@ func run() -> void:
 
 	step("grant wood from Menu")
 	await click(MENU_BUTTON)
+	await click(ADMIN_BUTTON)
 	var panel: Control = current_scene.get_node(MENU_PANEL + "/Panel")
 	if (
 		not panel.is_visible_in_tree()
@@ -67,10 +68,11 @@ func run() -> void:
 		)
 		done(false)
 		return
-	var grant := current_scene.get_node(MENU_ROWS + "/ResourceGrants/AddWood") as Button
+	var grant := current_scene.get_node(ADMIN_PAGE + "/AddWood") as Button
 	var grant_displayed := grant.icon == RoundHudStyle.texture("log") and grant.text == "+100"
 	await snapshot("grant-buttons")
-	await click(MENU_ROWS + "/ResourceGrants/AddWood")
+	await click(ADMIN_PAGE + "/AddWood")
+	await click(ADMIN_PAGE + "/Back")
 	await click(MENU_ROWS + "/Resume")
 	if hud.label.text != "100":
 		printerr("admin grants: HUD did not show the grant")
