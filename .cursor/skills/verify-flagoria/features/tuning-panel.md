@@ -21,6 +21,8 @@ within its registry bounds. Solo changes apply immediately, and a client panel
 updates when the host returns the new value.
 
 Changed values are gold and have an inline **Reset** button.
+Every row has a **Copy** button that puts its key, default, and current value
+on the system clipboard, for example `building.mine_wood (default 15, current 20)`.
 **Reset all** asks for confirmation and restores defaults across every tab.
 Save keeps each world's own overrides. New worlds and saves without overrides
 use the registry defaults.
@@ -29,14 +31,20 @@ The player-path drive checks group expansion and collapse, every category,
 compact touch targets, touch drag, the minimum clamp, and the live castle price.
 For #994, the display run checks the 12 logical pixel outer margin on all four
 edges at 1920×1080, 2400×1080, and 960×540. The header, category column, and row
-viewport stay inside that margin. The drive drags Building costs until the
-entire **Demolish refund share** row is visible and takes a screenshot at each size.
+viewport stay inside that margin, and the Castle wood steppers, Reset, and Copy
+fit in the row viewport. The drive drags Building costs until the entire
+**Demolish refund share** row is visible and takes a screenshot at each size.
 
 For #738 the drive saves and reloads a world through the menus, checks the
 Mine preview at 20 wood, and shows the
 changed row, the Reset all confirmation, and the panel after clearing overrides.
 It checks that cancel preserves the changes and that confirming also resets a
 value on another tab.
+
+For #976, the display drive clicks **Copy** and reads the system clipboard
+after loading Mine wood at 20 and again after resetting it to 15. It checks
+the exact line on each click. Run `drives/tuning_panel.gd` with `--display` for
+the clipboard assertions.
 
 The headless save test `_test_tuning_save_round_trip` writes two distinct files
 through the in-game Save path and loads each through MapGen. It checks that
