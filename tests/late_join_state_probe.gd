@@ -106,7 +106,6 @@ func save_cycle_host(main: Node) -> void:
 	prepare_construction(main)
 	host_listening()
 	if has_option("--reload"):
-		_confirm_rejoin_space.call_deferred()
 		await publish_reloaded_world(main)
 		return
 	if not await wait_for_peers(main, 1, WAIT_MS):
@@ -275,11 +274,14 @@ func _check_foreign_gate(main: Node, report: Dictionary) -> bool:
 	report["foreign_gate_ready"] = true
 	write_result(report, true)
 	var return_position: Vector2 = PlayerSave.position_of(_state_at(1)["before"])
+	var return_cell := world_map.local_to_map(return_position)
 	if not await wait_for_state(
 		func() -> bool:
 			return (
 				_state_at(3).get("foreign_finished", false)
 				and visitor.position.distance_to(return_position) > 24.0
+				and not world_map.player_on_cell(return_cell)
+				and not world_map.player_on_cell(return_cell + Vector2i.UP)
 			),
 		WAIT_MS
 	):
@@ -344,20 +346,21 @@ func save_cycle_client(main: Node) -> void:
 	local_player(main).position = world_map.map_to_local(cell)
 	var report := {"before": player_state(main), "before_peer": main.multiplayer.get_unique_id()}
 	write_result(report, true)
-	var reloaded := probe_out.get_base_dir().path_join("p2.json")
 	var initial_scene := main.get_instance_id()
 	if not await wait_for_state(
 		func() -> bool:
-			return (
-				current_scene != null
-				and current_scene.get_instance_id() != initial_scene
-				and HostListen.read_probe_result(reloaded).has("late")
-				and FileAccess.file_exists(probe_out + ".rejoin")
-				and FileAccess.file_exists(reloaded + ".space")
-			),
+			return current_scene != null and current_scene.get_instance_id() != initial_scene,
 		WAIT_MS
 	):
-		report["error"] = "restarted host or return to the menu missing"
+		report["error"] = "original client did not return to the menu"
+		write_result(report, true)
+		return
+	# The coordinator signals after the replacement host loads, the fresh peer
+	# checks the saved gate, and the host sees the saved cells clear.
+	if not await wait_for_state(
+		func() -> bool: return FileAccess.file_exists(probe_out + ".rejoin"), WAIT_MS * 3
+	):
+		report["error"] = "missing rejoin command after returning to the menu"
 		write_result(report, true)
 		return
 	main = current_scene
@@ -435,30 +438,6 @@ func saved_world_state(main: Node) -> Dictionary:
 func player_state(main: Node) -> Dictionary:
 	var data := PlayerSave.capture(main)
 	return {"position": data["position"], "wood": data["wood"], "stone": data["stone"]}
-
-
-func _confirm_rejoin_space() -> void:
-	var first := probe_out.get_base_dir().path_join("p1.json")
-	if not await wait_for_state(
-		func() -> bool: return FileAccess.file_exists(first + ".rejoin"), WAIT_MS * 3
-	):
-		return
-	var before: Dictionary = HostListen.read_probe_result(first).get("before", {})
-	var position: Variant = PlayerSave.position_of(before)
-	if not position is Vector2:
-		return
-	var cell := world_map.local_to_map(position)
-	# The fresh peer can temporarily stand on the saved spot while the
-	# ownership checks run. Its movement back must reach the host first.
-	if await wait_for_state(
-		func() -> bool:
-			return (
-				not world_map.player_on_cell(cell)
-				and not world_map.player_on_cell(cell + Vector2i.UP)
-			),
-		WAIT_MS
-	):
-		FileAccess.open(probe_out + ".space", FileAccess.WRITE).close()
 
 
 func prepare_construction(main: Node) -> void:
