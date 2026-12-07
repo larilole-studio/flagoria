@@ -62,7 +62,7 @@ func keep_aim() -> void:
 		_starter = cells[0]
 
 
-func refresh(pointer_down: bool, picker_closed: bool) -> void:
+func refresh(pointer_down: bool, picker_closed: bool, can_show: bool) -> void:
 	var build := _interaction.build
 	var active := (
 		build.tool == BuildPlacement.Tool.WALL
@@ -73,12 +73,18 @@ func refresh(pointer_down: bool, picker_closed: bool) -> void:
 	)
 	if active and positioning() and not pointer_down:
 		_preview_starter()
-	_action.refresh(
-		active and not HudLayoutVisual.blocks_hud_actions(),
-		_mode,
-		_pending_request != 0,
-		not build.cell_ok.is_empty() and build.cell_ok[0]
-	)
+	var shown := active and can_show
+	var target := Vector2.ZERO
+	if shown:
+		var cell := tip
+		if _pending_request != 0:
+			cell = _requested_tip
+		elif not build.cells.is_empty():
+			cell = build.cost_cell
+		elif positioning():
+			cell = _starter
+		target = _interaction.get_canvas_transform() * _interaction.cell_center(cell)
+	_action.refresh(shown, _mode, _pending_request != 0, build, target)
 
 
 func _preview_starter() -> void:

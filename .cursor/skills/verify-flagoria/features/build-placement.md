@@ -15,7 +15,7 @@ side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
 Selecting Tower, Castle,
 Guard post or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
-travel. Cost and refusals are drawn beside the snapped preview. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
+travel. An anchored tooltip shows the cost and any refusal at the snapped preview. Footprint previews put Rotate inside it. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
 [Build guard post](./build-guard-post.md) and [Build barracks](./build-barracks.md).
 Plank runs start at the snapped center and extend by the drag delta along the
 dominant axis. Position and Place a Wall starter, then use Extend to drag runs
@@ -34,6 +34,7 @@ stale green preview. The tool wheel and picker share the [sage HUD style](./hud-
 For a center-origin Plank drag, leading shore and existing deck stay red.
 Preview and commit use up to 10 consecutive cells from the first reachable
 water cell at one wood per cell (#684). Cells beyond the cap stay red.
+The plank tooltip shows the quote with no button. The drag and release still place the run.
 
 ## Sub-features
 

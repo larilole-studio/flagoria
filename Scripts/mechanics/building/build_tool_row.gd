@@ -104,42 +104,6 @@ static func open_picker(picker: RadialMenu, inventory: Inventory) -> void:
 	)
 
 
-static func make_demolish_prompt(
-	hud: CanvasLayer, theme: Theme, on_cancel: Callable
-) -> PanelContainer:
-	var prompt := PanelContainer.new()
-	prompt.name = "DemolishPrompt"
-	prompt.theme = theme
-	prompt.theme_type_variation = &"KeyboardPanel"
-	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	prompt.hide()
-	hud.add_child(prompt)
-	prompt.set_anchors_and_offsets_preset(
-		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 4
-	)
-	prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
-
-	var row := HBoxContainer.new()
-	row.name = "Actions"
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	prompt.add_child(row)
-	var hint := Label.new()
-	hint.text = "Tap an owned building to demolish"
-	hint.add_theme_font_size_override("font_size", 11)
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(hint)
-	var cancel := Button.new()
-	cancel.name = "Cancel"
-	cancel.text = "Cancel"
-	cancel.focus_mode = Control.FOCUS_NONE
-	cancel.add_theme_font_size_override("font_size", 11)
-	cancel.custom_minimum_size.y = 24
-	cancel.pressed.connect(on_cancel)
-	row.add_child(cancel)
-	return prompt
-
-
 static func snap_run(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
 	## Contiguous horizontal or vertical cells from `from_cell` to `to_cell`,
 	## snapping to the dominant axis (ties go horizontal).

@@ -19,7 +19,7 @@ func run() -> void:
 		return
 	step("place the palisade starter through the Wall tool")
 	await tap_cell(gate)
-	await click("CanvasLayer1/WallAction")
+	await click("CanvasLayer1/WallPrompt/Actions/WallAction")
 	if not map.has_wall(gate):
 		printerr("wall_gate: wall placement failed at ", gate)
 		done(false)

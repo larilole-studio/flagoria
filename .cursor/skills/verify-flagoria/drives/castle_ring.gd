@@ -136,8 +136,8 @@ func _lay(cells: Array[Vector2i]) -> bool:
 			await _drag_delta(tip, cell)
 		else:
 			await tap_cell(cell)
-			await click("CanvasLayer1/WallAction")
-			await click("CanvasLayer1/WallAction")
+			await click("CanvasLayer1/WallPrompt/Actions/WallAction")
+			await click("CanvasLayer1/WallPrompt/Actions/WallAction")
 			started = true
 		if not _map.has_wall(cell):
 			printerr(
