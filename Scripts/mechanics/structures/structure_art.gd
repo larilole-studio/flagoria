@@ -32,6 +32,24 @@ const TOWER_RED := preload("res://art/structures/tower_bastion_red.png")
 const TOWER_NEUTRAL := preload("res://art/structures/tower_bastion_neutral.png")
 const TOWER_MOBS := preload("res://art/structures/tower_bastion_mobs.png")
 
+const MINE_BADGE := Vector2(6, 7)
+const MILL_BADGE := Vector2(11, 12)
+const TOWER_BADGE := Vector2(17, 34)
+const BADGE_ROWS := [
+	".IIIIIIII.",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLIDDDI",
+	"ILLLI.IDDI",
+	"ILII...IDI",
+	".I......I.",
+]
+
+static var _badge_textures: Dictionary[bool, Texture2D] = {}
+
 var _map: TileMap
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
@@ -51,7 +69,7 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 			_attach_castle(id, top_left, owner, turns)
 		TOWER, DefenseStats.BALLISTA:
 			_attach_tower(id, top_left, owner)
-			_sprites[id].modulate = tower_tint(kind)
+			_sprites[id].self_modulate = tower_tint(kind)
 			set_tower_level(id, 0)
 		"mine", "sawmill":
 			_remember_production(id, kind == "mine", top_left, turns)
@@ -116,10 +134,55 @@ func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -
 		label.position = offset
 		label.rotation = -sprite.rotation
 		label.z_index = 2
+		label.modulate = sprite.self_modulate
 		label.add_theme_font_size_override("font_size", 10)
 		label.add_theme_constant_override("outline_size", 3)
 		sprite.add_child(label)
 	label.text = "Lv %d" % (level + 1)
+
+
+func update_badge(id: int, kind: String, owner: int, production: AnimatedSprite2D) -> void:
+	var sprite: Node2D
+	var mount: Vector2
+	if production != null:
+		sprite = production
+		mount = production.offset + (MINE_BADGE if kind == "mine" else MILL_BADGE)
+	elif kind == TOWER or kind == DefenseStats.BALLISTA:
+		sprite = _sprites.get(id)
+		mount = TOWER_BADGE
+	else:
+		return
+	var badge := sprite.get_node_or_null("TeamClothBadge") as Sprite2D
+	if owner <= 0:
+		if badge != null:
+			badge.hide()
+		return
+	if badge == null:
+		badge = Sprite2D.new()
+		badge.name = "TeamClothBadge"
+		badge.centered = false
+		badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		badge.position = mount
+		sprite.add_child(badge)
+	badge.texture = _badge_texture(owner == 1)
+	badge.show()
+
+
+static func _badge_texture(blue: bool) -> Texture2D:
+	if not _badge_textures.has(blue):
+		var palette := {
+			"I": Color("#2a2238"),
+			"L": Color("#3b6fe0") if blue else Color("#e04a4a"),
+			"D": Color("#26439a") if blue else Color("#992e3e"),
+		}
+		var image := Image.create_empty(10, BADGE_ROWS.size(), false, Image.FORMAT_RGBA8)
+		for y in BADGE_ROWS.size():
+			var row: String = BADGE_ROWS[y]
+			for x in row.length():
+				if row[x] in palette:
+					image.set_pixel(x, y, palette[row[x]])
+		_badge_textures[blue] = ImageTexture.create_from_image(image)
+	return _badge_textures[blue]
 
 
 func update_owner(id: int, owner: int, is_tower: bool) -> void:

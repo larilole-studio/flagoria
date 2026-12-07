@@ -424,6 +424,7 @@ func _write(
 		_production_sprites[id] = SawmillAnim.attach(_map, id, anchor_cell - placed.anchor, turns)
 	if BuildingLevels.supports(structure.name):
 		_art.set_level_marker(_production_sprites[id], 0)
+	_art.update_badge(id, structure.name, owner, _production_sprites.get(id))
 	if not flags.is_empty():
 		_flags[id] = flags
 	if not is_mine and not is_sawmill:
@@ -472,7 +473,9 @@ func set_owner(id: int, owner: int) -> void:
 	if not _placed.has(id):
 		return
 	_placed[id]["owner"] = owner
-	_art.update_owner(id, owner, DefenseStats.TYPES.has(_placed[id]["name"]))
+	var kind: String = _placed[id]["name"]
+	_art.update_owner(id, owner, DefenseStats.TYPES.has(kind))
+	_art.update_badge(id, kind, owner, _production_sprites.get(id))
 	var flag := _atlas(OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG))
 	for cell: Vector2i in _flags.get(id, []):
 		if _auto.has(cell):
