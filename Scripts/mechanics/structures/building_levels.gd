@@ -1,6 +1,8 @@
 class_name BuildingLevels
 extends RefCounted
-## Production building level data. Saved placements count upgrades from zero.
+## Upgrade prices and production rates. Saved placements count upgrades from zero.
+
+const TOWER_COSTS := [Vector2i(10, 8), Vector2i(20, 16)]
 
 const PROFILES := {
 	"mine":
@@ -15,15 +17,17 @@ const PROFILES := {
 		"cycle": &"sawmill.cycle_seconds",
 		"output": &"sawmill.wood_per_cycle",
 	},
+	DefenseStats.WOOD: {"costs": TOWER_COSTS},
+	DefenseStats.BALLISTA: {"costs": TOWER_COSTS},
 }
 
 
 static func supports(kind: String) -> bool:
-	return PROFILES.has(kind)
+	return PROFILES.has(kind) and PROFILES[kind].has("output")
 
 
 static func valid_upgrade(kind: String, upgrade: int) -> bool:
-	return upgrade > 0 and supports(kind) and upgrade <= PROFILES[kind]["costs"].size()
+	return upgrade > 0 and PROFILES.has(kind) and upgrade <= PROFILES[kind]["costs"].size()
 
 
 static func price(kind: String, upgrade: int) -> Vector2i:
