@@ -1,13 +1,15 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 ## Walk, chop the nearest plant, save, leave, and load that world.
-## before_save and loaded show the same spot and the same wood.
+## before_save and loaded record the chart and show the same western terrain.
 
 const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
 const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
 const STATUS := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Status"
 const LIST := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/ListInset/Scroll/List"
 const LOAD := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/Load"
+
+var _western_cells: Array[Vector2i] = []
 
 
 func run() -> void:
@@ -21,7 +23,8 @@ func run() -> void:
 	if cell == Vector2i.ZERO or not await _chop(cell):
 		done(false)
 		return
-	await hold("ui_right", 40)
+	await hold("ui_left", 45)
+	await hold("ui_right", 65)
 	await hold("ui_up", 25)
 	if hero().global_position.distance_to(origin) < 24.0:
 		await hold("ui_left", 40)
@@ -33,7 +36,40 @@ func run() -> void:
 		)
 		done(false)
 		return
+	# Backtrack east so part of the western coast stays visible beyond the
+	# draw window at the resting position.
+	if not await wait_until(func() -> bool: return hero().velocity.is_zero_approx(), 3.0):
+		printerr("player save: westward movement did not settle")
+		done(false)
+		return
+	await hold("ui_right", 17)
+	if not await wait_until(func() -> bool: return hero().velocity.is_zero_approx(), 3.0):
+		printerr("player save: final movement did not settle")
+		done(false)
+		return
+	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var chart: MapChart = current_scene.get_node(MAP_CHART)
+	var cell_at_save := map.local_to_map(map.to_local(hero().global_position))
+	if not await wait_until(
+		func() -> bool:
+			return (
+				chart.explored.is_explored(cell_at_save + Vector2i.LEFT * ExploredMap.REVEAL_RADIUS)
+				and chart.explored.is_explored(
+					cell_at_save + Vector2i.RIGHT * ExploredMap.REVEAL_RADIUS
+				)
+			),
+		5.0
+	):
+		printerr("player save: the final position was not charted")
+		done(false)
+		return
 	var before := _progress()
+	_western_cells = _visible_western_cells(map, cell_at_save)
+	if _western_cells.is_empty():
+		printerr("player save: no drawn western terrain outside the current draw window")
+		done(false)
+		return
+	var west := _western_ground(map)
 	await snapshot("before_save")
 
 	step("save")
@@ -63,33 +99,51 @@ func run() -> void:
 		printerr("player save: the loaded world did not start")
 		done(false)
 		return
-	var panel: MapChart = current_scene.get_node(MAP_CHART)
-	if not await wait_until(func() -> bool: return panel.explored.explored_count() > 0, 5.0):
-		printerr("player save: the chart did not restore")
+	var loaded_map: TileMap = current_scene.get_node(WORLD_MAP)
+	var window_edge := cell_at_save - Vector2i(loaded_map.chunk_width / 2, 0)
+	if not await wait_until(func() -> bool: return loaded_map.is_drawn(window_edge), 5.0):
+		printerr("player save: the terrain draw window did not load")
 		done(false)
 		return
-	await snapshot("loaded")
 	var after := _progress()
-	var spot_ok: bool = (
-		saved_spot.is_finite() and saved_spot.distance_to(Vector2(after["x"], after["y"])) <= 48.0
+	var restored_west := _western_ground(loaded_map)
+	await snapshot("loaded")
+	var position_ok := (
+		saved_spot.is_finite()
+		and saved_spot.distance_to(before["position"]) <= 1.0
+		and saved_spot.distance_to(after["position"]) <= 1.0
 	)
 	var ok: bool = (
-		spot_ok
-		and after["wood"] == before["wood"]
-		and after["health"] == before["health"]
-		and after["score"] == before["score"]
-		and after["chart"] >= before["chart"]
-		and before["chart"] > 0
+		position_ok
+		and before["wood"] == after["wood"]
+		and before["health"] == after["health"]
+		and before["score"] == after["score"]
+		and before["map_state"] == after["map_state"]
+		and west == restored_west
 	)
-	if not ok:
-		printerr("player save: before %s saved at %s after %s" % [before, saved_spot, after])
-	else:
-		print(
+	if west != restored_west:
+		var changed := 0
+		for key in west:
+			if west[key] != restored_west[key]:
+				changed += 1
+		printerr(
 			(
-				"player save: back at %s wood %s chart %s"
-				% [Vector2(after["x"], after["y"]), after["wood"], after["chart"]]
+				"player save: %d of %d drawn western cells are missing or changed"
+				% [changed, west.size()]
 			)
 		)
+	if not position_ok:
+		printerr(
+			(
+				"player save: before %s saved %s loaded %s"
+				% [before["position"], saved_spot, after["position"]]
+			)
+		)
+	for field in ["wood", "health", "score", "map_state"]:
+		if before[field] != after[field]:
+			printerr("player save: '%s' changed after load" % field)
+	if ok:
+		print("player save: exact map sets restored, %d western cells still drawn" % west.size())
 	done(ok)
 
 
@@ -103,13 +157,44 @@ func _saved_spot() -> Vector2:
 func _progress() -> Dictionary:
 	var h := hero()
 	return {
-		"x": h.global_position.x,
-		"y": h.global_position.y,
+		"position": h.global_position,
 		"health": h.health.health,
 		"wood": current_scene.get_node(INVENTORY).count_of(Inventory.WOOD),
 		"score": current_scene.get_node("Points").total_of(int(str(h.name))),
-		"chart": current_scene.get_node(MAP_CHART).explored.explored_count(),
+		"map_state": PlayerSave.capture_map(current_scene),
 	}
+
+
+func snapshot_state() -> Dictionary:
+	var state := super.snapshot_state()
+	state["persistent_map"] = PlayerSave.capture_map(current_scene)
+	state["western_ground"] = _western_ground(current_scene.get_node(WORLD_MAP))
+	return state
+
+
+func _visible_western_cells(map: TileMap, center: Vector2i) -> Array[Vector2i]:
+	# The fresh draw window stops before this strip. Earlier movement can
+	# paint it while the strip is still within the saved position's camera.
+	var view := map.get_viewport_rect()
+	var to_map := map.get_global_transform_with_canvas().affine_inverse()
+	var lo := map.local_to_map(to_map * view.position)
+	var hi := map.local_to_map(to_map * view.end)
+	var cells: Array[Vector2i] = []
+	for x in range(lo.x + 1, center.x - map.chunk_width / 2):
+		for y in range(lo.y + 1, hi.y):
+			var cell := Vector2i(x, y)
+			if map.is_drawn(cell):
+				cells.append(cell)
+	return cells
+
+
+func _western_ground(map: TileMap) -> Dictionary:
+	var ground := {}
+	for cell in _western_cells:
+		var atlas := map.get_cell_atlas_coords(0, cell)
+		# Painted sea has no ground atlas entry but still counts as drawn.
+		ground[WorldSave.cell_key(cell)] = [atlas.x, atlas.y] if map.is_drawn(cell) else null
+	return ground
 
 
 func _leave() -> bool:

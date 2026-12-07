@@ -106,6 +106,7 @@ func run_save_restart(session: Dictionary) -> int:
 		late["player"]["wood"] != 0
 		or late["player"]["stone"] != 0
 		or late["player"]["position"] == first["position"]
+		or not late["charted"].is_empty()
 	):
 		printerr("FAIL save/restart: fresh peer inherited client progress")
 		failures += 1
@@ -120,8 +121,31 @@ func run_save_restart(session: Dictionary) -> int:
 		"rejoining client", read.call(2)["rejoined"], rejoined["rejoined"]
 	)
 	failures += check_returning_player(rejoined)
+	failures += check_returning_map(saved, rejoined, read.call(2))
 	failures += check_returning_castle(saved["state"]["buildings"], rejoined)
 	failures += await check_live_and_late_ownership(session, rejoined)
+	return failures
+
+
+func check_returning_map(saved: Dictionary, rejoined: Dictionary, host: Dictionary) -> int:
+	var before: Dictionary = rejoined["charted_before"]
+	if before.size() < 2:
+		printerr("FAIL save/restart: returning client chart fixture was missing")
+		return 1
+	var failures := 0
+	if before != rejoined["charted_after"]:
+		printerr("FAIL save/restart: returning client explored set changed")
+		failures += 1
+	var paid: Dictionary = saved["paid_chunks"].duplicate()
+	for chunk in paid:
+		if int(paid[chunk]) == int(rejoined["before_peer"]):
+			paid[chunk] = rejoined["peer"]
+	if paid.is_empty() or paid != host["paid_chunks"] or host["discovery_repaid"]:
+		printerr("FAIL save/restart: returning client discovery set changed")
+		failures += 1
+	if rejoined["score"] != Points.DISCOVERY_POINTS:
+		printerr("FAIL save/restart: returning client discovery score changed")
+		failures += 1
 	return failures
 
 

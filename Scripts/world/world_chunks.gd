@@ -25,6 +25,18 @@ static func generate_chunk(map, position) -> void:
 	)
 
 
+static func restore_visible_ground(map: TileMap, position: Vector2) -> void:
+	# The camera can see beyond the configured draw window. In a running
+	# world, previously painted cells remain there, but a load starts empty.
+	var view := map.get_global_transform_with_canvas().affine_inverse() * map.get_viewport_rect()
+	var first := map.local_to_map(view.position)
+	var last := map.local_to_map(view.end)
+	var visible_cells := Rect2i(first, last - first + Vector2i.ONE)
+	var size := Vector2i(map.chunk_width, map.chunk_height)
+	var window := Rect2i(map.local_to_map(position) - size / 2, size).merge(visible_cells)
+	map._sky.paint_window(map, window.position + window.size / 2, window.size)
+
+
 static func invalidate_painted_cell(map, cell: Vector2i) -> void:
 	map._predict_cache.erase(cell)
 	map._sky.invalidate_cell(cell)
