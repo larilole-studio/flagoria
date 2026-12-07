@@ -5,7 +5,9 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
-const TRAIN := "CanvasLayer1/TrainButton"
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
+const TRAIN_POPUP := "CanvasLayer1/BarracksTrain"
+const TRAIN := TRAIN_POPUP + "/Rows/TrainButton"
 const ORDER := "CanvasLayer1/SoldierOrderButton"
 
 
@@ -61,14 +63,14 @@ func run() -> void:
 		printerr("train_soldier: could not walk to the gate")
 		done(false)
 		return
-	var shortages_ok := await _check_shortage(train, inventory, requests, "stone", false, true)
+	var shortages_ok := await _check_shortage(train, inventory, requests, "stone", "Short 4")
 	inventory.spend(Inventory.WOOD, 13)
 	shortages_ok = (
-		await _check_shortage(train, inventory, requests, "both", true, true) and shortages_ok
+		await _check_shortage(train, inventory, requests, "both", "Short 1 + 4") and shortages_ok
 	)
 	inventory.add(Inventory.STONE, 4)
 	shortages_ok = (
-		await _check_shortage(train, inventory, requests, "wood", true, false) and shortages_ok
+		await _check_shortage(train, inventory, requests, "wood", "Short 1") and shortages_ok
 	)
 	if not shortages_ok:
 		done(false)
@@ -80,27 +82,21 @@ func run() -> void:
 
 
 func _check_shortage(
-	train: Button,
-	inventory: Inventory,
-	requests: SoldierRequests,
-	label: String,
-	wood_short: bool,
-	stone_short: bool
+	train: Button, inventory: Inventory, requests: SoldierRequests, label: String, expected: String
 ) -> bool:
 	step("check and tap Train while short of " + label)
 	await process_frame
 	await process_frame
-	var shot := await snapshot("train-short-of-" + label)
-	var visible_ok := train.is_visible_in_tree() and train.disabled
-	if DisplayServer.get_name() != "headless":
-		var image := Image.load_from_file(shot.get_basename() + ".png")
-		visible_ok = (
-			visible_ok
-			and _has_ink(image, train, Rect2(6, 5, 5, 3), Color("#4E5050"))
-			and _has_ink(image, train, Rect2(32, 17, 8, 7), Color("#FF636E")) == wood_short
-			and _has_ink(image, train, Rect2(49, 17, 8, 7), Color("#FF636E")) == stone_short
-			and not _has_ink(image, train, Rect2(23, 24, train.size.x - 27, 2), Color("#D2D2D2"))
-		)
+	await snapshot("train-short-of-" + label)
+	var popup: WorldTooltip = current_scene.get_node(TRAIN_POPUP)
+	var status: RichTextLabel = popup.get_node("Rows/Status")
+	var visible_text := " ".join(status.get_parsed_text().split(" ", false)).strip_edges()
+	var visible_ok := (
+		train.disabled
+		and status.is_visible_in_tree()
+		and visible_text == expected
+		and Bounds.check(self, popup, 1)
+	)
 	var before := BuildCosts.balance(inventory)
 	await _touch(train)
 	if (
@@ -114,16 +110,6 @@ func _check_shortage(
 		printerr("train_soldier: incorrect disabled chip while short of ", label)
 		return false
 	return true
-
-
-func _has_ink(image: Image, train: Button, area: Rect2, color: Color) -> bool:
-	var start := Vector2i(to_window(train, area.position).ceil())
-	var end := Vector2i(to_window(train, area.end).floor())
-	for y in range(start.y, end.y):
-		for x in range(start.x, end.x):
-			if image.get_pixel(x, y).is_equal_approx(color):
-				return true
-	return false
 
 
 func _touch(control: Control) -> void:
@@ -150,10 +136,12 @@ func _train_and_hold(
 	var cost := Vector2i(
 		Tuning.value(&"soldiers.training_wood"), Tuning.value(&"soldiers.training_stone")
 	)
+	var popup: WorldTooltip = current_scene.get_node(TRAIN_POPUP)
 	if (
 		train.disabled
 		or train.accessibility_name != "Train, %d wood, %d stone" % [cost.x, cost.y]
-		or train.size.y != 32.0
+		or train.size.y < 32.0
+		or not Bounds.check(self, popup, 1)
 	):
 		printerr("train_soldier: incorrect or disabled Train chip")
 		return false
@@ -169,6 +157,7 @@ func _train_and_hold(
 		or not requests.soldiers().is_empty()
 		or not train.disabled
 		or train.accessibility_description != "barracks full"
+		or not Bounds.check(self, popup, 1)
 	):
 		printerr("train_soldier: training charge, pending job, or full chip did not match")
 		return false
@@ -189,20 +178,18 @@ func _train_and_hold(
 		printerr("train_soldier: unexpected trained soldier or wait of %.2f s" % elapsed)
 		return false
 	return (
-		await _check_scores_at_gate(train, map, peer, walk_back.front(), chip_hidden)
+		await _check_scores_at_gate(map, peer, walk_back.front(), chip_hidden)
 		and await _check_order_disc(train, soldier)
 	)
 
 
-func _check_scores_at_gate(
-	train: Button, map: TileMap, peer: int, gate: Vector2i, chip_hidden: Callable
-) -> bool:
+func _check_scores_at_gate(map: TileMap, peer: int, gate: Vector2i, chip_hidden: Callable) -> bool:
 	var here := map.local_to_map(map.to_local(hero().global_position))
 	var gate_route := WalkCells.route(map, here, gate, peer)
 	if gate_route.is_empty() or not await _walk_route(map, gate_route):
 		printerr("train_soldier: could not return to the gate for the Scores check")
 		return false
-	if not await _check_score_layout(train):
+	if not await _check_score_layout():
 		return false
 	gate_route.reverse()
 	if not await _walk_route(map, gate_route, chip_hidden) or not chip_hidden.call():
@@ -211,7 +198,8 @@ func _check_scores_at_gate(
 	return true
 
 
-func _check_score_layout(train: Button) -> bool:
+func _check_score_layout() -> bool:
+	var popup := current_scene.get_node(TRAIN_POPUP) as WorldTooltip
 	var orders := current_scene.get_node(ORDER) as Button
 	var scores := current_scene.get_node("CanvasLayer1/ScoreboardPanel") as Control
 	var plate := current_scene.get_node("CanvasLayer1/StatusPlate") as Control
@@ -219,7 +207,7 @@ func _check_score_layout(train: Button) -> bool:
 	step("open Scores with Train and Orders visible at the barracks")
 	await click(MENU_BUTTON)
 	await click(rows + "Scores")
-	if not scores.visible or not _controls_clear([train, orders], plate, scores):
+	if not scores.visible or not _controls_clear([popup, orders], plate, scores):
 		printerr("train_soldier: a soldier control obscured Scores or the status plate")
 		return false
 	await snapshot("soldier-controls-scores")
@@ -227,17 +215,17 @@ func _check_score_layout(train: Button) -> bool:
 	step("close Scores and return to play")
 	await click(MENU_BUTTON)
 	await click(rows + "Resume")
-	if scores.visible or not _controls_clear([train, orders], plate, scores):
+	if scores.visible or not _controls_clear([popup, orders], plate, scores):
 		printerr("train_soldier: soldier controls did not clear the status plate after Scores")
 		return false
 	await snapshot("soldier-controls-closed-scores")
 	return true
 
 
-func _controls_clear(buttons: Array[Button], plate: Control, scores: Control) -> bool:
-	for button in buttons:
-		var bounds := button.get_global_rect()
-		if not button.is_visible_in_tree() or bounds.intersects(plate.get_global_rect()):
+func _controls_clear(controls: Array[Control], plate: Control, scores: Control) -> bool:
+	for control in controls:
+		var bounds := control.get_global_rect()
+		if not control.is_visible_in_tree() or bounds.intersects(plate.get_global_rect()):
 			return false
 		if scores.visible and bounds.intersects(scores.get_global_rect()):
 			return false
