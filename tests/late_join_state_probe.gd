@@ -347,20 +347,19 @@ func save_cycle_client(main: Node) -> void:
 	var report := {"before": player_state(main), "before_peer": main.multiplayer.get_unique_id()}
 	write_result(report, true)
 	var initial_scene := main.get_instance_id()
+	# Wait for the menu separately. The rejoin command follows the reload,
+	# the fresh peer's gate check, and the host's clearance check.
 	if not await wait_for_state(
 		func() -> bool:
 			return current_scene != null and current_scene.get_instance_id() != initial_scene,
 		WAIT_MS
 	):
 		report["error"] = "original client did not return to the menu"
-		write_result(report, true)
-		return
-	# The coordinator signals after the replacement host loads, the fresh peer
-	# checks the saved gate, and the host sees the saved cells clear.
-	if not await wait_for_state(
+	elif not await wait_for_state(
 		func() -> bool: return FileAccess.file_exists(probe_out + ".rejoin"), WAIT_MS * 3
 	):
 		report["error"] = "missing rejoin command after returning to the menu"
+	if report.has("error"):
 		write_result(report, true)
 		return
 	main = current_scene
