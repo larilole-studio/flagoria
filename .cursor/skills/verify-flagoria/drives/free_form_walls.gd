@@ -2,10 +2,9 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
-const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const HUD := "CanvasLayer1/"
-const WALL_PROMPT := HUD + "WallPrompt"
-const WALL_ACTION := WALL_PROMPT + "/Actions/WallAction"
+const WALL_ACTION := HUD + "WallAction"
+const STRIP := HUD + "BuildTargetStrip"
 
 
 func run() -> void:
@@ -14,7 +13,6 @@ func run() -> void:
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
-	var popup: WorldTooltip = current_scene.get_node(WALL_PROMPT)
 	await grant_resources()
 	await hold("ui_down", 12)
 	await toggle_mode()
@@ -40,7 +38,8 @@ func run() -> void:
 			positioning[0] = (
 				interaction.build.cells == [starter]
 				and interaction.build.cost == 2
-				and Bounds.check(self, popup, 1)
+				and _edge_control_is_clear(STRIP, interaction.build.cost_viewport)
+				and _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 			)
 			await snapshot("position-drag")
 	)
@@ -55,7 +54,7 @@ func run() -> void:
 	if (
 		not map.has_wall(starter)
 		or inventory.count_of(Inventory.WOOD) != wood - 2
-		or not Bounds.check(self, popup, 1)
+		or not _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 	):
 		done(false)
 		return
@@ -72,7 +71,7 @@ func run() -> void:
 			extending[0] = (
 				interaction.build.cells == run_cells.slice(1)
 				and interaction.build.cost == 4
-				and Bounds.check(self, popup, 1)
+				and _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 			)
 			await snapshot("extend-drag")
 	)
@@ -90,7 +89,11 @@ func run() -> void:
 	await tap_cell(unsupported)
 	await snapshot("return-to-position")
 	var action: Button = current_scene.get_node(WALL_ACTION)
-	var refused := action.disabled and Bounds.check(self, popup, 1)
+	var refused := (
+		action.disabled
+		and _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
+		and _edge_control_is_clear(STRIP, interaction.build.cost_viewport)
+	)
 	await click(WALL_ACTION)
 	done(
 		(

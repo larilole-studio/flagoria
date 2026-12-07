@@ -17,7 +17,6 @@ var cost: int:
 var reasons: Array[String] = []
 var shortfall := Vector2i.ZERO
 var cost_viewport := Vector2.ZERO  ## viewport position of the snapped target
-var cost_cell := Vector2i.ZERO
 
 var _interaction: Interaction
 var _placer: ConstructionPlacer
@@ -25,8 +24,8 @@ var _remover: ConstructionRemover
 var _picker: RadialMenu
 var _buildings: Button
 var _menu: Control
-var _placement_prompt := BuildPreview.new()
-var _demolish_prompt := BuildPreview.new()
+var _target_strip := BuildPreview.new()
+var _demolish_prompt: PanelContainer
 var _list_open := false
 var _pointer_origin := Vector2.INF  ## world center of the gesture's starting cell
 var _snap_from := Vector2i.ZERO
@@ -88,7 +87,6 @@ func clear_preview() -> void:
 	reasons.clear()
 	shortfall = Vector2i.ZERO
 	cost_viewport = Vector2.ZERO
-	cost_cell = Vector2i.ZERO
 	_pointer_origin = Vector2.INF
 	_snap_valid = false
 
@@ -173,7 +171,6 @@ func _update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
 
 
 func set_cost_cell(cell: Vector2i) -> void:
-	cost_cell = cell
 	cost_viewport = _interaction.get_canvas_transform() * _interaction.cell_center(cell)
 
 
@@ -241,30 +238,28 @@ func refresh_hud(pointer_down: bool) -> void:
 		and (_menu == null or not _menu.is_open())
 	)
 	wall.refresh(pointer_down, not _list_open, can_show)
-	if not is_instance_valid(_placement_prompt.popup):
+	if not is_instance_valid(_target_strip.strip):
 		return
 	var has_target := not cells.is_empty() or not reasons.is_empty()
-	_placement_prompt.popup.visible = (
-		can_show and has_target and (is_footprint_tool(tool) or tool == Tool.PLANK)
-	)
-	_placement_prompt.action.visible = _placement_prompt.popup.visible and is_footprint_tool(tool)
-	_demolish_prompt.popup.visible = can_show and tool == Tool.DEMOLISH
-	if not _placement_prompt.popup.visible and not _demolish_prompt.popup.visible:
+	var footprint := is_footprint_tool(tool)
+	var demolish := tool == Tool.DEMOLISH
+	var wall_tool := tool == Tool.WALL
+	_rotate.set_visible(can_show and footprint and has_target)
+	_demolish_prompt.visible = can_show and demolish
+
+	var parts := BuildPreview.label_parts(self) if can_show and (has_target or wall_tool) else []
+	_target_strip.strip.visible = not parts.is_empty()
+	if parts.is_empty():
 		return
-	var canvas := _interaction.get_canvas_transform()
-	var target := canvas * _interaction.cell_center(cost_cell)
-	var refused := not reasons.is_empty()
-	if _placement_prompt.popup.visible:
+	var refused := not reasons.is_empty() or (wall_tool and not wall.refusal.is_empty())
+	if demolish:
+		_target_strip.present("Can't demolish" if refused else "Refund", parts, 38, refused)
+	elif wall_tool:
+		_target_strip.present("Wall", parts, 74, refused)
+	else:
 		var verb := "Can't place" if refused else "Place"
 		var title := "%s %s" % [verb, BuildToolRow.tip(tool).to_lower()]
-		_placement_prompt.present(title, BuildPreview.label_parts(self), target, refused)
-	if _demolish_prompt.popup.visible:
-		if has_target:
-			var title := "Can't demolish" if refused else "Refund"
-			_demolish_prompt.present(title, BuildPreview.label_parts(self), target, refused)
-		else:
-			var hero_at := canvas * _interaction.player.global_position
-			_demolish_prompt.present("Demolish", ["Tap an owned building"], hero_at)
+		_target_strip.present(title, parts, 42 if footprint else 4, refused)
 
 
 func on_mode_changed(mode: Interaction.Mode) -> void:
@@ -431,12 +426,11 @@ func _ensure_picker() -> void:
 	_picker.confirmed.connect(_confirm_picker)
 	_picker.dismissed.connect(_close_picker)
 	hud.visibility_changed.connect(_on_hud_visibility)
-	_placement_prompt.setup(
-		hud, "BuildPlacementPrompt", "FootprintRotateButton", "Rotate", rotate_footprint
-	)
-	_placement_prompt.action.hide()
+	_target_strip.setup(hud, theme)
+	_rotate.ensure(hud, theme)
+	_rotate.connect_pressed(rotate_footprint)
 	wall.setup_hud(hud)
-	_demolish_prompt.setup(hud, "DemolishPrompt", "Cancel", "Cancel", set_tool.bind(Tool.CUT))
+	_demolish_prompt = BuildToolRow.make_demolish_prompt(hud, theme, set_tool.bind(Tool.CUT))
 
 
 func _pick_tool(value: Tool) -> void:

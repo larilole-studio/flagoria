@@ -15,7 +15,7 @@ side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
 Selecting Tower, Castle,
 Guard post or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
-travel. An anchored tooltip shows the cost and any refusal at the snapped preview. Footprint previews put Rotate inside it. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
+travel. A bottom strip shows icon-first costs and refusals. Footprint previews have a separate Rotate disc at the bottom edge. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
 [Build guard post](./build-guard-post.md) and [Build barracks](./build-barracks.md).
 Plank runs start at the snapped center and extend by the drag delta along the
 dominant axis. Position and Place a Wall starter, then use Extend to drag runs
@@ -34,7 +34,7 @@ stale green preview. The tool wheel and picker share the [sage HUD style](./hud-
 For a center-origin Plank drag, leading shore and existing deck stay red.
 Preview and commit use up to 10 consecutive cells from the first reachable
 water cell at one wood per cell (#684). Cells beyond the cap stay red.
-The plank tooltip shows the quote with no button. The drag and release still place the run.
+The plank quote appears in the bottom strip. Drag and release to place the run.
 
 ## Sub-features
 
@@ -89,9 +89,9 @@ test adds one scene boot, about 0.5 s.
   under xvfb.
 
 - **Run (display).** `bin/launch.sh drives/center_build_preview.gd --display`.
-  `centered-tower-warning` shows the Tower outline and wood refusal beside
-  screen center before touching the playfield. `tower-after-relative-drag`
-  shows both moved to the right. The drive checks the snapped anchor, the wood
+  `centered-tower-warning` shows the Tower outline at screen center and its wood
+  refusal at the bottom. `tower-after-relative-drag` shows the outline move to
+  the right while the refusal stays at the edge. The drive checks the snapped anchor, the wood
   refusal and that the held touch ends outside the footprint. It then grants
   wood through the menu and drags Plank west across the shore.
   `plank-preview` shows the affordable run and `plank-placed` shows the deck.
@@ -114,4 +114,4 @@ Client placements use the same host-side range, cost and geometry checks.
 Host refusals reuse the red placement reason. A wall tip advances after the
 host accepts its starter or extension. See the [paired drive](./interact-mode.md#paired-drive).
 
-World-space price and shortage prompts pair HUD resource icons with numeric amounts.
+Screen-edge price and shortage prompts pair HUD resource icons with numeric amounts.

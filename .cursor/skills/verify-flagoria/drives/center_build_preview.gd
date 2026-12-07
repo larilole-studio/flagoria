@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Move a Tower preview, then drag and place an affordable plank run.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
-const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 
 
 func host_from_menu() -> void:
@@ -24,6 +23,9 @@ func run() -> void:
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
 	if not _preview_at(interaction, origin):
 		printerr("center build preview: expected a Tower refusal at center cell %s" % [origin])
+		done(false)
+		return
+	if not _edge_control_is_clear("CanvasLayer1/BuildTargetStrip", center):
 		done(false)
 		return
 	await snapshot("centered-tower-warning")
@@ -60,7 +62,6 @@ func _place_plank_preview(interaction: Interaction, map: TileMap, center: Vector
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.PLANK)
 	var inventory := current_scene.get_node(INVENTORY) as Inventory
-	var popup: WorldTooltip = current_scene.get_node("CanvasLayer1/BuildPlacementPrompt")
 	var wood_before := inventory.count_of(Inventory.WOOD)
 	var from := root.get_final_transform() * center
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
@@ -82,7 +83,10 @@ func _place_plank_preview(interaction: Interaction, map: TileMap, center: Vector
 					green.append(build.cells[i])
 				else:
 					red.append(build.cells[i])
-			if build.cost != green.size() or not Bounds.check(self, popup, 0):
+			if (
+				build.cost != green.size()
+				or not _edge_control_is_clear("CanvasLayer1/BuildTargetStrip", build.cost_viewport)
+			):
 				green.clear()
 			await snapshot("plank-preview")
 	)

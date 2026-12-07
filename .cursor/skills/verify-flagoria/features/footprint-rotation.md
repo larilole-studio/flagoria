@@ -5,15 +5,14 @@ Source: Scripts/mechanics/building/footprint_orientation.gd
 Source: Scripts/mechanics/building/build_placement_rotate.gd
 
 While placing a footprint structure (tower, extra castle, guard post or
-barracks — `BuildToolRow.FOOTPRINT_KIND`), interact mode shows Rotate in the
-placement tooltip anchored to the preview. Each tap turns the footprint 90° clockwise;
+barracks — `BuildToolRow.FOOTPRINT_KIND`), interact mode shows the Rotate disc at the bottom edge. Each tap turns the footprint 90° clockwise;
 green/red cells, wood cost and refusal reasons follow the rotated shape.
 Committing writes that rotation on the placement so saves and join sync restore
 it (#493).
 
 ## Sub-features
 
-- `footprint-rotate-preview` the Rotate button sits inside the placement tooltip
+- `footprint-rotate-preview` the Rotate disc sits at the bottom edge
   and steps rotation 0→3 then wraps.
 - `footprint-rotate-place` `StructurePlacer` stores `rotation` quarter turns with
   each placement; `can_place` and previews use `Structure.rotated`.
@@ -24,7 +23,7 @@ it (#493).
 
 1. Start a local game with at least 10 wood.
 2. Enter interact mode, open Buildings, choose Tower.
-3. The centered 3×3 preview appears with its tooltip. Tap Rotate,
+3. The centered 3×3 preview appears and the bottom strip shows its status. Tap Rotate,
    then drag from open playfield and lift to place at the previewed cell.
 
 ## Driving it with verify-flagoria helpers
@@ -36,7 +35,7 @@ Time cost: three headless tests
 
 - **Run (headless).** `--only=structure_rotation_four_turns,structure_rotation_blocked,structure_rotation_save_roundtrip`, or full `tools/verify.sh`.
 - **Proof.** Those three headers in `artifacts/verify.log` without `FAIL`.
-  The drive checks Rotate fits inside the tooltip and viewport.
+  The drive checks that Rotate and the cost strip sit at the bottom edge and leave the target clear.
   Snapshots are `preview-0`, `preview-90`, and `placed-two` phone PNGs
   (two upright bastions with facing arrows at 0° and 90°).
 
