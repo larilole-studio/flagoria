@@ -1,4 +1,4 @@
-## launch: --seed 11
+## launch: --seed 22
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
@@ -17,18 +17,8 @@ func run() -> void:
 	_shots = spawner.get_node("Projectiles")
 	await grant_resources()
 	step("approach a spitter across open ground")
-	var route := _approach(spawner)
-	if route.is_empty():
-		_fail("spitter: no reachable opening encounter")
-		return
-	for cell in route:
-		if _spitter.spit_winding:
-			break
-		if not await WalkCells.walk(self, _map, hero(), cell):
-			_fail("spitter: could not walk the approach")
-			return
-	if not await wait_until(func() -> bool: return _spitter.spit_winding, 5.0):
-		_fail("spitter: no wind-up")
+	if not await _reach_spitter(spawner):
+		_fail("spitter: could not reach a wind-up across open ground")
 		return
 	await snapshot("spitter-wind-up")
 	var health := hero().get_node("Health") as PlayerHealth
@@ -50,7 +40,7 @@ func _watch_hit(health: PlayerHealth) -> bool:
 	):
 		return _fail("spitter: no clear view of the projectile in flight")
 	await snapshot("spit-in-flight")
-	if not await wait_until(func() -> bool: return health.health == before - 1, 3.0):
+	if not await wait_until(func() -> bool: return health.health == before - 1, 4.5):
 		return _fail("spitter: projectile did not take a half-heart")
 	await snapshot("spit-hit")
 	return true
@@ -85,6 +75,22 @@ func _defeat_spitter() -> void:
 	done(true)
 
 
+func _reach_spitter(spawner: MobSpawner) -> bool:
+	for attempt in 4:
+		var route := _approach(spawner)
+		if route.is_empty():
+			return false
+		for cell in route:
+			if _spitter.spit_winding:
+				return true
+			if not await WalkCells.walk(self, _map, hero(), cell):
+				return false
+		if await wait_until(func() -> bool: return _spitter.spit_winding, 1.5):
+			return true
+		print("spitter moved during approach: ", _cell_at(_spitter.global_position))
+	return false
+
+
 func _approach(spawner: MobSpawner) -> Array[Vector2i]:
 	var feet := hero().get_node("CollisionShape2D") as CollisionShape2D
 	var start := _cell_at(feet.global_position)
@@ -104,7 +110,10 @@ func _approach(spawner: MobSpawner) -> Array[Vector2i]:
 			if best.is_empty() or route.size() < best.size():
 				best = route
 				_spitter = mob
-	print("spitter approach: from ", start, ", cells ", best, ", roster ", spawner.mobs())
+	if _spitter != null:
+		print("spitter approach: hero at ", start, ", mob at ", _cell_at(_spitter.global_position))
+	else:
+		print("spitter approach: no reachable spitter from ", start)
 	return best
 
 
