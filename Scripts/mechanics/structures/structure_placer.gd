@@ -175,12 +175,12 @@ func set_upgrade_level(id: int, level: int, hp: int) -> bool:
 	if not _placed.has(id):
 		return false
 	var kind: String = _placed[id]["name"]
-	if DefenseStats.TYPES.has(kind) and level == 1:
-		_art.mark_upgraded(id)
-	elif BuildingLevels.valid_upgrade(kind, level):
-		_art.set_level_marker(_production_sprites.get(id), level)
-	else:
+	if not BuildingLevels.valid_upgrade(kind, level):
 		return false
+	if DefenseStats.TYPES.has(kind):
+		_art.set_tower_level(id, level)
+	else:
+		_art.set_level_marker(_production_sprites.get(id), level)
 	_placed[id]["upgrade_level"] = level
 	set_building_hp(id, hp)
 	return true

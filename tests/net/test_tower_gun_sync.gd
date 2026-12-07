@@ -133,13 +133,18 @@ func _test_ballista_placement_two_players() -> int:
 	var correct := await wait_until(_client_stood.bind(read), 30000)
 	if correct:
 		publish_probe_command(session["outs"][1] + ".go", "go")
-		correct = await wait_until(_ballista_seen.bind(read, 2), 15000)
+		correct = await wait_until(
+			func() -> bool: return _ballista_seen(read, 2) and read.call(1).get("stone") == 0, 15000
+		)
 	if correct:
-		publish_probe_command(session["outs"][1] + ".upgrade", "upgrade")
-		correct = await wait_until(_upgrade_seen.bind(read, 2), 8000)
+		publish_probe_command(session["outs"][1] + ".upgrade", "1")
+		correct = await wait_until(_upgrade_seen.bind(read, 2, 1), 8000)
+	if correct:
+		publish_probe_command(session["outs"][1] + ".upgrade", "2")
+		correct = await wait_until(_upgrade_seen.bind(read, 2, 2), 8000)
 	if correct:
 		launch.call(false, "watch")
-		correct = await wait_until(_upgrade_seen.bind(read, 3), 25000)
+		correct = await wait_until(_upgrade_seen.bind(read, 3, 2), 25000)
 	if not correct:
 		for i in session["outs"].size():
 			printerr("FAIL ballista_placement_two_players: peer %d %s" % [i, read.call(i)])
@@ -150,7 +155,7 @@ func _test_ballista_placement_two_players() -> int:
 func _ballista_seen(read: Callable, count: int) -> bool:
 	var client: Dictionary = read.call(1)
 	var id := int(str(client.get("id", "0")))
-	if id <= 1 or client.get("stone", -1) != 0:
+	if id <= 1:
 		return false
 	for i in count:
 		var peer: Dictionary = read.call(i)
@@ -165,15 +170,19 @@ func _ballista_seen(read: Callable, count: int) -> bool:
 	return true
 
 
-func _upgrade_seen(read: Callable, count: int) -> bool:
-	if not _ballista_seen(read, count) or read.call(1).get("wood", -1) != 0:
+func _upgrade_seen(read: Callable, count: int, upgrade: int) -> bool:
+	if not _ballista_seen(read, count):
+		return false
+	var client: Dictionary = read.call(1)
+	var remaining := Vector2i(20, 16) if upgrade == 1 else Vector2i.ZERO
+	if Vector2i(int(client.get("wood", -1)), int(client.get("stone", -1))) != remaining:
 		return false
 	for i in count:
 		var peer: Dictionary = read.call(i)
 		if (
-			peer.get("ballista_upgrade") != 1
-			or peer.get("ballista_hp") != 84
-			or peer.get("ballista_range") != 152.0
+			peer.get("ballista_upgrade") != upgrade
+			or peer.get("ballista_hp") != (84 if upgrade == 1 else 104)
+			or peer.get("ballista_range") != (152.0 if upgrade == 1 else 168.0)
 		):
 			return false
 	return true
