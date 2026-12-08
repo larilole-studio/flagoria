@@ -13,7 +13,7 @@ const FULL_GROUND := [
 
 class Shape:
 	var bounds: Rect2i
-	var texture: ImageTexture
+	var region: Rect2i
 
 
 class Cast:
@@ -26,7 +26,8 @@ class Cast:
 
 var _map: TileMap
 var _casts: Dictionary[int, Cast] = {}
-var _shapes: Dictionary[Array, Shape] = {}
+var _masks: Dictionary[Shape, Image] = {}
+var _texture: ImageTexture
 var _coast: Dictionary[Vector2i, Array] = {}
 var _atlas_image: Image
 
@@ -46,9 +47,7 @@ func _init(map: TileMap) -> void:
 			_coast[TileCatalog.TILES[tile_name]["atlas"]] = []
 
 
-func shape(key: Array, foot: PackedVector2Array, length: int, clear: Array[Rect2i]) -> Shape:
-	if _shapes.has(key):
-		return _shapes[key]
+func define_shape(foot: PackedVector2Array, length: int, clear: Array[Rect2i]) -> Shape:
 	var extents := Rect2(foot[0], Vector2.ZERO)
 	for point: Vector2 in foot:
 		extents = extents.expand(point)
@@ -70,9 +69,23 @@ func shape(key: Array, foot: PackedVector2Array, length: int, clear: Array[Rect2
 		)
 		if clipped.has_area():
 			mask.fill_rect(clipped, Color.TRANSPARENT)
-	result.texture = ImageTexture.create_from_image(mask)
-	_shapes[key] = result
+	_masks[result] = mask
 	return result
+
+
+func bake() -> void:
+	var size := Vector2i.ZERO
+	for piece: Shape in _masks:
+		piece.region = Rect2i(size.x, 0, piece.bounds.size.x, piece.bounds.size.y)
+		size.x += piece.region.size.x
+		size.y = maxi(size.y, piece.region.size.y)
+	var atlas := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	for piece: Shape in _masks:
+		atlas.blit_rect(
+			_masks[piece], Rect2i(Vector2i.ZERO, piece.region.size), piece.region.position
+		)
+	_texture = ImageTexture.create_from_image(atlas)
+	_masks.clear()
 
 
 func place(
@@ -172,20 +185,10 @@ func _coast_regions(atlas: Vector2i) -> Array:
 
 
 func _draw() -> void:
-	var batches: Dictionary[Shape, Array] = {}
 	for cast: Cast in _casts.values():
 		for index in cast.shapes.size():
 			var piece := cast.shapes[index]
-			if not batches.has(piece):
-				batches[piece] = []
-			batches[piece].append([cast.origin + piece.bounds.position, cast.regions[index]])
-	for piece: Shape in batches:
-		for entry: Array in batches[piece]:
-			var origin: Vector2i = entry[0]
-			for region: Rect2i in entry[1]:
-				if region.position == origin and region.size == piece.bounds.size:
-					draw_texture(piece.texture, Vector2(origin))
-				else:
-					draw_texture_rect_region(
-						piece.texture, Rect2(region), Rect2(region.position - origin, region.size)
-					)
+			var origin := cast.origin + piece.bounds.position
+			for region: Rect2i in cast.regions[index]:
+				var uv := Rect2i(piece.region.position + region.position - origin, region.size)
+				draw_texture_rect_region(_texture, Rect2(region), Rect2(uv))

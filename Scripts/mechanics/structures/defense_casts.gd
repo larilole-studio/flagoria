@@ -1,5 +1,6 @@
 extends "res://Scripts/mechanics/structures/ground_cast.gd"
 
+const ELEVATION := 16.0
 const LENGTH := 7
 const FOOT := [
 	Vector2(7, 53),
@@ -15,6 +16,9 @@ const DOOR_APPROACH := Rect2i(16, 57, 12, 12)
 
 static var _placed_textures: Dictionary[Texture2D, Texture2D] = {}
 
+var _base: Shape
+var _join_shapes: Dictionary[Array, Shape] = {}
+
 
 static func placed_texture(source: Texture2D) -> Texture2D:
 	if not _placed_textures.has(source):
@@ -27,29 +31,33 @@ static func placed_texture(source: Texture2D) -> Texture2D:
 	return _placed_textures[source]
 
 
-func place_defense(
-	id: int, plot: Vector2i, origin: Vector2i, elevation: float, joins: Array
-) -> void:
+func _init(map: TileMap) -> void:
+	super(map)
+	_base = define_shape(PackedVector2Array(FOOT), LENGTH, [DOOR_APPROACH])
+	for offset: Vector2i in WallSolver.RING_AT:
+		for side: String in WallSolver.RING_ARMS[WallSolver.RING_AT[offset]]:
+			var step := WallSolver.STEPS["NESW".find(side)]
+			for stone: bool in [false, true]:
+				var footing := foundation_shape(offset, step, stone, false)
+				var start := footing[0] + Vector2(0, ELEVATION)
+				var end := footing[1] + Vector2(0, ELEVATION)
+				var across := footing[2]
+				var polygon := PackedVector2Array(
+					[start - across, end - across, end + across, start + across]
+				)
+				_join_shapes[[offset, step, stone]] = define_shape(polygon, LENGTH, [DOOR_APPROACH])
+	bake()
+
+
+func place_defense(id: int, plot: Vector2i, origin: Vector2i, joins: Array) -> void:
 	# Both defense types use the same upright sprite at every plot rotation.
-	var pieces: Array[Shape] = [
-		shape(["bastion", 0], PackedVector2Array(FOOT), LENGTH, [DOOR_APPROACH])
-	]
+	var pieces: Array[Shape] = [_base]
 	var gates: Array[Vector2i] = []
 	for join: Array in joins:
-		var offset: Vector2i = join[0]
-		var step: Vector2i = join[1]
-		var stone: bool = join[2]
 		if join[3]:
-			gates.append(plot + offset + step)
-			continue
-		var footing := foundation_shape(offset, step, stone, false)
-		var start := footing[0] + Vector2(0, elevation)
-		var end := footing[1] + Vector2(0, elevation)
-		var across := footing[2]
-		var polygon := PackedVector2Array(
-			[start - across, end - across, end + across, start + across]
-		)
-		pieces.append(shape(["join", offset, step, stone], polygon, LENGTH, [DOOR_APPROACH]))
+			gates.append(plot + join[0] + join[1])
+		else:
+			pieces.append(_join_shapes[[join[0], join[1], join[2]]])
 	place(id, origin, pieces, gates)
 
 

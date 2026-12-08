@@ -27,7 +27,7 @@ const MILL_FEET := [
 
 const DefenseCasts := preload("res://Scripts/mechanics/structures/defense_casts.gd")
 const TOWER := DefenseStats.WOOD
-const TOWER_ELEVATION := 16.0
+const TOWER_ELEVATION := DefenseCasts.ELEVATION
 const TOWER_BLUE := preload("res://art/structures/tower_bastion_blue.png")
 const TOWER_RED := preload("res://art/structures/tower_bastion_red.png")
 const TOWER_NEUTRAL := preload("res://art/structures/tower_bastion_neutral.png")
@@ -108,7 +108,7 @@ func _attach_tower(id: int, top_left: Vector2i) -> void:
 	if _defense_casts == null:
 		_defense_casts = DefenseCasts.new(_map)
 		_map.add_child(_defense_casts)
-	_defense_casts.place_defense(id, top_left, Vector2i(_sprites[id].position), TOWER_ELEVATION, [])
+	_defense_casts.place_defense(id, top_left, Vector2i(_sprites[id].position), [])
 
 
 func _attach(id: int, at: Vector2, angle: float) -> void:
@@ -241,9 +241,7 @@ func sync_wall_joins(walls: Dictionary) -> void:
 					joins.append([offset, step, stone, stone and neighbor.get("gate", false)])
 		var at := _map.map_to_local(origin) - Vector2(8, 8)
 		if joins != _wall_joins.get(id, []):
-			_defense_casts.place_defense(
-				id, origin, Vector2i(_sprites[id].position), TOWER_ELEVATION, joins
-			)
+			_defense_casts.place_defense(id, origin, Vector2i(_sprites[id].position), joins)
 		_update_joins(id, "BastionFoundation", Transform2D(0.0, at), joins, _draw_foundation)
 	for id: int in _castles:
 		var castle_transform := _castles[id].transform.translated_local(CASTLE_ELEVATION)
