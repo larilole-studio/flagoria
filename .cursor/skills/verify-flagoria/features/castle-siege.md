@@ -1,6 +1,7 @@
 # Castle siege
 
 Drive: drives/castle_siege.gd
+Source: Scripts/mechanics/structures/castle_casts.gd
 Source: Scripts/mechanics/conquest/tower_capture.gd
 
 Starting castle flags resist capture while the castle has any HP. A breach

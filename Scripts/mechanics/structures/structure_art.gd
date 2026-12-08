@@ -1,6 +1,7 @@
 extends RefCounted
 ## Structure elevation sprites. The tilemap retains the gameplay footprint.
 
+const CastleCasts := preload("res://Scripts/mechanics/structures/castle_casts.gd")
 const CASTLE_BLUE := "res://art/structures/castle_a_blue.png"
 const CASTLE_RED := "res://art/structures/castle_a_red.png"
 const CASTLE_NEUTRAL := "res://art/structures/castle_a_neutral.png"
@@ -56,6 +57,8 @@ var _map: TileMap
 var _defense_casts: DefenseCasts
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
+var _castle_casts: CastleCasts
+var _castle_turns: Dictionary[int, int] = {}
 var _castles: Dictionary[int, Sprite2D] = {}
 var _production_casts: ProductionCasts
 var _production: Dictionary[int, Dictionary] = {}
@@ -97,6 +100,11 @@ func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void
 	_attach(id, base - CASTLE_ELEVATION.rotated(angle), angle)
 	update_owner(id, owner, "castle")
 	_castles[id] = _sprites[id]
+	_castle_turns[id] = turns
+	if _castle_casts == null:
+		_castle_casts = CastleCasts.new(_map, CASTLE_ELEVATION)
+		_map.add_child(_castle_casts)
+	_castle_casts.place_castle(id, Vector2i(_castles[id].position.round()), turns, [])
 
 
 func _attach_tower(id: int, top_left: Vector2i) -> void:
@@ -244,6 +252,10 @@ func sync_wall_joins(walls: Dictionary) -> void:
 	for id: int in _castles:
 		var castle_transform := _castles[id].transform.translated_local(CASTLE_ELEVATION)
 		var joins := _castle_joins(castle_transform, walls)
+		if joins != _wall_joins.get(id, []):
+			_castle_casts.place_castle(
+				id, Vector2i(_castles[id].position.round()), _castle_turns[id], joins
+			)
 		_update_joins(
 			id,
 			"CastleAttachments",
@@ -453,7 +465,9 @@ func erase(id: int) -> void:
 	if _production.erase(id):
 		_production_casts.erase(id)
 	_tower_origins.erase(id)
-	_castles.erase(id)
+	if _castles.erase(id):
+		_castle_casts.erase(id)
+		_castle_turns.erase(id)
 	if _sprites.has(id):
 		var sprite := _sprites[id]
 		_map.remove_child(sprite)
