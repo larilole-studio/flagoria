@@ -72,6 +72,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Regrowth sync messages](./regrow-sync.md) — one `apply_regrow_cells` per regrowth tick, applied only when the host (peer 1) sent it.
 - [Tree sprouts](./tree-sprouts.md) — trees, including birch trunks, sprout where a biome is below its target tree share, host-decided, batched `apply_sprout_cells`, kept in saves and join lists.
 - [Generated tree canopies](./tree-canopies.md) — pixel-grid canopy size and generated-tree comparison (#966).
+- [Tree ground casts](./tree-ground-casts.md) — shared southeast casts for live trunks and stumps on grass, sand and island edges.
 - [Dead player cuts nothing](./dead-player-cut.md) — interact-mode taps and drags ignored while the hero is dead, host refuses `request_cut` from a dead peer.
 - [Cut request limit](./cut-rate-limit.md) — host-side per-peer bucket on `request_cut` (162 at once, 162.5 a second), drops a flood with no reply, never limits a real drag or walk.
 - [Explored map](./explored-map.md) — parchment full map from Map or M; cells revealed within 10 cells of the hero.

@@ -33,6 +33,17 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 		TileCatalog.PINE: true,
 		TileCatalog.TREE_BIRCH_TOP: true,
 	}
+	var cleaned_tree_bases := [
+		TileCatalog.TREE_PINE_BOTTOM,
+		TileCatalog.TREE_BIRCH_BOTTOM,
+		TileCatalog.TREE_APPLE_BOTTOM,
+		TileCatalog.TREE_AUTUMN_BOTTOM,
+		TileCatalog.TREE_OAK_TALL_BOTTOM,
+		TileCatalog.TREE_BIG_OAK_BL,
+		TileCatalog.TREE_BIG_OAK_BR,
+		TileCatalog.TREE_PINE_SMALL,
+		TileCatalog.STUMP,
+	]
 	var restyled_ground := {
 		TileCatalog.GRASS_A: true,
 		TileCatalog.GRASS_B: true,
@@ -56,9 +67,11 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 	var rows := v4.get_height() / 16
 	var fail := 0
 	var coast_ink := Color("#2a2238")
+	var cast_ink := Color("#3d3a5c")
 	for cy in rows:
 		for cx in cols:
-			if redrawn.has(Vector2i(cx, cy)):
+			var atlas := Vector2i(cx, cy)
+			if redrawn.has(atlas):
 				continue
 			var ox := cx * 16
 			var oy := cy * 16
@@ -77,11 +90,14 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 					var p3 := v3.get_pixel(ox + x, oy + y)
 					var p4 := v4.get_pixel(ox + x, oy + y)
 					var recolored := (
-						restyled_ground.has(Vector2i(cx, cy))
+						restyled_ground.has(atlas)
 						and p3.a == p4.a
 						and (p3 == coast_ink) == (p4 == coast_ink)
 					)
-					if p3 != p4 and not recolored:
+					var foot_mark_removed := (
+						atlas in cleaned_tree_bases and p3 == cast_ink and p4.a == 0.0
+					)
+					if p3 != p4 and not recolored and not foot_mark_removed:
 						printerr(
 							(
 								"FAIL structure_final_tiles: cell (%d,%d) pixel (%d,%d) changed"
