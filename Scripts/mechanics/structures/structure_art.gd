@@ -9,6 +9,7 @@ const CASTLE_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)
 ]
 
+const ProductionCasts := preload("res://Scripts/mechanics/structures/production_casts.gd")
 const PRODUCTION_SIZE := Vector2i(3, 2)
 # The mine's northeast plot cell has no backing tile. Its north and east
 # edges both lead diagonally to the boulder instead of ending in grass.
@@ -56,6 +57,7 @@ var _defense_casts: DefenseCasts
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
 var _castles: Dictionary[int, Sprite2D] = {}
+var _production_casts: ProductionCasts
 var _production: Dictionary[int, Dictionary] = {}
 var _attachments: Dictionary[int, Node2D] = {}
 var _wall_joins: Dictionary[int, Array] = {}
@@ -79,16 +81,12 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 
 
 func _remember_production(id: int, mine: bool, top_left: Vector2i, turns: int) -> void:
-	var pose := Transform2D(
-		FootprintOrientation.angle_rad(turns), MineCart.footprint_position(_map, top_left, turns)
-	)
-	pose.origin -= pose.basis_xform(MineCart.FOOTPRINT_CENTER)
-	var art_shift := Vector2.ZERO
-	if not mine:
-		# Match the mill animation's offset and pivot on rotated plots.
-		art_shift = pose.affine_inverse() * _map.map_to_local(top_left + Vector2i.ONE)
-		art_shift -= SawmillAnim.FOOTPRINT_CENTER
-	_production[id] = {"pose": pose, "art_shift": art_shift, "mine": mine}
+	if _production_casts == null:
+		_production_casts = ProductionCasts.new(_map, MINE_FEET, MILL_FEET, PRODUCTION_SIZE)
+		_map.add_child(_production_casts)
+	var plot := ProductionCasts.layout(_map, top_left, mine, turns)
+	_production[id] = plot
+	_production_casts.place_production(id, plot, [])
 
 
 func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void:
@@ -257,14 +255,10 @@ func sync_wall_joins(walls: Dictionary) -> void:
 
 	for id: int in _production:
 		var plot: Dictionary = _production[id]
-		_update_joins(
-			id,
-			"ProductionAttachments",
-			plot["pose"],
-			_production_joins(plot, walls),
-			_draw_production_joins,
-			-1
-		)
+		var joins := _production_joins(plot, walls)
+		if joins != _wall_joins.get(id, []):
+			_production_casts.place_production(id, plot, joins)
+		_update_joins(id, "ProductionAttachments", plot["pose"], joins, _draw_production_joins, -1)
 
 
 func _production_joins(plot: Dictionary, walls: Dictionary) -> Array:
@@ -276,9 +270,7 @@ func _production_joins(plot: Dictionary, walls: Dictionary) -> Array:
 	for side in WallSolver.STEPS.size():
 		var step := WallSolver.STEPS[side]
 		for index in feet[side].size():
-			var offset := Vector2i(index, 0 if step.y < 0 else PRODUCTION_SIZE.y - 1)
-			if step.x != 0:
-				offset = Vector2i(0 if step.x < 0 else PRODUCTION_SIZE.x - 1, index)
+			var offset := ProductionCasts.join_cell(step, index, PRODUCTION_SIZE)
 			var center := Vector2(offset * 16) + Vector2(8, 8)
 			var neighbor := _map.local_to_map(pose * (center + Vector2(step * 16)))
 			var wall: Dictionary = walls.get(neighbor, {})
@@ -288,7 +280,19 @@ func _production_joins(plot: Dictionary, walls: Dictionary) -> Array:
 			var footing: Vector2 = feet[side][index] + shift
 			var apron: bool = wall.get("gate", false) or (step == Vector2i.DOWN and index == 1)
 			var reach := 6 if family == WallSolver.STONE else 4
-			joins.append([center + Vector2(step * (8 + reach)), footing, step, mine, apron])
+			joins.append(
+				[
+					center + Vector2(step * (8 + reach)),
+					footing,
+					step,
+					mine,
+					apron,
+					side,
+					index,
+					reach,
+					neighbor
+				]
+			)
 	return joins
 
 
@@ -446,7 +450,8 @@ func erase(id: int) -> void:
 		_defense_casts.erase(id)
 	_erase_attachment(id)
 	_wall_joins.erase(id)
-	_production.erase(id)
+	if _production.erase(id):
+		_production_casts.erase(id)
 	_tower_origins.erase(id)
 	_castles.erase(id)
 	if _sprites.has(id):
