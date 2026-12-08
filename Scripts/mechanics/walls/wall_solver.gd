@@ -66,20 +66,18 @@ static func ring_at(offset: Vector2i) -> String:
 	return RING_AT.get(offset, "")
 
 
-static func solve(walls: Dictionary) -> Dictionary:
+static func solve(walls: Dictionary, exterior_cells: Dictionary = {}) -> Dictionary:
 	## cell -> {"family", "gate", "open", "damage", "ring"}. Missing keys: closed
 	## undamaged stone. Returns TileCatalog names. Every entry is a neighbour.
 	## Gate N+S is GATE_V, else GATE_H. CORNER_OUT flips to CORNER_IN in a notch.
 	## Damage applies to plain H and V only.
-	var outside := _outside(walls)
+	if exterior_cells.is_empty():
+		exterior_cells = outside(walls)
 	var out := {}
 	for cell: Vector2i in walls:
 		var w: Dictionary = walls[cell]
 		var family: String = w.get("family", STONE)
-		var mask := 0
-		for i in STEPS.size():
-			if walls.has(cell + STEPS[i]):
-				mask |= 1 << i
+		var mask := neighbor_mask(walls, cell)
 		if family == TOWER:
 			out[cell] = _tower_piece(str(w.get("ring", "")), mask)
 			continue
@@ -92,7 +90,10 @@ static func solve(walls: Dictionary) -> Dictionary:
 			piece = MASK_TABLE[mask]
 			if piece.begins_with("CORNER_OUT_"):
 				var q := piece.right(2)
-				if outside.has(cell + BEND_STEP[q]) and not outside.has(cell - BEND_STEP[q]):
+				if (
+					exterior_cells.has(cell + BEND_STEP[q])
+					and not exterior_cells.has(cell - BEND_STEP[q])
+				):
 					piece = "CORNER_IN_" + q
 			var damage: String = w.get("damage", "")
 			if (
@@ -103,6 +104,14 @@ static func solve(walls: Dictionary) -> Dictionary:
 				piece += "_DMG_" + damage
 		out[cell] = family + "_" + piece
 	return out
+
+
+static func neighbor_mask(walls: Dictionary, cell: Vector2i) -> int:
+	var mask := 0
+	for i in STEPS.size():
+		if walls.has(cell + STEPS[i]):
+			mask |= 1 << i
+	return mask
 
 
 static func caps(walls: Dictionary) -> Dictionary:
@@ -138,7 +147,7 @@ static func _tower_piece(ring: String, mask: int) -> String:
 	return "TOWER_STONE_%s_%s" % [ring, "X" if arms.is_empty() else arms]
 
 
-static func _outside(walls: Dictionary) -> Dictionary:
+static func outside(walls: Dictionary) -> Dictionary:
 	## Non-wall cells reachable from the edge of the walls' bounding box grown
 	## by one cell. Everything else in the box is enclosed.
 	var outside := {}

@@ -238,7 +238,7 @@ func sync_wall_joins(walls: Dictionary) -> void:
 				var neighbor: Dictionary = walls.get(origin + offset + step, {})
 				if not neighbor.is_empty():
 					var stone: bool = neighbor["family"] == WallSolver.STONE
-					joins.append([offset, step, stone, stone and neighbor.get("gate", false)])
+					joins.append([offset, step, stone, neighbor.get("gate", false)])
 		var at := _map.map_to_local(origin) - Vector2(8, 8)
 		if joins != _wall_joins.get(id, []):
 			_defense_casts.place_defense(id, origin, Vector2i(_sprites[id].position), joins)
@@ -392,7 +392,7 @@ static func _draw_castle_joins(attachment: Node2D, joins: Array) -> void:
 
 static func _draw_foundation(foundation: Node2D, joins: Array) -> void:
 	for join: Array in joins:
-		_draw_foundation_piece(foundation, join[0], join[1], join[2], join[3])
+		_draw_foundation_piece(foundation, join[0], join[1], join[2], join[2] and join[3])
 
 
 static func _draw_foundation_piece(
