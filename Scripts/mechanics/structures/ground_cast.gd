@@ -196,3 +196,45 @@ func _draw() -> void:
 			for region: Rect2i in cast.regions[index]:
 				var uv := Rect2i(piece.region.position + region.position - origin, region.size)
 				draw_texture_rect_region(_texture, Rect2(region), Rect2(uv))
+
+
+func _draw_indexed() -> void:
+	# Submit all visible atlas regions as one indexed draw.
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var atlas_size := _texture.get_size()
+	for cast: Cast in _casts.values():
+		for index in cast.shapes.size():
+			var shape := cast.shapes[index]
+			var origin := cast.origin + shape.bounds.position
+			for region: Rect2i in cast.regions[index]:
+				var uv := Vector2(shape.region.position + region.position - origin) / atlas_size
+				var span := Vector2(region.size) / atlas_size
+				var offset := points.size()
+				indices.append_array(
+					[offset, offset + 1, offset + 2, offset, offset + 2, offset + 3]
+				)
+				(
+					points
+					. append_array(
+						[
+							Vector2(region.position),
+							Vector2(region.end.x, region.position.y),
+							Vector2(region.end),
+							Vector2(region.position.x, region.end.y),
+						]
+					)
+				)
+				uvs.append_array([uv, uv + Vector2(span.x, 0), uv + span, uv + Vector2(0, span.y)])
+	if not indices.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(
+			get_canvas_item(),
+			indices,
+			points,
+			PackedColorArray([Color.WHITE]),
+			uvs,
+			PackedInt32Array(),
+			PackedFloat32Array(),
+			_texture.get_rid()
+		)
