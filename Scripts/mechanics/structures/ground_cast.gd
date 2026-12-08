@@ -1,0 +1,194 @@
+extends Node2D
+## Draws shared southeast cast textures on the ground canvas.
+
+const INK := Color("#3d3a5c")
+const FULL_GROUND := [
+	TileCatalog.GRASS_A,
+	TileCatalog.GRASS_B,
+	TileCatalog.GRASS_C,
+	TileCatalog.GRASS_D,
+	TileCatalog.SAND,
+]
+
+
+class Shape:
+	var bounds: Rect2i
+	var region: Rect2i
+
+
+class Cast:
+	var origin: Vector2i
+	var shapes: Array[Shape]
+	var cells: Rect2i
+	var regions: Array = []
+	var excluded_cells: Array[Vector2i]
+
+
+var _map: TileMap
+var _casts: Dictionary[int, Cast] = {}
+var _masks: Dictionary[Shape, Image] = {}
+var _texture: ImageTexture
+var _coast: Dictionary[Vector2i, Array] = {}
+var _atlas_image: Image
+
+
+func _init(map: TileMap) -> void:
+	_map = map
+	name = "GroundCasts"
+	z_index = _map.get_layer_z_index(0)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_map.ground_changed.connect(_refresh)
+	for tile_name: String in TileCatalog.TILES:
+		if (
+			tile_name.begins_with("ISLAND_BLOB_")
+			or tile_name.begins_with("GRASS_EDGE_")
+			or tile_name.begins_with("GRASS_CORNER_")
+		):
+			_coast[TileCatalog.TILES[tile_name]["atlas"]] = []
+
+
+func define_shape(foot: PackedVector2Array, length: int, clear: Array[Rect2i]) -> Shape:
+	var extents := Rect2(foot[0], Vector2.ZERO)
+	for point: Vector2 in foot:
+		extents = extents.expand(point)
+	var origin := Vector2i(extents.position.floor())
+	var end := Vector2i(extents.end.ceil())
+	var result := Shape.new()
+	result.bounds = Rect2i(origin, end + Vector2i.ONE * length - origin)
+	var mask := Image.create_empty(
+		result.bounds.size.x, result.bounds.size.y, false, Image.FORMAT_RGBA8
+	)
+	for y in range(origin.y, end.y):
+		for x in range(origin.x, end.x):
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), foot):
+				for distance in range(length + 1):
+					mask.set_pixelv(Vector2i(x, y) - origin + Vector2i.ONE * distance, INK)
+	for area: Rect2i in clear:
+		var clipped := Rect2i(area.position - origin, area.size).intersection(
+			Rect2i(Vector2i.ZERO, mask.get_size())
+		)
+		if clipped.has_area():
+			mask.fill_rect(clipped, Color.TRANSPARENT)
+	_masks[result] = mask
+	return result
+
+
+func bake() -> void:
+	var size := Vector2i.ZERO
+	for piece: Shape in _masks:
+		piece.region = Rect2i(size.x, 0, piece.bounds.size.x, piece.bounds.size.y)
+		size.x += piece.region.size.x
+		size.y = maxi(size.y, piece.region.size.y)
+	var atlas := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	for piece: Shape in _masks:
+		atlas.blit_rect(
+			_masks[piece], Rect2i(Vector2i.ZERO, piece.region.size), piece.region.position
+		)
+	_texture = ImageTexture.create_from_image(atlas)
+	_masks.clear()
+
+
+func place(
+	id: int, origin: Vector2i, shapes: Array[Shape], excluded_cells: Array[Vector2i] = []
+) -> void:
+	var cast := Cast.new()
+	cast.origin = origin
+	cast.shapes = shapes
+	cast.excluded_cells = excluded_cells
+	var bounds := shapes[0].bounds
+	for piece: Shape in shapes:
+		bounds = bounds.merge(piece.bounds)
+	cast.cells = _cells_for(Rect2i(bounds.position + origin, bounds.size))
+	_casts[id] = cast
+	_clip(cast)
+	queue_redraw()
+
+
+func erase(id: int) -> void:
+	if _casts.erase(id):
+		queue_redraw()
+
+
+func _cells_for(bounds: Rect2i) -> Rect2i:
+	var first := _map.local_to_map(Vector2(bounds.position))
+	var last := _map.local_to_map(Vector2(bounds.end - Vector2i.ONE))
+	return Rect2i(first, last - first + Vector2i.ONE)
+
+
+func _refresh(changed: Rect2i) -> void:
+	for cast: Cast in _casts.values():
+		if not changed.has_area() or cast.cells.intersects(changed):
+			_clip(cast)
+			queue_redraw()
+
+
+func _clip(cast: Cast) -> void:
+	cast.regions.clear()
+	for piece: Shape in cast.shapes:
+		var bounds := Rect2i(piece.bounds.position + cast.origin, piece.bounds.size)
+		cast.regions.append(_regions(bounds, cast.excluded_cells))
+
+
+func _regions(bounds: Rect2i, excluded_cells: Array[Vector2i]) -> Array[Rect2i]:
+	var cells := _cells_for(bounds)
+	var tile_size := _map.tile_set.tile_size
+	var regions: Array[Rect2i] = []
+	var full := true
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			var cell := Vector2i(x, y)
+			if cell in excluded_cells:
+				full = false
+				continue
+			var atlas := _map.get_cell_atlas_coords(0, cell)
+			var corner := Vector2i(_map.map_to_local(cell) - Vector2(tile_size) / 2.0)
+			if atlas in FULL_GROUND:
+				regions.append(bounds.intersection(Rect2i(corner, tile_size)))
+				continue
+			var land := _coast_regions(atlas)
+			if land.size() == 1 and land[0] == Rect2i(Vector2i.ZERO, tile_size):
+				regions.append(bounds.intersection(Rect2i(corner, tile_size)))
+				continue
+			full = false
+			for part: Rect2i in land:
+				var clipped := bounds.intersection(Rect2i(corner + part.position, part.size))
+				if clipped.has_area():
+					regions.append(clipped)
+	if full:
+		return [bounds]
+	return regions
+
+
+func _coast_regions(atlas: Vector2i) -> Array:
+	if not _coast.has(atlas):
+		return []
+	var regions: Array = _coast[atlas]
+	if not regions.is_empty():
+		return regions
+	var source := _map.tile_set.get_source(TileCatalog.SOURCE_ID) as TileSetAtlasSource
+	if _atlas_image == null:
+		_atlas_image = source.texture.get_image()
+	var tile := _atlas_image.get_region(source.get_tile_texture_region(atlas))
+	if tile.detect_alpha() == Image.ALPHA_NONE:
+		regions.append(Rect2i(Vector2i.ZERO, tile.get_size()))
+		return regions
+	for y in tile.get_height():
+		var start := -1
+		for x in range(tile.get_width() + 1):
+			if x < tile.get_width() and tile.get_pixel(x, y).a > 0.0:
+				if start < 0:
+					start = x
+			elif start >= 0:
+				regions.append(Rect2i(start, y, x - start, 1))
+				start = -1
+	return regions
+
+
+func _draw() -> void:
+	for cast: Cast in _casts.values():
+		for index in cast.shapes.size():
+			var piece := cast.shapes[index]
+			var origin := cast.origin + piece.bounds.position
+			for region: Rect2i in cast.regions[index]:
+				var uv := Rect2i(piece.region.position + region.position - origin, region.size)
+				draw_texture_rect_region(_texture, Rect2(region), Rect2(uv))

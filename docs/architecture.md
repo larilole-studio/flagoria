@@ -128,6 +128,8 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/structures/building_health.gd`
 - `Scripts/mechanics/structures/building_levels.gd`
+- `Scripts/mechanics/structures/defense_casts.gd`
+- `Scripts/mechanics/structures/ground_cast.gd`
 - `Scripts/mechanics/structures/mine_cart.gd`
 - `Scripts/mechanics/structures/mine_production.gd`
 - `Scripts/mechanics/structures/placement_production.gd`
