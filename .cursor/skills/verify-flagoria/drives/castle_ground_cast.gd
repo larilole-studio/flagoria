@@ -15,19 +15,27 @@ func run() -> void:
 		done(false)
 		return
 	var rows: Array = []
-	for turns in 4:
-		var at := center + Vector2i(-12 + turns * 8, -1)
-		rows.append(["castle", 1 + turns % 2, at, turns])
-	if map.replace_structures(rows) != 4:
+	var count := 2 if profiling else 4
+	for slot in count:
+		var at := center + Vector2i(-12 + slot * 8, -1)
+		var turns := 0 if profiling else slot
+		if profiling:
+			at = center + Vector2i(-6 + slot * 12, -1)
+		rows.append(["castle", 1 + slot % 2, at, turns])
+	if map.replace_structures(rows) != count:
 		done(false)
 		return
-	var west := center + Vector2i(-12, -6)
+	var west := center + Vector2i(-6 if profiling else -12, -6)
 	map.replace_wall_cells_from_host([west, west + Vector2i.UP, west + Vector2i.UP * 2])
-	step("compare both team plinths at all four rotations")
-	await snapshot("castle-plinths")
 	if profiling:
 		done(await _profile(map))
 		return
+	step("compare both team plinths at all four rotations")
+	var cast := map.get_node("CastleGroundCasts") as Node2D
+	cast.hide()
+	await snapshot("castle-before")
+	cast.show()
+	await snapshot("castle-plinths")
 	done(true)
 
 

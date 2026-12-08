@@ -59,3 +59,7 @@ static func _rotated_rect(pose: Transform2D, rect: Rect2i) -> Rect2i:
 	var first := (pose * Vector2(rect.position)).round()
 	var last := (pose * Vector2(rect.end)).round()
 	return Rect2i(Vector2i(first.min(last)), Vector2i((last - first).abs()))
+
+
+func _draw() -> void:
+	_draw_indexed()
