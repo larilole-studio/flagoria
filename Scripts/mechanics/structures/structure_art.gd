@@ -25,30 +25,34 @@ const MILL_FEET := [
 	[Vector2(10, 10), Vector2(9, 24)],
 ]
 
+const DefenseCasts := preload("res://Scripts/mechanics/structures/defense_casts.gd")
 const TOWER := DefenseStats.WOOD
 const TOWER_ELEVATION := 16.0
-const TOWER_CAST_LENGTH := 7
-const TOWER_FOOT := [
-	Vector2(7, 53),
-	Vector2(37, 49),
-	Vector2(42, 52),
-	Vector2(40, 55),
-	Vector2(35, 58),
-	Vector2(22, 60),
-	Vector2(12, 61),
-	Vector2(7, 58)
-]
-const TOWER_DOOR_APPROACH := Rect2i(16, 57, 12, 12)
 const TOWER_BLUE := preload("res://art/structures/tower_bastion_blue.png")
 const TOWER_RED := preload("res://art/structures/tower_bastion_red.png")
 const TOWER_NEUTRAL := preload("res://art/structures/tower_bastion_neutral.png")
 const TOWER_MOBS := preload("res://art/structures/tower_bastion_mobs.png")
-const GroundCast := preload("res://Scripts/mechanics/structures/ground_cast.gd")
 
-static var _placed_tower_textures: Dictionary[Texture2D, Texture2D] = {}
+const MINE_BADGE := Vector2(6, 7)
+const MILL_BADGE := Vector2(11, 12)
+const TOWER_BADGE := Vector2(17, 34)
+const BADGE_ROWS := [
+	".IIIIIIII.",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLIDDDI",
+	"ILLLI.IDDI",
+	"ILII...IDI",
+	".I......I.",
+]
+
+static var _badge_textures: Dictionary[bool, Texture2D] = {}
 
 var _map: TileMap
-var _ground_cast: GroundCast
+var _defense_casts: DefenseCasts
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
 var _castles: Dictionary[int, Sprite2D] = {}
@@ -59,7 +63,6 @@ var _wall_joins: Dictionary[int, Array] = {}
 
 func _init(map: TileMap) -> void:
 	_map = map
-	_ground_cast = GroundCast.new(map)
 
 
 func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -> void:
@@ -67,8 +70,9 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 		"castle":
 			_attach_castle(id, top_left, owner, turns)
 		TOWER, DefenseStats.BALLISTA:
-			_attach_tower(id, top_left, owner)
-			_sprites[id].modulate = tower_tint(kind)
+			_attach_tower(id, top_left)
+			update_owner(id, owner, kind)
+			_sprites[id].self_modulate = tower_tint(kind)
 			set_tower_level(id, 0)
 		"mine", "sawmill":
 			_remember_production(id, kind == "mine", top_left, turns)
@@ -93,16 +97,18 @@ func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void
 	var angle := FootprintOrientation.angle_rad(turns)
 	# Raise the sprite from the footprint's feet. Wall joins keep the plot origin.
 	_attach(id, base - CASTLE_ELEVATION.rotated(angle), angle)
-	update_owner(id, owner, false)
+	update_owner(id, owner, "castle")
 	_castles[id] = _sprites[id]
 
 
-func _attach_tower(id: int, top_left: Vector2i, owner: int) -> void:
+func _attach_tower(id: int, top_left: Vector2i) -> void:
 	# The camera always sees the upright tower. The marker shows the plot's facing.
 	_attach(id, tower_position(_map, top_left), 0.0)
-	update_owner(id, owner, true)
 	_tower_origins[id] = top_left
-	_sync_tower_cast(id, [])
+	if _defense_casts == null:
+		_defense_casts = DefenseCasts.new(_map)
+		_map.add_child(_defense_casts)
+	_defense_casts.place_defense(id, top_left, Vector2i(_sprites[id].position), TOWER_ELEVATION, [])
 
 
 func _attach(id: int, at: Vector2, angle: float) -> void:
@@ -134,17 +140,68 @@ func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -
 		label.position = offset
 		label.rotation = -sprite.rotation
 		label.z_index = 2
+		label.modulate = sprite.self_modulate
 		label.add_theme_font_size_override("font_size", 10)
 		label.add_theme_constant_override("outline_size", 3)
 		sprite.add_child(label)
 	label.text = "Lv %d" % (level + 1)
 
 
-func update_owner(id: int, owner: int, is_tower: bool) -> void:
+func attach_production(id: int, kind: String, owner: int, sprite: AnimatedSprite2D) -> void:
+	set_level_marker(sprite, 0)
+	_update_badge(id, kind, owner, sprite)
+
+
+func _update_badge(id: int, kind: String, owner: int, production: AnimatedSprite2D) -> void:
+	var sprite: Node2D
+	var mount: Vector2
+	if production != null:
+		sprite = production
+		mount = production.offset + (MINE_BADGE if kind == "mine" else MILL_BADGE)
+	elif kind == TOWER or kind == DefenseStats.BALLISTA:
+		sprite = _sprites.get(id)
+		mount = TOWER_BADGE
+	else:
+		return
+	var badge := sprite.get_node_or_null("TeamClothBadge") as Sprite2D
+	if owner <= 0:
+		if badge != null:
+			badge.hide()
+		return
+	if badge == null:
+		badge = Sprite2D.new()
+		badge.name = "TeamClothBadge"
+		badge.centered = false
+		badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		badge.position = mount
+		sprite.add_child(badge)
+	badge.texture = _badge_texture(owner == 1)
+	badge.show()
+
+
+static func _badge_texture(blue: bool) -> Texture2D:
+	if not _badge_textures.has(blue):
+		var palette := {
+			"I": Color("#2a2238"),
+			"L": Color("#3b6fe0") if blue else Color("#e04a4a"),
+			"D": Color("#26439a") if blue else Color("#992e3e"),
+		}
+		var image := Image.create_empty(10, BADGE_ROWS.size(), false, Image.FORMAT_RGBA8)
+		for y in BADGE_ROWS.size():
+			var row: String = BADGE_ROWS[y]
+			for x in row.length():
+				if row[x] in palette:
+					image.set_pixel(x, y, palette[row[x]])
+		_badge_textures[blue] = ImageTexture.create_from_image(image)
+	return _badge_textures[blue]
+
+
+func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2D = null) -> void:
+	_update_badge(id, kind, owner, production)
 	if not _sprites.has(id):
 		return
-	if is_tower:
-		_sprites[id].texture = _placed_tower_texture(owner)
+	if DefenseStats.TYPES.has(kind):
+		_sprites[id].texture = DefenseCasts.placed_texture(tower_texture(owner))
 	else:
 		var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
 		_sprites[id].texture = load(path) as Texture2D
@@ -160,19 +217,6 @@ static func tower_texture(owner: int) -> Texture2D:
 			return TOWER_MOBS
 		_:
 			return TOWER_RED
-
-
-static func _placed_tower_texture(owner: int) -> Texture2D:
-	var source := tower_texture(owner)
-	if not _placed_tower_textures.has(source):
-		var image := source.get_image()
-		for y in image.get_height():
-			for x in image.get_width():
-				# The preview keeps its authored art. Placed towers cast on the map.
-				if image.get_pixel(x, y).to_rgba32() == 0x2a223838:
-					image.set_pixel(x, y, Color.TRANSPARENT)
-		_placed_tower_textures[source] = ImageTexture.create_from_image(image)
-	return _placed_tower_textures[source]
 
 
 static func tower_tint(kind: String) -> Color:
@@ -197,7 +241,9 @@ func sync_wall_joins(walls: Dictionary) -> void:
 					joins.append([offset, step, stone, stone and neighbor.get("gate", false)])
 		var at := _map.map_to_local(origin) - Vector2(8, 8)
 		if joins != _wall_joins.get(id, []):
-			_sync_tower_cast(id, joins)
+			_defense_casts.place_defense(
+				id, origin, Vector2i(_sprites[id].position), TOWER_ELEVATION, joins
+			)
 		_update_joins(id, "BastionFoundation", Transform2D(0.0, at), joins, _draw_foundation)
 	for id: int in _castles:
 		var castle_transform := _castles[id].transform.translated_local(CASTLE_ELEVATION)
@@ -351,61 +397,10 @@ static func _draw_foundation(foundation: Node2D, joins: Array) -> void:
 		_draw_foundation_piece(foundation, join[0], join[1], join[2], join[3])
 
 
-func _sync_tower_cast(id: int, joins: Array) -> void:
-	var sprite_origin := _sprites[id].position
-	var plot_origin := sprite_origin + Vector2(0, TOWER_ELEVATION)
-	var base := PackedVector2Array()
-	for point: Vector2 in TOWER_FOOT:
-		base.append(sprite_origin + point)
-	var feet: Array[PackedVector2Array] = [base]
-	var approach := TOWER_DOOR_APPROACH
-	approach.position += Vector2i(sprite_origin)
-	var clear: Array[Rect2i] = [approach]
-	for join: Array in joins:
-		var offset: Vector2i = join[0]
-		var step: Vector2i = join[1]
-		var gate: bool = join[3]
-		if gate:
-			var gate_origin := Vector2i(plot_origin) + (offset + step) * _map.tile_set.tile_size
-			clear.append(Rect2i(gate_origin, _map.tile_set.tile_size))
-			continue
-		var shape := _foundation_shape(offset, step, join[2], gate)
-		var footing := plot_origin + shape[0]
-		var end := plot_origin + shape[1]
-		var across := shape[2]
-		feet.append(
-			PackedVector2Array([footing - across, end - across, end + across, footing + across])
-		)
-	_ground_cast.set_cast(id, feet, TOWER_CAST_LENGTH, clear)
-
-
-static func _foundation_shape(
-	offset: Vector2i, step: Vector2i, stone: bool, gate: bool
-) -> Array[Vector2]:
-	# The upright sprite is narrower than its 48 px plot and its stone face
-	# starts below the rear wall row. Bring each solved arm into that face.
-	var edge := Vector2(offset * 16) + Vector2(8, 8) + Vector2(step * 8)
-	var footing := edge - Vector2(step * 8)
-	var end := edge + Vector2(step * 2)
-	if step.x != 0:
-		footing.y = maxf(footing.y, 25.0)
-	elif step.y < 0:
-		footing.x = clampf(footing.x, 14.0, 34.0)
-		footing.y = 27.0
-	elif stone:
-		# The castle's rear battlements are inset from the footprint edge.
-		end.y += 10.0
-	if gate:
-		end = edge + Vector2(step * 3)
-	var width := 8.0 if stone and step.y > 0 else 4.0
-	var across := Vector2(0, width) if step.x != 0 else Vector2(width, 0)
-	return [footing, end, across]
-
-
 static func _draw_foundation_piece(
 	foundation: Node2D, offset: Vector2i, step: Vector2i, stone: bool, gate: bool
 ) -> void:
-	var shape := _foundation_shape(offset, step, stone, gate)
+	var shape := DefenseCasts.foundation_shape(offset, step, stone, gate)
 	var footing := shape[0]
 	var end := shape[1]
 	var across := shape[2]
@@ -449,7 +444,8 @@ static func _draw_attachment_face(
 
 
 func erase(id: int) -> void:
-	_ground_cast.erase(id)
+	if _tower_origins.has(id):
+		_defense_casts.erase(id)
 	_erase_attachment(id)
 	_wall_joins.erase(id)
 	_production.erase(id)

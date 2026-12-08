@@ -1,6 +1,5 @@
-extends RefCounted
-## Cached pixel casts in map coordinates. Footings can rotate independently
-## of the southeast light direction, and joined footings share one mask.
+extends Node2D
+## Draws shared southeast cast textures on the ground canvas.
 
 const INK := Color("#3d3a5c")
 const FULL_GROUND := [
@@ -8,142 +7,185 @@ const FULL_GROUND := [
 	TileCatalog.GRASS_B,
 	TileCatalog.GRASS_C,
 	TileCatalog.GRASS_D,
-	TileCatalog.SAND
+	TileCatalog.SAND,
 ]
 
 
-class Cast:
+class Shape:
 	var bounds: Rect2i
+	var texture: ImageTexture
+
+
+class Cast:
+	var origin: Vector2i
+	var shapes: Array[Shape]
 	var cells: Rect2i
-	var mask: Image
-	var ground: Array[Vector2i] = []
-	var sprite: Sprite2D
+	var regions: Array = []
+	var excluded_cells: Array[Vector2i]
 
 
 var _map: TileMap
 var _casts: Dictionary[int, Cast] = {}
-var _unclipped: Dictionary[Array, ImageTexture] = {}
-var _coast: Dictionary[Vector2i, Image] = {}
+var _shapes: Dictionary[Array, Shape] = {}
+var _coast: Dictionary[Vector2i, Array] = {}
 var _atlas_image: Image
 
 
 func _init(map: TileMap) -> void:
 	_map = map
-	_map.connect(&"ground_changed", _refresh)
-	for name: String in TileCatalog.TILES:
-		if name.begins_with("ISLAND_BLOB_"):
-			_coast[TileCatalog.TILES[name]["atlas"]] = null
+	name = "GroundCasts"
+	z_index = _map.get_layer_z_index(0)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_map.ground_changed.connect(_refresh)
+	for tile_name: String in TileCatalog.TILES:
+		if (
+			tile_name.begins_with("ISLAND_BLOB_")
+			or tile_name.begins_with("GRASS_EDGE_")
+			or tile_name.begins_with("GRASS_CORNER_")
+		):
+			_coast[TileCatalog.TILES[tile_name]["atlas"]] = []
 
 
-func set_cast(id: int, feet: Array[PackedVector2Array], length: int, clear: Array[Rect2i]) -> void:
-	erase(id)
+func shape(key: Array, foot: PackedVector2Array, length: int, clear: Array[Rect2i]) -> Shape:
+	if _shapes.has(key):
+		return _shapes[key]
+	var extents := Rect2(foot[0], Vector2.ZERO)
+	for point: Vector2 in foot:
+		extents = extents.expand(point)
+	var origin := Vector2i(extents.position.floor())
+	var end := Vector2i(extents.end.ceil())
+	var result := Shape.new()
+	result.bounds = Rect2i(origin, end + Vector2i.ONE * length - origin)
+	var mask := Image.create_empty(
+		result.bounds.size.x, result.bounds.size.y, false, Image.FORMAT_RGBA8
+	)
+	for y in range(origin.y, end.y):
+		for x in range(origin.x, end.x):
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), foot):
+				for distance in range(length + 1):
+					mask.set_pixelv(Vector2i(x, y) - origin + Vector2i.ONE * distance, INK)
+	for area: Rect2i in clear:
+		var clipped := Rect2i(area.position - origin, area.size).intersection(
+			Rect2i(Vector2i.ZERO, mask.get_size())
+		)
+		if clipped.has_area():
+			mask.fill_rect(clipped, Color.TRANSPARENT)
+	result.texture = ImageTexture.create_from_image(mask)
+	_shapes[key] = result
+	return result
+
+
+func place(
+	id: int, origin: Vector2i, shapes: Array[Shape], excluded_cells: Array[Vector2i] = []
+) -> void:
 	var cast := Cast.new()
-	cast.mask = _project(feet, length, clear, cast)
-	var first := _map.local_to_map(Vector2(cast.bounds.position))
-	var last := _map.local_to_map(Vector2(cast.bounds.end - Vector2i.ONE))
-	cast.cells = Rect2i(first, last - first + Vector2i.ONE)
-	cast.sprite = Sprite2D.new()
-	cast.sprite.name = "GroundCast%d" % id
-	cast.sprite.centered = false
-	cast.sprite.position = Vector2(cast.bounds.position)
-	cast.sprite.z_index = _map.get_layer_z_index(0)
-	_map.add_child(cast.sprite)
+	cast.origin = origin
+	cast.shapes = shapes
+	cast.excluded_cells = excluded_cells
+	var bounds := shapes[0].bounds
+	for piece: Shape in shapes:
+		bounds = bounds.merge(piece.bounds)
+	cast.cells = _cells_for(Rect2i(bounds.position + origin, bounds.size))
 	_casts[id] = cast
-	_paint(cast)
+	_clip(cast)
+	queue_redraw()
 
 
 func erase(id: int) -> void:
-	if not _casts.has(id):
-		return
-	var sprite := _casts[id].sprite
-	_map.remove_child(sprite)
-	sprite.queue_free()
-	_casts.erase(id)
+	if _casts.erase(id):
+		queue_redraw()
 
 
-static func _project(
-	feet: Array[PackedVector2Array], length: int, clear: Array[Rect2i], cast: Cast
-) -> Image:
-	var extents := Rect2(feet[0][0], Vector2.ZERO)
-	for foot in feet:
-		for point in foot:
-			extents = extents.expand(point)
-	var origin := Vector2i(extents.position.floor())
-	var end := Vector2i(extents.end.ceil()) + Vector2i.ONE * length
-	cast.bounds = Rect2i(origin, end - origin)
-	var mask := Image.create_empty(
-		cast.bounds.size.x, cast.bounds.size.y, false, Image.FORMAT_RGBA8
-	)
-	for foot in feet:
-		for y in range(origin.y, end.y - length):
-			for x in range(origin.x, end.x - length):
-				var center := Vector2(x + 0.5, y + 0.5)
-				if Geometry2D.is_point_in_polygon(center, foot):
-					for distance in range(length + 1):
-						var pixel := Vector2i(x, y) - origin + Vector2i.ONE * distance
-						mask.set_pixelv(pixel, INK)
-	for area in clear:
-		var local_area := Rect2i(area.position - origin, area.size)
-		var clipped := local_area.intersection(Rect2i(Vector2i.ZERO, mask.get_size()))
-		if clipped.has_area():
-			mask.fill_rect(clipped, Color.TRANSPARENT)
-	return mask
+func _cells_for(bounds: Rect2i) -> Rect2i:
+	var first := _map.local_to_map(Vector2(bounds.position))
+	var last := _map.local_to_map(Vector2(bounds.end - Vector2i.ONE))
+	return Rect2i(first, last - first + Vector2i.ONE)
 
 
 func _refresh(changed: Rect2i) -> void:
 	for cast: Cast in _casts.values():
-		if cast.cells.intersects(changed):
-			_paint(cast)
+		if not changed.has_area() or cast.cells.intersects(changed):
+			_clip(cast)
+			queue_redraw()
 
 
-func _paint(cast: Cast) -> void:
-	var ground: Array[Vector2i] = []
-	var fully_on_land := true
-	for y in range(cast.cells.position.y, cast.cells.end.y):
-		for x in range(cast.cells.position.x, cast.cells.end.x):
-			var atlas := _map.get_cell_atlas_coords(0, Vector2i(x, y))
-			ground.append(atlas)
-			fully_on_land = fully_on_land and atlas in FULL_GROUND
-	if ground == cast.ground:
-		return
-	cast.ground = ground
-	if fully_on_land:
-		# Identical masks on open ground can share a texture and draw together.
-		var key := [cast.mask.get_size(), cast.mask.get_data()]
-		if not _unclipped.has(key):
-			_unclipped[key] = ImageTexture.create_from_image(cast.mask)
-		cast.sprite.texture = _unclipped[key]
-		return
-	var image := cast.mask.duplicate() as Image
+func _clip(cast: Cast) -> void:
+	cast.regions.clear()
+	for piece: Shape in cast.shapes:
+		var bounds := Rect2i(piece.bounds.position + cast.origin, piece.bounds.size)
+		cast.regions.append(_regions(bounds, cast.excluded_cells))
+
+
+func _regions(bounds: Rect2i, excluded_cells: Array[Vector2i]) -> Array[Rect2i]:
+	var cells := _cells_for(bounds)
 	var tile_size := _map.tile_set.tile_size
-	var index := 0
-	for y in range(cast.cells.position.y, cast.cells.end.y):
-		for x in range(cast.cells.position.x, cast.cells.end.x):
-			var atlas := ground[index]
-			index += 1
-			if atlas in FULL_GROUND:
+	var regions: Array[Rect2i] = []
+	var full := true
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			var cell := Vector2i(x, y)
+			if cell in excluded_cells:
+				full = false
 				continue
-			var corner := Vector2i(_map.map_to_local(Vector2i(x, y)) - Vector2(tile_size) / 2.0)
-			var tile_at := corner - cast.bounds.position
-			var area := Rect2i(tile_at, tile_size).intersection(
-				Rect2i(Vector2i.ZERO, image.get_size())
-			)
-			if _coast.has(atlas):
-				_clip_coast(image, area, tile_at, atlas)
-			else:
-				image.fill_rect(area, Color.TRANSPARENT)
-	cast.sprite.texture = ImageTexture.create_from_image(image)
+			var atlas := _map.get_cell_atlas_coords(0, cell)
+			var corner := Vector2i(_map.map_to_local(cell) - Vector2(tile_size) / 2.0)
+			if atlas in FULL_GROUND:
+				regions.append(bounds.intersection(Rect2i(corner, tile_size)))
+				continue
+			var land := _coast_regions(atlas)
+			if land.size() == 1 and land[0] == Rect2i(Vector2i.ZERO, tile_size):
+				regions.append(bounds.intersection(Rect2i(corner, tile_size)))
+				continue
+			full = false
+			for part: Rect2i in land:
+				var clipped := bounds.intersection(Rect2i(corner + part.position, part.size))
+				if clipped.has_area():
+					regions.append(clipped)
+	if full:
+		return [bounds]
+	return regions
 
 
-func _clip_coast(image: Image, area: Rect2i, tile_at: Vector2i, atlas: Vector2i) -> void:
-	if _coast[atlas] == null:
-		var source := _map.tile_set.get_source(TileCatalog.SOURCE_ID) as TileSetAtlasSource
-		if _atlas_image == null:
-			_atlas_image = source.texture.get_image()
-		_coast[atlas] = _atlas_image.get_region(source.get_tile_texture_region(atlas))
-	var coast := _coast[atlas]
-	for y in range(area.position.y, area.end.y):
-		for x in range(area.position.x, area.end.x):
-			var pixel := Vector2i(x, y)
-			if coast.get_pixelv(pixel - tile_at).a == 0.0:
-				image.set_pixelv(pixel, Color.TRANSPARENT)
+func _coast_regions(atlas: Vector2i) -> Array:
+	if not _coast.has(atlas):
+		return []
+	var regions: Array = _coast[atlas]
+	if not regions.is_empty():
+		return regions
+	var source := _map.tile_set.get_source(TileCatalog.SOURCE_ID) as TileSetAtlasSource
+	if _atlas_image == null:
+		_atlas_image = source.texture.get_image()
+	var tile := _atlas_image.get_region(source.get_tile_texture_region(atlas))
+	if tile.detect_alpha() == Image.ALPHA_NONE:
+		regions.append(Rect2i(Vector2i.ZERO, tile.get_size()))
+		return regions
+	for y in tile.get_height():
+		var start := -1
+		for x in range(tile.get_width() + 1):
+			if x < tile.get_width() and tile.get_pixel(x, y).a > 0.0:
+				if start < 0:
+					start = x
+			elif start >= 0:
+				regions.append(Rect2i(start, y, x - start, 1))
+				start = -1
+	return regions
+
+
+func _draw() -> void:
+	var batches: Dictionary[Shape, Array] = {}
+	for cast: Cast in _casts.values():
+		for index in cast.shapes.size():
+			var piece := cast.shapes[index]
+			if not batches.has(piece):
+				batches[piece] = []
+			batches[piece].append([cast.origin + piece.bounds.position, cast.regions[index]])
+	for piece: Shape in batches:
+		for entry: Array in batches[piece]:
+			var origin: Vector2i = entry[0]
+			for region: Rect2i in entry[1]:
+				if region.position == origin and region.size == piece.bounds.size:
+					draw_texture(piece.texture, Vector2(origin))
+				else:
+					draw_texture_rect_region(
+						piece.texture, Rect2(region), Rect2(region.position - origin, region.size)
+					)
