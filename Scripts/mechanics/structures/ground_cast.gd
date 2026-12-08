@@ -74,11 +74,15 @@ func define_shape(foot: PackedVector2Array, length: int, clear: Array[Rect2i]) -
 
 
 func bake() -> void:
+	const ATLAS_WIDTH := 1024
+	var cursor := Vector2i.ZERO
 	var size := Vector2i.ZERO
 	for piece: Shape in _masks:
-		piece.region = Rect2i(size.x, 0, piece.bounds.size.x, piece.bounds.size.y)
-		size.x += piece.region.size.x
-		size.y = maxi(size.y, piece.region.size.y)
+		if cursor.x + piece.bounds.size.x > ATLAS_WIDTH:
+			cursor = Vector2i(0, size.y)
+		piece.region = Rect2i(cursor, piece.bounds.size)
+		cursor.x = piece.region.end.x
+		size = size.max(piece.region.end)
 	var atlas := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for piece: Shape in _masks:
 		atlas.blit_rect(

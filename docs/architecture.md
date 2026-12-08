@@ -133,6 +133,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/structures/mine_cart.gd`
 - `Scripts/mechanics/structures/mine_production.gd`
 - `Scripts/mechanics/structures/placement_production.gd`
+- `Scripts/mechanics/structures/production_casts.gd`
 - `Scripts/mechanics/structures/production_upgrades.gd`
 - `Scripts/mechanics/structures/sawmill_anim.gd`
 - `Scripts/mechanics/structures/sawmill_production.gd`

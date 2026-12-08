@@ -148,6 +148,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Tower capture](./tower-capture.md) — flag towers taken by a lone other side or mobs standing by the flag for 5 s; the host decides, peers receive owner and progress (#274, #497).
 - [Defense towers](./defense-towers.md) — a player-owned flag tower shoots the nearest other living player in range; the host applies damage and a short tracer (#37).
 - [Bastion and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
+- [Mine and sawmill ground casts](./production-ground-casts.md) — shared cast footprints across plot rotations (#945).
 - [Stone Survey defense overlays](./stone-survey-defense.md) — stone range ticks and a silver-tipped bolt (#916).
 - [Defend a base against a raid wave](./wave-defense.md) — a displayed host, client and late-join defense check (#896).
 - [Flags held points](./flags-held-points.md) — 1 point per owned flag tower every 5 s (`flags_held`); the host awards, peers share the totals (#275, #497). The live timer is off while land score is on.
