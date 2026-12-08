@@ -117,6 +117,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Castle siege](./castle-siege.md) — breach a starting castle and capture its lowered flag (#782).
 - [Building health](./building-health.md) — sword and bomb damage, building destruction, and saved HP (#763).
 - [Wall and tower junctions](./wall-junctions.md) — mask pieces, collar overlays on stone, tower ring with the team flag, far corner flips when a loop closes.
+- [Wall and enclosure ground casts](./wall-ground-cast.md) — four-pixel southeast casts, open approaches and clear courtyards (#944).
 - [Stone wall fronts](./stone-wall-fronts.md) — thin caps and visible masonry courses on stone and moss walls.
 - [Walls and bridges](./walls-and-bridges.md) — wall solver and plank bridges, live via the build picker.
 - [Plank bridge corners and junctions](./bridge-junctions.md) — continuous L, T, and cross decks over water.
