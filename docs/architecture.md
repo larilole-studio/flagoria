@@ -146,6 +146,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/trees/chop_action.gd`
 - `Scripts/mechanics/trees/inventory.gd`
 - `Scripts/mechanics/trees/sprout_scheduler.gd`
+- `Scripts/mechanics/trees/tree_casts.gd`
 - `Scripts/mechanics/trees/tree_cuts.gd`
 - `Scripts/mechanics/trees/tree_sprouts.gd`
 

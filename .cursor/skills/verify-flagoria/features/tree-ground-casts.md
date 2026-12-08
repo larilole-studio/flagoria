@@ -1,0 +1,37 @@
+# Tree ground casts (#948)
+
+Drive: drives/tree_ground_cast.gd
+Source: Scripts/mechanics/trees/tree_casts.gd
+Source: Scripts/mechanics/trees/tree_cuts.gd
+Source: Scripts/world/TileMap.gd
+
+Live tree trunks cast southeast in the same ground ink as bastions and
+ballistas. Small pines and stumps have shorter casts. A multi-tile canopy
+shares the cast at its trunk. The ground pass clips the result at the island
+rim. A cut swaps the tree's cast for its stump's, and the same tile paint
+paths restore the appropriate cast when a tree sprouts, regrows, or loads.
+
+The default-zoom fixture shows the tree variants and defenses on grass and
+sand in `after-day` and `after-night`. Compare the tree at the sand edge's
+cast with trees on uninterrupted ground. In `after-cut`, the bushy tree in the
+left half of the first sand row leaves a short stump cast. In
+`after-stump-removal`, a guard post covers that cell. The real chop input
+and hit frames are covered by [Chop trees](./chop-trees.md). The existing
+[cut sync](./cut-sync.md) and [tree sprout](./tree-sprouts.md) checks cover the
+shared game state that drives each peer's visuals.
+
+Also driven by: drives/two_player/tree_ground_cast.gd
+
+Launch the paired fixture under a display twice with the same fresh
+`TREE_CAST_PEER_EXCHANGE` directory and set `TREE_CAST_PEER_ROLE` to `host`
+and `peer` respectively. Both cameras frame the same trees through a host
+cut, stump removal, sprout, save reload and regrowth.
+
+For the before shots and the profile, extract
+`art/flagoria/flagoria_tiles_v4.png` from the base revision and pass its file
+path as `TREE_CAST_BASE_ATLAS` to the same displayed drive. It captures day and
+night with the baked art, then samples the fixed woodland camera for 30 seconds
+per mode with VSync disabled, alternating 15-second samples to reduce drift.
+The log reports wall-clock frame, render CPU and render GPU p95, plus cast
+redraws in the sampling windows. The frame p95 budget is 0.5 ms of added
+time with zero steady-state cast redraws.
