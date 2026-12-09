@@ -16,7 +16,7 @@ var _states: Dictionary[Vector2i, Array] = {}
 
 
 func _init(map: TileMap) -> void:
-	super(map)
+	super(map, true)
 	name = "WallGroundCasts"
 	for mask in 16:
 		_feet.append(define_shape(_foot(mask), LENGTH, []))

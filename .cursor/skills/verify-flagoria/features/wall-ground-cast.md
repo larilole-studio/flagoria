@@ -26,3 +26,8 @@ southern gates. The barracks can still train soldiers.
   and visible. It reports CPU and GPU render medians and p95 deltas, canvas
   draw calls and steady-state cast redraws. The p95 budget is 0.5 ms and the
   cast canvas should not redraw during a sample.
+
+Also driven by: drives/structure_ground_cast_fade.gd
+
+See [Structure ground casts through the day/night cycle](./structure-ground-cast-fade.md)
+for the fixed-camera phases and late-join evidence.
