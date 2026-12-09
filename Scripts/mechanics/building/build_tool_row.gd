@@ -65,6 +65,12 @@ static func is_footprint(tool: BuildPlacement.Tool) -> bool:
 	return FOOTPRINT_KIND.has(tool)
 
 
+static func can_rotate(tool: BuildPlacement.Tool) -> bool:
+	return (
+		is_footprint(tool) and FootprintOrientation.allowed_turns(footprint_kind(tool)).size() > 1
+	)
+
+
 static func tracks_pointer(tool: BuildPlacement.Tool) -> bool:
 	return tool != BuildPlacement.Tool.CUT
 

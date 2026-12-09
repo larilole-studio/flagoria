@@ -64,6 +64,29 @@ func present(title: String, parts: Array, target: Vector2, refused := false) -> 
 	popup.place_at(target)
 
 
+func show_placement(
+	build: BuildPlacement, interaction: Interaction, target: Vector2, refused: bool
+) -> void:
+	var tool := build.tool
+	if (
+		BuildToolRow.is_footprint(tool)
+		and not BuildToolRow.can_rotate(tool)
+		and not build.cells.is_empty()
+	):
+		var map := interaction.world_map
+		var local_anchor := map.map_to_local(build.cost_cell)
+		var top_left: Vector2i = build.cells[0]
+		local_anchor.y = (
+			StructureArt.castle_position(map, top_left).y
+			if tool == BuildPlacement.Tool.CASTLE
+			else map.map_to_local(top_left).y - map.tile_set.tile_size.y / 2.0
+		)
+		target = interaction.get_canvas_transform() * map.to_global(local_anchor)
+	var verb := "Can't place" if refused else "Place"
+	var title := "%s %s" % [verb, BuildToolRow.tip(tool).to_lower()]
+	present(title, label_parts(build), target, refused)
+
+
 static func draw_cells(
 	canvas: Node2D,
 	interaction: Interaction,
@@ -138,6 +161,15 @@ static func draw_footprint(
 	var transform := canvas.global_transform.affine_inverse() * map.global_transform
 	var build_kind := BuildToolRow.footprint_kind(tool)
 	var name := String(BuildCosts.NAMED_STRUCTURES.get(build_kind, ""))
+	if build_kind == BuildCosts.CASTLE:
+		canvas.draw_set_transform_matrix(transform)
+		canvas.draw_texture(
+			StructureArt.castle_texture(interaction.multiplayer.get_unique_id()),
+			StructureArt.castle_position(map, top_left),
+			Color(1, 1, 1, 0.55)
+		)
+		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	if DefenseStats.TYPES.has(name):
 		var owner := interaction.multiplayer.get_unique_id()
 		canvas.draw_set_transform_matrix(transform)

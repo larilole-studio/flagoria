@@ -141,3 +141,148 @@ func _test_structure_rotation_save_roundtrip() -> int:
 	if fail == 0:
 		print("PASS test_structure_rotation_save_roundtrip")
 	return fail
+
+
+func _test_structure_rotation_peer_request() -> int:
+	print("-- test_structure_rotation_peer_request")
+	var port := _free_udp_port()
+	var server_peer := ENetMultiplayerPeer.new()
+	var client_peer := ENetMultiplayerPeer.new()
+	if (
+		port == 0
+		or server_peer.create_server(port, 1) != OK
+		or client_peer.create_client("127.0.0.1", port) != OK
+	):
+		server_peer.close()
+		client_peer.close()
+		printerr("FAIL structure_rotation_peer_request: could not start peers")
+		return 1
+	var host := mount_main_scene()
+	var joiner := mount_main_scene()
+	var server := SceneMultiplayer.new()
+	var client := SceneMultiplayer.new()
+	set_multiplayer(server, host.get_path())
+	set_multiplayer(client, joiner.get_path())
+	server.multiplayer_peer = server_peer
+	client.multiplayer_peer = client_peer
+
+	var ok := false
+	if await _client_connected(server, client_peer):
+		ok = await _check_requested_turns(host, joiner, client.get_unique_id())
+	else:
+		printerr("FAIL structure_rotation_peer_request: peer did not connect")
+	client_peer.close()
+	server_peer.close()
+	set_multiplayer(null, joiner.get_path())
+	set_multiplayer(null, host.get_path())
+	await free_ui_scene(joiner)
+	await free_ui_scene(host)
+	if ok:
+		print("PASS test_structure_rotation_peer_request")
+	return 0 if ok else 1
+
+
+func _check_requested_turns(host: Node, joiner: Node, peer_id: int) -> bool:
+	var host_requests: StructureRequests = host.get_node("World/StructureRequests")
+	var joiner_requests: StructureRequests = joiner.get_node("World/StructureRequests")
+	var params := _spawn_params(11, 0.003)
+	var near := Vector2i(20, -56)
+	for map in [host_requests.map, joiner_requests.map]:
+		map.set_process(false)
+		map.apply_map_params(params)
+		map.generate_chunk(map.map_to_local(near))
+		map.set_cell(1, Vector2i(19, -58), TileCatalog.SOURCE_ID, TileCatalog.TREE)
+
+	joiner_requests.inventory.add(Inventory.WOOD, 200)
+	joiner_requests.inventory.add(Inventory.STONE, 200)
+	var builder := Node2D.new()
+	builder.name = str(peer_id)
+	host_requests.world.add_child(builder)
+	var placer := ConstructionPlacer.new(host_requests.map)
+	var cases := {&"mine": 0, &"sawmill": 0, &"castle": 0, &"barracks": 1, &"guard_post": 1}
+	var ok := true
+	for kind: StringName in cases:
+		var want: int = cases[kind]
+		var found := false
+		for cell: Vector2i in host_requests.map.get_used_cells(0):
+			if not placer.can_place_geometry(kind, [cell], want).is_empty():
+				continue
+			builder.global_position = host_requests.interaction.cell_center(cell)
+			if not joiner_requests.place(kind, [cell], 1):
+				break
+			found = await wait_until(
+				func() -> bool:
+					return not joiner_requests.map.structure_placement_at(cell).is_empty(),
+				1000
+			)
+			if found:
+				for map in [host_requests.map, joiner_requests.map]:
+					var entry: Dictionary = map.structure_placement_at(cell)
+					if entry.get("name") != String(kind) or int(entry.get("rotation", 0)) != want:
+						printerr(
+							(
+								"FAIL structure_rotation_peer_request: %s wanted turn %d, got %s"
+								% [kind, want, entry]
+							)
+						)
+						ok = false
+			break
+		if not found:
+			printerr("FAIL structure_rotation_peer_request: no replicated placement for %s" % kind)
+			ok = false
+	return ok
+
+
+func _test_structure_rotation_allowed_turns() -> int:
+	print("-- test_structure_rotation_allowed_turns")
+	for kind: StringName in [
+		&"castle", &"mine", &"sawmill", &"tower", &"ballista", &"guard_post", &"barracks"
+	]:
+		var expected := [0] if kind in [&"castle", &"mine", &"sawmill"] else [0, 1, 2, 3]
+		if FootprintOrientation.allowed_turns(kind) != expected:
+			printerr("FAIL structure_rotation_allowed_turns: %s wanted %s" % [kind, expected])
+			return 1
+	print("PASS test_structure_rotation_allowed_turns")
+	return 0
+
+
+func _test_structure_rotation_legacy_save_and_join() -> int:
+	print("-- test_structure_rotation_legacy_save_and_join")
+	var scene := mount_main_scene()
+	var world: TileMap = scene.get_node("World/worldMap")
+	world.apply_map_params(_spawn_params(11, 0.003))
+	world.generate_chunk(world.map_to_local(Vector2i(20, -56)))
+	var legacy := {"castle": 1, "mine": 2, "sawmill": 3}
+	var rows := []
+	for kind: String in legacy:
+		var structure := StructurePlacer.load_named(kind)
+		var turns: int = legacy[kind]
+		for cell: Vector2i in world.get_used_cells(0):
+			if world.can_place_structure(structure, cell, turns).is_empty():
+				if world.place_structure(structure, cell, 1, turns) > 0:
+					rows.append([kind, 1, cell, turns])
+				break
+
+	var section := StructureSaves.to_changes(world)
+	world.replace_structures([])
+	var saved := StructureSaves.restore(section, world)
+	var restored: Array = world.structures_for_sync()
+	var synced: int = world.replace_structures(restored)
+	var ok: bool = (
+		rows.size() == 3
+		and saved == 3
+		and synced == 3
+		and restored == rows
+		and world.structures_for_sync() == rows
+	)
+	scene.queue_free()
+	if ok:
+		print("PASS test_structure_rotation_legacy_save_and_join")
+	else:
+		printerr(
+			(
+				"FAIL structure_rotation_legacy_save_and_join: wanted %s, restored %s"
+				% [rows, restored]
+			)
+		)
+	return 0 if ok else 1
