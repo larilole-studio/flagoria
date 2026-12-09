@@ -6,8 +6,24 @@ extends RefCounted
 const MARKER := preload("res://art/ui/map/ui_map_marker_hero_up.png")
 const LAYER_NAME := "FootprintOrientationMarkers"
 const MARKER_SCALE := 0.55
+const _UPRIGHT := [0]
+const _ALL_TURNS := [0, 1, 2, 3]
 
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
+
+
+## Allowed turns for new construction. Saved and replicated footprints retain their turns.
+static func allowed_turns(kind: StringName) -> Array:
+	match kind:
+		BuildCosts.CASTLE, BuildCosts.MINE, BuildCosts.SAWMILL:
+			return _UPRIGHT
+		_:
+			return _ALL_TURNS
+
+
+static func placement_turn(kind: StringName, quarter_turns: int) -> int:
+	var turns := allowed_turns(kind)
+	return turns[posmod(quarter_turns, turns.size())]
 
 
 static func angle_rad(quarter_turns: int) -> float:

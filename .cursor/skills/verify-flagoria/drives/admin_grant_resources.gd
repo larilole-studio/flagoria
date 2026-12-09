@@ -123,6 +123,6 @@ func _tower_anchor(map: TileMap, interaction: Interaction, origin: Vector2i) -> 
 func _drag_tower(
 	map: TileMap, center: Vector2, origin: Vector2i, anchor: Vector2i, inspect := Callable()
 ) -> void:
-	var start := root.get_final_transform() * (center + Vector2(-60, -64))
+	var start := root.get_final_transform() * (center + Vector2(0, 80))
 	var delta := to_window(map, map.map_to_local(anchor)) - to_window(map, map.map_to_local(origin))
 	await BuildDrag.drag_touch(self, start, start + delta, inspect)

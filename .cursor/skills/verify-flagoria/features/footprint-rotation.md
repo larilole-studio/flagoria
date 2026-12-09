@@ -4,46 +4,42 @@ Drive: drives/footprint_rotation.gd
 Source: Scripts/mechanics/building/footprint_orientation.gd
 Source: Scripts/mechanics/building/build_placement_rotate.gd
 
-While placing a footprint structure (tower, extra castle, guard post or
-barracks — `BuildToolRow.FOOTPRINT_KIND`), interact mode shows Rotate in the
-placement tooltip anchored to the preview. Each tap turns the footprint 90° clockwise;
-green/red cells, wood cost and refusal reasons follow the rotated shape.
-Committing writes that rotation on the placement so saves and join sync restore
-it (#493).
+When placing a tower, ballista, guard post or barracks, the placement tooltip
+shows Rotate. Each tap turns the footprint 90° clockwise through turns 0–3 and
+wraps back to 0. The footprint cells and placement refusals follow the turn.
 
-## Sub-features
+New castles (including starting castles), mines and sawmills always use turn 0.
+Their previews show the upright art and hide Rotate. The host clamps client
+requests for these buildings to turn 0 before validation, placement and
+publication to peers (#1053).
 
-- `footprint-rotate-preview` the Rotate button sits inside the placement tooltip
-  and steps rotation 0→3 then wraps.
-- `footprint-rotate-place` `StructurePlacer` stores `rotation` quarter turns with
-  each placement; `can_place` and previews use `Structure.rotated`.
-- `footprint-rotate-save` `StructureSaves` persists non-zero `rotation` on the
-  anchor cell entry in `world.structures`.
+Existing saves and join sync preserve recorded turns for every building. A
+legacy turned castle, mine or sawmill keeps its original footprint and entrances.
+Changing that footprint could overlap other construction or extend off land.
 
-## How to get to it (user POV)
+## How to get to it
 
-1. Start a local game with at least 10 wood.
-2. Enter interact mode, open Buildings, choose Tower.
-3. The centered 3×3 preview appears with its tooltip. Tap Rotate,
-   then drag from open playfield and lift to place at the previewed cell.
+1. Enter interact mode and open Buildings.
+2. Pick Castle, Mine or Sawmill to see an upright preview.
+3. Pick Barracks and tap Rotate in the placement tooltip to turn its preview.
+4. Drag from open playfield and lift to place at the previewed cell.
 
-## Driving it with verify-flagoria helpers
+## Verification
 
-Time cost: three headless tests
-`test_structure_rotation_four_turns` (~0.02 s), `test_structure_rotation_blocked`
-(~0.4 s) and `test_structure_rotation_save_roundtrip` (~0.5 s) in
-`tools/verify.sh`; drive `footprint_rotation` about 12 s under xvfb.
+The display drive checks the placement tooltip and captures `castle`, `mine`,
+`sawmill`, `barracks-0` and `barracks-1`. The barracks footprint changes after
+one tap and Rotate stays inside the tooltip and viewport.
 
-- **Run (headless).** `--only=structure_rotation_four_turns,structure_rotation_blocked,structure_rotation_save_roundtrip`, or full `tools/verify.sh`.
-- **Proof.** Those three headers in `artifacts/verify.log` without `FAIL`.
-  The drive checks Rotate fits inside the tooltip and viewport.
-  Snapshots are `preview-0`, `preview-90`, and `placed-two` phone PNGs
-  (two upright bastions with facing arrows at 0° and 90°).
+The headless tests in `tools/verify.sh` cover:
 
-## Gotchas
+- `test_structure_rotation_allowed_turns` for the allowed turns by kind.
+- `test_structure_rotation_peer_request` for a client requesting turn 1 and the
+  host and client agreeing on the placed turn for all three locked kinds, plus
+  guard post and barracks.
+- `test_structure_rotation_legacy_save_and_join` for the saved and synchronized
+  turns of all three locked kinds.
+- `test_structure_rotation_four_turns`, `test_structure_rotation_blocked` and
+  `test_structure_rotation_save_roundtrip` for guard post geometry and persistence.
 
-- Rotation applies to footprint tools only (tower, castle, guard post,
-  barracks); planks and walls keep drag direction. Rotation resets when the tool
-  changes or interact mode closes.
-- `Structure.rotated` returns a copy; the cached `tower_wood` definition must
-  not be mutated in place.
+Changing the tool or leaving interact mode resets the preview to turn 0.
+Plank and wall placement continue to follow the drag direction.

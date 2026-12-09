@@ -45,7 +45,8 @@ var footprint_rotation: int:
 	get:
 		return _rotate.quarter_turns
 	set(value):
-		_rotate.quarter_turns = posmod(value, 4)
+		var kind := BuildToolRow.footprint_kind(tool)
+		_rotate.quarter_turns = FootprintOrientation.placement_turn(kind, value)
 
 
 func setup(interaction: Interaction) -> void:
@@ -94,7 +95,7 @@ func clear_preview() -> void:
 
 
 func rotate_footprint() -> void:
-	if not is_footprint_tool(tool):
+	if not BuildToolRow.can_rotate(tool):
 		return
 	_rotate.step_cw()
 	_snap_valid = false
@@ -247,7 +248,9 @@ func refresh_hud(pointer_down: bool) -> void:
 	_placement_prompt.popup.visible = (
 		can_show and has_target and (is_footprint_tool(tool) or tool == Tool.PLANK)
 	)
-	_placement_prompt.action.visible = _placement_prompt.popup.visible and is_footprint_tool(tool)
+	_placement_prompt.action.visible = (
+		_placement_prompt.popup.visible and BuildToolRow.can_rotate(tool)
+	)
 	_demolish_prompt.popup.visible = can_show and tool == Tool.DEMOLISH
 	if not _placement_prompt.popup.visible and not _demolish_prompt.popup.visible:
 		return
@@ -255,9 +258,7 @@ func refresh_hud(pointer_down: bool) -> void:
 	var target := canvas * _interaction.cell_center(cost_cell)
 	var refused := not reasons.is_empty()
 	if _placement_prompt.popup.visible:
-		var verb := "Can't place" if refused else "Place"
-		var title := "%s %s" % [verb, BuildToolRow.tip(tool).to_lower()]
-		_placement_prompt.present(title, BuildPreview.label_parts(self), target, refused)
+		_placement_prompt.show_placement(self, _interaction, target, refused)
 	if _demolish_prompt.popup.visible:
 		if has_target:
 			var title := "Can't demolish" if refused else "Refund"

@@ -5,11 +5,10 @@ Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 
 Interact-mode Castle tool places an extra `structures/castle.txt` footprint for
-35 wood and 15 stone (#527). The preview greens the full rotated footprint and charges
-35 wood and 15 stone when `commit` will place. On release, placement goes through
+35 wood and 15 stone (#527). The preview shows the upright Compact Gatehouse and greens the full footprint when it can be placed. On release, placement goes through
 `ConstructionPlacer` (`BuildCosts.CASTLE` → `StructurePlacer`). The builder
 owns the castle and its team flag. Land only; no overlap with structures,
-players or water. Rotation follows #493. In multiplayer the host validates and
+players or water. New castles use turn 0 and the preview hides Rotate. In multiplayer the host validates and
 syncs through `StructureRequests` (#527), including late joiners and world saves.
 
 ## Sub-features
@@ -21,14 +20,14 @@ syncs through `StructureRequests` (#527), including late joiners and world saves
   local peer; water, overlap, and resource shortages leave balances intact.
 - `build-castle-sync` a client request syncs owner, anchor and rotation to the
   host, connected peers and a late joiner.
-- `build-castle-save` a placed castle with rotation survives save and reload.
+- `build-castle-save` a placed castle survives save and reload. Legacy turned castles retain their recorded footprint.
 - `build-castle-land-score` a placed castle's team flag is a LandScore tower like
   the start castle and adds covered land (#279).
 
 ## How to get to it (user POV)
 
 1. Host alone or two-player with at least 35 wood and 15 stone.
-2. Open Buildings, tap Castle, rotate if needed, then drag the centered preview to clear land.
+2. Open Buildings, tap Castle, then drag the centered preview to clear land.
 3. Lift to place; the flag uses the builder's colour.
 
 ## Driving it with verify-flagoria helpers
