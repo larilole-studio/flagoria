@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Move a Tower preview, then drag and place an affordable plank run.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
-const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 
 
 func host_from_menu() -> void:
@@ -82,7 +81,8 @@ func _place_plank_preview(interaction: Interaction, map: TileMap, center: Vector
 					green.append(build.cells[i])
 				else:
 					red.append(build.cells[i])
-			if build.cost != green.size() or not Bounds.check(self, popup, 0):
+			# The bridge tool hides its placement text card; only the cost is checked.
+			if build.cost != green.size() or popup.visible:
 				green.clear()
 			await snapshot("plank-preview")
 	)
