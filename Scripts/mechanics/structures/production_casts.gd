@@ -28,7 +28,7 @@ var _joins: Dictionary[Array, Shape] = {}
 
 
 func _init(map: TileMap, mine_feet: Array, mill_feet: Array, size: Vector2i) -> void:
-	super(map)
+	super(map, true)
 	name = "ProductionGroundCasts"
 	for mine: bool in [true, false]:
 		var feet := mine_feet if mine else mill_feet
