@@ -2,6 +2,7 @@
 
 Drive: drives/tree_ground_cast.gd
 Source: Scripts/mechanics/trees/tree_casts.gd
+Source: Scripts/mechanics/structures/ground_cast.gd
 Source: Scripts/mechanics/trees/tree_cuts.gd
 Source: Scripts/world/TileMap.gd
 
@@ -12,7 +13,10 @@ rim. A cut swaps the tree's cast for its stump's, and the same tile paint
 paths restore the appropriate cast when a tree sprouts, regrows, or loads.
 
 The default-zoom fixture shows the tree variants and defenses on grass and
-sand in `after-day` and `after-night`. Compare the tree at the sand edge's
+sand in `after-day`, `after-dusk`, `after-night` and `after-dawn` at the
+same framing. Cast opacity eases to 0.25 at night, sampling the synced clock
+every 0.25 seconds. The headless `test_ground_cast_opacity` covers the curve,
+the cycle-off switch and unchanged opacity. Compare the tree at the sand edge's
 cast with trees on uninterrupted ground. In `after-cut`, the bushy tree in the
 left half of the first sand row leaves a short stump cast. In
 `after-stump-removal`, a guard post covers that cell. The real chop input
@@ -24,7 +28,9 @@ Also driven by: drives/two_player/tree_ground_cast.gd
 
 Launch the paired fixture under a display twice with the same fresh
 `TREE_CAST_PEER_EXCHANGE` directory and set `TREE_CAST_PEER_ROLE` to `host`
-and `peer` respectively. Both cameras frame the same trees through a host
+and `peer` respectively. Compare `night-host` and `night-joiner` for the
+same night opacity after joining a match already at night. Both cameras
+frame the same trees through a host
 cut, stump removal, sprout, save reload and regrowth.
 
 For the before shots and the profile, extract

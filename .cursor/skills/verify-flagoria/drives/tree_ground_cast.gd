@@ -32,7 +32,6 @@ func run() -> void:
 	camera.global_position = map.to_global(map.map_to_local(center))
 	camera.make_current()
 
-	var cut := center + Vector2i(-12, 3)
 	step("set up the grass and sand woodland beside a bastion and ballista")
 	if not _woodland(map, center):
 		_fail("expected both defenses in the woodland")
@@ -59,18 +58,20 @@ func run() -> void:
 	_show_casts(casts, atlas, clean, true)
 	await process_frame
 	await process_frame
-	await snapshot("after-day")
-	await _set_phase(clock, "night")
-	await snapshot("after-night")
+	if not await _capture_phases(casts, clock):
+		return
 	await _set_phase(clock, "day")
 	if baseline != null and not await _profile(casts, atlas, baseline, clean):
 		_fail("woodland profile exceeded the frame budget or rebuilt steady-state casts")
 		return
 
+	done(await _capture_stump(map, center + Vector2i(-12, 3)))
+
+
+func _capture_stump(map: WorldMap, cut: Vector2i) -> bool:
 	step("swap a live tree for its stump through the map's cut path")
 	if map.cut_choppable(cut) == null:
-		_fail("fixture tree was not choppable")
-		return
+		return _fail("fixture tree was not choppable")
 	await process_frame
 	await process_frame
 	await snapshot("after-cut")
@@ -78,22 +79,50 @@ func run() -> void:
 	var placements := map.structures_for_sync()
 	placements.append(["guard_post", 1, cut, 0])
 	if map.replace_structures(placements) != placements.size() or map.has_cut(cut):
-		_fail("guard post did not replace the stump")
-		return
+		return _fail("guard post did not replace the stump")
 	await process_frame
 	await process_frame
 	await snapshot("after-stump-removal")
-	done(true)
+	return true
+
+
+func _capture_phases(casts: Node2D, clock: Node) -> bool:
+	if casts.self_modulate.a != 1.0:
+		_fail("daytime tree casts were dimmed")
+		return false
+	await snapshot("after-day")
+	if not await _steady(casts):
+		return false
+	for phase: String in ["dusk", "night", "dawn"]:
+		step(phase)
+		await _set_phase(clock, phase)
+		var expected := 0.25 if phase == "night" else 0.625
+		if not await wait_until(func() -> bool: return casts.self_modulate.a == expected, 3.0):
+			_fail("tree casts did not settle at " + phase)
+			return false
+		await snapshot("after-" + phase)
+		if phase == "night" and not await _steady(casts):
+			return false
+	return true
 
 
 func _set_phase(clock: Node, phase: String) -> void:
 	clock.seek_phase(phase)
 	var lights: Node = clock.get_node("NightLights")
 	if not await wait_until(
-		func() -> bool: return (lights.active_count() > 0) == (phase == "night"), 3.0
+		func() -> bool: return (lights.active_count() > 0) == (phase != "day"), 3.0
 	):
 		_fail("lights did not settle for " + phase)
 	await process_frame
+
+
+func _steady(casts: Node2D) -> bool:
+	var draws := [0]
+	var count := func() -> void: draws[0] += 1
+	casts.draw.connect(count)
+	await create_timer(0.55).timeout
+	casts.draw.disconnect(count)
+	return draws[0] == 0 or _fail("tree casts redrew during a steady hold")
 
 
 func _woodland(map: WorldMap, center: Vector2i) -> bool:

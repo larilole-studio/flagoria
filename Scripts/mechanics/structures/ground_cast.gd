@@ -1,6 +1,10 @@
 extends Node2D
 ## Draws shared southeast cast textures on the ground canvas.
 
+const NIGHT_OPACITY := 0.25
+const FADE_SECONDS := 0.25
+const NIGHT_WEIGHT_STEP := 1.0 / 64.0
+
 const INK := Color("#3d3a5c")
 const FULL_GROUND := [
 	TileCatalog.GRASS_A,
@@ -25,6 +29,8 @@ class Cast:
 
 
 var _map: TileMap
+var _fades_at_night: bool
+var _clock: Node
 var _casts: Dictionary[int, Cast] = {}
 var _masks: Dictionary[Shape, Image] = {}
 var _texture: ImageTexture
@@ -32,8 +38,9 @@ var _coast: Dictionary[Vector2i, Array] = {}
 var _atlas_image: Image
 
 
-func _init(map: TileMap) -> void:
+func _init(map: TileMap, fade_at_night := false) -> void:
 	_map = map
+	_fades_at_night = fade_at_night
 	name = "GroundCasts"
 	z_index = _map.get_layer_z_index(0)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -45,6 +52,30 @@ func _init(map: TileMap) -> void:
 			or tile_name.begins_with("GRASS_CORNER_")
 		):
 			_coast[TileCatalog.TILES[tile_name]["atlas"]] = []
+
+
+func _ready() -> void:
+	if not _fades_at_night:
+		return
+	_clock = get_node("/root/DayNight")
+	update_day_night_opacity()
+	var timer := Timer.new()
+	timer.wait_time = FADE_SECONDS
+	timer.timeout.connect(update_day_night_opacity)
+	add_child(timer)
+	timer.start()
+
+
+func update_day_night_opacity() -> bool:
+	## Return whether the canvas item's opacity changed.
+	var weight := 0.0
+	if _clock.enabled and _clock.synced:
+		weight = snappedf(_clock.night_weight(_clock.elapsed), NIGHT_WEIGHT_STEP)
+	var opacity := lerpf(1.0, NIGHT_OPACITY, weight)
+	if self_modulate.a == opacity:
+		return false
+	self_modulate.a = opacity
+	return true
 
 
 func define_shape(foot: PackedVector2Array, length: int, clear: Array[Rect2i]) -> Shape:
