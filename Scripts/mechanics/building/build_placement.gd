@@ -245,7 +245,6 @@ func refresh_hud(pointer_down: bool) -> void:
 	if not is_instance_valid(_placement_prompt.popup):
 		return
 	var has_target := not cells.is_empty() or not reasons.is_empty()
-	# The bridge tool relies on the preview tint alone; its text card is hidden.
 	_placement_prompt.popup.visible = can_show and has_target and is_footprint_tool(tool)
 	_placement_prompt.action.visible = (
 		_placement_prompt.popup.visible and BuildToolRow.can_rotate(tool)
@@ -441,12 +440,7 @@ func _ensure_picker() -> void:
 
 func _pick_tool(value: Tool) -> void:
 	if (
-		(
-			is_footprint_tool(value)
-			or value == Tool.PLANK
-			or value == Tool.WALL
-			or value == Tool.DEMOLISH
-		)
+		(is_footprint_tool(value) or value in [Tool.PLANK, Tool.WALL, Tool.DEMOLISH])
 		and _interaction.mode != Interaction.Mode.INTERACT
 	):
 		_interaction.set_mode(Interaction.Mode.INTERACT)
