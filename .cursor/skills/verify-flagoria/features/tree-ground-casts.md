@@ -10,6 +10,7 @@ ballistas. Small pines and stumps have shorter casts. A multi-tile canopy
 shares the cast at its trunk. The ground pass clips the result at the island
 rim. A cut swaps the tree's cast for its stump's, and the same tile paint
 paths restore the appropriate cast when a tree sprouts, regrows, or loads.
+Tree cast lengths are 60% of the #943 values, rounded to the nearest integer (#1054).
 
 The default-zoom fixture shows the tree variants and defenses on grass and
 sand in `after-day` and `after-night`. Compare the tree at the sand edge's
