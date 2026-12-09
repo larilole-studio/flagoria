@@ -1,15 +1,24 @@
 class_name StatusPlateHud
 extends Panel
-## Floating top-left row for health, points and resources.
+## Floating top-left row for health, points, resources and the day phase.
 
 const MARGIN := 12.0
 const GAP := 6.0
 const ICON_GAP := 2.0
+const PHASE_GAP := 4.0
+const PHASE_ICONS := {
+	"day": preload("res://art/day_night/icon_sun_16.png"),
+	"dusk": preload("res://art/day_night/icon_dusk_16.png"),
+	"night": preload("res://art/day_night/icon_moon_16.png"),
+	"dawn": preload("res://art/day_night/icon_dawn_16.png"),
+}
 
 var _hearts: Control
 var _score: Label
 var _wood: ResourceHud
 var _star: TextureRect
+var _phase_icon: TextureRect
+@onready var _clock := get_node("/root/DayNight")
 
 
 func _ready() -> void:
@@ -22,10 +31,28 @@ func _ready() -> void:
 	_star.texture = RoundHudStyle.texture("star")
 	_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_star)
+	_phase_icon = TextureRect.new()
+	_phase_icon.name = "DayPhaseIcon"
+	_phase_icon.size = Vector2(16, 16)
+	_phase_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_phase_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phase_icon.hide()
+	add_child(_phase_icon)
 	var vp := get_viewport()
 	if vp != null and not vp.size_changed.is_connected(place):
 		vp.size_changed.connect(place)
 	place()
+
+
+func _process(_delta: float) -> void:
+	var icon: Texture2D = null
+	if _clock.enabled and _clock.synced:
+		icon = PHASE_ICONS[_clock.phase()]
+	if _phase_icon.texture == icon:
+		return
+	_phase_icon.texture = icon
+	_phase_icon.visible = icon != null
+	reflow()
 
 
 func place() -> void:
@@ -79,11 +106,17 @@ func reflow() -> void:
 	row_h = maxf(row_h, _score.size.y)
 	row_h = maxf(row_h, _wood.size.y)
 	row_h = maxf(row_h, _star.size.y)
+	if _phase_icon.visible:
+		row_h = maxf(row_h, _phase_icon.size.y)
 	_center(_hearts, 0, row_h)
 	_center(_star, _hearts.size.x + GAP, row_h)
 	_center(_score, _star.position.x + _star.size.x + ICON_GAP, row_h)
 	_center(_wood, _score.position.x + _score.size.x + GAP, row_h)
-	size = Vector2(_wood.position.x + _wood.size.x, row_h)
+	var row_w := _wood.position.x + _wood.size.x
+	if _phase_icon.visible:
+		_center(_phase_icon, row_w + PHASE_GAP, row_h)
+		row_w = _phase_icon.position.x + _phase_icon.size.x
+	size = Vector2(row_w, row_h)
 	place()
 
 

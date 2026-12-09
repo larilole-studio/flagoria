@@ -58,17 +58,20 @@ func _test_resource_hud_in_scene() -> int:
 	await process_frame
 	var score: Control = _hud_on_canvas(scene, "ScoreHud") as Control
 	var star := plate.get_node_or_null("Star") as Control
+	var phase_icon := plate.get_node_or_null("DayPhaseIcon") as Control
 	var inset := StatusPlateHud.safe_inset(plate)
 	var content := hearts.get_global_rect().merge(hud.get_global_rect())
-	if score != null:
-		content = content.merge(score.get_global_rect())
-	var left := content.position.x - inset.x
-	var top := content.position.y - inset.y
 	var row_h := maxf(hearts.size.y, hud.size.y)
 	if score != null:
+		content = content.merge(score.get_global_rect())
 		row_h = maxf(row_h, score.size.y)
 	if star != null:
 		row_h = maxf(row_h, star.size.y)
+	if phase_icon != null and phase_icon.is_visible_in_tree():
+		content = content.merge(phase_icon.get_global_rect())
+		row_h = maxf(row_h, phase_icon.size.y)
+	var left := content.position.x - inset.x
+	var top := content.position.y - inset.y
 	if (
 		not is_equal_approx(left, top)
 		or not is_equal_approx(left, StatusPlateHud.MARGIN)
