@@ -1,6 +1,6 @@
 # In-world popups
 
-Official look for menus that float over the game world: an anchored tooltip (style C). One shared component and theme covers every in-world popup. Do not add a new full-width flush panel for a world-floating menu.
+Only in-world popups anchored to game objects use the shared anchored tooltip (Style C). Do not add a new full-width flush panel for a world-floating menu.
 
 ## Look and layout
 
@@ -11,7 +11,7 @@ Official look for menus that float over the game world: an anchored tooltip (sty
 - A can't-afford or disabled action stays visible and dimmed, with its cost or shortage still shown.
 - Primary and secondary actions are compact buttons inside the bubble, not edge-to-edge bars.
 
-Pause, main, Worlds, Tuning, parchment map, scoreboard, HUD chrome, radials, and passive world nameplates are out of scope.
+Game and system menus keep their pre-rollout styling and must never use the white Style C card. This includes Pause, Settings submenus, quit confirmation, the main menu, Worlds, Admin panels, and Tuning. The parchment map, scoreboard, HUD chrome, radials, and passive world nameplates are out of scope.
 
 ## On-screen bounds
 
@@ -19,8 +19,8 @@ The bubble stays fully on screen. Near a viewport edge it flips its side or tail
 
 ## Bounds check
 
-A reusable assertion checks those button and viewport rects. Every in-world popup on the list in #1013, and every new in-world popup, must be covered by that check. The first implementation pull request under #1013 adds the shared component and the check; later pull requests convert the remaining surfaces and register them with the check.
+A reusable assertion checks those button and viewport rects. Every in-world popup, including new surfaces, must register its action buttons with that check.
 
 ## Surfaces
 
-Mine and sawmill upgrades (including shortage), tower upgrade, trader offer, result and shortage, placement price and refusal, wall placement, rotate preview, demolish mode and refund, barracks training, soldier targeting, and quit confirmation.
+Mine and sawmill upgrades (including shortage), tower upgrade, trader offer, result and shortage, placement price and refusal, wall placement, rotate preview, demolish mode and refund, barracks training, and soldier targeting (Move-to).
