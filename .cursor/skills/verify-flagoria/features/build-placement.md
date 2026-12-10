@@ -34,7 +34,8 @@ stale green preview. The tool wheel and picker share the [sage HUD style](./hud-
 For a center-origin Plank drag, leading shore and existing deck stay red.
 Preview and commit use up to 10 consecutive cells from the first reachable
 water cell at one wood per cell (#684). Cells beyond the cap stay red.
-The plank tooltip shows the quote with no button. The drag and release still place the run.
+The bridge tool shows no placement text card; the green/red preview tint is its only placement feedback, and the drag and release still place the run.
+Selecting Bridge (Plank) from the Buildings radial also enters interact mode, so a bridge drag works when the radial was opened in combat mode.
 
 ## Sub-features
 
@@ -68,11 +69,12 @@ under 0.05 s in `tools/verify.sh`; `test_build_picker_switches_tool` about 0.3 s
 `test_build_preview_matches_commit_short_wood` about 0.2 s;
 `test_build_preview_matches_commit_mid_invalid` about 0.2 s;
 `test_build_preview_cache_invalidates_on_wood` about 0.5 s;
-`test_build_picker_buttons` about 0.4 s (each ~1.9–2.2 s alone
+`test_build_picker_buttons` about 0.4 s;
+`test_bridge_picked_from_combat_places` about 0.4 s (each ~1.9–2.2 s alone
 with `--only=`, against ~1.7 s runner start-up). The centered-preview scene
 test adds one scene boot, about 0.5 s.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_placement_snap_run,build_preview_starts_centered_and_moves_relatively,build_picker_switches_tool,build_plank_preview_tint_and_cost,build_cut_mode_unchanged,build_plank_drag_places,build_preview_matches_commit_short_wood,build_preview_matches_commit_mid_invalid,build_preview_cache_invalidates_on_wood,build_picker_buttons`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_placement_snap_run,build_preview_starts_centered_and_moves_relatively,build_picker_switches_tool,build_plank_preview_tint_and_cost,build_cut_mode_unchanged,build_plank_drag_places,build_preview_matches_commit_short_wood,build_preview_matches_commit_mid_invalid,build_preview_cache_invalidates_on_wood,build_picker_buttons,bridge_picked_from_combat_places`.
 - **Proof.** Headers `-- test_build_placement_snap_run`,
   `-- test_build_preview_starts_centered_and_moves_relatively`,
   `-- test_build_picker_switches_tool`,
@@ -82,7 +84,8 @@ test adds one scene boot, about 0.5 s.
   `-- test_build_preview_matches_commit_short_wood`,
   `-- test_build_preview_matches_commit_mid_invalid`,
   `-- test_build_preview_cache_invalidates_on_wood` and
-  `-- test_build_picker_buttons` in `artifacts/verify.log`
+  `-- test_build_picker_buttons` and
+  `-- test_bridge_picked_from_combat_places` in `artifacts/verify.log`
   with no `FAIL` after them. Visual: `docs/screenshots/build_placement_preview.png`
   shows the picker and a green/red plank preview. The existing
   `bin/capture_build_placement.gd` screenshot helper captures a 10-tile preview
