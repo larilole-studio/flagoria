@@ -9,6 +9,7 @@ extends RefCounted
 const SLIME := "slime"
 const CRAB := "crab"
 const PIGLET := "piglet"
+const SPITTER := "spitter"
 const SOLDIER := "soldier"
 const TRADER := "trader"
 
@@ -50,6 +51,16 @@ const TYPES := {
 		"body": Vector2(8, 6),
 		"hp": 2,
 		"hurtbox": Vector2(12, 10)
+	},
+	SPITTER:
+	{
+		"sheet": "res://art/mobs/mob_slime_sheet.png",
+		"home": HOME_GRASS,
+		"wander_speed": 16.0,
+		"chase_speed": 36.0,
+		"body": Vector2(10, 6),
+		"hp": 2,
+		"hurtbox": Vector2(12, 9)
 	},
 	SOLDIER:
 	{

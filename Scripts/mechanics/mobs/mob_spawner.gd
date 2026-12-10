@@ -42,7 +42,6 @@ const CHUNK := 32  ## cells on a side, the grid generate_chunk draws
 ## DESPAWN_RADIUS, on a later tick, so nothing vanishes on screen.
 
 const GRASS := [TileCatalog.GRASS_A, TileCatalog.GRASS_B, TileCatalog.GRASS_C, TileCatalog.GRASS_D]
-
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 
 ## The band probe sets this to 0 and calls run_ambient_tick itself. The
@@ -55,6 +54,7 @@ var _ambient_tick := 0
 
 func _ready() -> void:
 	spawner.spawn_function = _make_mob
+	add_child(MobProjectiles.new())
 
 
 static func is_home_cell(world: TileMap, cell: Vector2i, home: int) -> bool:
@@ -257,11 +257,7 @@ static func plan(world: TileMap, origin: Vector2i, seed_value: int, rate := 1.0)
 			var pool := sand
 			if slot > 0 or sand.size() < MIN_BEACH_CELLS:
 				pool = grass
-				type = (
-					MobCatalog.SLIME
-					if (_rank(island[0], seed_value) + slot) % 2 == 0
-					else MobCatalog.PIGLET
-				)
+				type = _type_for(MobCatalog.HOME_GRASS, _rank(island[0], seed_value) + slot)
 			var cell = _first_free(pool, taken)
 			if cell == null:
 				continue
@@ -343,6 +339,8 @@ static func _next_ambient_index(existing: Array) -> int:
 static func _type_for(home: int, roll: int) -> String:
 	if home == MobCatalog.HOME_SAND:
 		return MobCatalog.CRAB
+	if posmod(roll, 13) == 0:
+		return MobCatalog.SPITTER
 	return MobCatalog.SLIME if roll % 2 == 0 else MobCatalog.PIGLET
 
 
@@ -409,6 +407,7 @@ func spawn_on_land(data: Dictionary) -> Mob:
 
 
 func clear_mobs() -> void:
+	(get_node("Projectiles") as MobProjectiles).clear()
 	for child in get_children():
 		if child is Mob:
 			remove_child(child)
@@ -527,7 +526,8 @@ func _existing_for_plan(world: TileMap) -> Array:
 
 
 func _make_mob(data: Dictionary) -> Node:
-	var mob: Mob = load(MOB_SCENE_PATH).instantiate()
+	var path := "res://Mobs/spitter.tscn" if data["type"] == MobCatalog.SPITTER else MOB_SCENE_PATH
+	var mob: Mob = load(path).instantiate()
 	mob.name = data["name"]
 	mob.setup(data["type"], data["pos"], data["seed"])
 	return mob

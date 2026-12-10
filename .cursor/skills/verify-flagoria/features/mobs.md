@@ -2,7 +2,7 @@
 
 Drive: not player-facing
 
-Slimes, crabs and piglets are placed from the world seed, wander near home, chase the nearest player, hurt on contact and die to sword hits. The host runs them and peers see the same mobs.
+Slimes, crabs, piglets and [spitters](./mob-spitter.md) are placed from the world seed, wander near home, chase the nearest player and die to sword hits. Spitters attack at range. The other mobs hurt on contact. The host runs them and peers see the same mobs.
 
 ## Sub-features
 
