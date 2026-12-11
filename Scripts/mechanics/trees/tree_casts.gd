@@ -14,7 +14,7 @@ var _rescan := true
 
 
 func _init(map: TileMap) -> void:
-	super(map)
+	super(map, true)
 	name = "TreeCasts"
 	var oak := _foot(0, 6, 2, CAST_LENGTH)
 	var tall := _foot(0, 5, 2, CAST_LENGTH)

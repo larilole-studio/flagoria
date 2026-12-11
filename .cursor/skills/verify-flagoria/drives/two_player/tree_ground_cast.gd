@@ -21,6 +21,7 @@ func run() -> void:
 	if _host:
 		if not await start_game():
 			return
+		root.get_node("DayNight").seek_phase("night")
 		_write("listening", true)
 	else:
 		if not await _wait_for("listening") or not await _join_from_menu(PORT):
@@ -36,14 +37,45 @@ func run() -> void:
 	camera.global_position = _world_center
 	camera.make_current()
 	_map.generate_chunk(_map.to_local(_world_center))
-	var clock := root.get_node("DayNight")
-	clock.seek_phase("day")
-	clock.set_process(false)
+	if not await _capture_night():
+		return
 
 	for phase: String in STAGES:
 		if not await _capture_phase(phase):
 			return
 	done(true)
+
+
+func _capture_night() -> bool:
+	step("capture host and late joiner at night")
+	var casts := _map.get_node("TreeCasts") as Node2D
+	var clock := root.get_node("DayNight")
+	var lights := clock.get_node("NightLights")
+	if not await wait_until(
+		func() -> bool:
+			return (
+				clock.synced
+				and clock.phase() == "night"
+				and casts.self_modulate.a == 0.25
+				and lights.active_count() > 0
+			),
+		8.0
+	):
+		return _fail("night clock, tree opacity or lights did not settle")
+	await snapshot("night-host" if _host else "night-joiner")
+	if _host:
+		if not await _wait_for("night-joiner"):
+			return false
+	else:
+		_write("night-joiner", true)
+	if _host:
+		clock.seek_phase("day")
+	if not await wait_until(
+		func() -> bool: return clock.phase() == "day" and lights.active_count() == 0, 5.0
+	):
+		return _fail("the peers did not return to day")
+	clock.set_process(false)
+	return true
 
 
 func _agree_on_patch() -> bool:
