@@ -45,6 +45,14 @@ the peer that controls the player plays it, so other players do not hear
 someone else heal. Volume is -9 dB, the `hurt` level; the clip itself is
 mastered about 10 dB under the other sounds.
 
+### Tower capture
+
+`TowerCapture` plays `art/audio/sfx/world/tower_capture_01.wav` from the flag
+cell on the SFX bus at -9 dB, with a 320 px range. Each peer plays it once
+when the host changes a tower's owner. Progress, join snapshots and loaded
+owners are silent. The clip is Ninja Adventure's `Sounds/Game/Success1.wav`,
+copied as supplied under CC0 1.0.
+
 ### Mob sounds
 
 `Scripts/audio/mob_sfx.gd` (the `Sfx` child of `Mobs/mob.tscn`) plays
@@ -129,7 +137,7 @@ grass, sand and swamp, swing, damage, kill, a regen heal on this peer's own
 player, then one mob of each type
 noticing, attacking, getting hurt, dying, idling and staying silent while
 hidden, then a Map Settings click from Worlds, its Back, a `ui_menu` panel opening and
-closing, and a map save. It records the mixer output
+closing, a map save and a tower capture. It records the mixer output
 while it runs. Headless Godot uses the Dummy audio driver, which still mixes
 in real time, so no sound card or display is needed.
 

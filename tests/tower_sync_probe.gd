@@ -9,6 +9,7 @@ const PLACE_RESEND_EVERY := 15
 var _refused_wood := -1
 var _aside := false
 var _shot := false
+var _capture_cues := 0
 var _place_error := ""
 var _demolition_stage := ""
 var _demolition_origin := Vector2.ZERO
@@ -31,6 +32,7 @@ func _run() -> void:
 		quit(1)
 		return
 	main.get_node("CanvasLayer2/MainMenu").hide()
+	main.get_node("World/TowerCapture").child_entered_tree.connect(_observe_capture_cue)
 	if host:
 		var error := host_saved_game(main, save)
 		if error != "":
@@ -107,6 +109,18 @@ func _run() -> void:
 			_write(main, world, me)
 		await process_frame
 	finish(main, func() -> void: _write(main, world, local_player(main)))
+
+
+func _observe_capture_cue(node: Node) -> void:
+	if (
+		node is AudioStreamPlayer2D
+		and node.bus == &"SFX"
+		and node.playing
+		and node.stream.resource_path.get_file() == "tower_capture_01.wav"
+	):
+		_capture_cues += 1
+		if option("--mode") == "drive":
+			print("VERIFY_STEP client-capture-cue-playing")
 
 
 func _peer_id(main) -> String:
@@ -342,8 +356,14 @@ func _scripted_ticks(main, world, text: String) -> void:
 	var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
 	if me == null:
 		return
-	me.global_position = world.to_global(world.map_to_local(info["flag"]))
-	var capture = main.get_node("World/TowerCapture")
+	var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
+	var capture: TowerCapture = main.get_node("World/TowerCapture")
+	me.global_position = centre
+	if parts.size() >= 3 and parts[2] == "abandon_first":
+		capture.tick(2.0)
+		me.global_position = centre + Vector2(64, 0)
+		capture.tick(2.0)
+		me.global_position = centre
 	for _i in ticks:
 		capture.tick(delta)
 
@@ -452,6 +472,7 @@ func _write(main, world, me: Node2D) -> void:
 			"place_error": _place_error,
 			"placements": placements,
 			"capture": capture,
+			"capture_cues": _capture_cues,
 			"points": points,
 			"errors": _errors.snapshot(),
 		}
