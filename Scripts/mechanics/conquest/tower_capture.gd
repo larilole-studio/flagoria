@@ -21,6 +21,7 @@ extends Node2D
 
 const CAPTURE_TIME := 5.0  ## s for one side alone to take a tower
 const CAPTURE_RADIUS := 32.0  ## px (2 cells) from the flag cell's centre
+const CAPTURE_CUE := preload("res://art/audio/sfx/world/tower_capture_01.wav")
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 const BAR_SIZE := Vector2(16, 3)  ## px, drawn above the flag cell
 const BAR_OFFSET := Vector2(-8, -14)  ## px from the flag cell's centre
@@ -116,7 +117,7 @@ func tick(delta: float) -> bool:
 		if not _towers.has(id):
 			progress.erase(id)
 	if changed and Interaction.multiplayer_on(multiplayer) and multiplayer.is_server():
-		receive_capture_state.rpc(capture_snapshot())
+		receive_capture_state.rpc(capture_snapshot(), true)
 	return changed
 
 
@@ -143,7 +144,7 @@ func sync_to_peer(peer_id: int) -> void:
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_capture_state(entries: Array) -> void:
+func receive_capture_state(entries: Array, live := false) -> void:
 	## Owner and progress the host decided. Ignored unless peer 1 sent it.
 	if multiplayer.get_remote_sender_id() != 1:
 		return
@@ -159,7 +160,7 @@ func receive_capture_state(entries: Array) -> void:
 		var prog := float(entry[3])
 		seen[id] = true
 		if _towers.has(id) and _map._structures.owner_of(id) != owner:
-			_capture(_map._structures, id, owner)
+			_capture(_map._structures, id, owner, live)
 		if prog <= 0.0:
 			progress.erase(id)
 		else:
@@ -181,7 +182,7 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 	else:
 		state["progress"] = maxf(0.0, before - delta)
 	if state["progress"] >= CAPTURE_TIME:
-		_capture(placer, id, state["side"])
+		_capture(placer, id, state["side"], true)
 		progress.erase(id)
 	elif state["progress"] <= 0.0:
 		progress.erase(id)
@@ -190,10 +191,20 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 	return state["progress"] != before
 
 
-func _capture(placer: StructurePlacer, id: int, owner: int) -> void:
+func _capture(placer: StructurePlacer, id: int, owner: int, play_cue: bool) -> void:
 	placer.set_owner(id, owner)
 	if id in _castle_ids and placer.placement_details(id).get("start_castle", false):
 		placer.set_building_hp(id, Tuning.building_max_hp("castle"))
+	if play_cue:
+		var cue := AudioStreamPlayer2D.new()
+		cue.stream = CAPTURE_CUE
+		cue.bus = &"SFX"
+		cue.volume_db = -9.0
+		cue.max_distance = 320.0
+		cue.position = to_local(_centre(_towers[id][0]))
+		cue.autoplay = true
+		cue.finished.connect(cue.queue_free)
+		add_child(cue)
 
 
 func _player_list() -> Array:

@@ -221,8 +221,8 @@ func _placed(read: Callable) -> bool:
 
 
 func _test_tower_capture_two_players() -> int:
-	## Seed 7. Eight ticks of 0.5 s leave progress 4 and the builder as owner;
-	## two more hand the tower to the host. A joiner in between matches.
+	## Seed 7. The host abandons one attempt, then builds 4 s of progress.
+	## A joiner sees that progress. Two more ticks hand the tower to the host.
 	## About 5 s alone; stress runs it at the job's tier.
 	print("-- test_tower_capture_two_players")
 	var session := _open("capture")
@@ -257,7 +257,7 @@ func _test_tower_capture_two_players() -> int:
 			fail = 1
 		else:
 			var cap := FileAccess.open(session["outs"][0] + ".capture", FileAccess.WRITE)
-			cap.store_string("8,0.5")
+			cap.store_string("8,0.5,abandon_first")
 			cap.close()
 			if not await wait_for.call(
 				func() -> bool:
@@ -278,6 +278,10 @@ func _test_tower_capture_two_players() -> int:
 				)
 				fail = 1
 			else:
+				for i in [0, 1]:
+					if read.call(i).get("capture_cues", -1) != 0:
+						printerr("FAIL tower capture cue: peer %d played before capture" % i)
+						fail = 1
 				launch.call(false, "watch")
 				if not await wait_for.call(
 					func() -> bool:
@@ -298,6 +302,9 @@ func _test_tower_capture_two_players() -> int:
 					)
 					fail = 1
 				else:
+					if read.call(2).get("capture_cues", -1) != 0:
+						printerr("FAIL tower capture cue: the joining peer played on sync")
+						fail = 1
 					var more := FileAccess.open(
 						session["outs"][0] + ".capture_more", FileAccess.WRITE
 					)
@@ -311,6 +318,14 @@ func _test_tower_capture_two_players() -> int:
 							)
 						)
 						fail = 1
+					else:
+						for i in [0, 1, 2]:
+							var cues: int = read.call(i).get("capture_cues", -1)
+							if cues != 1:
+								printerr(
+									"FAIL tower capture cue: peer %d played %d times" % [i, cues]
+								)
+								fail = 1
 		for i in session["outs"].size():
 			if (
 				not read.call(i).get("errors", []).is_empty()

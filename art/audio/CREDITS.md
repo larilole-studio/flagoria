@@ -42,6 +42,7 @@
 | `sfx/world/player_respawn_01.wav` | Original, generated (`tools/audio/gen_world.py`) | Flagoria project | CC0 1.0 |
 | `sfx/world/regen_tick_01.wav` | Original, generated (`tools/audio/gen_world.py`) | Flagoria project | CC0 1.0 |
 | `sfx/world/player_join_01.wav` | Original, generated (`tools/audio/gen_world.py`) | Flagoria project | CC0 1.0 |
+| `sfx/world/tower_capture_01.wav` | Ninja Adventure, `Sounds/Game/Success1.wav` (copied as supplied) | See [pack credits](../Sprites/NinjaAdventure/README.md) | CC0 1.0 |
 | `sfx/world/trees/tree_chop_01.wav` … `_03.wav` | Original, generated (`tools/audio/gen_trees.py`) | Flagoria project | CC0 1.0 |
 | `sfx/world/trees/tree_crack_01.wav` | Original, generated (`tools/audio/gen_trees.py`) | Flagoria project | CC0 1.0 |
 | `sfx/world/trees/tree_fall_01.wav` | Original, generated (`tools/audio/gen_trees.py`) | Flagoria project | CC0 1.0 |
@@ -55,7 +56,7 @@ RMS-normalized to about -20 dBFS with peaks below -0.3 dBFS. Regenerate with:
 
     python3 tools/audio/gen_footsteps.py art/audio/sfx/footsteps
 
-Ninja Adventure files are copied from `art/Sprites/NinjaAdventure/Sounds/Game/` (combat) and `art/Sprites/NinjaAdventure/Sounds/Menu/` (UI) (license: `art/Sprites/NinjaAdventure/LICENSE.txt`),
+Ninja Adventure combat and UI clips are copied from `art/Sprites/NinjaAdventure/Sounds/Game/` and `art/Sprites/NinjaAdventure/Sounds/Menu/` (license: `art/Sprites/NinjaAdventure/LICENSE.txt`),
 converted to mono 16-bit 22.05 kHz, trimmed, and RMS-normalized to about -20 dBFS. Generated files use the same format and level.
 
 Mob files are procedural (numpy: swept sines, filtered noise, formant-filtered pulses), mono 16-bit 22.05 kHz,
@@ -68,7 +69,7 @@ RMS-levelled to about -22 dBFS, a little under gameplay. Regenerate with:
 
     python3 tools/audio/gen_ui.py art/audio/sfx/ui
 
-World files are built by `tools/audio/gen_world.py` (run from the repository root), mono 16-bit 22.05 kHz,
+The generated world clips are built by `tools/audio/gen_world.py` (run from the repository root), mono 16-bit 22.05 kHz,
 RMS-levelled to about -20 dBFS (regen tick about -30 dBFS). Regenerate with:
 
     python3 tools/audio/gen_world.py art/audio/sfx/world
