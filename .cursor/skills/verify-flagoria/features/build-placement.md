@@ -19,7 +19,8 @@ travel. An anchored tooltip shows the cost and any refusal at the snapped previe
 [Build guard post](./build-guard-post.md) and [Build barracks](./build-barracks.md).
 Plank runs start at the snapped center and extend by the drag delta along the
 dominant axis. Position and Place a Wall starter, then use Extend to drag runs
-from its tip (see [Free-form walls](./free-form-walls.md)). [Demolish](./demolish-construction.md)
+from its tip. On touch, Wall Position starts at the snapped screen center and
+moves by the finger's travel (see [Free-form walls](./free-form-walls.md)). [Demolish](./demolish-construction.md)
 previews and removes by tapping the target.
 The preview greens exactly the cells `commit` will place and shows that resource costs;
 the rest is red. A refusal reason appears when nothing is placeable (including an

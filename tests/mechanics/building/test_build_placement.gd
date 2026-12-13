@@ -207,6 +207,55 @@ func _test_build_preview_starts_centered_and_moves_relatively() -> int:
 	return failures
 
 
+func _test_wall_touch_drag_moves_from_preview() -> int:
+	print("-- test_wall_touch_drag_moves_from_preview")
+	var ctx := await _boot_interact_scene(false)
+	var interaction: Interaction = ctx["interaction"]
+	var map: TileMap = ctx["world"]
+	var viewport := interaction.get_viewport()
+	var camera := viewport.get_camera_2d()
+	camera.global_position = interaction.cell_center(Vector2i(10, 10))
+	camera.force_update_scroll()
+	var anchor := _cell_vp(interaction, map, Vector2i(10, 10))
+	var tile := _cell_vp(interaction, map, Vector2i(11, 10)) - anchor
+	var finger := anchor + Vector2(0, -60)
+	interaction.set_mode(Interaction.Mode.INTERACT)
+	interaction.build.set_tool(BuildPlacement.Tool.WALL)
+	var failures := 0
+	if interaction.build.cells != [Vector2i(10, 10)]:
+		printerr("FAIL wall touch: starter did not open centered")
+		failures += 1
+	_build_touch(viewport, finger, true)
+	if interaction.build.cells != [Vector2i(10, 10)]:
+		printerr("FAIL wall touch: press jumped to %s" % [interaction.build.cells])
+		failures += 1
+	_build_drag(viewport, finger, finger + tile * 3)
+	if interaction.build.cells != [Vector2i(13, 10)]:
+		printerr("FAIL wall touch: drag landed at %s" % [interaction.build.cells])
+		failures += 1
+	_build_touch(viewport, finger + tile * 3, false)
+	await process_frame
+	var next := anchor + Vector2(0, 60)
+	_build_touch(viewport, next, true)
+	if interaction.build.cells != [Vector2i(13, 10)]:
+		printerr("FAIL wall touch: next press lost the retained aim")
+		failures += 1
+	_build_drag(viewport, next, next - tile)
+	if interaction.build.cells != [Vector2i(12, 10)]:
+		printerr("FAIL wall touch: next drag lost the retained origin")
+		failures += 1
+	_build_touch(viewport, next - tile, false, true)
+	await process_frame
+	if interaction.build.cells != [Vector2i(13, 10)] or map.has_wall(Vector2i(13, 10)):
+		printerr("FAIL wall touch: cancel should restore the unplaced starter")
+		failures += 1
+	ctx["scene"].queue_free()
+	await process_frame
+	if failures == 0:
+		print("PASS test_wall_touch_drag_moves_from_preview")
+	return failures
+
+
 func _build_touch(viewport: Viewport, point: Vector2, pressed: bool, canceled := false) -> void:
 	var event := InputEventScreenTouch.new()
 	event.position = point
