@@ -196,8 +196,15 @@ func _test_upgraded_tower_fire() -> int:
 
 func _test_ballista_firing_stats() -> int:
 	print("-- test_ballista_firing_stats")
-	var t := _guns("ballista_firing_stats", DefenseStats.BALLISTA, 6)
+	var t := _guns("ballista_firing_stats", DefenseStats.WOOD, 6)
 	if t.is_empty():
+		return 1
+	var inventory: Inventory = t["scene"].get_node("Inventory")
+	inventory.add(Inventory.WOOD, 30)
+	inventory.add(Inventory.STONE, 24)
+	var upgrades: DefenseUpgrades = t["scene"].get_node("World/DefenseUpgrades")
+	if not upgrades.upgrade(t["id"], 1) or not upgrades.upgrade(t["id"], 2):
+		t["scene"].queue_free()
 		return 1
 	var dir: Vector2 = t["dir"]
 	var enemy := _body(t, 2, dir * 96.0)
@@ -207,19 +214,19 @@ func _test_ballista_firing_stats() -> int:
 	guns.tick(0.05)
 	var correct := (
 		guns.firing_range() == 80.0
-		and guns.firing_range(DefenseStats.BALLISTA) == 128.0
-		and health.hp(t["id"]) == 64
+		and guns.firing_range(DefenseStats.WOOD, 2) == 128.0
+		and health.hp(t["id"]) == 104
 		and _health(enemy) == 6
 		and is_equal_approx(guns.cooldown_remaining(t["id"]), 2.4)
 	)
 	guns.tick(0.60)
 	correct = correct and _health(enemy) == 6
 	guns.tick(0.05)
-	correct = correct and _health(enemy) == 4
+	correct = correct and _health(enemy) == 3
 	guns.tick(1.85)
-	correct = correct and _health(enemy) == 4
+	correct = correct and _health(enemy) == 3
 	guns.tick(0.65)
-	correct = correct and _health(enemy) == 2
+	correct = correct and _health(enemy) == 0
 	t["scene"].queue_free()
 	if not correct:
 		printerr("FAIL ballista_firing_stats: reach, damage, cooldown or maximum health")

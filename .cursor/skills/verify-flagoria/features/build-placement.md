@@ -15,7 +15,7 @@ side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
 Selecting Tower, Castle,
 or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
-travel. An anchored tooltip shows the cost and any refusal at the snapped preview. Tower, ballista and barracks previews put Rotate inside it. Castle, mine and sawmill previews stay upright. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
+travel. An anchored tooltip shows the cost and any refusal at the snapped preview. Tower and barracks previews put Rotate inside it. Castle, mine and sawmill previews stay upright. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
 [Build barracks](./build-barracks.md).
 Plank runs start at the snapped center and extend by the drag delta along the
 dominant axis. Position and Place a Wall starter, then use Extend to drag runs

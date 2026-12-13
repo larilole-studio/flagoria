@@ -122,7 +122,7 @@ func _woodland(map: WorldMap, center: Vector2i) -> bool:
 		. replace_structures(
 			[
 				[DefenseStats.WOOD, 1, center + Vector2i(-1, -4), 0],
-				[DefenseStats.BALLISTA, 1, center + Vector2i(5, 3), 0],
+				[DefenseStats.LEGACY_BALLISTA, 1, center + Vector2i(5, 3), 0],
 			]
 		)
 	)

@@ -84,7 +84,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Building exits](./building-exits.md) — four approaches for the owner hero, with nearby terrain and walls still blocking movement (#808).
 - [Build sync](./build-sync.md) — plank bridges decided by the host and synced to every peer; late joiner gets the list (#297).
 - [Build tower](./build-tower.md) — roofed bastion for 10 wood, land only, builder-owned flag; multiplayer asks the host (#273, #497).
-- [Build a stone ballista](./build-ballista.md) — a stone-cost defense with a longer firing radius, heavier shot and slower cooldown (#892).
+- [Ballista upgrade](./build-ballista.md) — the defense tower’s final level has a longer firing radius and heavier shot and slower cooldown (#892).
 - [Team cloth badges](./team-cloth-badges.md) — a small ownership marker on production and defense buildings (#959).
 - [Upgrade a tower in place](./defense-upgrades.md) — two paid defense upgrades for each owned wooden tower or ballista (#963).
 - [Build castle](./build-castle.md) — extra upright `castle.txt` for 35 wood and 15 stone with save/reload and multiplayer sync (#527).
@@ -108,7 +108,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier routes around trees](./soldier-tree-path.md) — Follow and Move can detour around solid trees.
 - [Soldier routes toward enemy players and structures](./soldier-attack-path.md) — combat approaches use nearby detours.
 - [Soldier vs peer](./soldier-vs-peer.md) — trained soldiers on Follow or Hold strike living enemy players; owner is never a target; health sync (#555).
-- [Footprint rotation](./footprint-rotation.md) — rotate tower, ballista and barracks footprints before placing (#493). Castle, mine and sawmill place upright (#1053).
+- [Footprint rotation](./footprint-rotation.md) — rotate tower and barracks footprints before placing (#493). Castle, mine and sawmill place upright (#1053).
 - [Free-form walls](./free-form-walls.md) — connected palisade chain via Wall tip, 2 wood per block (#276, #498).
 - [Player-built wall gates](./wall-gates.md) — tap a nearby owned palisade to convert it into a gate or restore the wall (#809).
 - [Gate passage](./gate-passage.md) — the owner hero and soldiers cross, while enemies and mobs encounter a closed gate (#810).

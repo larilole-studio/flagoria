@@ -27,6 +27,11 @@ func run() -> void:
 	if interaction.mode != Interaction.Mode.INTERACT:
 		await toggle_mode()
 	await click(BUILDINGS)
+	var picker: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	if not picker.visible or picker.option_count() != 8:
+		_fail("the building picker does not show the expected choices")
+		return
+	await snapshot("single-defense-entry")
 	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
@@ -48,7 +53,11 @@ func run() -> void:
 	if not await _upgrade(map, anchor):
 		_fail("the tower upgrade did not reach the expected level")
 		return
-	done(await _repel_raid(map, mobs, anchor))
+	done(await after_upgrade(map, mobs, anchor))
+
+
+func after_upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i) -> bool:
+	return await _repel_raid(map, mobs, anchor)
 
 
 func _upgrade(map: TileMap, anchor: Vector2i) -> bool:
@@ -85,6 +94,7 @@ func _upgrade(map: TileMap, anchor: Vector2i) -> bool:
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	var before := BuildCosts.balance(inventory)
 	var gain: Label = popup.get_node("Rows/Gain")
+	var land: LandScore = current_scene.get_node("World/LandScore")
 	step("buy Lv 2 and check the Lv 3 quote")
 	await click(UPGRADE_BUTTON)
 	if (
@@ -96,16 +106,17 @@ func _upgrade(map: TileMap, anchor: Vector2i) -> bool:
 		return false
 	await snapshot("tower-level-2")
 
-	step("buy Lv 3 and check the max-level tooltip")
+	step("upgrade to Ballista and check its longer range")
 	await click(UPGRADE_BUTTON)
 	if (
 		map.structure_placement_at(anchor).get("upgrade_level") != 2
 		or BuildCosts.balance(inventory) != before - Vector2i(30, 24)
 		or gain.text != "Max level"
+		or land.selected_firing_range() != 128.0
 		or not Bounds.check(self, popup, 0)
 	):
 		return false
-	await snapshot("tower-level-3")
+	await snapshot("ballista-level-3")
 	return true
 
 

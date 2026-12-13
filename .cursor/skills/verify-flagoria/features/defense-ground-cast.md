@@ -9,7 +9,7 @@ Placed bastions and ballistas have a short, hard-edged southeast cast at their s
 
 Run `bin/launch.sh drives/defense_ground_cast.gd --display` from the verification skill directory. The drive builds both defenses through Buildings at the default zoom and removes the ballista with Demolish.
 
-- `ballista-preview.png` shows the survey ring before placement.
+- `tower-level-2.png` shows the tower before the final upgrade.
 - `defenses-placed.png` shows both casts beside the stone feet.
 - `ballista-demolished.png` shows the bare ground where the ballista stood and the remaining bastion cast.
 

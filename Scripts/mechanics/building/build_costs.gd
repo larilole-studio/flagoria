@@ -5,7 +5,6 @@ extends RefCounted
 const PLANK := &"plank"
 const WALL_BLOCK := &"wall_block"
 const TOWER := &"tower"
-const BALLISTA := &"ballista"
 const CASTLE := &"castle"
 const BARRACKS := &"barracks"
 const MINE := &"mine"
@@ -15,7 +14,6 @@ const START_CASTLE := &"start_castle"
 ## Requestable named structures take one anchor cell.
 const NAMED_STRUCTURES := {
 	TOWER: DefenseStats.WOOD,
-	BALLISTA: DefenseStats.BALLISTA,
 	CASTLE: "castle",
 	BARRACKS: "barracks",
 	MINE: "mine",
@@ -35,7 +33,6 @@ const _WOOD_KEYS := {
 	MINE: &"building.mine_wood",
 }
 const _STONE_KEYS := {
-	BALLISTA: &"building.ballista_stone",
 	CASTLE: &"building.castle_stone",
 	BARRACKS: &"building.barracks_stone",
 	SAWMILL: &"building.sawmill_stone",

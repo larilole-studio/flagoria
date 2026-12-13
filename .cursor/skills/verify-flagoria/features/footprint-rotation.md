@@ -4,7 +4,7 @@ Drive: drives/footprint_rotation.gd
 Source: Scripts/mechanics/building/footprint_orientation.gd
 Source: Scripts/mechanics/building/build_placement_rotate.gd
 
-When placing a tower, ballista or barracks, the placement tooltip
+When placing a tower or barracks, the placement tooltip
 shows Rotate. Each tap turns the footprint 90° clockwise through turns 0–3 and
 wraps back to 0. The footprint cells and placement refusals follow the turn.
 
