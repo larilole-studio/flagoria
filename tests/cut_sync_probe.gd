@@ -234,7 +234,7 @@ func _stage_legacy_structure(main: Node, anchor_key: String) -> String:
 		Structure.parse(text.replace("name: test_fort", "name: guard_post"))["structure"]
 	)
 	var anchor: Vector2i = WorldSave.parse_cell(anchor_key)
-	var id := map.place_structure(legacy, anchor, 1)
+	var id: int = map.place_structure(legacy, anchor, 1)
 	if id <= 0:
 		return "could not stage the legacy structure row"
 	# The main scene's peer-connected handler sends the snapshot first.

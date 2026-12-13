@@ -104,16 +104,11 @@ func _setup_castle(label: String) -> Dictionary:
 	if t.is_empty():
 		return {}
 	var world = t["world"]
-	var gp: Structure = StructurePlacer.load_named("castle")
 	for sv in [11, 42, 99]:
 		_regen(t, sv)
-		var at = _structure_spot(world, gp)
-		if at == null:
+		if not world.place_start_castle(1):
 			continue
-		var id: int = world.place_structure(gp, at, 1)
-		if id <= 0:
-			continue
-		t["id"] = id
+		t["id"] = world.placed_structures().keys()[0]
 		return t
 	printerr("FAIL %s: no clear castle spot on seeds 11, 42, 99" % label)
 	t["scene"].queue_free()
