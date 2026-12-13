@@ -334,22 +334,14 @@ func replace_from_host(list: Array) -> int:
 			or not entry[2] is Vector2i
 		):
 			continue
-		var turns := 0
-		if entry.size() >= 4 and entry[3] is int:
-			turns = entry[3]
+		entry = StructureSaves.normalize_tower_row(entry)
+		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
 		var structure := load_named(entry[0])
 		if structure != null:
 			var id := int(entry[4]) if entry.size() >= 5 else 0
 			var placed_id := _write(structure, entry[2], entry[1], turns, id)
 			if entry.size() >= 6 and entry[5] == true:
 				mark_start_castle(placed_id)
-			if entry[0] == DefenseStats.LEGACY_BALLISTA:
-				var legacy_level := clampi(int(entry[7]), 0, 2) if entry.size() >= 8 else 0
-				var legacy_hp := DefenseStats.LEGACY_BALLISTA_HP + 20 * legacy_level
-				if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
-					legacy_hp = int(entry[6])
-				set_upgrade_level(placed_id, DefenseStats.BALLISTA_LEVEL, legacy_hp)
-				continue
 			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
 				var hp := int(entry[6])
 				if hp > 0 or (hp == 0 and _placed[placed_id].get("start_castle", false)):
@@ -361,10 +353,7 @@ func replace_from_host(list: Array) -> int:
 static func load_named(structure_name: String) -> Structure:
 	## The shipped structure file `structure_name` (res://structures/NAME.txt),
 	## or null when the name is not one.
-	var name := (
-		DefenseStats.WOOD if structure_name == DefenseStats.LEGACY_BALLISTA else structure_name
-	)
-	var path := "%s/%s.txt" % [DIR, name]
+	var path := "%s/%s.txt" % [DIR, structure_name]
 	if (
 		RegEx.create_from_string("^[a-z0-9_]+$").search(structure_name) == null
 		or not FileAccess.file_exists(path)

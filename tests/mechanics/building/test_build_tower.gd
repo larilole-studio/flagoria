@@ -181,6 +181,14 @@ func _test_legacy_ballista_restores_as_upgraded_tower() -> int:
 				and placement.get("upgrade_level") == 2
 				and placement.get("hp") == 78
 			)
+	world.replace_structures([["tower_ballista", 2, anchor]])
+	var restored: Dictionary = world.structure_placement_at(anchor)
+	correct = (
+		correct
+		and restored.get("name") == DefenseStats.WOOD
+		and restored.get("upgrade_level") == 2
+		and restored.get("hp") == 64
+	)
 	ctx["scene"].queue_free()
 	await process_frame
 	if not correct:
