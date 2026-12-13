@@ -4,6 +4,7 @@ extends RefCounted
 ## Pieces on layer 1. Each stone side draws its own CAP_COLLAR_* on the next
 ## cap layer, in N, E, S, W order. Caps add no collision.
 
+const WallCasts := preload("res://Scripts/mechanics/walls/wall_casts.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 const CAP_LAYER := 3
@@ -34,6 +35,7 @@ var _map: _WorldMap
 var _abutments: Dictionary[Vector2i, int] = {}
 var _abutment_trim: Dictionary[Vector2i, Vector2i] = {}
 var _abutment_art: Node2D
+var _wall_casts: WallCasts
 
 
 func _init(map: _WorldMap) -> void:
@@ -70,6 +72,8 @@ func cap_names(cell: Vector2i) -> Array:
 
 
 func clear() -> void:
+	if _wall_casts != null:
+		_wall_casts.clear()
 	_wall_cells.clear()
 	_pieces.clear()
 	_caps.clear()
@@ -232,9 +236,16 @@ func resolve() -> void:
 	## Repaint every cell whose piece or cap list changed, including a corner
 	## that flips when a loop closes far from the edited cell.
 	var all := _union()
-	var solved := WallSolver.solve(all)
+	var outside := WallSolver.outside(all)
+	var solved := WallSolver.solve(all, outside)
 	var capmap := WallSolver.caps(all)
-	_resolve_abutments(all)
+	var rings := _enclosure_walls()
+	_resolve_abutments(all, rings)
+	if _wall_casts == null and (not _wall_cells.is_empty() or not rings.is_empty()):
+		_wall_casts = WallCasts.new(_map)
+		_map.add_child(_wall_casts)
+	if _wall_casts != null:
+		_wall_casts.sync(all, solved, outside, rings)
 	_map._structures.sync_wall_art(all)
 	for cell: Vector2i in _wall_cells:
 		var name: String = solved.get(cell, "PALISADE_POST")
@@ -273,7 +284,7 @@ func stone_abutment_trim(cell: Vector2i, atlas: Vector2i) -> Vector2i:
 	return _abutment_trim.get(cell, atlas)
 
 
-func _resolve_abutments(walls: Dictionary) -> void:
+func _enclosure_walls() -> Dictionary[Vector2i, int]:
 	var eligible := {}
 	var plots: Dictionary = _map._structures.placements()
 	for id: int in plots:
@@ -284,6 +295,10 @@ func _resolve_abutments(walls: Dictionary) -> void:
 		var id: int = _map._structures.placement_at(cell)
 		if eligible.has(id):
 			rings[cell] = id
+	return rings
+
+
+func _resolve_abutments(walls: Dictionary, rings: Dictionary[Vector2i, int]) -> void:
 	var joins: Dictionary[Vector2i, int] = {}
 	_abutment_trim.clear()
 	for cell: Vector2i in rings:

@@ -2,6 +2,8 @@ name: android-apk
 
 on:
   workflow_dispatch:
+  milestone:
+    types: [closed]
   pull_request:
     paths:
       - .github/workflows/android-apk.yml
@@ -68,14 +70,23 @@ jobs:
           } >> "$GITHUB_ENV"
           ./tools/ci_godot_android_editor_settings.sh
 
-      - name: Set version code
+      - name: Set build version
+        id: build-version
         run: |
           set -euo pipefail
+          tag="v0.0.0-pr"
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            git fetch --force --tags origin
+            tag="$(git tag -l | ./tools/next_test_tag.sh)"
+          fi
           # Android only installs an update over an existing app when the
           # version code is higher, so every build gets a new one.
           code=$((GITHUB_RUN_NUMBER + 1))
           sed -i "s|^version/code=.*|version/code=$code|" export_presets.cfg
+          sed -i "s|^version/name=.*|version/name=\"${tag#v}\"|" export_presets.cfg
+          sed -i "s|^config/version=.*|config/version=\"$tag\"|" project.godot
           grep -n '^version/code=' export_presets.cfg
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Export APK
         run: ./tools/ci_export_android_apk.sh Builds/android/flagoria-debug.apk
@@ -109,10 +120,10 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.build-version.outputs.tag }}
         run: |
           set -euo pipefail
-          git fetch --force --tags origin
-          tag="$(git tag -l | ./tools/next_test_tag.sh)"
+          tag="$RELEASE_TAG"
           short="${GITHUB_SHA::7}"
           apk="Builds/android/flagoria-${tag}-${short}.apk"
           cp Builds/android/flagoria-debug.apk "$apk"

@@ -531,7 +531,7 @@ func _wall_gate() -> bool:
 	step("client places a wall starter, extends it, and toggles a gate")
 	if not await _pick(BuildPlacement.Tool.WALL):
 		return false
-	await tap_cell(Fixture.WALLS.front())
+	await _drag_site(Fixture.WALLS.front())
 	await click(WALL_ACTION)
 	if not await _observe_both("wall", Fixture.WALLS.front(), true):
 		return false

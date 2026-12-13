@@ -17,6 +17,7 @@ var cost: int:
 var reasons: Array[String] = []
 var shortfall := Vector2i.ZERO
 var cost_viewport := Vector2.ZERO  ## viewport position of the snapped target
+var cost_cell := Vector2i.ZERO
 
 var _interaction: Interaction
 var _placer: ConstructionPlacer
@@ -44,7 +45,8 @@ var footprint_rotation: int:
 	get:
 		return _rotate.quarter_turns
 	set(value):
-		_rotate.quarter_turns = posmod(value, 4)
+		var kind := BuildToolRow.footprint_kind(tool)
+		_rotate.quarter_turns = FootprintOrientation.placement_turn(kind, value)
 
 
 func setup(interaction: Interaction) -> void:
@@ -87,12 +89,13 @@ func clear_preview() -> void:
 	reasons.clear()
 	shortfall = Vector2i.ZERO
 	cost_viewport = Vector2.ZERO
+	cost_cell = Vector2i.ZERO
 	_pointer_origin = Vector2.INF
 	_snap_valid = false
 
 
 func rotate_footprint() -> void:
-	if not is_footprint_tool(tool):
+	if not BuildToolRow.can_rotate(tool):
 		return
 	_rotate.step_cw()
 	_snap_valid = false
@@ -108,32 +111,34 @@ func has_pointer_origin() -> bool:
 	return _pointer_origin.is_finite()
 
 
-func preview_drag(delta: Vector2, pointer := Vector2.ZERO) -> void:
-	if tool == Tool.WALL and not wall.extending():
-		wall.aim(pointer)
+func preview_drag(delta: Vector2, mouse_position := Vector2.INF) -> void:
+	if tool == Tool.WALL and not wall.extending() and not wall.can_aim():
 		return
-	if not has_pointer_origin():
+	var origin := _pointer_origin
+	if wall.positioning():
+		origin = _interaction.cell_center(wall.starter)
+	elif not has_pointer_origin():
 		_snap_valid = false
 		var center := _interaction.get_viewport_rect().get_center()
-		var origin := wall.tip if wall.extending() else cell_at(center)
-		_pointer_origin = _interaction.cell_center(origin)
-	var start := _interaction.get_canvas_transform() * _pointer_origin
-	_update_preview(start, start + delta)
+		origin = _interaction.cell_center(wall.tip if wall.extending() else cell_at(center))
+		_pointer_origin = origin
+	var start := _interaction.get_canvas_transform() * origin
+	var end := (
+		mouse_position if wall.positioning() and mouse_position.is_finite() else start + delta
+	)
+	_update_preview(start, end)
 
 
 func _start_centered_preview() -> void:
-	if (
-		_interaction != null
-		and tool != Tool.CUT
-		and tool != Tool.DEMOLISH
-		and _interaction.mode == Interaction.Mode.INTERACT
-		and _interaction.player != null
-		and not Interaction.player_dead(_interaction.player)
-	):
-		if tool == Tool.WALL:
-			wall.start_positioning()
-		else:
-			preview_drag(Vector2.ZERO)
+	if _interaction == null or _interaction.mode != Interaction.Mode.INTERACT:
+		return
+	var player := _interaction.player
+	if tool in [Tool.CUT, Tool.DEMOLISH] or player == null or Interaction.player_dead(player):
+		return
+	if tool == Tool.WALL:
+		wall.start_positioning()
+	else:
+		preview_drag(Vector2.ZERO)
 
 
 func update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
@@ -171,6 +176,7 @@ func _update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
 
 
 func set_cost_cell(cell: Vector2i) -> void:
+	cost_cell = cell
 	cost_viewport = _interaction.get_canvas_transform() * _interaction.cell_center(cell)
 
 
@@ -241,25 +247,26 @@ func refresh_hud(pointer_down: bool) -> void:
 	if not is_instance_valid(_target_strip.strip):
 		return
 	var has_target := not cells.is_empty() or not reasons.is_empty()
-	var footprint := is_footprint_tool(tool)
+	var rotates := BuildToolRow.can_rotate(tool)
 	var demolish := tool == Tool.DEMOLISH
 	var wall_tool := tool == Tool.WALL
-	_rotate.set_visible(can_show and footprint and has_target)
+	_rotate.set_visible(can_show and rotates and has_target)
 	_demolish_prompt.visible = can_show and demolish
 
-	var parts := BuildPreview.label_parts(self) if can_show and (has_target or wall_tool) else []
+	var shows_quote := can_show and tool != Tool.PLANK and (has_target or wall_tool)
+	var parts := BuildPreview.label_parts(self) if shows_quote else []
 	_target_strip.strip.visible = not parts.is_empty()
 	if parts.is_empty():
 		return
 	var refused := not reasons.is_empty() or (wall_tool and not wall.refusal.is_empty())
+	var target := _interaction.get_canvas_transform() * _interaction.cell_center(cost_cell)
 	if demolish:
-		_target_strip.present("Can't demolish" if refused else "Refund", parts, 38, refused)
+		_target_strip.present("Can't demolish" if refused else "Refund", parts, 38, refused, target)
 	elif wall_tool:
-		_target_strip.present("Wall", parts, 74, refused)
+		_target_strip.present("Wall", parts, 74, refused, target)
 	else:
-		var verb := "Can't place" if refused else "Place"
-		var title := "%s %s" % [verb, BuildToolRow.tip(tool).to_lower()]
-		_target_strip.present(title, parts, 42 if footprint else 4, refused)
+		var title := ("Can't place " if refused else "Place ") + BuildToolRow.tip(tool).to_lower()
+		_target_strip.present(title, parts, 42 if rotates else 4, refused, target)
 
 
 func on_mode_changed(mode: Interaction.Mode) -> void:
@@ -435,7 +442,7 @@ func _ensure_picker() -> void:
 
 func _pick_tool(value: Tool) -> void:
 	if (
-		(is_footprint_tool(value) or value == Tool.WALL or value == Tool.DEMOLISH)
+		(is_footprint_tool(value) or value in [Tool.PLANK, Tool.WALL, Tool.DEMOLISH])
 		and _interaction.mode != Interaction.Mode.INTERACT
 	):
 		_interaction.set_mode(Interaction.Mode.INTERACT)

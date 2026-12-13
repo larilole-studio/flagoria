@@ -145,6 +145,7 @@ func _add(cell: Vector2i, type: InteractableType, cut_at: float) -> void:
 	if _map.get_cell_source_id(1, cell) != -1:  # drawn already: swap it like a chop
 		_map.erase_cell(1, cell)
 		_map.set_cell(_map.GROUND_DECOR_LAYER, cell, TileCatalog.SOURCE_ID, type.leaves_atlas())
+		TreeCasts.refresh_at(_map, cell)
 
 
 func choppable(cell: Vector2i) -> InteractableType:

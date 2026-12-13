@@ -207,10 +207,13 @@ func spawn_saved(row: Dictionary) -> Soldier:
 	if spawner == null:
 		return null
 	var name := str(row.get("name", "soldier_saved"))
-	var data := _spawn_dict(name, row)
-	if not WorldCellQueries.position_on_land(_map(), to_global(data.pos)):
+	var saved := _spawn_dict(name, row)
+	var map := _map()
+	if map != null:
+		saved["pos"] = StartCastle.clear_saved_position(map, saved["pos"])
+	if not WorldCellQueries.position_on_land(map, to_global(saved["pos"])):
 		return null
-	return spawner.spawn(data) as Soldier
+	return spawner.spawn(saved) as Soldier
 
 
 func soldiers() -> Array:

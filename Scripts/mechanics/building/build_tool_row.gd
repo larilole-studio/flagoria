@@ -13,7 +13,7 @@ const FOOTPRINT_KIND := {
 }
 const TOOL_TIPS := {
 	BuildPlacement.Tool.CUT: "Cut",
-	BuildPlacement.Tool.PLANK: "Plank",
+	BuildPlacement.Tool.PLANK: "Bridge",
 	BuildPlacement.Tool.TOWER: "Tower",
 	BuildPlacement.Tool.BALLISTA: "Ballista",
 	BuildPlacement.Tool.CASTLE: "Castle",
@@ -65,6 +65,12 @@ static func is_footprint(tool: BuildPlacement.Tool) -> bool:
 	return FOOTPRINT_KIND.has(tool)
 
 
+static func can_rotate(tool: BuildPlacement.Tool) -> bool:
+	return (
+		is_footprint(tool) and FootprintOrientation.allowed_turns(footprint_kind(tool)).size() > 1
+	)
+
+
 static func tracks_pointer(tool: BuildPlacement.Tool) -> bool:
 	return tool != BuildPlacement.Tool.CUT
 
@@ -82,7 +88,11 @@ static func placement_kind(tool: BuildPlacement.Tool) -> StringName:
 
 static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
 	var title := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
-	var icon := "tower" if tool == BuildPlacement.Tool.BALLISTA else title.to_lower()
+	var icon := title.to_lower()
+	if tool == BuildPlacement.Tool.BALLISTA:
+		icon = "tower"
+	elif tool == BuildPlacement.Tool.PLANK:
+		icon = "plank"  # the picker art keeps its pick_plank_* file names
 	var art := RoundHudStyle.texture("pick_" + icon + "_normal")
 	var kind := placement_kind(tool)
 	var cost := BuildCosts.price(kind) if BuildCosts.has_price(kind) else Vector2i.ZERO

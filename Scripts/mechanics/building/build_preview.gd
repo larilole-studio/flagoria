@@ -29,7 +29,7 @@ func setup(hud: CanvasLayer, theme: Theme) -> void:
 	strip.add_child(_details)
 
 
-func present(title: String, parts: Array, inset: float, refused: bool) -> void:
+func present(title: String, parts: Array, inset: float, refused: bool, target: Vector2) -> void:
 	var color := Color("#ffc08c") if refused else Color("#faf2e0")
 	if _details.get_theme_color("default_color") != color:
 		_details.add_theme_color_override("default_color", color)
@@ -37,8 +37,15 @@ func present(title: String, parts: Array, inset: float, refused: bool) -> void:
 	var minimum := strip.get_combined_minimum_size()
 	strip.offset_left = -minimum.x / 2.0
 	strip.offset_right = minimum.x / 2.0
-	strip.offset_top = -inset - minimum.y
-	strip.offset_bottom = -inset
+	var viewport := strip.get_viewport_rect()
+	var bottom := viewport.end.y - inset
+	var bounds := Rect2(
+		Vector2(viewport.get_center().x - minimum.x / 2.0, bottom - minimum.y), minimum
+	)
+	if bounds.has_point(target):
+		bottom = viewport.position.y + 30.0 + minimum.y
+	strip.offset_bottom = bottom - viewport.end.y
+	strip.offset_top = strip.offset_bottom - minimum.y
 
 
 static func draw_cells(
@@ -115,6 +122,15 @@ static func draw_footprint(
 	var transform := canvas.global_transform.affine_inverse() * map.global_transform
 	var build_kind := BuildToolRow.footprint_kind(tool)
 	var name := String(BuildCosts.NAMED_STRUCTURES.get(build_kind, ""))
+	if build_kind == BuildCosts.CASTLE:
+		canvas.draw_set_transform_matrix(transform)
+		canvas.draw_texture(
+			StructureArt.castle_texture(interaction.multiplayer.get_unique_id()),
+			StructureArt.castle_position(map, top_left),
+			Color(1, 1, 1, 0.55)
+		)
+		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	if DefenseStats.TYPES.has(name):
 		var owner := interaction.multiplayer.get_unique_id()
 		canvas.draw_set_transform_matrix(transform)

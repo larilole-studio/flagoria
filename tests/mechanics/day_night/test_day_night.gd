@@ -312,6 +312,51 @@ func _test_day_night_cycle_off() -> int:
 	return fail
 
 
+func _test_day_night_hud_icon() -> int:
+	print("-- test_day_night_hud_icon")
+	var scene := _quiet_scene()
+	scene.get_node("CanvasLayer1").show()
+	scene.add_player(scene.multiplayer.get_unique_id())
+	var params := MapGenParams.make_defaults()
+	DayNight.begin(params, 0.0)
+	await process_frame
+	var icon := scene.get_node_or_null("CanvasLayer1/StatusPlate/DayPhaseIcon") as TextureRect
+	var fail := 0
+	if icon == null:
+		printerr("FAIL day_night_hud_icon: status plate has no phase icon")
+		fail += 1
+	else:
+		var expected := {
+			"day": "res://art/day_night/icon_sun_16.png",
+			"dusk": "res://art/day_night/icon_dusk_16.png",
+			"night": "res://art/day_night/icon_moon_16.png",
+			"dawn": "res://art/day_night/icon_dawn_16.png",
+		}
+		for phase in expected:
+			DayNight.seek_phase(phase)
+			await process_frame
+			if (
+				not icon.is_visible_in_tree()
+				or icon.texture == null
+				or icon.texture.resource_path != expected[phase]
+				or icon.size != Vector2(16, 16)
+			):
+				printerr("FAIL day_night_hud_icon: expected visible 16×16 %s icon" % phase)
+				fail += 1
+		params.day_night_cycle = false
+		DayNight.begin(params, 480.0)
+		await process_frame
+		if icon.is_visible_in_tree():
+			printerr("FAIL day_night_hud_icon: icon visible with cycle off")
+			fail += 1
+	scene.queue_free()
+	await process_frame
+	DayNight.stop()
+	if fail == 0:
+		print("PASS test_day_night_hud_icon")
+	return fail
+
+
 func _quiet_scene() -> Node:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)

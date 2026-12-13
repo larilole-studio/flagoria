@@ -1,13 +1,16 @@
 extends RefCounted
 ## Structure elevation sprites. The tilemap retains the gameplay footprint.
 
+const CastleCasts := preload("res://Scripts/mechanics/structures/castle_casts.gd")
 const CASTLE_BLUE := "res://art/structures/castle_a_blue.png"
 const CASTLE_RED := "res://art/structures/castle_a_red.png"
 const CASTLE_NEUTRAL := "res://art/structures/castle_a_neutral.png"
+const CASTLE_ELEVATION := Vector2(0, 48)
 const CASTLE_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)
 ]
 
+const ProductionCasts := preload("res://Scripts/mechanics/structures/production_casts.gd")
 const PRODUCTION_SIZE := Vector2i(3, 2)
 # The mine's northeast plot cell has no backing tile. Its north and east
 # edges both lead diagonally to the boulder instead of ending in grass.
@@ -24,17 +27,40 @@ const MILL_FEET := [
 	[Vector2(10, 10), Vector2(9, 24)],
 ]
 
+const DefenseCasts := preload("res://Scripts/mechanics/structures/defense_casts.gd")
 const TOWER := DefenseStats.WOOD
-const TOWER_ELEVATION := 16.0
+const TOWER_ELEVATION := DefenseCasts.ELEVATION
 const TOWER_BLUE := preload("res://art/structures/tower_bastion_blue.png")
 const TOWER_RED := preload("res://art/structures/tower_bastion_red.png")
 const TOWER_NEUTRAL := preload("res://art/structures/tower_bastion_neutral.png")
 const TOWER_MOBS := preload("res://art/structures/tower_bastion_mobs.png")
 
+const MINE_BADGE := Vector2(6, 7)
+const MILL_BADGE := Vector2(11, 12)
+const TOWER_BADGE := Vector2(17, 34)
+const BADGE_ROWS := [
+	".IIIIIIII.",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLLLDDI",
+	"ILLLLIDDDI",
+	"ILLLI.IDDI",
+	"ILII...IDI",
+	".I......I.",
+]
+
+static var _badge_textures: Dictionary[bool, Texture2D] = {}
+
 var _map: TileMap
+var _defense_casts: DefenseCasts
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
+var _castle_casts: CastleCasts
+var _castle_turns: Dictionary[int, int] = {}
 var _castles: Dictionary[int, Sprite2D] = {}
+var _production_casts: ProductionCasts
 var _production: Dictionary[int, Dictionary] = {}
 var _attachments: Dictionary[int, Node2D] = {}
 var _wall_joins: Dictionary[int, Array] = {}
@@ -49,40 +75,42 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 		"castle":
 			_attach_castle(id, top_left, owner, turns)
 		TOWER, DefenseStats.BALLISTA:
-			_attach_tower(id, top_left, owner)
-			_sprites[id].modulate = tower_tint(kind)
+			_attach_tower(id, top_left)
+			update_owner(id, owner, kind)
+			_sprites[id].self_modulate = tower_tint(kind)
 			set_tower_level(id, 0)
 		"mine", "sawmill":
 			_remember_production(id, kind == "mine", top_left, turns)
 
 
 func _remember_production(id: int, mine: bool, top_left: Vector2i, turns: int) -> void:
-	var pose := Transform2D(
-		FootprintOrientation.angle_rad(turns), MineCart.footprint_position(_map, top_left, turns)
-	)
-	pose.origin -= pose.basis_xform(MineCart.FOOTPRINT_CENTER)
-	var art_shift := Vector2.ZERO
-	if not mine:
-		# Match the mill animation's offset and pivot on rotated plots.
-		art_shift = pose.affine_inverse() * _map.map_to_local(top_left + Vector2i.ONE)
-		art_shift -= SawmillAnim.FOOTPRINT_CENTER
-	_production[id] = {"pose": pose, "art_shift": art_shift, "mine": mine}
+	if _production_casts == null:
+		_production_casts = ProductionCasts.new(_map, MINE_FEET, MILL_FEET, PRODUCTION_SIZE)
+		_map.add_child(_production_casts)
+	var plot := ProductionCasts.layout(_map, top_left, mine, turns)
+	_production[id] = plot
+	_production_casts.place_production(id, plot, [])
 
 
 func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void:
-	var tile := Vector2(_map.tile_set.tile_size)
-	var at := _map.map_to_local(top_left) - tile / 2.0 + CASTLE_OFFSETS[turns]
-	# The castle rotates with its plot.
-	_attach(id, at, -float(turns) * PI / 2.0)
-	update_owner(id, owner, false)
+	_attach(id, castle_position(_map, top_left, turns), FootprintOrientation.angle_rad(turns))
+	update_owner(id, owner, "castle")
 	_castles[id] = _sprites[id]
+	_castle_turns[id] = turns
+	if _castle_casts == null:
+		_castle_casts = CastleCasts.new(_map, CASTLE_ELEVATION)
+		_map.add_child(_castle_casts)
+	_castle_casts.place_castle(id, Vector2i(_castles[id].position.round()), turns, [])
 
 
-func _attach_tower(id: int, top_left: Vector2i, owner: int) -> void:
+func _attach_tower(id: int, top_left: Vector2i) -> void:
 	# The camera always sees the upright tower. The marker shows the plot's facing.
 	_attach(id, tower_position(_map, top_left), 0.0)
-	update_owner(id, owner, true)
 	_tower_origins[id] = top_left
+	if _defense_casts == null:
+		_defense_casts = DefenseCasts.new(_map)
+		_map.add_child(_defense_casts)
+	_defense_casts.place_defense(id, top_left, Vector2i(_sprites[id].position), [])
 
 
 func _attach(id: int, at: Vector2, angle: float) -> void:
@@ -114,20 +142,82 @@ func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -
 		label.position = offset
 		label.rotation = -sprite.rotation
 		label.z_index = 2
+		label.modulate = sprite.self_modulate
 		label.add_theme_font_size_override("font_size", 10)
 		label.add_theme_constant_override("outline_size", 3)
 		sprite.add_child(label)
 	label.text = "Lv %d" % (level + 1)
 
 
-func update_owner(id: int, owner: int, is_tower: bool) -> void:
+func attach_production(id: int, kind: String, owner: int, sprite: AnimatedSprite2D) -> void:
+	set_level_marker(sprite, 0)
+	_update_badge(id, kind, owner, sprite)
+
+
+func _update_badge(id: int, kind: String, owner: int, production: AnimatedSprite2D) -> void:
+	var sprite: Node2D
+	var mount: Vector2
+	if production != null:
+		sprite = production
+		mount = production.offset + (MINE_BADGE if kind == "mine" else MILL_BADGE)
+	elif kind == TOWER or kind == DefenseStats.BALLISTA:
+		sprite = _sprites.get(id)
+		mount = TOWER_BADGE
+	else:
+		return
+	var badge := sprite.get_node_or_null("TeamClothBadge") as Sprite2D
+	if owner <= 0:
+		if badge != null:
+			badge.hide()
+		return
+	if badge == null:
+		badge = Sprite2D.new()
+		badge.name = "TeamClothBadge"
+		badge.centered = false
+		badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		badge.position = mount
+		sprite.add_child(badge)
+	badge.texture = _badge_texture(owner == 1)
+	badge.show()
+
+
+static func _badge_texture(blue: bool) -> Texture2D:
+	if not _badge_textures.has(blue):
+		var palette := {
+			"I": Color("#2a2238"),
+			"L": Color("#3b6fe0") if blue else Color("#e04a4a"),
+			"D": Color("#26439a") if blue else Color("#992e3e"),
+		}
+		var image := Image.create_empty(10, BADGE_ROWS.size(), false, Image.FORMAT_RGBA8)
+		for y in BADGE_ROWS.size():
+			var row: String = BADGE_ROWS[y]
+			for x in row.length():
+				if row[x] in palette:
+					image.set_pixel(x, y, palette[row[x]])
+		_badge_textures[blue] = ImageTexture.create_from_image(image)
+	return _badge_textures[blue]
+
+
+func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2D = null) -> void:
+	_update_badge(id, kind, owner, production)
 	if not _sprites.has(id):
 		return
-	if is_tower:
-		_sprites[id].texture = tower_texture(owner)
+	if DefenseStats.TYPES.has(kind):
+		_sprites[id].texture = DefenseCasts.placed_texture(tower_texture(owner))
 	else:
-		var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
-		_sprites[id].texture = load(path) as Texture2D
+		_sprites[id].texture = castle_texture(owner)
+
+
+static func castle_texture(owner: int) -> Texture2D:
+	var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
+	return load(path) as Texture2D
+
+
+static func castle_position(map: TileMap, top_left: Vector2i, turns: int = 0) -> Vector2:
+	var tile := Vector2(map.tile_set.tile_size)
+	var base := map.map_to_local(top_left) - tile / 2.0 + CASTLE_OFFSETS[turns]
+	# Raise the sprite from the footprint's feet. Wall joins keep the plot origin.
+	return base - CASTLE_ELEVATION.rotated(FootprintOrientation.angle_rad(turns))
 
 
 static func tower_texture(owner: int) -> Texture2D:
@@ -161,12 +251,18 @@ func sync_wall_joins(walls: Dictionary) -> void:
 				var neighbor: Dictionary = walls.get(origin + offset + step, {})
 				if not neighbor.is_empty():
 					var stone: bool = neighbor["family"] == WallSolver.STONE
-					joins.append([offset, step, stone, stone and neighbor.get("gate", false)])
+					joins.append([offset, step, stone, neighbor.get("gate", false)])
 		var at := _map.map_to_local(origin) - Vector2(8, 8)
+		if joins != _wall_joins.get(id, []):
+			_defense_casts.place_defense(id, origin, Vector2i(_sprites[id].position), joins)
 		_update_joins(id, "BastionFoundation", Transform2D(0.0, at), joins, _draw_foundation)
 	for id: int in _castles:
-		var castle_transform := _castles[id].transform
+		var castle_transform := _castles[id].transform.translated_local(CASTLE_ELEVATION)
 		var joins := _castle_joins(castle_transform, walls)
+		if joins != _wall_joins.get(id, []):
+			_castle_casts.place_castle(
+				id, Vector2i(_castles[id].position.round()), _castle_turns[id], joins
+			)
 		_update_joins(
 			id,
 			"CastleAttachments",
@@ -178,14 +274,10 @@ func sync_wall_joins(walls: Dictionary) -> void:
 
 	for id: int in _production:
 		var plot: Dictionary = _production[id]
-		_update_joins(
-			id,
-			"ProductionAttachments",
-			plot["pose"],
-			_production_joins(plot, walls),
-			_draw_production_joins,
-			-1
-		)
+		var joins := _production_joins(plot, walls)
+		if joins != _wall_joins.get(id, []):
+			_production_casts.place_production(id, plot, joins)
+		_update_joins(id, "ProductionAttachments", plot["pose"], joins, _draw_production_joins, -1)
 
 
 func _production_joins(plot: Dictionary, walls: Dictionary) -> Array:
@@ -197,9 +289,7 @@ func _production_joins(plot: Dictionary, walls: Dictionary) -> Array:
 	for side in WallSolver.STEPS.size():
 		var step := WallSolver.STEPS[side]
 		for index in feet[side].size():
-			var offset := Vector2i(index, 0 if step.y < 0 else PRODUCTION_SIZE.y - 1)
-			if step.x != 0:
-				offset = Vector2i(0 if step.x < 0 else PRODUCTION_SIZE.x - 1, index)
+			var offset := ProductionCasts.join_cell(step, index, PRODUCTION_SIZE)
 			var center := Vector2(offset * 16) + Vector2(8, 8)
 			var neighbor := _map.local_to_map(pose * (center + Vector2(step * 16)))
 			var wall: Dictionary = walls.get(neighbor, {})
@@ -209,7 +299,19 @@ func _production_joins(plot: Dictionary, walls: Dictionary) -> Array:
 			var footing: Vector2 = feet[side][index] + shift
 			var apron: bool = wall.get("gate", false) or (step == Vector2i.DOWN and index == 1)
 			var reach := 6 if family == WallSolver.STONE else 4
-			joins.append([center + Vector2(step * (8 + reach)), footing, step, mine, apron])
+			joins.append(
+				[
+					center + Vector2(step * (8 + reach)),
+					footing,
+					step,
+					mine,
+					apron,
+					side,
+					index,
+					reach,
+					neighbor
+				]
+			)
 	return joins
 
 
@@ -313,29 +415,16 @@ static func _draw_castle_joins(attachment: Node2D, joins: Array) -> void:
 
 static func _draw_foundation(foundation: Node2D, joins: Array) -> void:
 	for join: Array in joins:
-		_draw_foundation_piece(foundation, join[0], join[1], join[2], join[3])
+		_draw_foundation_piece(foundation, join[0], join[1], join[2], join[2] and join[3])
 
 
 static func _draw_foundation_piece(
 	foundation: Node2D, offset: Vector2i, step: Vector2i, stone: bool, gate: bool
 ) -> void:
-	# The upright sprite is narrower than its 48 px plot and its stone face
-	# starts below the rear wall row. Bring each solved arm into that face.
-	var edge := Vector2(offset * 16) + Vector2(8, 8) + Vector2(step * 8)
-	var footing := edge - Vector2(step * 8)
-	var end := edge + Vector2(step * 2)
-	if step.x != 0:
-		footing.y = maxf(footing.y, 25.0)
-	elif step.y < 0:
-		footing.x = clampf(footing.x, 14.0, 34.0)
-		footing.y = 27.0
-	elif stone:
-		# The castle's rear battlements are inset from the footprint edge.
-		end.y += 10.0
-	if gate:
-		end = edge + Vector2(step * 3)
-	var width := 8.0 if stone and step.y > 0 else 4.0
-	var across := Vector2(0, width) if step.x != 0 else Vector2(width, 0)
+	var shape := DefenseCasts.foundation_shape(offset, step, stone, gate)
+	var footing := shape[0]
+	var end := shape[1]
+	var across := shape[2]
 	var face := Vector2(0, 2) if step.x != 0 else Vector2(1, 0)
 	_draw_attachment_face(
 		foundation,
@@ -376,11 +465,16 @@ static func _draw_attachment_face(
 
 
 func erase(id: int) -> void:
+	if _tower_origins.has(id):
+		_defense_casts.erase(id)
 	_erase_attachment(id)
 	_wall_joins.erase(id)
-	_production.erase(id)
+	if _production.erase(id):
+		_production_casts.erase(id)
 	_tower_origins.erase(id)
-	_castles.erase(id)
+	if _castles.erase(id):
+		_castle_casts.erase(id)
+		_castle_turns.erase(id)
 	if _sprites.has(id):
 		var sprite := _sprites[id]
 		_map.remove_child(sprite)
