@@ -92,20 +92,25 @@ static func draw_cells(
 
 static func label_parts(build: BuildPlacement) -> Array:
 	if build.tool == BuildPlacement.Tool.WALL and not build.wall.refusal.is_empty():
-		return _refusal_label(build, build.wall.refusal)
+		return _refusal_label(build, build.wall.refusal, false)
 	if build.tool == BuildPlacement.Tool.DEMOLISH and build.reasons.is_empty():
 		return ResourceAmounts.resource_price(build.price, "+")
 	var parts := ResourceAmounts.resource_price(build.price) if build.price != Vector2i.ZERO else []
-	if not parts.is_empty() and not build.reasons.is_empty():
+	var refusals: Array = []
+	for reason: String in build.reasons:
+		var label := _refusal_label(build, reason, build.price != Vector2i.ZERO)
+		if label.is_empty():
+			continue
+		if not refusals.is_empty():
+			refusals.append(", ")
+		refusals.append_array(label)
+	if not parts.is_empty() and not refusals.is_empty():
 		parts.append(" — ")
-	for i in build.reasons.size():
-		if i > 0:
-			parts.append(", ")
-		parts.append_array(_refusal_label(build, build.reasons[i]))
+	parts.append_array(refusals)
 	return parts
 
 
-static func _refusal_label(build: BuildPlacement, reason: String) -> Array:
+static func _refusal_label(build: BuildPlacement, reason: String, price_shown: bool) -> Array:
 	match reason:
 		BuildCosts.NOT_ENOUGH_WOOD, BuildCosts.NOT_ENOUGH_STONE, BuildCosts.NOT_ENOUGH_WOOD_AND_STONE:
 			if build.shortfall != Vector2i.ZERO:
@@ -119,7 +124,7 @@ static func _refusal_label(build: BuildPlacement, reason: String) -> Array:
 				unit.y = 0
 			elif reason == BuildCosts.NOT_ENOUGH_STONE:
 				unit.x = 0
-			return ["Need at least "] + ResourceAmounts.resource_price(unit)
+			return [] if price_shown else ResourceAmounts.resource_price(unit)
 	return [reason]
 
 
