@@ -2,6 +2,7 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Island falloff and archipelago shaping.
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
+const WORLD_TILES := preload("res://art/flagoria/flagoria_tiles_v3.tres")
 
 
 func _test_boundary_falloff() -> int:
@@ -31,9 +32,8 @@ func _test_boundary_falloff() -> int:
 	var baseline := WorldMap.new()
 	var host := WorldMap.new()
 	var client := WorldMap.new()
-	var tiles := preload("res://art/flagoria/flagoria_tiles_v3.tres")
-	host.tile_set = tiles
-	client.tile_set = tiles
+	host.tile_set = WORLD_TILES
+	client.tile_set = WORLD_TILES
 	baseline.apply_map_params(legacy)
 	host.apply_map_params(params)
 	client.apply_map_params(received)
