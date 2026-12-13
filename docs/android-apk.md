@@ -4,6 +4,8 @@ A manual run of the `android-apk` workflow on `main` exports a debug-signed Andr
 
 These are test builds, debug-exported and signed with the project's stable test key. The key is stored as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` repository secrets; a manual run fails if any of them is missing. Each build gets a higher Android version code (the workflow run number plus one), so a newer build installs over an older one. The workflow logs the APK's signing certificate SHA-256 and fails if it does not match the configured key.
 
+Closing a GitHub milestone also publishes the next Android test pre-release from `main`. Closing milestones requires triage or write access to the repository.
+
 Builds use the Godot 4.7.2 prebuilt Android template (target SDK 36, Android 16) and run on Android 7.0 (API 24) and newer.
 
 ## Install on a phone
