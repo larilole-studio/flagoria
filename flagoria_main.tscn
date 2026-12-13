@@ -1,4 +1,4 @@
-[gd_scene load_steps=48 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=49 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://flagoria_main.gd" id="1_p55uv"]
 [ext_resource type="Script" path="res://addons/virtual_joystick/scripts/virtual_joystick.gd" id="2_54anv"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/mobs/mob_spawner.gd" id="8_mobs"]
 [ext_resource type="PackedScene" path="res://Scripts/shell/ingame_menu.tscn" id="9_ingame_menu"]
 [ext_resource type="PackedScene" path="res://Scripts/shell/quit_prompt.tscn" id="10_quit_prompt"]
+[ext_resource type="PackedScene" path="res://Scripts/shell/android_update_prompt.tscn" id="10_update_prompt"]
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/points.gd" id="10_points"]
 [ext_resource type="Script" path="res://Scripts/ui/score_hud.gd" id="11_score_hud"]
 [ext_resource type="Script" path="res://Scripts/ui/scoreboard_panel.gd" id="11_scoreboard"]
@@ -561,6 +562,8 @@ text = "Back"
 layer = 10
 
 [node name="QuitPrompt" parent="QuitLayer" instance=ExtResource("10_quit_prompt")]
+
+[node name="AndroidUpdatePrompt" parent="." instance=ExtResource("10_update_prompt")]
 
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/JoinButton" to="CanvasLayer2/MainMenu" method="_on_join_button_pressed"]
