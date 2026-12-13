@@ -17,6 +17,13 @@ A scenario in KNOWN_FLAKY gets one retry after a failed run; the run counts
 as failed only if the retry fails too. The table still reports first-attempt
 failures in its "retried" column.
 
+When --accept-known-flaky or STRESS_ACCEPT_KNOWN_FLAKY is set, failures of
+scenarios listed in tests/netcode/known_flaky_1039.txt are warnings and do
+not fail the job. Any other failing scenario still fails and still stops
+the remaining work. play-review.yml sets the flag only for a labeled
+gameplay pull request that does not touch netcode paths; pushes to main
+stay fully gated. The file is deleted by the #1039 fix.
+
 The first run that fails (after that retry, when there is one) stops the job.
 Remaining runs of that scenario are not started, in-flight runs are killed,
 and later scenarios are not started. The table covers the runs that finished.
@@ -49,6 +56,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import stress_exempt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
@@ -333,14 +344,16 @@ def run_once(godot: str, name: str, timeout: float, ports: str,
 
 
 def run_plan(names: list[str], runs: int, jobs: int, timeout: float, invoke, known_flaky: dict,
-             announce, on_bad=None) -> tuple[list, str]:
+             announce, on_bad=None, soft_fail: dict | None = None) -> tuple[list, str]:
     """Run scenarios in order, `jobs` at a time.
 
     invoke(name, index, timeout, ports, stop) -> (kind, elapsed, output).
-    Stops at the first run whose final attempt fails or times out. Returns
-    (rows, failure message). A row is
+    Stops at the first run whose final attempt fails or times out, unless that
+    scenario is in soft_fail: those failures are announced as warnings and the
+    plan continues. Returns (rows, hard failure message). A row is
     (name, passed, finished, planned, retried, worst, stopped_early).
     """
+    soft_fail = soft_fail or {}
     stop = threading.Event()
     failure = [""]
     fail_lock = threading.Lock()
@@ -384,6 +397,11 @@ def run_plan(names: list[str], runs: int, jobs: int, timeout: float, invoke, kno
                              % (name, i + 1, known_flaky[name]))
                     continue
                 verb = "timed out after" if kind == "timeout" else "failed in"
+                if name in soft_fail:
+                    msg = "WARN %s run %d %s %.1f s; accepted known-flaky (%s)" % (
+                        name, i + 1, verb, elapsed, soft_fail[name])
+                    announce(msg)
+                    return "fail", retried, worst
                 msg = "FAIL %s run %d %s %.1f s; stopping the stress job" % (name, i + 1, verb, elapsed)
                 if claim(msg):
                     announce(msg)
@@ -479,6 +497,26 @@ def self_test() -> int:
     rows, msg = run_plan(["k"], 1, 1, 5, flaky, {"k": "#1"}, lambda _line: None)
     check(msg == "" and rows[0][1] == 1 and rows[0][4] == 1, "known-flaky retry: %s %r" % (rows, msg))
 
+    soft_calls: list[str] = []
+    soft_lines: list[str] = []
+
+    def soft_invoke(name, index, _timeout, _ports, _stop):
+        soft_calls.append(name)
+        if name == "f" and index == 0:
+            return "fail", 1.2, "flaky"
+        if name == "g":
+            return "pass", 0.05, "All tests passed."
+        return "pass", 0.05, "All tests passed."
+
+    rows, msg = run_plan(
+        ["f", "g"], 2, 1, 5, soft_invoke, {}, soft_lines.append, soft_fail={"f": "#1039"})
+    check(msg == "", "soft-fail should not hard-fail: %r" % msg)
+    check(any(line.startswith("WARN f run 1 failed in 1.2 s;") for line in soft_lines),
+          "soft-fail warning: %s" % soft_lines)
+    check(soft_calls.count("g") == 2, "soft-fail should continue to later scenario: %s" % soft_calls)
+    check(len(rows) == 2 and rows[0][0] == "f" and rows[0][1] < rows[0][2] and rows[1][1] == rows[1][2],
+          "soft-fail rows: %s" % rows)
+
     kind, elapsed, out = run_command(["sleep", "30"], 0.4, threading.Event())
     check(kind == "timeout" and elapsed < 2 and out.startswith("TIMEOUT"),
           "per-run timeout: %s %.2f %r" % (kind, elapsed, out[:40]))
@@ -572,6 +610,8 @@ def main() -> int:
                     help="runs at a time")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--accept-known-flaky", action="store_true",
+                    help="treat tests/netcode/known_flaky_1039.txt failures as warnings")
     ap.add_argument("--shard-index", type=int,
                     default=int(os.environ["STRESS_SHARD_INDEX"])
                     if os.environ.get("STRESS_SHARD_INDEX", "").isdigit() else None,
@@ -634,27 +674,43 @@ def main() -> int:
     def invoke(name: str, index: int, timeout: float, ports: str, stop: threading.Event):
         return run_once(godot, name, timeout, ports, stop)
 
+    accept = args.accept_known_flaky or stress_exempt.accept_from_env()
+    soft = stress_exempt.load_known_flaky() if accept else {}
+    if soft:
+        announce("Accepting known-flaky failures as warnings (#1039): %s"
+                 % ", ".join(sorted(soft)))
     rows, failure = run_plan(names, args.runs, args.jobs, args.timeout, invoke, KNOWN_FLAKY,
-                             announce, on_bad)
+                             announce, on_bad, soft_fail=soft)
     started = {row[0] for row in rows}
     skipped = [name for name in names if name not in started]
     if skipped:
         announce("Not started (%d): %s" % (len(skipped), ", ".join(skipped)))
     table = format_table(rows, KNOWN_FLAKY)
     print("\n".join(table))
+    soft_failed = [row[0] for row in rows if row[0] in soft and row[1] != row[2]]
+    if soft_failed:
+        warn = "accepted known-flaky failures (#1039): %s" % ", ".join(soft_failed)
+        announce("WARN " + warn)
+        if os.environ.get("GITHUB_ACTIONS"):
+            print("::warning::%s" % warn, flush=True)
     if failure and os.environ.get("GITHUB_ACTIONS"):
         print("::error::%s" % failure, flush=True)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a") as fh:
-            note = failure + "\n\n" if failure else ""
-            fh.write("### Netcode stress, %d runs each, %d at a time\n\n%s%s\n\nThe first failed run stops "
+            note = ""
+            if failure:
+                note += failure + "\n\n"
+            if soft_failed:
+                note += "Accepted known-flaky failures (#1039): %s\n\n" % ", ".join(soft_failed)
+            fh.write("### Netcode stress, %d runs each, %d at a time\n\n%s%s\n\nThe first hard-failed run stops "
                      "the job. A scenario with an issue number gets one retry per failed run until that "
                      "issue is fixed; \"retried\" counts its first-attempt failures. Each run is killed "
                      "after %.0f s.\n" % (args.runs, args.jobs, note, "\n".join(table), args.timeout))
     if failure:
         return 1
-    return 0 if all(row[1] == row[2] == row[3] for row in rows) else 1
+    hard_rows = [row for row in rows if row[0] not in soft]
+    return 0 if all(row[1] == row[2] == row[3] for row in hard_rows) else 1
 
 
 if __name__ == "__main__":

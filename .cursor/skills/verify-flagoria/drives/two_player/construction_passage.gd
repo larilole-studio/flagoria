@@ -6,7 +6,7 @@ const Fixture := preload("res://tests/helpers/construction_fixture.gd")
 const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const WALL_ACTION := "CanvasLayer1/WallAction"
+const WALL_ACTION := "CanvasLayer1/WallPrompt/Actions/WallAction"
 
 var _map: TileMap
 var _port := int(OS.get_environment("FLAGORIA_CONSTRUCTION_PORT"))

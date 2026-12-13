@@ -2,6 +2,10 @@
 
 Drive: drives/mine_production.gd
 Source: Scripts/mechanics/structures/mine_production.gd
+Source: Scripts/mechanics/structures/building_levels.gd
+Source: Scripts/mechanics/structures/production_upgrades.gd
+Source: Scripts/ui/resource_amounts.gd
+Source: Scripts/ui/world_tooltip.gd
 Source: Scripts/mechanics/structures/placement_production.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/structures/structure_saves.gd
@@ -9,8 +13,8 @@ Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/world/TileMap.gd
 Source: Scripts/world/world_chunks.gd
 
-Each mine starts its own cycle when placed. After every 60 seconds of host
-game time it sends one stone directly to the placement owner. Completed cycles
+Each player can place one mine. At Level 1, it sends one stone directly to
+its owner every 60 seconds of host game time. Completed cycles
 are skipped while the owner is disconnected. Production continues after the
 adjacent rock is depleted and ends on demolition. Saves preserve the elapsed
 time in each mine's cycle. Older saves start at zero.
@@ -36,3 +40,22 @@ automatically. Each completed cycle credits the owner directly.
   building client, while the host and late joiner retain their starting balances.
 - The paired `drives/mine_cart.gd` takes client HUD snapshots before and
   after a full cycle (0 to 1 stone) and verifies that the host receives no stone.
+
+
+## Mine levels
+
+Tap a nearby mine to see its level, stone per minute, and the next upgrade's
+price and gain. Level 2 costs 25 wood and 15 stone and pays two stone per cycle.
+Level 3 costs 45 wood and 25 stone and pays three stone per cycle. The mine's
+marker shows its current level. The host applies upgrades, and the level is
+saved with the world and sent to joining peers.
+
+- `drives/mine_production.gd` buys both upgrades through the building menu and
+  checks the displayed prices and rates, the actual charges, and the Level 3
+  marker. The level screenshots show the menu before and after each purchase.
+- `test_mine_production_save` checks the one-mine limit, the upgraded stone
+  payouts, and Level 3 persistence through a world save and a join snapshot.
+
+The menu pairs HUD resource icons with the numeric upgrade price and production rates.
+
+The production drive checks the anchored tooltip with funds and with a visible, disabled Upgrade action when funds are short. The shared bounds assertion checks the card and action at the building and exercises the layout at all four viewport corners. Review display evidence at 1920×1080, 2400×1080, 960×540, and portrait 1080×1920.

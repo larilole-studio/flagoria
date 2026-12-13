@@ -100,15 +100,6 @@ static func refund(kind: StringName, units := 1) -> Vector2i:
 	return Vector2i(floori(amount.x * share), floori(amount.y * share))
 
 
-static func label(amount: Vector2i, prefix := "") -> String:
-	var wood := "%s%d wood" % [prefix, amount.x]
-	if amount.y == 0:
-		return wood
-	if amount.x == 0:
-		return "%s%d stone" % [prefix, amount.y]
-	return "%s + %d stone" % [wood, amount.y]
-
-
 static func wall_upgrade_refusal(state: Dictionary, peer_id: int, balance: Vector2i) -> String:
 	if state.is_empty():
 		return "select a wood wall"

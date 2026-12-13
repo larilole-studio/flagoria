@@ -21,9 +21,6 @@ Music loops in the menu and in game, and combat and footstep sounds play on the 
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`.
-
-- **Run.** Run `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` (or `./tools/verify.sh`) and read `artifacts/verify.log`.
 - **Proof.** Each header `-- test_combat_sfx`, `-- test_footsteps`, `-- test_audio_settings`, `-- test_music_player`, `-- test_ui_sfx_clips`, `-- test_ui_sfx_presses` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
 
 ## Gotchas

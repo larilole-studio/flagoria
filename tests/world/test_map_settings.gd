@@ -271,7 +271,7 @@ func _test_map_settings_number_pad_spin_boxes() -> int:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
-	map_gen.apply_to_world_map(world)
+	world.apply_map_params(map_gen.params)
 	world.generate_chunk(Vector2.ZERO)
 	# Seed 42 has a walkable shore here at its starting water altitude.
 	var shore := Vector2i(-14, 10)
@@ -335,7 +335,7 @@ func _test_map_settings_number_pad_spin_boxes() -> int:
 			)
 		)
 		fail += 1
-	map_gen.apply_to_world_map(world)
+	world.apply_map_params(map_gen.params)
 	world.generate_chunk(Vector2.ZERO)
 	if not was_land or world.get_cell_source_id(0, shore) != -1 or not world.is_open_sea(shore):
 		printerr(

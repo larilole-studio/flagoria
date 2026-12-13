@@ -24,9 +24,9 @@ through the named structure save path. Owner demolition refunds 7 stone at the
 default price. The price can be changed under Building costs in Tuning.
 
 - Drive `drives/place_sawmill.gd` under xvfb (about 15 s) and check the picker,
-  the red corner preview and the green edge preview. The two placement captures
+  the red corner preview and the green edge preview. The placement and limit captures
   show generated swamp and grass, with wood holding at 999 while stone
-  goes from 999 to 984 and then 969.
+  goes from 999 to 984 and stays there on the refused attempt.
 - `test_place_sawmill` checks the shared geometry and purchase rules, including
   anchor-only trees, bushes, chopped trees and pine (under 1 s).
 - `test_place_sawmill_sync` checks stale requests, ownership, replicas and
@@ -37,3 +37,5 @@ default price. The price can be changed under Building costs in Tuning.
 
 - The paired `drives/sawmill_anim.gd` shows the client picker and preview,
   then waits for the host-confirmed placement and verifies the client pays 15.
+
+Each player can place one sawmill. The drive shows the refusal at a valid site on different ground and verifies that the second attempt costs nothing.

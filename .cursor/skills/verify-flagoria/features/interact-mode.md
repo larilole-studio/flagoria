@@ -42,9 +42,7 @@ state checkpoints checked on both peers.
 
 ## Driving it with verify-flagoria helpers
 
-Run `doctor.sh` before launching the paired drive or the local mode toggle test.
-
-- **Run.** `./tools/verify.sh`, or `godot --headless --path . --script res://tests/run_tests.gd -- --only=interact_mode_toggle` for chop and sword.
+- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=interact_mode_toggle` for chop and sword.
 - **Proof.** Header `-- test_interact_mode_toggle` with no `FAIL` after it. Space in interact mode is documentation-only; combat swings are in [Combat and aiming](./combat-and-aiming.md).
 
 ## Gotchas

@@ -1,4 +1,4 @@
-[gd_scene load_steps=45 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=48 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://flagoria_main.gd" id="1_p55uv"]
 [ext_resource type="Script" path="res://addons/virtual_joystick/scripts/virtual_joystick.gd" id="2_54anv"]
@@ -35,6 +35,7 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/land_score.gd" id="22_land"]
 [ext_resource type="Script" path="res://Scripts/mechanics/defense/tower_guns.gd" id="23_tower_guns"]
 [ext_resource type="Script" path="res://Scripts/mechanics/defense/defense_upgrades.gd" id="23_tower_upgrades"]
+[ext_resource type="Script" path="res://Scripts/mechanics/structures/production_upgrades.gd" id="23_production_upgrades"]
 [ext_resource type="Script" path="res://Scripts/mechanics/structures/building_health.gd" id="24_building_health"]
 [ext_resource type="Script" path="res://Scripts/ui/building_health_display.gd" id="24_building_display"]
 [ext_resource type="Script" path="res://Scripts/mechanics/combat/bomb_throws.gd" id="24_bombs"]
@@ -44,9 +45,21 @@
 
 [ext_resource type="Script" path="res://Scripts/mechanics/npcs/trader_post.gd" id="28_traders"]
 [ext_resource type="PackedScene" path="res://Scripts/ui/trader_panel.tscn" id="29_trader_panel"]
+[ext_resource type="Script" path="res://Scripts/ui/biome_overlay.gd" id="30_biome_overlay"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_bm55c"]
 radius = 24.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_biome_overlay"]
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
+bg_color = Color(0.08, 0.1, 0.12, 0.88)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
 
 [node name="Flagoria" type="Node2D"]
 physics_interpolation_mode = 2
@@ -100,6 +113,22 @@ mouse_filter = 2
 theme = ExtResource("6_menu")
 text = "0"
 script = ExtResource("11_score_hud")
+
+[node name="BiomeOverlay" type="Label" parent="CanvasLayer1"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -76.0
+offset_top = 8.0
+offset_right = 76.0
+offset_bottom = 31.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBoxFlat_biome_overlay")
+horizontal_alignment = 1
+script = ExtResource("30_biome_overlay")
 
 [node name="ScoreboardPanel" type="Control" parent="CanvasLayer1"]
 visible = false
@@ -260,6 +289,9 @@ script = ExtResource("22_land")
 z_index = 11
 script = ExtResource("24_building_health")
 
+[node name="ProductionUpgrades" type="Node" parent="World"]
+script = ExtResource("23_production_upgrades")
+
 [node name="DefenseUpgrades" type="Node" parent="World"]
 script = ExtResource("23_tower_upgrades")
 
@@ -401,6 +433,14 @@ text = "Yes"
 layout_mode = 2
 text = "No"
 
+[node name="JoinName" type="LineEdit" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+max_length = 24
+theme_override_font_sizes/font_size = 14
+placeholder_text = "Username"
+virtual_keyboard_type = 0
+
 [node name="Actions" type="HBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
 layout_mode = 2
 alignment = 2
@@ -439,6 +479,7 @@ visible = false
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_horizontal = 4
+theme_type_variation = &"ScreenMargin"
 
 [node name="SettingsLayout" type="VBoxContainer" parent="CanvasLayer2/MainMenu/SettingsPanel"]
 layout_mode = 2

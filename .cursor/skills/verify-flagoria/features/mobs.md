@@ -25,9 +25,6 @@ Slimes, crabs and piglets are placed from the world seed, wander near home, chas
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`.
-
-- **Run.** Run `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` (or `./tools/verify.sh`) and read `artifacts/verify.log`.
 - **Proof.** Each header `-- test_mob_predict_matches_chunks`, `-- test_mob_plan`, `-- test_mob_wander`, `-- test_mob_sheet_swap`, `-- test_mobs_sync_to_peer`, `-- test_mob_chase`, `-- test_mob_chase_two_players`, `-- test_mob_contact`, `-- test_mob_contact_two_players`, `-- test_mob_sword`, `-- test_mob_sword_two_players`, `-- test_mob_sword_two_attackers`, `-- test_mob_spawn_rate`, `-- test_mob_hidden_on_uncharted`, `-- test_mob_shown_when_ground_drawn`, `-- test_mob_sfx_clips`, `-- test_mob_sfx_events` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
 
 ## Gotchas

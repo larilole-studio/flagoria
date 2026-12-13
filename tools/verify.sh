@@ -271,6 +271,9 @@ if ! python3 "$ROOT/tools/stress_scenario_lint.py"; then
 fi
 echo "Stress scenario lint: ok"
 
+echo "== Known-flaky exemption (tools/stress_exempt.py) =="
+python3 "$ROOT/tools/stress_exempt.py" --self-test
+
 echo "== Tests (godot --headless --script res://tests/run_tests.gd) =="
 test_log="$(mktemp -p "${verify_tmp}")"
 set +e

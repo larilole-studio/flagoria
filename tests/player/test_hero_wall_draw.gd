@@ -30,6 +30,7 @@ func _test_hero_draws_over_wall_face() -> int:
 	var fail := await _check_draw_order(hero, "hero", edge, 10, 4, front_z)
 	fail += await _check_draw_order(mob, "slime", edge, 5, 2, front_z)
 	var troops: SoldierRequests = scene.get_node("World/Soldiers")
+	var member_hp := int(MobCatalog.stat(MobCatalog.SOLDIER, "hp"))
 	for member_count in [1, 5, 20]:
 		var anchors: Array[Vector2i] = []
 		for x in range(member_count):
@@ -42,7 +43,7 @@ func _test_hero_draws_over_wall_face() -> int:
 					"pos": edge,
 					"order": "hold",
 					"members": anchors,
-					"hp": SoldierFormations.single_hp() * member_count,
+					"hp": member_hp * member_count,
 				}
 			)
 		)

@@ -1,8 +1,9 @@
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
+const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const WALL_ACTION := "CanvasLayer1/WallAction"
+const WALL_ACTION := "CanvasLayer1/WallPrompt/Actions/WallAction"
 const DIRECTIONS := [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]
 
 
@@ -20,7 +21,9 @@ func run() -> void:
 		return
 	await click(BUILDINGS)
 	await _choose_building(BuildPlacement.Tool.WALL)
-	await tap_cell(cell)
+	var origin := to_window(map, map.map_to_local(interaction.build.cost_cell))
+	var target := to_window(map, map.map_to_local(cell))
+	await BuildDrag.drag_touch(self, origin, target)
 	await click(WALL_ACTION)
 	if map.wall_hp(cell) != 3:
 		_fail("could not place the wood wall")

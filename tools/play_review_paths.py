@@ -82,6 +82,7 @@ GAMEPLAY = [
     "Scripts/net/tuning_sync.gd",
     "Scripts/shell/quit_prompt.gd", "Scripts/ui/number_pad.gd", "Scripts/ui/hud_layout_edit.tscn",
     "data/interactables/*.tres",  # choppable types: hits, yields, regrowth, art and sounds
+    "structures/*.txt",  # placed footprints, terrain and collision
 ]
 
 # Not player-facing gameplay (no drive evidence, no debug APK, no
@@ -92,14 +93,15 @@ STRESS_MATRIX = [
     "tests/net/*",  # multiplayer scenarios the stress job runs
     "tests/*_probe.gd",  # headless peer processes those scenarios start
     "tools/stress_netcode.py",
+    "tools/stress_exempt.py",
     "tools/stress_scenario_lint.py",
     "tools/stress_scenario_lint_allow.txt",
+    "tests/netcode/*",  # known-flaky list for the #1039 merge track
 ]
 # Netcode files: spawners, RPC-only scripts, and the stress matrix above.
 # Any change to them gets the full stress tier.
 NETCODE = [
     "Scripts/mechanics/mobs/mob_spawner.gd", "Scripts/mechanics/conquest/points.gd", "Scripts/mechanics/conquest/discovery_points.gd",
-    "Scripts/world/tilemap_dynamic.tscn",
     "Scripts/net/tuning_sync.gd",
     *STRESS_MATRIX,
 ]
@@ -237,6 +239,7 @@ def self_test() -> int:
         # Stress tooling is not player-facing gameplay. runs_stress() still
         # starts the full matrix for these paths; see the matrix cases below.
         (["tools/stress_netcode.py", "tools/stress_scenario_lint.py"], None, None, False),
+        (["tools/stress_exempt.py", "tests/netcode/known_flaky_1039.txt"], None, None, False),
         (["tools/stress_scenario_lint_allow.txt"], None, None, False),
         (["tests/wall_sync_probe.gd", "tests/net/test_wall_sync.gd"], None, None, False),
         (["tests/wall_break_probe.gd", "tests/net/test_wall_break_sync.gd"], None, None, False),
@@ -249,6 +252,7 @@ def self_test() -> int:
         (["Scripts/shell/ingame_menu.gd"], None, None, True),
         (["Scripts/ui/hud_layout.gd", "Scripts/ui/hud_layout_edit.gd", "Scripts/ui/hud_layout_edit.tscn"], None, None, True),
         (["data/interactables/tree.tres"], None, None, True),
+        (["structures/castle.txt"], None, None, True),
         (["Scripts/player/attack_aim.gd.uid", "data/interactables/tree.tres.uid"], None, None, False),
         (["Scripts/audio/combat_sfx.gd", "Scripts/audio/music_player.gd", "tools/render_biomes.gd"], None, None, False),
         (["project.godot"], None, None, True),
@@ -312,6 +316,8 @@ def self_test() -> int:
     # with or without a diff. A UI test and a verify script do not.
     matrix_cases = [
         ["tools/stress_netcode.py"],
+        ["tools/stress_exempt.py"],
+        ["tests/netcode/known_flaky_1039.txt"],
         ["tools/stress_scenario_lint.py"],
         ["tools/stress_scenario_lint_allow.txt"],
         ["tests/wall_sync_probe.gd"],

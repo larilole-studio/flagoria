@@ -123,22 +123,15 @@ func check_worlds_navigation(scene: Node, top: Control) -> int:
 	if not host.is_visible_in_tree() or not map_button.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: Worlds actions are hidden")
 		fail += 1
-	var scroll: Control = worlds.get_node("Body/Scroll")
-	var gameplay: ScrollContainer = worlds.get_node("Body/GameplayScroll")
-	for row in GAMEPLAY_ROWS:
-		if not gameplay.has_node("Rows/" + row):
-			printerr("FAIL main_menu_landscape_layout: Worlds is missing %s" % row)
-			fail += 1
-	if scroll.size.x <= maxf(actions.size.x, gameplay.size.x):
+	var list_column: Control = worlds.get_node("Body/ListInset")
+	if list_column.size.x <= actions.size.x:
 		printerr("FAIL main_menu_landscape_layout: Worlds list is not the widest column")
 		fail += 1
-	if root.size.x == 2400 and scroll.size.x <= actions.size.x + gameplay.size.x:
-		printerr("FAIL main_menu_landscape_layout: saved worlds use less than half the body")
-		fail += 1
-	if scroll.get_global_rect().size.y < actions.get_global_rect().size.y * 0.8:
-		printerr("FAIL main_menu_landscape_layout: Worlds list is shorter than the actions")
+	if list_column.get_global_rect().size.y < actions.get_global_rect().size.y * 0.8:
+		printerr("FAIL main_menu_landscape_layout: Worlds list column is shorter than the actions")
 		fail += 1
 	fail += check_menu_bounds(worlds) + check_menu_bounds(actions)
+	fail += await check_gameplay_settings(worlds, actions.get_node("GameplaySettingsButton"))
 	var admin: Control = scene.get_node(MAP_SETTINGS)
 	await click_menu_button(map_button)
 	if top.is_visible_in_tree() or worlds.is_visible_in_tree() or not admin.is_visible_in_tree():
@@ -151,6 +144,29 @@ func check_worlds_navigation(scene: Node, top: Control) -> int:
 	await click_menu_button(worlds.get_node("Body/Actions/Back"))
 	if worlds.is_visible_in_tree() or not top.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: Worlds Back did not return to the root")
+		return fail + 1
+	return fail
+
+
+func check_gameplay_settings(worlds: Control, button: Button) -> int:
+	var fail := 0
+	var gameplay: Control = worlds.get_parent().get_node("GameplaySettings")
+	if gameplay.is_visible_in_tree():
+		printerr("FAIL main_menu_landscape_layout: Worlds shows Gameplay Settings inline")
+		fail += 1
+	await click_menu_button(button)
+	if not gameplay.is_visible_in_tree() or worlds.is_visible_in_tree():
+		printerr("FAIL main_menu_landscape_layout: Gameplay Settings did not replace Worlds")
+		return fail + 1
+	var scroll: ScrollContainer = gameplay.get_node("GameplayScroll")
+	for row in GAMEPLAY_ROWS:
+		if not scroll.get_node("Rows/" + row).is_visible_in_tree():
+			printerr("FAIL main_menu_landscape_layout: Gameplay Settings is missing %s" % row)
+			fail += 1
+	fail += check_menu_bounds(gameplay)
+	await click_menu_button(gameplay.get_node("Back"))
+	if gameplay.is_visible_in_tree() or not worlds.is_visible_in_tree():
+		printerr("FAIL main_menu_landscape_layout: Gameplay Settings Back did not return to Worlds")
 		return fail + 1
 	return fail
 

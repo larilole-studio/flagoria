@@ -13,7 +13,7 @@ Assertion owner for blank-address UI and offline state is `drives/join_no_ip.gd`
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. No server is needed.
+No server is needed.
 
 - **Drive (live).** Run `bin/launch.sh drives/join_no_ip.gd --display`. The drive opens Multiplayer, captures `before-join`, clicks Join with a blank field, waits 1.5 s, and captures `join-no-ip`.
 - **Proof.** The second screenshot shows Multiplayer and the status under the blank field. The drive checks the exact prompt, hidden HUD, offline peer, and unset join host and port, then prints `VERIFY_DONE ok`.

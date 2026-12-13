@@ -100,9 +100,11 @@ func _run() -> void:
 	menu.menu_button.pressed.emit()
 	_check(menu.is_open(), "Menu button did not open the panel")
 	var slider := menu.find_child("MusicVolume") as HSlider
+	_check(slider != null and not slider.is_visible_in_tree(), "Pause has an inline Music slider")
+	menu.get_node("Pause/Panel/Margin/VBox/Settings").pressed.emit()
 	_check(
 		slider != null and slider.is_visible_in_tree(),
-		"Music volume slider missing from the open menu"
+		"Music volume slider missing from Pause Settings"
 	)
 	if slider != null:
 		_check(is_equal_approx(slider.value, 0.7), "slider did not show the saved Music volume")
@@ -124,6 +126,8 @@ func _run() -> void:
 			is_equal_approx(audio.get_volume("Music"), 0.5),
 			"Music volume did not survive settings reload"
 		)
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	_check(menu.main_menu_button.is_visible_in_tree(), "Back did not return to Pause")
 	menu.main_menu_button.pressed.emit()
 	await _frames(5)
 
@@ -155,6 +159,7 @@ func _run() -> void:
 
 	var second_menu = second.get_node("CanvasLayer1/InGameMenu")
 	second_menu.menu_button.pressed.emit()
+	second_menu.get_node("Pause/Panel/Margin/VBox/Settings").pressed.emit()
 	var second_slider := second_menu.find_child("MusicVolume") as HSlider
 	_check(
 		second_slider != null and is_equal_approx(second_slider.value, 0.5),

@@ -12,11 +12,6 @@ extends RefCounted
 ## A chop's axe landed on `cell`; `hit` counts from 1 to the type's `hits`.
 signal chop_hit(cell: Vector2i, hit: int)
 
-## Why the swing stopped. NONE until it does. FINISHED is the full pose.
-## TARGET means the plant left before it fell. PLAYER means move, death, or
-## leaving interact mode. Interaction uses this to keep or drop the queue.
-enum Stop { NONE, FINISHED, TARGET, PLAYER }
-
 ## One chop, in s: wind-up 0.10, swing 0.04, impact 0.10, recover 0.08. Each
 ## entry ends a column of the hero's chop sheet. Chops chain with no idle.
 const CHOP_FRAME_ENDS := [0.10, 0.14, 0.24, 0.32]
@@ -34,7 +29,6 @@ var chop_cell := Vector2i.ZERO  ## the plant being chopped
 var chop_type: InteractableType  ## its type, set when the chop starts
 var chop_time := -1.0  ## s since the chop's first wind-up, or -1 when not chopping
 var chop_hits := 0
-var _stop := Stop.NONE
 var _queue: Array[Vector2i] = []
 var _hold_origin := false
 var _chop_from := Vector2.ZERO  ## player position when the chop started
@@ -108,7 +102,6 @@ func start_chop(cell: Vector2i) -> bool:
 	if not _hold_origin:
 		_chop_from = _i.player.global_position
 	_hold_origin = true
-	_stop = Stop.NONE
 	chop_cell = cell
 	chop_type = plant
 	_mining = rock
@@ -279,12 +272,6 @@ func _start_queued() -> void:
 		if start_chop(cell):
 			return
 	_hold_origin = false
-
-
-func take_stop() -> Stop:
-	var reason := _stop
-	_stop = Stop.NONE
-	return reason
 
 
 func cancel_chop() -> void:

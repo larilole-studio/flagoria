@@ -48,7 +48,7 @@ static func get_random_ground_vec(map, chance):
 
 
 static func set_tile_type_z1(
-	map, pos_vec, alt, moist, _temp, chance, biome_id: int = BiomeCatalog.TEMPERATE
+	map, pos_vec, alt, moist, chance, biome_id: int = BiomeCatalog.TEMPERATE
 ):
 	if map._object_removals.has_removed(pos_vec):
 		return

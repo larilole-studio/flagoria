@@ -28,14 +28,18 @@ var cost: int:
 	get:
 		return price.x
 var reasons: Array[String] = []
+var shortfall := Vector2i.ZERO
 var cost_viewport := Vector2.ZERO  ## viewport position of the snapped target
+var cost_cell := Vector2i.ZERO
 
 var _interaction: Interaction
 var _placer: ConstructionPlacer
 var _remover: ConstructionRemover
 var _picker: RadialMenu
 var _buildings: Button
-var _demolish_prompt: PanelContainer
+var _menu: Control
+var _placement_prompt := BuildPreview.new()
+var _demolish_prompt := BuildPreview.new()
 var _list_open := false
 var _pointer_origin := Vector2.INF  ## world center of the gesture's starting cell
 var _snap_from := Vector2i.ZERO
@@ -54,7 +58,8 @@ var footprint_rotation: int:
 	get:
 		return _rotate.quarter_turns
 	set(value):
-		_rotate.quarter_turns = posmod(value, 4)
+		var kind := BuildToolRow.footprint_kind(tool)
+		_rotate.quarter_turns = FootprintOrientation.placement_turn(kind, value)
 
 
 func setup(interaction: Interaction) -> void:
@@ -99,14 +104,15 @@ func clear_preview() -> void:
 	cell_ok.clear()
 	price = Vector2i.ZERO
 	reasons.clear()
+	shortfall = Vector2i.ZERO
 	cost_viewport = Vector2.ZERO
+	cost_cell = Vector2i.ZERO
 	_pointer_origin = Vector2.INF
 	_snap_valid = false
-	_refresh_rotate_visible()
 
 
 func rotate_footprint() -> void:
-	if not is_footprint_tool(tool):
+	if not BuildToolRow.can_rotate(tool):
 		return
 	_rotate.step_cw()
 	_snap_valid = false
@@ -122,32 +128,34 @@ func has_pointer_origin() -> bool:
 	return _pointer_origin.is_finite()
 
 
-func preview_drag(delta: Vector2, pointer := Vector2.ZERO) -> void:
-	if tool == Tool.WALL and not wall.extending():
-		wall.aim(pointer)
+func preview_drag(delta: Vector2, mouse_position := Vector2.INF) -> void:
+	if tool == Tool.WALL and not wall.extending() and not wall.can_aim():
 		return
-	if not has_pointer_origin():
+	var origin := _pointer_origin
+	if wall.positioning():
+		origin = _interaction.cell_center(wall.starter)
+	elif not has_pointer_origin():
 		_snap_valid = false
 		var center := _interaction.get_viewport_rect().get_center()
-		var origin := wall.tip if wall.extending() else cell_at(center)
-		_pointer_origin = _interaction.cell_center(origin)
-	var start := _interaction.get_canvas_transform() * _pointer_origin
-	_update_preview(start, start + delta)
+		origin = _interaction.cell_center(wall.tip if wall.extending() else cell_at(center))
+		_pointer_origin = origin
+	var start := _interaction.get_canvas_transform() * origin
+	var end := (
+		mouse_position if wall.positioning() and mouse_position.is_finite() else start + delta
+	)
+	_update_preview(start, end)
 
 
 func _start_centered_preview() -> void:
-	if (
-		_interaction != null
-		and tool != Tool.CUT
-		and not targets_on_tap()
-		and _interaction.mode == Interaction.Mode.INTERACT
-		and _interaction.player != null
-		and not Interaction.player_dead(_interaction.player)
-	):
-		if tool == Tool.WALL:
-			wall.start_positioning()
-		else:
-			preview_drag(Vector2.ZERO)
+	if _interaction == null or _interaction.mode != Interaction.Mode.INTERACT:
+		return
+	var player := _interaction.player
+	if tool == Tool.CUT or targets_on_tap() or player == null or Interaction.player_dead(player):
+		return
+	if tool == Tool.WALL:
+		wall.start_positioning()
+	else:
+		preview_drag(Vector2.ZERO)
 
 
 func update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
@@ -165,15 +173,12 @@ func _update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
 	if inventory == null:
 		clear_preview()
 		return
-	cost_viewport = (
-		_interaction.get_canvas_transform() * _interaction.cell_center(cell_at(end_viewport))
-	)
+	set_cost_cell(cell_at(end_viewport))
 	if targets_on_tap():
 		BuildPreview.update_tap_target(_interaction, inventory, _remover, cell_at(end_viewport))
 		return
 	if BuildToolRow.is_footprint(tool):
 		_update_footprint_preview(end_viewport, inventory, BuildToolRow.footprint_kind(tool))
-		_position_rotate_button(cost_viewport)
 		return
 	if tool == Tool.WALL:
 		var from_cell := cell_at(start_viewport)
@@ -184,7 +189,12 @@ func _update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
 	elif tool == Tool.PLANK:
 		_update_plank_preview(start_viewport, end_viewport, inventory)
 	if not cells.is_empty():
-		cost_viewport = _interaction.get_canvas_transform() * _interaction.cell_center(cells.back())
+		set_cost_cell(cells.back())
+
+
+func set_cost_cell(cell: Vector2i) -> void:
+	cost_cell = cell
+	cost_viewport = _interaction.get_canvas_transform() * _interaction.cell_center(cell)
 
 
 func longest_placeable(run: Array[Vector2i], inventory: Inventory) -> Array[Vector2i]:
@@ -240,36 +250,34 @@ func draw_preview(ci: Node2D) -> void:
 		BuildPreview.draw_footprint(
 			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns, _placer
 		)
-	var label := ", ".join(PackedStringArray(reasons))
-	if tool == Tool.DEMOLISH and reasons.is_empty():
-		label = BuildCosts.label(price, "+")
-	elif price != Vector2i.ZERO:
-		var quote := BuildCosts.label(price)
-		label = quote if reasons.is_empty() else "%s — %s" % [quote, label]
-	if tool == Tool.WALL and not wall.refusal.is_empty():
-		label = wall.refusal
-	var label_at := _interaction.to_world(cost_viewport)
-	if targets_on_tap():
-		label_at.y -= 18.0
-	elif is_footprint_tool(tool):
-		for cell in cells:
-			label_at.x = maxf(label_at.x, _interaction.cell_center(cell).x)
-	BuildPreview.draw_label(
-		ci, label_at, label, not reasons.is_empty() or not wall.refusal.is_empty()
-	)
 
 
 func refresh_hud(pointer_down: bool) -> void:
-	if is_instance_valid(_demolish_prompt):
-		_demolish_prompt.visible = (
-			tool == Tool.DEMOLISH
-			and not _list_open
-			and _interaction.mode == Interaction.Mode.INTERACT
-			and _interaction.player != null
-			and not Interaction.player_dead(_interaction.player)
-			and not HudLayoutVisual.blocks_hud_actions()
-		)
-	wall.refresh(pointer_down, not _list_open)
+	var can_show: bool = (
+		not _list_open
+		and _interaction.mode == Interaction.Mode.INTERACT
+		and _interaction.player != null
+		and not Interaction.player_dead(_interaction.player)
+		and not HudLayoutVisual.blocks_hud_actions()
+		and (_menu == null or not _menu.is_open())
+	)
+	wall.refresh(pointer_down, not _list_open, can_show)
+	if not is_instance_valid(_placement_prompt.popup):
+		return
+	var has_target := not cells.is_empty() or not reasons.is_empty()
+	_placement_prompt.popup.visible = (
+		can_show and has_target and (is_footprint_tool(tool) or tool == Tool.WALL_UPGRADE)
+	)
+	_placement_prompt.action.visible = (
+		_placement_prompt.popup.visible and BuildToolRow.can_rotate(tool)
+	)
+	_demolish_prompt.popup.visible = can_show and tool == Tool.DEMOLISH
+	if not _placement_prompt.popup.visible and not _demolish_prompt.popup.visible:
+		return
+	if _placement_prompt.popup.visible:
+		_placement_prompt.show_placement(self, _interaction)
+	if _demolish_prompt.popup.visible:
+		_demolish_prompt.show_demolition(self, _interaction, has_target)
 
 
 func on_mode_changed(mode: Interaction.Mode) -> void:
@@ -308,6 +316,8 @@ func _update_plank_preview(
 	if placeable.is_empty():
 		price = Vector2i.ZERO
 		reasons = _placer.can_place(BuildCosts.PLANK, anchored_run, inventory)
+		var requested := _placer.price(BuildCosts.PLANK, anchored_run)
+		shortfall = (requested - BuildCosts.balance(inventory)).max(Vector2i.ZERO)
 	else:
 		price = _placer.price(BuildCosts.PLANK, placeable)
 		reasons = []
@@ -324,9 +334,13 @@ func _update_footprint_preview(
 	cell_ok.clear()
 	var one: Array[Vector2i] = [anchor]
 	reasons = _placer.can_place_geometry(kind, one, _rotate.quarter_turns)
+	if _placer.placement_limit_reached(kind, _interaction.multiplayer.get_unique_id()):
+		reasons.append(ConstructionPlacer.BUILDING_LIMIT)
 	var clear := reasons.is_empty() and _interaction.in_reach(anchor)
 	var amount := _placer.price(kind, one)
-	var why := BuildCosts.shortage(BuildCosts.balance(inventory), amount)
+	var available := BuildCosts.balance(inventory)
+	shortfall = (amount - available).max(Vector2i.ZERO)
+	var why := BuildCosts.shortage(available, amount)
 	if not why.is_empty():
 		reasons.append(why)
 	elif reasons.is_empty() and not clear:
@@ -368,7 +382,6 @@ func _on_buildings_toggled(on: bool) -> void:
 		return
 	_interaction.cancel_build_touch()
 	_list_open = true
-	_refresh_rotate_visible()
 	BuildToolRow.open_picker(_picker, available_inventory())
 
 
@@ -379,7 +392,6 @@ func _close_picker() -> void:
 	if is_instance_valid(_buildings):
 		_buildings.set_pressed_no_signal(false)
 		RoundHudStyle.refresh_toggle(_buildings)
-	_refresh_rotate_visible()
 
 
 func _confirm_picker(index: int) -> void:
@@ -396,6 +408,7 @@ func _ensure_picker() -> void:
 	var hud := _interaction.get_node_or_null("/root/Flagoria/CanvasLayer1") as CanvasLayer
 	if hud == null:
 		return
+	_menu = hud.get_node_or_null("InGameMenu") as Control
 	var theme: Theme = load("res://art/ui/main_menu_theme.tres")
 	_buildings = hud.get_node_or_null("BuildingsButton") as Button
 	if _buildings == null:
@@ -415,15 +428,20 @@ func _ensure_picker() -> void:
 	_picker.confirmed.connect(_confirm_picker)
 	_picker.dismissed.connect(_close_picker)
 	hud.visibility_changed.connect(_on_hud_visibility)
-	_rotate.ensure(hud, theme)
-	_rotate.connect_pressed(rotate_footprint)
+	_placement_prompt.setup(
+		hud, "BuildPlacementPrompt", "FootprintRotateButton", "Rotate", rotate_footprint
+	)
+	_placement_prompt.action.hide()
 	wall.setup_hud(hud)
-	_demolish_prompt = BuildToolRow.make_demolish_prompt(hud, theme, set_tool.bind(Tool.CUT))
+	_demolish_prompt.setup(hud, "DemolishPrompt", "Cancel", "Cancel", set_tool.bind(Tool.CUT))
 
 
 func _pick_tool(value: Tool) -> void:
 	if (
-		(is_footprint_tool(value) or value in [Tool.WALL, Tool.DEMOLISH, Tool.WALL_UPGRADE])
+		(
+			is_footprint_tool(value)
+			or value in [Tool.PLANK, Tool.WALL, Tool.DEMOLISH, Tool.WALL_UPGRADE]
+		)
 		and _interaction.mode != Interaction.Mode.INTERACT
 	):
 		_interaction.set_mode(Interaction.Mode.INTERACT)
@@ -479,22 +497,3 @@ func _remember_preview_inputs(from_cell: Vector2i, to_cell: Vector2i, inventory:
 		_interaction.player.global_position if _interaction.player else Vector2(INF, INF)
 	)
 	_snap_map_rev = _map_rev
-
-
-func _refresh_rotate_visible() -> void:
-	var show := (
-		_interaction != null
-		and not _list_open
-		and _interaction.mode == Interaction.Mode.INTERACT
-		and is_footprint_tool(tool)
-		and not cells.is_empty()
-	)
-	_rotate.set_visible(show)
-
-
-func _position_rotate_button(viewport_pos: Vector2) -> void:
-	_refresh_rotate_visible()
-	for cell in cells:
-		var point := _interaction.get_canvas_transform() * _interaction.cell_center(cell)
-		viewport_pos.x = minf(viewport_pos.x, point.x)
-	_rotate.position_at(viewport_pos)

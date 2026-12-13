@@ -362,15 +362,13 @@ func opening_roster(world: TileMap, origin: Vector2i, seed_value: int, rate: flo
 	## True when every planned mob is still here and no player body exists
 	## yet. A later castle may clear trees and change the plan; a death or
 	## a player already in the world means this set must stay.
-	if mobs().size() != plan(world, origin, seed_value, rate).size():
-		return false
 	var parent := world.get_parent()
 	if parent == null:
 		return false
 	for child in parent.get_children():
 		if child is CharacterBody2D:
 			return false
-	return true
+	return mobs().size() == plan(world, origin, seed_value, rate).size()
 
 
 func spawn_for_world(

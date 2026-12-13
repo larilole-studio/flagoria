@@ -10,8 +10,6 @@ cities.gd	global_position write	1
 cities.gd	inventory write	1
 combat_hud.gd	global_position write	2
 combat_hud.gd	set_cell	3
-footprint_rotation.gd	global_position write	1
-footprint_rotation.gd	inventory write	1
 mob_raid.gd	global_position write	2
 night_lights.gd	seek_phase	1
 night_mobs.gd	global_position write	1
@@ -24,3 +22,4 @@ tower_capture.gd	global_position write	2
 wall_collar_sides.gd	global_position write	1
 wall_health.gd	global_position write	2
 wall_junctions.gd	global_position write	1
+walls_cities.gd	global_position write	1

@@ -11,7 +11,7 @@ In-match HUD uses `art/ui/hud_e4/` sage discs and Candy Glass stickers with line
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: about 25 s for this drive plus existing HUD drives in CI gameplay matrix.
+Time cost: about 25 s for this drive plus existing HUD drives in CI gameplay matrix.
 
 - **Run (headless).** `tools/verify.sh` (`test_hud_round_buttons`, layout and bomb-slot tests).
 - **Drive (live).** `bin/launch.sh drives/hud_direction_c.gd --display --seed 49`, and `hud_round_buttons`, `hud_customize`, `combat_hud`, `ranged_bow` for regression.
