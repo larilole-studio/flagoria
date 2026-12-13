@@ -328,3 +328,11 @@ is unchanged.
 A PR that changes biomes attaches this render for at least three seeds,
 with the coverage lines, so every biome is visible. Close-up renders of a
 small area can come in addition, never instead.
+
+## Swamp ground concepts
+
+The swamp review compares the current repeats with connected pools and mud
+flats. `tools/render_swamp_concepts.gd` renders all three tile-scale crops on
+the same Home Island terrain. Its `--seed` option uses the same seeds as
+`tools/render_biomes.gd`. Its `--out` option sets the filename prefix for the
+three PNGs.
