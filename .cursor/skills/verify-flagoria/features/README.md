@@ -29,6 +29,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 ## Features
 
 - [Headless verify](./headless-verify.md) — `tools/verify.sh` file budget, load, parse, tests, biome, audio, generator and map render golden checks.
+- [Android test build update prompt](./android-update-prompt.md) — offer a newer APK at startup, with offline landscape and portrait evidence.
 - [Map characterization](./map-characterization.md) — pinned map-output / golden atlas check, `tools/cli.gd` map render and stats.
 - [Map Settings panel](./map-settings-panel.md) — map parameters before Host, five seeds and a noise selector, numeric and toggle rows, number pad, and five pinned actions.
 - [Two-player Host/Join](./two-player-host-join.md) — multiplayer boot (headless peers scripted; two-launch menu drive; GUI checklist manual).

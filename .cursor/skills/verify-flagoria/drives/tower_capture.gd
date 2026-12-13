@@ -71,9 +71,8 @@ func run() -> void:
 		await _stop_client(pid, client_out)
 		done(false)
 		return
-	await snapshot("red-before-capture")
 	step("capture")
-	var capture: Node = current_scene.get_node("World/TowerCapture")
+	var capture: TowerCapture = current_scene.get_node("World/TowerCapture")
 	capture.set_physics_process(false)
 	for node in current_scene.get_node("World/Mobs").get_children():
 		if node is Mob:
@@ -89,6 +88,7 @@ func run() -> void:
 		await _stop_client(pid, client_out)
 		done(false)
 		return
+	await snapshot("red-before-capture")
 	for _i in CAPTURE_STEPS:
 		capture.tick(0.125)
 	if _owner() != 1:
@@ -98,6 +98,15 @@ func run() -> void:
 		await _stop_client(pid, client_out)
 		done(false)
 		return
+	var cue_playing := capture.get_children().any(
+		func(node: Node) -> bool: return node is AudioStreamPlayer2D and node.playing
+	)
+	if not cue_playing:
+		printerr("tower capture: the host capture cue did not start")
+		await _stop_client(pid, client_out)
+		done(false)
+		return
+	step("host-capture-cue-playing")
 	await snapshot("host-captured")
 	step("client-view")
 	if (
@@ -107,6 +116,11 @@ func run() -> void:
 		)
 	):
 		printerr("tower capture: the client did not save its view: %s" % _client(client_out))
+		await _stop_client(pid, client_out)
+		done(false)
+		return
+	if int(_client(client_out).get("capture_cues", 0)) != 1:
+		printerr("tower capture: the client did not play exactly one cue")
 		await _stop_client(pid, client_out)
 		done(false)
 		return

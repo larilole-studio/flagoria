@@ -38,8 +38,8 @@ var _remover: ConstructionRemover
 var _picker: RadialMenu
 var _buildings: Button
 var _menu: Control
-var _placement_prompt := BuildPreview.new()
-var _demolish_prompt := BuildPreview.new()
+var _target_strip := BuildPreview.new()
+var _demolish_prompt: PanelContainer
 var _list_open := false
 var _pointer_origin := Vector2.INF  ## world center of the gesture's starting cell
 var _snap_from := Vector2i.ZERO
@@ -262,22 +262,14 @@ func refresh_hud(pointer_down: bool) -> void:
 		and (_menu == null or not _menu.is_open())
 	)
 	wall.refresh(pointer_down, not _list_open, can_show)
-	if not is_instance_valid(_placement_prompt.popup):
+	if not is_instance_valid(_target_strip.strip):
 		return
 	var has_target := not cells.is_empty() or not reasons.is_empty()
-	_placement_prompt.popup.visible = (
-		can_show and has_target and (is_footprint_tool(tool) or tool == Tool.WALL_UPGRADE)
-	)
-	_placement_prompt.action.visible = (
-		_placement_prompt.popup.visible and BuildToolRow.can_rotate(tool)
-	)
-	_demolish_prompt.popup.visible = can_show and tool == Tool.DEMOLISH
-	if not _placement_prompt.popup.visible and not _demolish_prompt.popup.visible:
-		return
-	if _placement_prompt.popup.visible:
-		_placement_prompt.show_placement(self, _interaction)
-	if _demolish_prompt.popup.visible:
-		_demolish_prompt.show_demolition(self, _interaction, has_target)
+	var rotates := BuildToolRow.can_rotate(tool)
+	var demolish := tool == Tool.DEMOLISH
+	_rotate.set_visible(can_show and rotates and has_target)
+	_demolish_prompt.visible = can_show and demolish
+	_target_strip.refresh(self, can_show, has_target, _interaction)
 
 
 func on_mode_changed(mode: Interaction.Mode) -> void:
@@ -428,12 +420,11 @@ func _ensure_picker() -> void:
 	_picker.confirmed.connect(_confirm_picker)
 	_picker.dismissed.connect(_close_picker)
 	hud.visibility_changed.connect(_on_hud_visibility)
-	_placement_prompt.setup(
-		hud, "BuildPlacementPrompt", "FootprintRotateButton", "Rotate", rotate_footprint
-	)
-	_placement_prompt.action.hide()
+	_target_strip.setup(hud, theme)
+	_rotate.ensure(hud, theme)
+	_rotate.connect_pressed(rotate_footprint)
 	wall.setup_hud(hud)
-	_demolish_prompt.setup(hud, "DemolishPrompt", "Cancel", "Cancel", set_tool.bind(Tool.CUT))
+	_demolish_prompt = BuildToolRow.make_demolish_prompt(hud, theme, set_tool.bind(Tool.CUT))
 
 
 func _pick_tool(value: Tool) -> void:
