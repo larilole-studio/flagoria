@@ -2,10 +2,9 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
-const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const HUD := "CanvasLayer1/"
-const WALL_PROMPT := HUD + "WallPrompt"
-const WALL_ACTION := WALL_PROMPT + "/Actions/WallAction"
+const WALL_ACTION := HUD + "WallAction"
+const STRIP := HUD + "BuildTargetStrip"
 
 
 func run() -> void:
@@ -57,7 +56,6 @@ func run() -> void:
 func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: int) -> bool:
 	var map := interaction.world_map
 	var inventory := interaction.build.available_inventory()
-	var popup: WorldTooltip = current_scene.get_node(WALL_PROMPT)
 	var starter := run_cells[0]
 	var end := to_window(map, map.map_to_local(starter))
 	var delta := end - to_window(map, map.map_to_local(interaction.build.cells[0]))
@@ -74,7 +72,8 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 			positioning[0] = (
 				interaction.build.cells == [starter]
 				and interaction.build.cost == 2
-				and Bounds.check(self, popup, 1)
+				and _edge_control_is_clear(STRIP, interaction.build.cost_viewport)
+				and _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 			)
 			await snapshot("position-drag")
 	)
@@ -88,7 +87,7 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 	if (
 		not map.has_wall(starter)
 		or inventory.count_of(Inventory.WOOD) != wood - 2
-		or not Bounds.check(self, popup, 1)
+		or not _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 	):
 		return false
 	await snapshot("starter-confirmed")
@@ -108,7 +107,7 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 			extending[0] = (
 				interaction.build.cells == run_cells.slice(1)
 				and interaction.build.cost == 4
-				and Bounds.check(self, popup, 1)
+				and _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 			)
 			await snapshot("extend-drag")
 	)
@@ -121,7 +120,6 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 
 func _check_follow_on(interaction: Interaction, unsupported: Vector2i, wood: int) -> bool:
 	var map := interaction.world_map
-	var popup: WorldTooltip = current_scene.get_node(WALL_PROMPT)
 	step("return to Position and try an unsupported starter")
 	await click(WALL_ACTION)
 	if not _starter_centered(interaction):
@@ -138,7 +136,11 @@ func _check_follow_on(interaction: Interaction, unsupported: Vector2i, wood: int
 	await BuildDrag.drag_touch(self, remote, remote + offset)
 	await snapshot("return-to-position")
 	var action: Button = current_scene.get_node(WALL_ACTION)
-	var refused := action.disabled and Bounds.check(self, popup, 1)
+	var refused := (
+		action.disabled
+		and _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
+		and _edge_control_is_clear(STRIP, interaction.build.cost_viewport)
+	)
 	await click(WALL_ACTION)
 	return (
 		refused

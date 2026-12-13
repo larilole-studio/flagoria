@@ -11,8 +11,8 @@ Source: Scripts/mechanics/interact/interaction.gd
 Free-form wooden palisades cost 2 wood per block. On touch, Position opens
 with a one-tile preview at the snapped screen center. Drag from open playfield
 to move it by the finger's travel. Lifting holds the new aim for another drag.
-With a mouse, Position follows the pointer while held. The anchored tooltip
-shows the quote, action, and any refusal. **Place** confirms a
+With a mouse, Position follows the pointer while held. A bottom strip shows the icon-first quote and refusals. The disc below it shows
+the current action. **Place** confirms a
 reachable starter that shares a side with a structure or wall. In multiplayer,
 the host validates the starter and replies before **Extend** becomes available.
 A refusal keeps Position mode active and shows the host's reason.
@@ -65,7 +65,7 @@ touch-down, two relative drags and cancel. Drive about 20 s under xvfb.
   preview in place, and a relative drag with no charge before Place. It checks
   the starter charge, a relative two-cell run from the tip, centering on return
   to Position, a refused starter, absolute mouse aiming and cancel on exit.
-  `WorldTooltipBounds.check` checks action bounds, including the disabled Place
+  The drive checks screen-edge action bounds, including the disabled Place
   button for the refused starter.
 - **Proof.** The drive captures `centered-starter`, `position-drag`,
   `place-ready`, `starter-confirmed`, `extend-drag`,
