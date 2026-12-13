@@ -145,6 +145,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Gameplay tuning](./gameplay-tuning.md) — gameplay defaults and runtime overrides (#736).
 - [Structures (data format)](./structures.md) — `flagoria-structure 1` text files.
 - [Structure placement](./structure-placement.md) — place `castle.txt`, `tower_wood.txt`, `guard_post.txt` or `barracks.txt` at an anchor cell; refusal reasons, kept on redraw, a placed stump does not regrow; the host places the starting castle directly, clients use `StructureRequests`, joiners receive the host list.
+- [Biome overlay](./biome-overlay.md) — F3 shows the biome, tile coordinates and distance to the edge where the world is bounded.
 - [Starting castle](./start-castle.md) — each player's castle next to the spawn, player starts outside the gate; placed by the host while alone, sent to joining peers.
 - [Castle elevation](./castle-lineup.md) — Compact Gatehouse, main-spire flag and scale lineup.
 - [Cities](./cities.md) — closed wall loop around a flag tower makes a city; world tint and parchment walls; capture transfers; the host decides in multiplayer (#277, #498).
