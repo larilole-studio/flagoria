@@ -28,7 +28,7 @@ func run() -> void:
 		await toggle_mode()
 	await click(BUILDINGS)
 	var picker: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
-	if not picker.visible or picker.option_count() != 8:
+	if not picker.visible or not _has_one_defense(picker):
 		_fail("the building picker does not show the expected choices")
 		return
 	await snapshot("single-defense-entry")
@@ -58,6 +58,13 @@ func run() -> void:
 
 func after_upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i) -> bool:
 	return await _repel_raid(map, mobs, anchor)
+
+
+func _has_one_defense(picker: RadialMenu) -> bool:
+	var titles: Array[String] = []
+	for index in picker.option_count():
+		titles.append(picker.option_entry(index).title)
+	return titles.size() == 8 and titles.count("Tower") == 1 and not titles.has("Ballista")
 
 
 func _upgrade(map: TileMap, anchor: Vector2i) -> bool:

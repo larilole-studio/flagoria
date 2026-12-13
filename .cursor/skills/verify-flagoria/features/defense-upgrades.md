@@ -11,7 +11,7 @@ Select the flag on an owned defense tower to open its anchored upgrade tooltip. 
 | --- | --- | --- |
 | Lv 1 | Base placement cost | Uses the existing base stats |
 | Lv 2 | 10 wood and 8 stone | +16 px, +1 damage, +20 max HP |
-| Ballista (Lv 3) | 20 wood and 16 stone | +32 px, +2 damage, +40 max HP |
+| Ballista (Lv 3) | 20 wood and 16 stone | +48 px, +2 damage, +64 max HP |
 
 Fire rate stays the same at each level. Upgrading adds the max HP gain to current HP and preserves existing damage. The host checks the owner, funds and requested level. Connected peers receive the approved level and HP. The existing placement data carries both values to late joiners and restored worlds.
 
