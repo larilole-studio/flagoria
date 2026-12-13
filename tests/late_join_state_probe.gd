@@ -66,6 +66,15 @@ func join_session(main: Node) -> void:
 	if not await join_ready(main):
 		write_result({"error": "join did not settle"}, true)
 		return
+	if has_option("--late") and has_option("--regen-after-publication"):
+		if (
+			not await wait_for_state(
+				func() -> bool: return host_snapshot().get("regen_attempted", false), WAIT_MS
+			)
+			or not await wait_for_round_trip(main)
+		):
+			write_result({"error": "post-publication regen attempt did not settle"}, true)
+			return
 	write_result({"joined": true}, true)
 	if has_option("--late"):
 		# The host body's own state reply can arrive after the join round trip.
@@ -471,6 +480,12 @@ func stage_features(main: Node) -> String:
 		return "production delivery"
 	if not stage_cuts():
 		return "tree or bush cut"
+	var regen_timer := builder.get_node("regen_timer") as Timer
+	if has_option("--regen-after-publication"):
+		# Deliver the next timeout explicitly after publishing the damaged state.
+		regen_timer.paused = true
+	# Keep the staged health stable until the late peer captures its state.
+	regen_timer.stop()
 	var player_health: PlayerHealth = builder.health
 	if not player_health.take_damage(1):
 		return "player health"
@@ -595,10 +610,11 @@ func clock() -> Node:
 
 
 func publish_state(main: Node) -> void:
-	write_result(
-		{
-			"state": Digest.capture(main, clock()),
-			"clock": clock().elapsed,
-		},
-		true
-	)
+	var report := {"state": Digest.capture(main, clock()), "clock": clock().elapsed}
+	write_result(report, true)
+	if main.multiplayer.is_server() and has_option("--regen-after-publication"):
+		var regen_timer := builder.get_node("regen_timer") as Timer
+		if not regen_timer.is_stopped():
+			regen_timer.timeout.emit()
+		report["regen_attempted"] = true
+		write_result(report, true)
