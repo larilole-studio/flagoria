@@ -48,7 +48,9 @@ func _walls_and_bastion() -> bool:
 	if not await _walk_to(gate + Vector2i.DOWN):
 		return false
 	await _tool(BuildPlacement.Tool.WALL)
-	await tap_cell(_run_cells[0])
+	var origin := to_window(_map, _map.map_to_local(_interaction.build.cost_cell))
+	var target := to_window(_map, _map.map_to_local(_run_cells[0]))
+	await BuildDrag.drag_touch(self, origin, target)
 	await click(WALL_ACTION)
 	if not _map.has_wall(_run_cells[0]):
 		printerr(

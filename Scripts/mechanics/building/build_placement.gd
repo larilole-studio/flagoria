@@ -111,32 +111,34 @@ func has_pointer_origin() -> bool:
 	return _pointer_origin.is_finite()
 
 
-func preview_drag(delta: Vector2, pointer := Vector2.ZERO) -> void:
-	if tool == Tool.WALL and not wall.extending():
-		wall.aim(pointer)
+func preview_drag(delta: Vector2, mouse_position := Vector2.INF) -> void:
+	if tool == Tool.WALL and not wall.extending() and not wall.can_aim():
 		return
-	if not has_pointer_origin():
+	var origin := _pointer_origin
+	if wall.positioning():
+		origin = _interaction.cell_center(wall.starter)
+	elif not has_pointer_origin():
 		_snap_valid = false
 		var center := _interaction.get_viewport_rect().get_center()
-		var origin := wall.tip if wall.extending() else cell_at(center)
-		_pointer_origin = _interaction.cell_center(origin)
-	var start := _interaction.get_canvas_transform() * _pointer_origin
-	_update_preview(start, start + delta)
+		origin = _interaction.cell_center(wall.tip if wall.extending() else cell_at(center))
+		_pointer_origin = origin
+	var start := _interaction.get_canvas_transform() * origin
+	var end := (
+		mouse_position if wall.positioning() and mouse_position.is_finite() else start + delta
+	)
+	_update_preview(start, end)
 
 
 func _start_centered_preview() -> void:
-	if (
-		_interaction != null
-		and tool != Tool.CUT
-		and tool != Tool.DEMOLISH
-		and _interaction.mode == Interaction.Mode.INTERACT
-		and _interaction.player != null
-		and not Interaction.player_dead(_interaction.player)
-	):
-		if tool == Tool.WALL:
-			wall.start_positioning()
-		else:
-			preview_drag(Vector2.ZERO)
+	if _interaction == null or _interaction.mode != Interaction.Mode.INTERACT:
+		return
+	var player := _interaction.player
+	if tool in [Tool.CUT, Tool.DEMOLISH] or player == null or Interaction.player_dead(player):
+		return
+	if tool == Tool.WALL:
+		wall.start_positioning()
+	else:
+		preview_drag(Vector2.ZERO)
 
 
 func update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
