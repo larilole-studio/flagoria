@@ -124,7 +124,14 @@ func _test_map_settings_covers_params() -> int:
 		):
 			continue
 		var key: String = prop["name"]
-		if not data.has(key) or panel.find_child(control_names.get(key, key), true, false) == null:
+		# The prototype width is serialized for peers, with no player control until rollout.
+		var needs_control := key != "boundary_falloff_tiles"
+		if (
+			not data.has(key)
+			or (
+				needs_control and panel.find_child(control_names.get(key, key), true, false) == null
+			)
+		):
 			printerr("FAIL map_settings_covers_params: %s missing from map inputs or panel" % key)
 			fail += 1
 	panel.queue_free()
