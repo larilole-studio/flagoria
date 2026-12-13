@@ -61,8 +61,11 @@ func _find_site(map: TileMap) -> Vector2i:
 
 func _client(main: Node) -> void:
 	await join_game(main)
-	if not await wait_for_state(func() -> bool: return local_player(main) != null, 12000):
-		write_result({"error": "client body missing"}, true)
+	# The join map applies the server's spawn pose even if the body already exists.
+	if not await wait_for_state(
+		func() -> bool: return main.world_params != null and local_player(main) != null, 12000
+	):
+		write_result({"error": "client map or body missing"}, true)
 		return
 	var map: TileMap = main.get_node("World/worldMap")
 	var site: Array = host_snapshot().get("anchor", [])
