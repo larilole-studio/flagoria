@@ -22,7 +22,14 @@ func run() -> void:
 
 	step("worlds-gameplay")
 	await click(WORLDS_BUTTON)
+	await click(GAMEPLAY_SETTINGS_BUTTON)
+	var gameplay: Control = current_scene.get_node(GAMEPLAY_SETTINGS)
+	var worlds: Control = current_scene.get_node(WORLDS_VIEW)
+	if not gameplay.is_visible_in_tree() or worlds.is_visible_in_tree():
+		_fail("Gameplay Settings did not replace Worlds")
+		return
 	await snapshot("worlds-gameplay")
+	await click(GAMEPLAY_SETTINGS + "/Back")
 	await click(WORLDS_VIEW + "/Body/Actions/Back")
 	done(menu_root_visible())
 

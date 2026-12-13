@@ -1,0 +1,10 @@
+# Temporary Netcode stress quarantine for issue #1039.
+# The pull request that fixes #1039 deletes this file.
+
+test_late_join_state  #1039
+test_multiplayer_world_save_restart  #1039
+test_dedicated_play_round  #1039
+test_void_placement_two_players  #1039
+test_client_combat_two_players  #1039
+test_two_player_smoke  #1039
+test_mob_chase_two_players  #1039

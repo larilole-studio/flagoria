@@ -32,7 +32,7 @@ const FILL_COLOR := Color(0.949, 0.918, 0.945, 0.18)
 
 var mode := Mode.COMBAT
 var player: Node2D  ## the local player, set by bind()
-var _touch := -1  ## index of the touch being followed, or -1
+var _touch: InputEventScreenTouch
 var _start := Vector2.ZERO  ## viewport position where it went down
 var _end := Vector2.ZERO
 var _dragging := false
@@ -106,28 +106,27 @@ static func multiplayer_on(api: MultiplayerAPI) -> bool:
 
 func _process(delta: float) -> void:
 	step_chop(delta)
-	var mp := multiplayer_on(multiplayer)
-	build.on_multiplayer_changed(mp)
+	build.on_multiplayer_changed(multiplayer_on(multiplayer))
 	if mode == Mode.INTERACT:
 		if player != null and player_dead(player):
-			if _touch != -1 or build.has_pointer_origin():
+			if _touch != null or build.has_pointer_origin():
 				_cancel()
-		elif _touch != -1 or build.has_pointer_origin():
+		elif _touch != null or build.has_pointer_origin():
 			_refresh_build_preview()
 		queue_redraw()
-	build.refresh_hud(_touch != -1)
+	build.refresh_hud(_touch != null)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if mode != Mode.INTERACT or player == null or player_dead(player) or not build.tracks_pointer():
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and _touch == -1 and not touch_on_hud(event.position):
-			_touch = event.index
+		if event.pressed and _touch == null and not touch_on_hud(event.position):
+			_touch = event
 			_start = event.position
 			_end = _start
 			_refresh_build_preview()
-		elif not event.pressed and event.index == _touch:
+		elif not event.pressed and _touch != null and event.index == _touch.index:
 			_end = event.position
 			if not event.canceled:
 				_refresh_build_preview()
@@ -135,14 +134,16 @@ func _unhandled_input(event: InputEvent) -> void:
 					build.finish_pointer()
 			_cancel()
 			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and event.index == _touch:
+	elif event is InputEventScreenDrag and _touch != null and event.index == _touch.index:
 		_end = event.position
 		_refresh_build_preview()
 
 
 func _refresh_build_preview() -> void:
 	if build.tool != BuildPlacement.Tool.DEMOLISH:
-		build.preview_drag(_end - _start if _touch != -1 else Vector2.ZERO, _end)
+		var delta := _end - _start if _touch != null else Vector2.ZERO
+		var mouse := _touch != null and _touch.device == InputEvent.DEVICE_ID_EMULATION
+		build.preview_drag(delta, _end if mouse else Vector2.INF)
 		return
 	_dragging = _dragging or _start.distance_to(_end) > DEMOLISH_TAP_SLOP
 	if _dragging:
@@ -162,7 +163,7 @@ func touch_on_hud(pos: Vector2) -> bool:
 
 
 func cancel_build_touch() -> void:
-	_touch = -1
+	_touch = null
 	_dragging = false
 
 
@@ -174,7 +175,7 @@ func _cancel() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed and _touch != -1 and event.index != _touch:
+	if event is InputEventScreenTouch and event.pressed and _touch and event.index != _touch.index:
 		_cancel()  # A second finger can start a pinch or press the HUD.
 		if not touch_on_hud(event.position):
 			get_viewport().set_input_as_handled()

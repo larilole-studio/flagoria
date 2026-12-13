@@ -30,6 +30,8 @@ func run() -> void:
 
 	var visits := [
 		[WORLDS_BUTTON, WORLDS_VIEW, "worlds"],
+		[GAMEPLAY_SETTINGS_BUTTON, GAMEPLAY_SETTINGS, "gameplay-settings"],
+		[GAMEPLAY_SETTINGS + "/Back", WORLDS_VIEW, ""],
 		[MAP_SETTINGS_BUTTON, MAP_PANEL, "map-settings"],
 		[MAP_PANEL + "/Margin/VBox/ButtonsDefaults/Back", WORLDS_VIEW, ""],
 		[WORLDS_VIEW + "/Body/Actions/Back", MENU_ROOT, ""],
@@ -47,7 +49,9 @@ func run() -> void:
 func visit(button: String, view: String, label := "") -> bool:
 	step("press-" + button.get_file().to_snake_case())
 	await click(button)
-	for path in [MENU_ROOT, WORLDS_VIEW, MAP_PANEL, MULTIPLAYER_VIEW, SETTINGS_VIEW]:
+	for path in [
+		MENU_ROOT, WORLDS_VIEW, GAMEPLAY_SETTINGS, MAP_PANEL, MULTIPLAYER_VIEW, SETTINGS_VIEW
+	]:
 		var control := current_scene.get_node_or_null(path) as Control
 		if (control != null and control.is_visible_in_tree()) != (path == view):
 			return _fail("expected only %s after pressing %s" % [view, button])

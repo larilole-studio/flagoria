@@ -29,12 +29,7 @@ static func _begin_host(menu: PanelContainer) -> void:
 	var map_gen = menu.get_node("/root/MapGen")
 	map_gen.save_to_disk()
 	menu.emit_signal("new_server_created", map_gen.params.duplicate_params())
-	menu.main_menu.hide()
-	if menu.admin_panel:
-		menu.admin_panel.hide()
-	var worlds := menu.get_parent().get_node_or_null("WorldsPanel")
-	if worlds:
-		worlds.hide()
+	menu.close_for_match()
 	menu.ux_layer.show()
 	menu.get_node("/root/MusicPlayer").play(menu.get_node("/root/MusicPlayer").GAME_TRACK)
 	menu.emit_signal("new_player_added", menu.multiplayer.get_unique_id())
@@ -52,9 +47,7 @@ static func _on_join_button_pressed(menu: PanelContainer):
 		return
 	menu.join_status.visible = false
 	menu.join_status.text = ""
-	menu.main_menu.hide()
-	if menu.admin_panel:
-		menu.admin_panel.hide()
+	menu.close_for_match()
 	menu.ux_layer.show()
 	menu.get_node("/root/MusicPlayer").play(menu.get_node("/root/MusicPlayer").GAME_TRACK)
 	menu.emit_signal("new_player_joined", int(parsed["port"]))
@@ -73,8 +66,6 @@ static func show_address_error(menu: PanelContainer, message: String) -> void:
 
 
 static func _show_status(menu: PanelContainer, message: String) -> void:
-	if menu.admin_panel:
-		menu.admin_panel.hide()
 	menu.ux_layer.hide()
 	menu.show_multiplayer()
 	menu.join_status.text = message

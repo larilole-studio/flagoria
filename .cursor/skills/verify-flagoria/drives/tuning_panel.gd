@@ -3,7 +3,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
-const TUNING_BUTTON := MENU_ROWS + "/ResourceGrants/Tuning"
+const TUNING_BUTTON := ADMIN_PAGE + "/Tuning"
 const CONTENT := "CanvasLayer1/InGameMenu/TuningPanel/Margin/Content"
 const CATEGORIES := CONTENT + "/Body/CategoryScroll"
 const TABS := CATEGORIES + "/Categories/"
@@ -54,8 +54,9 @@ func run() -> void:
 	step("return to Menu and preview a castle")
 	await _touch(HEADER + "/Close")
 	if not current_scene.get_node(TUNING_BUTTON).is_visible_in_tree():
-		_fail("Close did not return to Menu")
+		_fail("Close did not return to Admin")
 		return
+	await _touch(ADMIN_PAGE + "/Back")
 	await _touch(MENU_ROWS + "/Resume")
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.CASTLE)
@@ -70,6 +71,7 @@ func run() -> void:
 func _reload_with_mine_price() -> bool:
 	step("set Mine wood to 20, save, and load from Worlds")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	await _touch(TUNING_BUTTON)
 	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	for i in 5:
@@ -77,6 +79,7 @@ func _reload_with_mine_price() -> bool:
 	if not _shows_value(MINE_WOOD, "20"):
 		return _fail("Mine wood did not reach 20")
 	await _touch(HEADER + "/Close")
+	await _touch(ADMIN_PAGE + "/Back")
 	await _touch(SAVE_BUTTON)
 	await _touch(MENU_ROWS + "/MainMenu")
 	if not await wait_until(menu_root_visible, 10.0):
@@ -101,6 +104,7 @@ func _reload_with_mine_price() -> bool:
 func _reset_prices() -> bool:
 	step("reset the Mine wood row")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	await _touch(TUNING_BUTTON)
 	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	var reset: Button = current_scene.get_node(MINE_WOOD + RESET)
@@ -113,6 +117,8 @@ func _reset_prices() -> bool:
 		and _check_touch_targets(MINE_WOOD + "/ResetSlot")
 	):
 		return _fail("Mine wood reset did not show its default or meet the touch target")
+	if not await _check_clipboard(MINE_WOOD, "building.mine_wood (default 15, current 20)"):
+		return false
 	await snapshot("mine-wood-reset")
 	await _touch(MINE_WOOD + RESET)
 	if (
@@ -121,6 +127,8 @@ func _reset_prices() -> bool:
 		or current_scene.get_node(MINE_WOOD + "/Value").has_theme_color_override("font_color")
 	):
 		return _fail("row reset did not restore Mine wood and hide its reset control")
+	if not await _check_clipboard(MINE_WOOD, "building.mine_wood (default 15, current 15)"):
+		return false
 	await _touch(MINE_WOOD + "/Increase")
 	await _choose_category("Economy", ECONOMY + "Mine")
 	await _touch(ROWS + "/mine_cycle_seconds/Increase")
@@ -128,6 +136,15 @@ func _reset_prices() -> bool:
 		return _fail("Mine cycle did not change before Reset all")
 	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	return await _confirm_reset_all()
+
+
+func _check_clipboard(row: String, expected: String) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	step("check Copy writes %s" % expected)
+	await click(row + "/Copy")
+	var copied := DisplayServer.clipboard_get()
+	return copied == expected or _fail("expected clipboard '%s', got '%s'" % [expected, copied])
 
 
 func _confirm_reset_all() -> bool:
@@ -161,6 +178,7 @@ func _confirm_reset_all() -> bool:
 func _edit_building_costs() -> bool:
 	step("open Tuning on Building costs")
 	await _touch(MENU_BUTTON)
+	await _touch(ADMIN_BUTTON)
 	if not current_scene.get_node(TUNING_BUTTON).is_visible_in_tree():
 		return _fail("Menu touch did not show Tuning")
 	await _touch(TUNING_BUTTON)
@@ -224,6 +242,19 @@ func _check_costs_layout(label: String) -> bool:
 		var region: Control = current_scene.get_node(path)
 		if not region.is_visible_in_tree() or not bounds.encloses(region.get_global_rect()):
 			return _fail("%s escapes the Tuning content at %s" % [region.name, label])
+	var scroll: ScrollContainer = current_scene.get_node(SCROLL)
+	var row: Control = current_scene.get_node(CASTLE_WOOD)
+	var clip := scroll.get_global_rect()
+	var row_bounds := row.get_global_rect()
+	if not clip.encloses(row_bounds):
+		return _fail(
+			"Castle wood row %s escapes the %s row viewport %s" % [row_bounds, label, clip]
+		)
+	if (
+		not _check_touch_targets(CASTLE_WOOD)
+		or not _check_touch_targets(CASTLE_WOOD + "/ResetSlot")
+	):
+		return _fail("undersized Castle wood row control at %s" % label)
 	return await _scroll_costs(label)
 
 

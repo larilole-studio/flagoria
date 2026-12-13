@@ -31,9 +31,8 @@ func run() -> void:
 
 	step("check that the non-admin has no Tuning or resource grant controls")
 	await _touch(MENU_BUTTON)
-	var tuning: Control = current_scene.get_node(TUNING_BUTTON)
-	var resources: Control = current_scene.get_node(MENU_ROWS + "/ResourceGrants")
-	if tuning.is_visible_in_tree() or resources.is_visible_in_tree():
+	var admin: Control = current_scene.get_node(ADMIN_BUTTON)
+	if admin.is_visible_in_tree():
 		_fail("the non-admin can see admin controls")
 		return
 	await snapshot("joiner-admin-controls-hidden")

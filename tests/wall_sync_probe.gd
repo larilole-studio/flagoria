@@ -160,7 +160,7 @@ func _place_city(
 		return "no 5x5 clear ring"
 	var anchor: Vector2i = spot["anchor"]
 	_gap = spot["gap"]
-	var err := await _wait_host_position(main, me, interaction.cell_center(_gap), 5000)
+	var err := await _wait_host_position(main, me, interaction.cell_center(spot["stand"]), 5000)
 	if err != "":
 		return err
 	var tower_cell: Array[Vector2i] = [anchor]
@@ -298,6 +298,9 @@ func _ring_at(world, structure: Structure, cell: Vector2i) -> Dictionary:
 			return {}
 	return {
 		"anchor": anchor,
+		# The west side has clear ground for the builder's feet and body
+		# and stays outside the tower footprint while the host places it.
+		"stand": cell + Vector2i(0, 3),
 		"gap": cell + Vector2i(2, 0),
 		"ring": ring,
 		"sides":

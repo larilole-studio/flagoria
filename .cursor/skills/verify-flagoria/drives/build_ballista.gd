@@ -26,7 +26,7 @@ func run() -> void:
 
 	var before := inventory.count_of(Inventory.STONE)
 	var shown := [false]
-	var start := root.get_final_transform() * (screen_centre + Vector2(-60, -64))
+	var start := root.get_final_transform() * (screen_centre + Vector2(0, 64))
 	var delta := to_window(map, map.map_to_local(anchor)) - to_window(map, map.map_to_local(origin))
 	step("preview and place ballista")
 	await BuildDrag.drag_touch(

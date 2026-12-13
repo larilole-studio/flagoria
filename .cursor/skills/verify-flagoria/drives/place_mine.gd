@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
 const ROCK_WARNING := "not adjacent to a rock"
 
 
@@ -53,9 +52,7 @@ func run() -> void:
 		return
 
 	step("grant wood through the game menu")
-	await click(MENU_BUTTON)
-	await click(MENU_ROWS + "/ResourceGrants/AddWood")
-	await click(MENU_ROWS + "/Resume")
+	await grant_resources("AddWood")
 
 	step("refuse a clear mine site when the rock only touches a corner")
 	var refused := [false]

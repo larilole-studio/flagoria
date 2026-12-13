@@ -1,15 +1,15 @@
 # Build castle
 
-Drive: drives/build_castle.gd
+Drive: drives/castle_native_ground.gd
+Also driven by: drives/build_castle.gd
 Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 
 Interact-mode Castle tool places an extra `structures/castle.txt` footprint for
-35 wood and 15 stone (#527). The preview greens the full rotated footprint and charges
-35 wood and 15 stone when `commit` will place. On release, placement goes through
+35 wood and 15 stone (#527). The preview shows the upright Compact Gatehouse and greens the full footprint when it can be placed. On release, placement goes through
 `ConstructionPlacer` (`BuildCosts.CASTLE` → `StructurePlacer`). The builder
 owns the castle and its team flag. Land only; no overlap with structures,
-players or water. Rotation follows #493. In multiplayer the host validates and
+players or water. New castles use turn 0 and the preview hides Rotate. In multiplayer the host validates and
 syncs through `StructureRequests` (#527), including late joiners and world saves.
 
 ## Sub-features
@@ -21,14 +21,16 @@ syncs through `StructureRequests` (#527), including late joiners and world saves
   local peer; water, overlap, and resource shortages leave balances intact.
 - `build-castle-sync` a client request syncs owner, anchor and rotation to the
   host, connected peers and a late joiner.
-- `build-castle-save` a placed castle with rotation survives save and reload.
+- `build-castle-save` a placed castle survives save and reload. Legacy turned castles retain their recorded footprint.
 - `build-castle-land-score` a placed castle's team flag is a LandScore tower like
   the start castle and adds covered land (#279).
+- `castle-native-ground` castle plots keep the generated terrain under the keep,
+  around the walls and at the gate (#1071).
 
 ## How to get to it (user POV)
 
 1. Host alone or two-player with at least 35 wood and 15 stone.
-2. Open Buildings, tap Castle, rotate if needed, then drag the centered preview to clear land.
+2. Open Buildings, tap Castle, then drag the centered preview to clear land.
 3. Lift to place; the flag uses the builder's colour.
 
 ## Driving it with verify-flagoria helpers
@@ -39,9 +41,13 @@ Placement and charge use the shared
 `test_castle_build_two_players` about 6–12 s per stress run. Drive about 25–45 s
 under xvfb.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_placement,build_castle_land_score_flag,build_castle_save_round_trip,castle_build_two_players`.
-- **Proof.** `PASS test_building_seam_placement`, `PASS test_build_castle_land_score_flag`, `PASS test_build_castle_save_round_trip`, and `PASS test_castle_build_two_players` with no `FAIL` after them.
-- **Drive (live).** `bin/launch.sh drives/build_castle.gd --seed 11 --display`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=castle_keeps_native_ground,building_seam_placement,build_castle_land_score_flag,build_castle_save_round_trip,castle_build_two_players`.
+- **Proof.** `PASS test_castle_keeps_native_ground`, `PASS test_building_seam_placement`, `PASS test_build_castle_land_score_flag`, `PASS test_build_castle_save_round_trip`, and `PASS test_castle_build_two_players`.
+- **Drive (live).** `bin/launch.sh drives/castle_native_ground.gd --display`.
+  `castle-on-grass`, `castle-on-dark-ground`, and `castle-beside-water` show
+  where the native terrain reaches the walls and gate. The drive compares the
+  ground tiles in every plot before and after placement.
+- **Preview, save and reload.** `bin/launch.sh drives/build_castle.gd --seed 11 --display`.
 
 ## Gotchas
 

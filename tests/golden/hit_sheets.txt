@@ -1,5 +1,5 @@
 # Hit-sheet reference (#357). sha256 of file bytes, then width height.
 # Update with: python3 tools/art/gen_tree_chop_frames.py --update-golden
-art/flagoria/fx/tree_hit.png dd5c38723ea4042b9d4498a7008e74774ed4703d435ac5999593d491a89764c3 32 32
-art/flagoria/fx/pine_hit.png b30d8db4c3f21cf719e49be1af2c003b5806fcb3e910d6dc6d9bec780988c0d6 32 16
-art/flagoria/fx/birch_hit.png 0898e6a333fc2da59355b2ee3c4cb13a541ab44c241f3df508508f04d66ffeaf 32 32
+art/flagoria/fx/tree_hit.png 6d942e69086fb5969ff189dfbe35f28886fdcabbf31f306d456f2f3e7a2a0364 32 32
+art/flagoria/fx/pine_hit.png 17d59b7cdcd82754b0dd37db3092e06eb067a7ccf746860e34c886546f0662fe 32 16
+art/flagoria/fx/birch_hit.png b9ae24794041efbf82ee81b04147244f8bf597cf2b044edfbb6a31912e69ba4f 32 32

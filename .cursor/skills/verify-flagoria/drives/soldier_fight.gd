@@ -47,7 +47,7 @@ func run() -> void:
 	hero().global_position = map.to_global(map.map_to_local(anchor) + Vector2(0, 24))
 	for _i in 20:
 		await physics_frame
-	var train_btn: Button = current_scene.get_node("CanvasLayer1/TrainButton")
+	var train_btn: Button = current_scene.get_node("CanvasLayer1/BarracksTrain/Rows/TrainButton")
 	if not placed or not train_btn.is_visible_in_tree() or train_btn.disabled:
 		printerr("training is unavailable next to the barracks")
 		done(false)

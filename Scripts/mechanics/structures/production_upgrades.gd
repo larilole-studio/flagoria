@@ -2,45 +2,64 @@ extends Node
 ## A producer's building menu requests a single upgrade. The host owns the
 ## level, validates access and funds, and broadcasts the updated placement.
 
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
+
 var _selected := 0
-var _panel: PanelContainer
-var _info: Label
-var _next: Label
+var _panel: WorldTooltip
+var _title: Label
+var _level: Label
+var _info: RichTextLabel
+var _next: RichTextLabel
+var _shortage: RichTextLabel
 var _upgrade: Button
 
 @onready var _map: TileMap = $"../worldMap"
 @onready var _interaction: Interaction = $"../Interaction"
 @onready var _inventory: Inventory = $"../../Inventory"
 @onready var _health: BuildingHealth = $"../BuildingHealth"
+@onready var _menu := $"../../CanvasLayer1/InGameMenu"
 
 
 func _ready() -> void:
-	_panel = PanelContainer.new()
+	_panel = WorldTooltip.new()
 	_panel.name = "ProductionLevel"
-	_panel.theme = preload("res://art/ui/main_menu_theme.tres")
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_panel.offset_left = -106
-	_panel.offset_right = 106
-	_panel.offset_top = 34
 	var rows := VBoxContainer.new()
 	rows.name = "Rows"
+	rows.custom_minimum_size.x = 116
 	_panel.add_child(rows)
-	_info = Label.new()
-	_info.name = "Rate"
-	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rows.add_child(_info)
-	_next = Label.new()
-	_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_next.add_theme_font_size_override("font_size", 10)
-	rows.add_child(_next)
+	var heading := HBoxContainer.new()
+	heading.name = "Heading"
+	rows.add_child(heading)
+	_title = Label.new()
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.add_theme_font_size_override("font_size", 13)
+	heading.add_child(_title)
+	_level = Label.new()
+	_level.name = "Level"
+	_level.add_theme_color_override("font_color", WorldTooltip.ACCENT)
+	heading.add_child(_level)
+	rows.add_child(HSeparator.new())
+	_info = _resource_row(rows, "Rate")
+	_next = _resource_row(rows, "Quote")
+	_shortage = _resource_row(rows, "Shortage")
+	_shortage.add_theme_color_override("default_color", WorldTooltip.SHORTAGE)
 	_upgrade = Button.new()
 	_upgrade.name = "Upgrade"
 	_upgrade.text = "Upgrade"
-	_upgrade.add_theme_font_size_override("font_size", 14)
+	_upgrade.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_upgrade.pressed.connect(_request_selected)
 	rows.add_child(_upgrade)
+	_panel.register_action(_upgrade)
 	_panel.hide()
 	$"../../CanvasLayer1".add_child.call_deferred(_panel)
+
+
+static func _resource_row(rows: VBoxContainer, row_name: String) -> RichTextLabel:
+	var row := ResourceAmounts.resource_line(10)
+	row.name = row_name
+	row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rows.add_child(row)
+	return row
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -66,20 +85,35 @@ func _process(_delta: float) -> void:
 		return
 	var upgrade := int(entry.get("upgrade_level", 0))
 	var price := BuildingLevels.price(kind, upgrade + 1)
-	var resource := BuildingLevels.resource_label(kind)
-	_info.text = (
-		"%s · Lv %d · %.1f %s/min"
-		% [kind.capitalize(), upgrade + 1, BuildingLevels.per_minute(kind, upgrade), resource]
-	)
+	var sticker := "stone" if kind == "mine" else "log"
+	var rate := BuildingLevels.per_minute(kind, upgrade)
+	_title.text = kind.capitalize()
+	_level.text = "Lv %d" % (upgrade + 1)
+	var rate_parts := _rate(sticker, rate)
 	_upgrade.visible = entry["owner"] == peer_id and price != Vector2i.ZERO
 	_next.visible = price != Vector2i.ZERO
-	_upgrade.disabled = not BuildCosts.shortage(BuildCosts.balance(_inventory), price).is_empty()
+	var funds := BuildCosts.balance(_inventory)
+	var short := (price - funds).max(Vector2i.ZERO)
+	_upgrade.disabled = short != Vector2i.ZERO
+	_shortage.visible = _upgrade.visible and _upgrade.disabled
 	if _next.visible:
-		var gain := (
-			BuildingLevels.per_minute(kind, upgrade + 1) - BuildingLevels.per_minute(kind, upgrade)
+		var gain := BuildingLevels.per_minute(kind, upgrade + 1) - rate
+		rate_parts.append_array(["   "] + _rate(sticker, gain, "+"))
+		ResourceAmounts.set_resource_line(_next, ResourceAmounts.resource_price(price))
+	if _shortage.visible:
+		ResourceAmounts.set_resource_line(
+			_shortage, ["Short "] + ResourceAmounts.resource_price(short)
 		)
-		_next.text = "%s · +%.1f %s/min" % [BuildCosts.label(price), gain, resource]
-	_panel.visible = not HudLayoutVisual.blocks_hud_actions()
+	ResourceAmounts.set_resource_line(_info, rate_parts)
+	_panel.visible = not _menu.is_open() and not HudLayoutVisual.blocks_hud_actions()
+	if _panel.visible:
+		var target := _map.get_global_transform_with_canvas() * _map.map_to_local(entry["anchor"])
+		_panel.place_at(target)
+
+
+static func _rate(sticker: String, per_minute: float, prefix := "") -> Array:
+	var digits := ("%.1f" % per_minute).trim_suffix(".0")
+	return ResourceAmounts.resource_amount(sticker, "%s%s/min" % [prefix, digits])
 
 
 func _within_reach(entry: Dictionary, peer_id: int) -> bool:

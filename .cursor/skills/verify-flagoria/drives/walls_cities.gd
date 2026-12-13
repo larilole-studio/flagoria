@@ -6,16 +6,16 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const CLIENT_JOIN_S := 40.0
 const CLIENT_SHOT_S := 25.0
 
-var _last_client_position := Vector2.INF
+var _reported_peers: Dictionary = {}
 
 
 func run() -> void:
 	step("start")
 	if not await start_game():
 		return
-	for node in current_scene.get_node("World/Mobs").get_children():
-		if node is Mob:
-			node.global_position = Vector2(100000, 100000)
+	var mobs: MobSpawner = current_scene.get_node("World/Mobs")
+	mobs.clear_mobs()
+	mobs.set_physics_process(false)
 	var evidence := OS.get_environment("VERIFY_EVIDENCE_DIR")
 	var client_out := evidence.path_join("client.json") if evidence != "" else ""
 	var shot := evidence.path_join("client-city.png") if evidence != "" else ""
@@ -25,10 +25,7 @@ func run() -> void:
 		printerr("walls cities: the client process did not start")
 		done(false)
 		return
-	process_frame.connect(_publish_client_position.bind(evidence.path_join("p0.json")))
-	if not await wait_until(
-		func() -> bool: return _client(client_out).get("ready", false), CLIENT_JOIN_S
-	):
+	if not await wait_until(_client_ready.bind(client_out), CLIENT_JOIN_S):
 		printerr("walls cities: the client did not join: %s" % _client(client_out))
 		await _stop_client(pid, client_out)
 		done(false)
@@ -87,6 +84,25 @@ func run() -> void:
 	done(true)
 
 
+func _client_ready(path: String) -> bool:
+	## Publish the host's replica positions while the client stages its build.
+	var peers := {}
+	for id in get_multiplayer().get_peers():
+		var body := current_scene.get_node_or_null("World/%d" % id) as Node2D
+		if body != null:
+			peers[str(id)] = [body.global_position.x, body.global_position.y]
+	if peers != _reported_peers:
+		var out := path.get_base_dir().path_join("p0.json")
+		var temporary := out + ".tmp"
+		var file := FileAccess.open(temporary, FileAccess.WRITE)
+		if file != null:
+			file.store_string(JSON.stringify({"peers": peers}))
+			file.close()
+			if DirAccess.rename_absolute(temporary, out) == OK:
+				_reported_peers = peers
+	return _client(path).get("ready", false)
+
+
 func _city_ready(path: String) -> bool:
 	var info := _client(path)
 	var tower := int(info.get("tower_id", -1))
@@ -98,24 +114,6 @@ func _city_ready(path: String) -> bool:
 		if int(row[0]) == tower and int(row[1]) == owner and cities.owner_of(tower) == owner:
 			return true
 	return false
-
-
-func _publish_client_position(path: String) -> void:
-	# The client waits for the host's position snapshot before sending a build request.
-	var peers := get_multiplayer().get_peers()
-	if peers.size() != 1:
-		return
-	var body := current_scene.get_node_or_null("World/%d" % peers[0]) as Node2D
-	if body == null or body.global_position == _last_client_position:
-		return
-	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	if file != null:
-		var pos := body.global_position
-		var positions := {str(peers[0]): [pos.x, pos.y]}
-		file.store_string(JSON.stringify({"peers": positions}))
-		file.close()
-		if DirAccess.rename_absolute(path + ".tmp", path) == OK:
-			_last_client_position = pos
 
 
 func _launch_client(client_out: String, shot: String) -> int:

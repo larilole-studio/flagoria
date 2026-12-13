@@ -14,18 +14,7 @@ var _map: TileMap
 func host_from_menu() -> void:
 	# Use the lowest available mob density so this drive can focus on crossing.
 	await click(WORLDS_BUTTON)
-	var rate: HSlider = current_scene.get_node(
-		WORLDS_VIEW + "/Body/GameplayScroll/Rows/MobRateRow/MobRate"
-	)
-	var at := to_window(rate, Vector2(1.0, rate.size.y * 0.5))
-	for pressed in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = pressed
-		event.position = at
-		event.global_position = at
-		Input.parse_input_event(event)
-		await process_frame
+	await _lower_mob_rate()
 	await click(HOST_BUTTON)
 
 
