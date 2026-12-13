@@ -75,6 +75,8 @@ func _run() -> void:
 		if not place.is_empty():
 			before_player = _place_structure.bind(main, place)
 		var error := host_saved_game(main, save, before_player)
+		if error.is_empty() and has_option("--legacy-structure"):
+			error = _stage_legacy_structure(main, option("--legacy-structure"))
 		if error != "":
 			printerr("cut_sync_probe: could not host %s: %s" % [save, error])
 			quit(1)
@@ -195,7 +197,7 @@ func _run() -> void:
 						main.world_params.to_dict(),
 						Vector2.INF,
 						world.cut_changes(),
-						[["guard_post", main.multiplayer.get_unique_id(), Vector2i(3, 3)]],
+						[["barracks", main.multiplayer.get_unique_id(), Vector2i(3, 3)]],
 						[]
 					)
 		var now_cut: Dictionary = world.cut_changes()
@@ -222,6 +224,23 @@ func _place_structure(main, place: String) -> String:
 		or main.get_node("World/worldMap").place_structure(structure, cell, 1) < 0
 	):
 		return "could not place %s" % place
+	return ""
+
+
+func _stage_legacy_structure(main: Node, anchor_key: String) -> String:
+	var map := main.get_node("World/worldMap") as TileMap
+	var text := FileAccess.get_file_as_string("res://tests/fixtures/test_fort.txt")
+	var legacy: Structure = (
+		Structure.parse(text.replace("name: test_fort", "name: guard_post"))["structure"]
+	)
+	var anchor: Vector2i = WorldSave.parse_cell(anchor_key)
+	var id := map.place_structure(legacy, anchor, 1)
+	if id <= 0:
+		return "could not stage the legacy structure row"
+	# The main scene's peer-connected handler sends the snapshot first.
+	main.multiplayer.peer_connected.connect(
+		func(_peer: int) -> void: map.remove_structure(id), CONNECT_ONE_SHOT
+	)
 	return ""
 
 
@@ -362,9 +381,9 @@ func _write(
 		var anchor: Vector2i = placed[id]["anchor"]
 		placements.append([placed[id]["name"], placed[id]["owner"], anchor.x, anchor.y])
 	var refused: Array = []
-	var guard := StructurePlacer.load_named("guard_post")
-	if guard != null and not listed.is_empty():
-		refused = world.can_place_structure(guard, listed[0])
+	var barracks := StructurePlacer.load_named("barracks")
+	if barracks != null and not listed.is_empty():
+		refused = world.can_place_structure(barracks, listed[0])
 	var players := {}
 	for node in main.get_node("World").get_children():
 		if node is CharacterBody2D and str(node.name).is_valid_int():

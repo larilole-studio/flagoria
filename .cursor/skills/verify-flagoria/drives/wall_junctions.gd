@@ -1,6 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
-## Junction screens: castle, guard post, joins, loop open and closed, caps cleared, 854x480.
+## Junction screens: castle, barracks, joins, loop open and closed, caps cleared, 854x480.
 
 const SETTLE_FRAMES := 8
 
@@ -23,19 +23,19 @@ func run() -> void:
 	await _look(map, castle_anchor + Vector2i.DOWN)
 	await snapshot("castle")
 
-	step("guard-post")
-	var post: Structure = StructurePlacer.load_named("guard_post")
+	step("barracks")
+	var post: Structure = StructurePlacer.load_named("barracks")
 	var post_at: Variant = _clear_anchor(map, post)
 	if (
 		post_at == null
 		or map.place_structure(post, post_at, 1) <= 0
 		or not _is_prefix(map, post_at + Vector2i(-2, -3), "WALL_CORNER_OUT_")
 	):
-		printerr("wall_junctions: guard_post corner did not solve")
+		printerr("wall_junctions: barracks corner did not solve")
 		done(false)
 		return
 	await _look(map, post_at)
-	await snapshot("guard-post")
+	await snapshot("barracks")
 
 	step("joins")
 	var tower: Structure = StructurePlacer.load_named("tower_wood")

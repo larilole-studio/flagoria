@@ -14,7 +14,7 @@ city. Breaking the loop dissolves it. Boundary tint is drawn on the city
 walls in the world; the parchment map paints the same walls in the owner's colour.
 In multiplayer the host runs `Cities.tick` and sends the list (#498). A client
 does not rebuild. Tower ring cells (`TOWER_STONE_*`) are not barriers — a free-form or
-stone/palisade ring must enclose them. Castle and guard_post use `WALL_*`, so
+stone/palisade ring must enclose them. Castles use `WALL_*`, so
 their enclosed plots are cities.
 
 ## Sub-features
@@ -23,7 +23,7 @@ their enclosed plots are cities.
   city owned by the tower's owner; the ring is in wall cells and the flag is
   in the interior.
 - `cities-open-loop` an incomplete ring around a wooden tower does not make a
-  city; an enclosed guard_post does.
+  city; an enclosed castle does.
 - `cities-capture-owner` `StructurePlacer.set_owner` on the city's tower makes
   `owner_of` follow the new owner.
 - `cities-dissolve` erasing one free-form wall from a closed ring dissolves

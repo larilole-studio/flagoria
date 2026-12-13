@@ -152,11 +152,6 @@
         "radius_px": 56,
         "texture_scale": 0.875,
         "energy": 0.9
-      },
-      "guard_post": {
-        "radius_px": 48,
-        "texture_scale": 0.75,
-        "energy": 0.75
       }
     }
   },

@@ -16,7 +16,7 @@ The default-zoom fixture shows the tree variants and defenses on grass and
 sand in `after-day` and `after-night`. Compare the tree at the sand edge's
 cast with trees on uninterrupted ground. In `after-cut`, the bushy tree in the
 left half of the first sand row leaves a short stump cast. In
-`after-stump-removal`, a guard post covers that cell. The real chop input
+`after-stump-removal`, a barracks covers that cell. The real chop input
 and hit frames are covered by [Chop trees](./chop-trees.md). The existing
 [cut sync](./cut-sync.md) and [tree sprout](./tree-sprouts.md) checks cover the
 shared game state that drives each peer's visuals.

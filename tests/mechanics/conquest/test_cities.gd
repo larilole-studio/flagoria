@@ -99,12 +99,12 @@ func _setup_ring_city(label: String) -> Dictionary:
 	return {}
 
 
-func _setup_guard_post(label: String) -> Dictionary:
+func _setup_castle(label: String) -> Dictionary:
 	var t := _scene(label)
 	if t.is_empty():
 		return {}
 	var world = t["world"]
-	var gp: Structure = StructurePlacer.load_named("guard_post")
+	var gp: Structure = StructurePlacer.load_named("castle")
 	for sv in [11, 42, 99]:
 		_regen(t, sv)
 		var at = _structure_spot(world, gp)
@@ -115,7 +115,7 @@ func _setup_guard_post(label: String) -> Dictionary:
 			continue
 		t["id"] = id
 		return t
-	printerr("FAIL %s: no clear guard_post spot on seeds 11, 42, 99" % label)
+	printerr("FAIL %s: no clear castle spot on seeds 11, 42, 99" % label)
 	t["scene"].queue_free()
 	return {}
 
@@ -171,7 +171,7 @@ func _test_cities_closed_loop_makes_city() -> int:
 
 func _test_cities_open_loop_does_not() -> int:
 	## An incomplete wall ring around a tower does not make a city. A placed
-	## guard_post (already enclosed) does. Time cost: ~0.4 s alone.
+	## castle (already enclosed) does. Time cost: ~0.4 s alone.
 	print("-- test_cities_open_loop_does_not")
 	var t := _scene("cities_open_loop_does_not")
 	if t.is_empty():
@@ -213,13 +213,13 @@ func _test_cities_open_loop_does_not() -> int:
 	if not found_open:
 		printerr("FAIL cities_open_loop_does_not: no open-ring setup on seeds 11, 42, 99")
 		fail += 1
-	var gp := _setup_guard_post("cities_open_loop_does_not_gp")
+	var gp := _setup_castle("cities_open_loop_does_not_gp")
 	if gp.is_empty():
 		fail += 1
 	else:
 		gp["cities"].rebuild()
 		if not gp["cities"].cities.has(gp["id"]):
-			printerr("FAIL cities_open_loop_does_not: enclosed guard_post is not a city")
+			printerr("FAIL cities_open_loop_does_not: enclosed castle is not a city")
 			fail += 1
 		gp["scene"].queue_free()
 	t["scene"].queue_free()
@@ -230,7 +230,7 @@ func _test_cities_capture_changes_owner() -> int:
 	## Capturing the city's flag tower (StructurePlacer.set_owner) makes
 	## owner_of follow the new owner. Time cost: ~0.4 s alone.
 	print("-- test_cities_capture_changes_owner")
-	var t := _setup_guard_post("cities_capture_changes_owner")
+	var t := _setup_castle("cities_capture_changes_owner")
 	if t.is_empty():
 		return 1
 	var fail := 0
@@ -359,7 +359,7 @@ func _test_cities_client_keeps_list() -> int:
 	## A client does not rebuild or clear. The host snapshot stays until a
 	## newer one arrives. Time cost: ~0.3 s alone.
 	print("-- test_cities_client_keeps_list")
-	var t := _setup_guard_post("cities_client_keeps_list")
+	var t := _setup_castle("cities_client_keeps_list")
 	if t.is_empty():
 		return 1
 	var fail := 0

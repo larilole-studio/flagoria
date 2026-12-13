@@ -59,7 +59,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Home island](./home-island.md) — a compact starting island with room to build and water to bridge.
 - [Biomes](./biomes.md) — biome terrain, plants, stones, island and archipelago shaping, biomes on by default, `render_biomes` coverage gate.
 - [Day and night](./day-night.md) — shared 10 minute clock, world tint, Map Settings switch, save and host sync (#558).
-- [Night lights](./night-lights.md) — gold pools on players, castles, towers and guard posts, fading with the clock, capped at 16, drawn locally (#560).
+- [Night lights](./night-lights.md) — gold pools on players, castles and towers, fading with the clock, capped at 16, drawn locally (#560).
 - [Map save files](./map-save.md) — versioned world saves (inputs plus cuts and plank bridges), v1 migration, Save from the in-game menu, saved-maps API.
 - [Object removals save](./object-removals-save.md) — picked flowers and depleted rocks in `world.object_changes` (#198).
 - [Player save](./player-save.md) — save and load position, health, wood, score and charted ground (#197).
@@ -78,9 +78,9 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Explored map](./explored-map.md) — parchment full map from Map or M; cells revealed within 10 cells of the hero.
 - [Building attack alerts](./building-alert.md) — owner alerts on the minimap and parchment (#783).
 - [Build costs](./build-costs.md) — the shared price table, affordability checks, and purchase rollback.
-- [Stone building costs](./stone-costs.md) — split prices for castles, guard posts and barracks, targeted multiplayer charges, and split demolish refunds.
-- [Construction placement](./construction-placement.md) — shared `can_place` / `cost` / `place` for six buildable kinds (plank, tower, castle, guard post, barracks, wall block) through `BuildCosts.buy`; live path is the build picker.
-- [Build placement](./build-placement.md) — interact-mode build picker (Plank, Tower, Castle, Guard post, Barracks, Wall) closed until Buildings is open; centered footprints and relative dragging for footprints, walls and planks (#711), green/red tint and resource costs; places through ConstructionPlacer (#225 / #273 / #276 / #527 / #528 / #556); nothing hides when a peer connects.
+- [Stone building costs](./stone-costs.md) — split prices for castles and barracks, targeted multiplayer charges, and split demolish refunds.
+- [Construction placement](./construction-placement.md) — shared `can_place` / `cost` / `place` for five buildable kinds (plank, tower, castle, barracks, wall block) through `BuildCosts.buy`; live path is the build picker.
+- [Build placement](./build-placement.md) — interact-mode build picker (Plank, Tower, Castle, Barracks, Wall) closed until Buildings is open; centered footprints and relative dragging for footprints, walls and planks (#711), green/red tint and resource costs; places through ConstructionPlacer (#225 / #273 / #276 / #527 / #528 / #556); nothing hides when a peer connects.
 - [Building exits](./building-exits.md) — four approaches for the owner hero, with nearby terrain and walls still blocking movement (#808).
 - [Build sync](./build-sync.md) — plank bridges decided by the host and synced to every peer; late joiner gets the list (#297).
 - [Build tower](./build-tower.md) — roofed bastion for 10 wood, land only, builder-owned flag; multiplayer asks the host (#273, #497).
@@ -88,7 +88,6 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Team cloth badges](./team-cloth-badges.md) — a small ownership marker on production and defense buildings (#959).
 - [Upgrade a tower in place](./defense-upgrades.md) — two paid defense upgrades for each owned wooden tower or ballista (#963).
 - [Build castle](./build-castle.md) — extra upright `castle.txt` for 35 wood and 15 stone with save/reload and multiplayer sync (#527).
-- [Build guard post](./build-guard-post.md) — `guard_post.txt` for 14 wood and 6 stone from the build picker, save/reload and multiplayer sync (#528).
 - [Demolish construction](./demolish-construction.md) — host and client removal, footprint clearance, and resource refunds.
 - [Build barracks](./build-barracks.md) — `barracks.txt` for 20 wood and 10 stone from the build picker, save/reload and multiplayer sync (#556).
 - [Place a mine](./place-mine.md) — a 3×2 mine costs 15 wood and needs an orthogonally adjacent live rock (#722).
@@ -109,7 +108,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier routes around trees](./soldier-tree-path.md) — Follow and Move can detour around solid trees.
 - [Soldier routes toward enemy players and structures](./soldier-attack-path.md) — combat approaches use nearby detours.
 - [Soldier vs peer](./soldier-vs-peer.md) — trained soldiers on Follow or Hold strike living enemy players; owner is never a target; health sync (#555).
-- [Footprint rotation](./footprint-rotation.md) — rotate tower, ballista, guard post and barracks footprints before placing (#493). Castle, mine and sawmill place upright (#1053).
+- [Footprint rotation](./footprint-rotation.md) — rotate tower, ballista and barracks footprints before placing (#493). Castle, mine and sawmill place upright (#1053).
 - [Free-form walls](./free-form-walls.md) — connected palisade chain via Wall tip, 2 wood per block (#276, #498).
 - [Player-built wall gates](./wall-gates.md) — tap a nearby owned palisade to convert it into a gate or restore the wall (#809).
 - [Gate passage](./gate-passage.md) — the owner hero and soldiers cross, while enemies and mobs encounter a closed gate (#810).
@@ -144,7 +143,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Customize HUD layout](./hud-customize.md) — Settings preview and in-game edit mode; drag and resize touch controls, including the tool wheel; per-device user settings (#492, #575).
 - [Gameplay tuning](./gameplay-tuning.md) — gameplay defaults and runtime overrides (#736).
 - [Structures (data format)](./structures.md) — `flagoria-structure 1` text files.
-- [Structure placement](./structure-placement.md) — place `castle.txt`, `tower_wood.txt`, `guard_post.txt` or `barracks.txt` at an anchor cell; refusal reasons, kept on redraw, a placed stump does not regrow; the host places the starting castle directly, clients use `StructureRequests`, joiners receive the host list.
+- [Structure placement](./structure-placement.md) — place `castle.txt`, `tower_wood.txt` or `barracks.txt` at an anchor cell; refusal reasons, kept on redraw, a placed stump does not regrow; the host places the starting castle directly, clients use `StructureRequests`, joiners receive the host list.
 - [Starting castle](./start-castle.md) — each player's castle next to the spawn, player starts outside the gate; placed by the host while alone, sent to joining peers.
 - [Castle elevation](./castle-lineup.md) — Compact Gatehouse, main-spire flag and scale lineup.
 - [Cities](./cities.md) — closed wall loop around a flag tower makes a city; world tint and parchment walls; capture transfers; the host decides in multiplayer (#277, #498).

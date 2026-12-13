@@ -19,7 +19,7 @@ func _sprout_keys(data: Dictionary) -> Dictionary:
 func _test_sprout_sync_two_players() -> int:
 	## A host and peers in their own processes (tests/cut_sync_probe.gd).
 	## The host loads a save whose trees near the spawn are cut and builds a
-	## guard post on them, so its area is short of trees. With sprouting off
+	## barracks on them, so its area is short of trees. With sprouting off
 	## (regrow delay 0) a client joins; then the host turns it on, sprouts,
 	## and the client shows the same sprouts. A peer joining afterwards gets
 	## them too, and no peer logs an error.
@@ -41,7 +41,7 @@ func _test_sprout_sync_two_players() -> int:
 				for dx in range(-r, r + 1, 2):
 					if found.is_empty() and maxi(absi(dx), absi(dy)) == r:
 						found = Sprouts._try_anchor(
-							world, Sprouts.guard_post(), spawn + Vector2i(dx, dy), false, spawn
+							world, Sprouts.fort_fixture(), spawn + Vector2i(dx, dy), false, spawn
 						)
 		if not found.is_empty():
 			break
@@ -51,7 +51,7 @@ func _test_sprout_sync_two_players() -> int:
 	if found.is_empty() or port == 0:
 		printerr(
 			(
-				"FAIL sprout_sync_two_players: no guard post spot near a spawn (%s) or no free UDP port"
+				"FAIL sprout_sync_two_players: no barracks spot near a spawn (%s) or no free UDP port"
 				% found
 			)
 		)
@@ -88,7 +88,7 @@ func _test_sprout_sync_two_players() -> int:
 			"--host",
 			"--regrow=0",
 			"--save=" + ProjectSettings.globalize_path(saved["path"]),
-			"--place=guard_post@%s" % WorldSave.cell_key(found["anchor"])
+			"--place=barracks@%s" % WorldSave.cell_key(found["anchor"])
 		]
 	)
 	launch.call(["--regrow=0"])

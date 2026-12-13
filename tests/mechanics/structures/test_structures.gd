@@ -10,8 +10,8 @@ func _test_structure_round_trip() -> int:
 	var files := Array(DirAccess.get_files_at("res://structures")).filter(
 		func(f): return f.ends_with(".txt")
 	)
-	if not "guard_post.txt" in files:
-		printerr("FAIL structure_round_trip: res://structures/guard_post.txt is missing")
+	if not "barracks.txt" in files:
+		printerr("FAIL structure_round_trip: barracks.txt is missing")
 		fail += 1
 	for file in files:
 		var text := FileAccess.get_file_as_string("res://structures/" + file)
@@ -40,7 +40,7 @@ func _test_structure_round_trip() -> int:
 func _test_structure_lenient_paste() -> int:
 	## CRLF, ``` fences, tab indentation and blank lines parse to the same structure.
 	print("-- test_structure_lenient_paste")
-	var text := FileAccess.get_file_as_string("res://structures/guard_post.txt")
+	var text := FileAccess.get_file_as_string("res://tests/fixtures/test_fort.txt")
 	var pasted := "\n\n```\n" + text.replace("\n  ", "\n\t").replace("\n", "\r\n") + "```\n\n"
 	var result := Structure.parse(pasted)
 	if result["structure"] == null or result["structure"].to_text() != text:
@@ -51,10 +51,10 @@ func _test_structure_lenient_paste() -> int:
 
 
 func _test_structure_rejects() -> int:
-	## Each broken variant of the guard post gives one error naming the problem.
+	## Each broken variant of the test fort gives one error naming the problem.
 	print("-- test_structure_rejects")
 	var fail := 0
-	var good := FileAccess.get_file_as_string("res://structures/guard_post.txt")
+	var good := FileAccess.get_file_as_string("res://tests/fixtures/test_fort.txt")
 	var cases := [
 		["# = WALL_H auto", "# = WALL_NOPE auto", "unknown tile WALL_NOPE"],
 		["# = WALL_H auto", "# = WALL_V auto", "WALL_V is not allowed on the object layer"],
@@ -68,7 +68,7 @@ func _test_structure_rejects() -> int:
 		["size: 5x4", "size: 17x4", "size must be WxH"],
 		["anchor: 2,3", "anchor: 2,4", "anchor 2,4 is outside"],
 		["flagoria-structure 1", "flagoria-structure 2", "expected 'flagoria-structure 1'"],
-		["name: guard_post", "name: Guard Post", "name must match"],
+		["name: test_fort", "name: Test Fort", "name must match"],
 		["anchor: 2,3\n", "", "missing 'anchor:'"],
 		["  ##G##\n", "  ##G##\n  #####\n", "object: 5 rows, size says 4"],
 	]

@@ -29,7 +29,7 @@ Walls and towers are requested from the host
   `BridgeBuilder.replace_from_host`). Live places after that arrive on the same
   reliable channel.
 - `build-mode` interact mode shows the full build picker (Plank, Tower,
-  Castle, Guard post, Barracks and Wall) in multiplayer; nothing hides on
+  Castle, Barracks and Wall) in multiplayer; nothing hides on
   connect (`BuildToolRow.MP_HIDDEN` is empty).
 
 ## How to get to it (user POV)

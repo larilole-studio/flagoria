@@ -464,7 +464,6 @@ func _build() -> bool:
 		BuildPlacement.Tool.MINE,
 		BuildPlacement.Tool.SAWMILL,
 		BuildPlacement.Tool.CASTLE,
-		BuildPlacement.Tool.GUARD,
 		BuildPlacement.Tool.BALLISTA,
 	]
 	for tool in footprints:

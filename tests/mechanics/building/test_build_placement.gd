@@ -58,7 +58,7 @@ func _test_build_picker_switches_tool() -> int:
 	var picker: RadialMenu = scene.get_node(BuildPlacement.RADIAL_PATH)
 	var buildings: Button = scene.get_node("CanvasLayer1/BuildingsButton")
 	buildings.set_pressed(true)
-	if not picker.visible or picker.option_count() != 10:
+	if not picker.visible or picker.option_count() != 9:
 		printerr("FAIL build_picker_switches_tool: picker did not offer all tools")
 		fail += 1
 	interaction.set_mode(Interaction.Mode.INTERACT)
@@ -153,10 +153,7 @@ func _test_build_preview_starts_centered_and_moves_relatively() -> int:
 	var buildings: Button = ctx["scene"].get_node("CanvasLayer1/BuildingsButton")
 	var failures := 0
 	for tool in [
-		BuildPlacement.Tool.TOWER,
-		BuildPlacement.Tool.CASTLE,
-		BuildPlacement.Tool.GUARD,
-		BuildPlacement.Tool.BARRACKS
+		BuildPlacement.Tool.TOWER, BuildPlacement.Tool.CASTLE, BuildPlacement.Tool.BARRACKS
 	]:
 		buildings.button_pressed = true
 		RadialInput.tap(root, picker, BuildToolRow.picker_tools().find(tool))
@@ -826,7 +823,7 @@ func _check_picker_buttons(
 	var fail := 0
 	for i in tools.size():
 		buildings.button_pressed = true
-		if not picker.visible or picker.option_count() != 10:
+		if not picker.visible or picker.option_count() != 9:
 			printerr("FAIL build_picker_buttons: unavailable (multiplayer=%s)" % online)
 			return fail + 1
 		RadialInput.tap(root, picker, i)

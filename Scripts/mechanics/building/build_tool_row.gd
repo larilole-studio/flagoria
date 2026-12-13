@@ -6,7 +6,6 @@ const FOOTPRINT_KIND := {
 	BuildPlacement.Tool.TOWER: BuildCosts.TOWER,
 	BuildPlacement.Tool.BALLISTA: BuildCosts.BALLISTA,
 	BuildPlacement.Tool.CASTLE: BuildCosts.CASTLE,
-	BuildPlacement.Tool.GUARD: BuildCosts.GUARD_POST,
 	BuildPlacement.Tool.BARRACKS: BuildCosts.BARRACKS,
 	BuildPlacement.Tool.MINE: BuildCosts.MINE,
 	BuildPlacement.Tool.SAWMILL: BuildCosts.SAWMILL,
@@ -17,7 +16,6 @@ const TOOL_TIPS := {
 	BuildPlacement.Tool.TOWER: "Tower",
 	BuildPlacement.Tool.BALLISTA: "Ballista",
 	BuildPlacement.Tool.CASTLE: "Castle",
-	BuildPlacement.Tool.GUARD: "Guard post",
 	BuildPlacement.Tool.BARRACKS: "Barracks",
 	BuildPlacement.Tool.MINE: "Mine",
 	BuildPlacement.Tool.SAWMILL: "Sawmill",
@@ -30,7 +28,6 @@ const DESCRIPTIONS := {
 	BuildPlacement.Tool.TOWER: "Fires at enemies within range.",
 	BuildPlacement.Tool.BALLISTA: "A stone tower with longer range and heavier shots.",
 	BuildPlacement.Tool.CASTLE: "Claim and defend nearby land.",
-	BuildPlacement.Tool.GUARD: "Protect the surrounding area.",
 	BuildPlacement.Tool.BARRACKS: "Train soldiers at the gate.",
 	BuildPlacement.Tool.MINE: "Produces stone when placed next to a rock.",
 	BuildPlacement.Tool.SAWMILL: "Produces wood when placed next to a tree.",
@@ -44,7 +41,6 @@ static func picker_tools() -> Array[BuildPlacement.Tool]:
 		BuildPlacement.Tool.WALL,
 		BuildPlacement.Tool.TOWER,
 		BuildPlacement.Tool.CASTLE,
-		BuildPlacement.Tool.GUARD,
 		BuildPlacement.Tool.BARRACKS,
 		BuildPlacement.Tool.MINE,
 		BuildPlacement.Tool.SAWMILL,
@@ -87,7 +83,7 @@ static func placement_kind(tool: BuildPlacement.Tool) -> StringName:
 
 
 static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
-	var title := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
+	var title := tip(tool)
 	var icon := title.to_lower()
 	if tool == BuildPlacement.Tool.BALLISTA:
 		icon = "tower"

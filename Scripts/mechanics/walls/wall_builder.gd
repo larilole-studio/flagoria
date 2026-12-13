@@ -15,7 +15,7 @@ const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
 ## Alternatives 2–5 lower a rear collar to wall height on cap layers 3–6.
 const FIRST_REAR_CAP_ALT := 2
 const MAX_HP := 3
-const ABUTMENT_RINGS := ["barracks", "guard_post"]
+const ABUTMENT_RINGS := ["barracks"]
 const ABUTMENT_STONE := Color("#8e97a3")
 const ABUTMENT_LIGHT := Color("#c9cfd6")
 const ABUTMENT_MORTAR := Color("#5b6270")

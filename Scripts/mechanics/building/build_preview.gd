@@ -207,7 +207,7 @@ static func firing_range(interaction: Interaction) -> float:
 		return 0.0
 	var tool := interaction.build.tool
 	var kind := BuildToolRow.footprint_kind(tool)
-	if kind not in [BuildCosts.TOWER, BuildCosts.BALLISTA, BuildCosts.GUARD_POST]:
+	if kind not in [BuildCosts.TOWER, BuildCosts.BALLISTA]:
 		return 0.0
 	var guns := interaction.get_node_or_null("../TowerGuns") as TowerGuns
 	return guns.firing_range(BuildCosts.NAMED_STRUCTURES[kind]) if guns != null else 0.0

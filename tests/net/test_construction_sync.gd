@@ -6,7 +6,6 @@ const PROBE := "res://tests/construction_sync_probe.gd"
 const ROWS := {
 	"castle": {"seed": 7, "wood": 35, "stone": 15, "min_owned": 2, "min_total": 3},
 	"barracks": {"seed": 11, "wood": 20, "stone": 10, "min_owned": 1, "min_total": 0},
-	"guard_post": {"seed": 11, "wood": 14, "stone": 6, "min_owned": 1, "min_total": 0},
 }
 
 
@@ -18,13 +17,9 @@ func _test_barracks_build_two_players() -> int:
 	return await _run_row("barracks", "test_barracks_build_two_players")
 
 
-func _test_guard_build_two_players() -> int:
-	return await _run_row("guard_post", "test_guard_build_two_players")
-
-
 func _test_building_seam_host_sync() -> int:
 	## The live client is ready before the host builds; its rows must match the host.
-	return await _run_row("guard_post", "test_building_seam_host_sync", true)
+	return await _run_row("barracks", "test_building_seam_host_sync", true)
 
 
 func _run_row(structure: String, test_name: String, host_builds := false) -> int:

@@ -18,7 +18,7 @@ Map and Menu start on the top edge. Attack mirrors the joystick, with Run and th
 
 ## How to get to it (user POV)
 
-- Host a world. Buildings sits beside the right-thumb cluster and parchment is closed. Tap Buildings to show Plank, Wall, Tower, Castle, Guard post, Barracks, Mine, Sawmill, Ballista and Demolish, and tap Map to open parchment. Key 3 arms chop and key 1 returns to sword. Run is the small button beside attack.
+- Host a world. Buildings sits beside the right-thumb cluster and parchment is closed. Tap Buildings to show Plank, Wall, Tower, Castle, Barracks, Mine, Sawmill, Ballista and Demolish, and tap Map to open parchment. Key 3 arms chop and key 1 returns to sword. Run is the small button beside attack.
 
 ## Driving it with verify-flagoria helpers
 

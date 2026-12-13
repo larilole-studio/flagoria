@@ -4,7 +4,7 @@ Drive: drives/footprint_rotation.gd
 Source: Scripts/mechanics/building/footprint_orientation.gd
 Source: Scripts/mechanics/building/build_placement_rotate.gd
 
-When placing a tower, ballista, guard post or barracks, the placement tooltip
+When placing a tower, ballista or barracks, the placement tooltip
 shows Rotate. Each tap turns the footprint 90° clockwise through turns 0–3 and
 wraps back to 0. The footprint cells and placement refusals follow the turn.
 
@@ -35,11 +35,11 @@ The headless tests in `tools/verify.sh` cover:
 - `test_structure_rotation_allowed_turns` for the allowed turns by kind.
 - `test_structure_rotation_peer_request` for a client requesting turn 1 and the
   host and client agreeing on the placed turn for all three locked kinds, plus
-  guard post and barracks.
+  and barracks.
 - `test_structure_rotation_legacy_save_and_join` for the saved and synchronized
   turns of all three locked kinds.
 - `test_structure_rotation_four_turns`, `test_structure_rotation_blocked` and
-  `test_structure_rotation_save_roundtrip` for guard post geometry and persistence.
+  `test_structure_rotation_save_roundtrip` for barracks geometry and persistence.
 
 Changing the tool or leaving interact mode resets the preview to turn 0.
 Plank and wall placement continue to follow the drag direction.

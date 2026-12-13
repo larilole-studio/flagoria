@@ -74,11 +74,11 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	await snapshot("after-cut")
-	step("cover the stump with a guard post")
+	step("cover the stump with a barracks")
 	var placements := map.structures_for_sync()
-	placements.append(["guard_post", 1, cut, 0])
+	placements.append(["barracks", 1, cut, 0])
 	if map.replace_structures(placements) != placements.size() or map.has_cut(cut):
-		_fail("guard post did not replace the stump")
+		_fail("barracks did not replace the stump")
 		return
 	await process_frame
 	await process_frame
