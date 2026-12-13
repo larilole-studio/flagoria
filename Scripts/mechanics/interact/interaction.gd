@@ -134,9 +134,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					build.finish_pointer()
 			_cancel()
 			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and _touch != null and event.index == _touch.index:
-		_end = event.position
-		_refresh_build_preview()
 
 
 func _refresh_build_preview() -> void:
@@ -179,6 +176,9 @@ func _input(event: InputEvent) -> void:
 		_cancel()  # A second finger can start a pinch or press the HUD.
 		if not touch_on_hud(event.position):
 			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and _touch != null and event.index == _touch.index:
+		_end = event.position
+		_refresh_build_preview()
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_stick.handle(self, event)
 
