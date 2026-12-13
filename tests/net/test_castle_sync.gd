@@ -119,21 +119,17 @@ func _owned(rows: Array, owner: int) -> bool:
 
 func _flags(rows: Array) -> bool:
 	for row in rows:
-		var flag: Array = row.get("flag", [])
-		if flag.size() < 2:
+		var gate: Array = row.get("gate", [])
+		if not row.get("flag_at_gate", false) or gate.size() != 2:
 			return false
-		var atlas := Vector2i(int(flag[0]), int(flag[1]))
-		var want := (
-			TileCatalog.PROP_FLAG_BLUE if int(row["owner"]) == 1 else TileCatalog.PROP_FLAG_RED
-		)
-		if atlas != want:
+		if Vector2i(int(gate[0]), int(gate[1])) != TileCatalog.WALL_GATE_H:
 			return false
 	return true
 
 
 func _blocked(rows: Array) -> bool:
 	for row in rows:
-		if int(row.get("blocks", 0)) <= 0:
+		if int(row.get("blocks", 0)) != 35:
 			return false
 	return true
 
@@ -215,24 +211,20 @@ func _client_siege(session: Dictionary) -> bool:
 	var probes: Array = session["probes"]
 	var host_command: String = probes[0]["out"] + ".siege"
 	var client_command: String = probes[1]["out"] + ".siege"
-	if not await wait_until(
-		_siege_state.bind(read, 1, 60, TileCatalog.PROP_FLAG_BLUE, false), 20000
-	):
+	if not await wait_until(_siege_state.bind(read, 1, 60, false), 20000):
 		return false
 	var attacker := int(read.call(1).get("peer", 0))
 	if attacker <= 1 or not await wait_until(_siege_scores.bind(read, attacker, 15, 15), 4000):
 		return false
 	# Each command starts only after both replicas reach the previous state.
 	for stage in [
-		["damage", 1, 50, TileCatalog.PROP_FLAG_BLUE, 5000],
-		["breach", 1, 0, Vector2i(-1, -1), 8000],
-		["capture", attacker, 60, TileCatalog.PROP_FLAG_RED, 10000],
+		["damage", 1, 50, 5000],
+		["breach", 1, 0, 8000],
+		["capture", attacker, 60, 10000],
 	]:
 		if (
 			not publish_probe_command(client_command, stage[0])
-			or not await wait_until(
-				_siege_state.bind(read, stage[1], stage[2], stage[3], true), stage[4]
-			)
+			or not await wait_until(_siege_state.bind(read, stage[1], stage[2], true), stage[3])
 		):
 			printerr("castle siege failed at the ", stage[0], " stage")
 			return false
@@ -247,24 +239,25 @@ func _client_siege(session: Dictionary) -> bool:
 	return await wait_until(
 		func() -> bool:
 			return (
-				_siege_state(read, attacker, 60, TileCatalog.PROP_FLAG_RED, true, 3)
+				_siege_state(read, attacker, 60, true, 3)
 				and _siege_scores(read, attacker, 0, 30, 2, 3)
 			),
 		12000
 	)
 
 
-func _siege_state(
-	read: Callable, owner: int, hp: int, flag: Vector2i, owner_alert: bool, count := 2
-) -> bool:
+func _siege_state(read: Callable, owner: int, hp: int, owner_alert: bool, count := 2) -> bool:
 	for i in count:
 		var snapshot: Dictionary = read.call(i)
 		if not snapshot.get("ready", false) or not snapshot.get("errors", []).is_empty():
 			return false
 		if snapshot.get("owner") != owner or snapshot.get("hp") != hp:
 			return false
-		var tile: Array = snapshot.get("flag", [])
-		if tile.size() != 2 or Vector2i(int(tile[0]), int(tile[1])) != flag:
+		var gate: Array = snapshot.get("gate", [])
+		if (
+			gate.size() != 2
+			or Vector2i(int(gate[0]), int(gate[1])) != TileCatalog.CASTLE_KEEP_SOLID
+		):
 			return false
 		if snapshot.get("alert") != (owner_alert and i == 0):
 			return false

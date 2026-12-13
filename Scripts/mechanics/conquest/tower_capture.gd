@@ -80,22 +80,12 @@ func _refresh_breached_flags() -> void:
 	if _map == null:
 		return
 	var placer: StructurePlacer = _map._structures
-	var previous := _breached
 	_breached = {}
 	for id in _castle_ids:
 		var castle := placer.placement_details(id)
 		if not castle.get("start_castle", false) or castle.get("hp", 1) != 0:
 			continue
 		_breached[id] = _towers[id]
-		for cell: Vector2i in _breached[id]:
-			if _map.is_drawn(cell) and _map.get_cell_source_id(1, cell) != -1:
-				_map.erase_cell(1, cell)
-	for id: int in previous:
-		if _breached.has(id):
-			continue
-		for cell: Vector2i in previous[id]:
-			if _map.is_drawn(cell) and _map.get_cell_source_id(1, cell) == -1:
-				placer.paint_object(cell)
 	queue_redraw()
 
 

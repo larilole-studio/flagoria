@@ -30,6 +30,7 @@ func _test_hud_round_buttons() -> int:
 	if interaction.build.tool != BuildPlacement.Tool.CUT or picker.visible:
 		printerr("FAIL hud_round_buttons: picker starts open")
 		fail += 1
+	var sword_face := _face(wheel.get_node("ToolButton") as Button, "normal")
 	_tap_sequence(buildings.get_global_rect().get_center(), ["touch_down", "touch_up"])
 	if not picker.visible or picker.option_count() != 10:
 		printerr("FAIL hud_round_buttons: Buildings did not open the picker")
@@ -51,11 +52,11 @@ func _test_hud_round_buttons() -> int:
 	RadialInput.tap(root, picker, plank)
 	var before := interaction.mode
 	var tool_button := wheel.get_node("ToolButton") as Button
-	var sword_face := _face(tool_button, "normal")
 	wheel.select(ToolWheel.Tool.CHOP)
 	var chop_face := _face(tool_button, "normal")
+	# Confirming Bridge already entered interact mode, so the mode stays interact.
 	if (
-		interaction.mode == before
+		before != Interaction.Mode.INTERACT
 		or interaction.mode != Interaction.Mode.INTERACT
 		or chop_face == null
 		or chop_face == sword_face

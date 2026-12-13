@@ -156,6 +156,7 @@ func _host_place(
 		var why := BuildCosts.shortage(reported.max(charged) - charged, amount)
 		if not why.is_empty():
 			return why
+	var turns := FootprintOrientation.placement_turn(kind, quarter_turns)
 	var payer := inventory if local else null
 	var ends: Array[Vector2i] = []
 	if kind == BuildCosts.PLANK:
@@ -163,10 +164,10 @@ func _host_place(
 	var placed := (
 		not ends.is_empty()
 		if kind == BuildCosts.PLANK
-		else placer.place_for_peer(kind, cells, peer_id, payer, quarter_turns)
+		else placer.place_for_peer(kind, cells, peer_id, payer, turns)
 	)
 	if not placed:
-		var reasons := placer.can_place_geometry(kind, cells, quarter_turns)
+		var reasons := placer.can_place_geometry(kind, cells, turns)
 		return (
 			BuildCosts.NOT_PLACED if reasons.is_empty() else ", ".join(PackedStringArray(reasons))
 		)
@@ -180,9 +181,7 @@ func _host_place(
 	else:
 		var anchor := cells[0]
 		var placement := map.structure_placement_at(anchor)
-		apply_structure.rpc(
-			placement["name"], peer_id, anchor, quarter_turns, placement["id"], false
-		)
+		apply_structure.rpc(placement["name"], peer_id, anchor, turns, placement["id"], false)
 		if cities != null and BuildCosts.CITY_KINDS.has(kind):
 			cities.tick()
 	return ""

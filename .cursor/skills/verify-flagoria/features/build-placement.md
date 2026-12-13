@@ -15,11 +15,12 @@ side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
 Selecting Tower, Castle,
 Guard post or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
-travel. Cost and refusals are drawn beside the snapped preview. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
+travel. An anchored tooltip shows the cost and any refusal at the snapped preview. Tower, ballista, guard post and barracks previews put Rotate inside it. Castle, mine and sawmill previews stay upright. See [Build tower](./build-tower.md), [Build castle](./build-castle.md),
 [Build guard post](./build-guard-post.md) and [Build barracks](./build-barracks.md).
 Plank runs start at the snapped center and extend by the drag delta along the
 dominant axis. Position and Place a Wall starter, then use Extend to drag runs
-from its tip (see [Free-form walls](./free-form-walls.md)). [Demolish](./demolish-construction.md)
+from its tip. On touch, Wall Position starts at the snapped screen center and
+moves by the finger's travel (see [Free-form walls](./free-form-walls.md)). [Demolish](./demolish-construction.md)
 previews and removes by tapping the target.
 The preview greens exactly the cells `commit` will place and shows that resource costs;
 the rest is red. A refusal reason appears when nothing is placeable (including an
@@ -34,6 +35,8 @@ stale green preview. The tool wheel and picker share the [sage HUD style](./hud-
 For a center-origin Plank drag, leading shore and existing deck stay red.
 Preview and commit use up to 10 consecutive cells from the first reachable
 water cell at one wood per cell (#684). Cells beyond the cap stay red.
+The bridge tool shows no placement text card; the green/red preview tint is its only placement feedback, and the drag and release still place the run.
+Selecting Bridge (Plank) from the Buildings radial also enters interact mode, so a bridge drag works when the radial was opened in combat mode.
 
 ## Sub-features
 
@@ -67,11 +70,12 @@ under 0.05 s in `tools/verify.sh`; `test_build_picker_switches_tool` about 0.3 s
 `test_build_preview_matches_commit_short_wood` about 0.2 s;
 `test_build_preview_matches_commit_mid_invalid` about 0.2 s;
 `test_build_preview_cache_invalidates_on_wood` about 0.5 s;
-`test_build_picker_buttons` about 0.4 s (each ~1.9–2.2 s alone
+`test_build_picker_buttons` about 0.4 s;
+`test_bridge_picked_from_combat_places` about 0.4 s (each ~1.9–2.2 s alone
 with `--only=`, against ~1.7 s runner start-up). The centered-preview scene
 test adds one scene boot, about 0.5 s.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_placement_snap_run,build_preview_starts_centered_and_moves_relatively,build_picker_switches_tool,build_plank_preview_tint_and_cost,build_cut_mode_unchanged,build_plank_drag_places,build_preview_matches_commit_short_wood,build_preview_matches_commit_mid_invalid,build_preview_cache_invalidates_on_wood,build_picker_buttons`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_placement_snap_run,build_preview_starts_centered_and_moves_relatively,build_picker_switches_tool,build_plank_preview_tint_and_cost,build_cut_mode_unchanged,build_plank_drag_places,build_preview_matches_commit_short_wood,build_preview_matches_commit_mid_invalid,build_preview_cache_invalidates_on_wood,build_picker_buttons,bridge_picked_from_combat_places`.
 - **Proof.** Headers `-- test_build_placement_snap_run`,
   `-- test_build_preview_starts_centered_and_moves_relatively`,
   `-- test_build_picker_switches_tool`,
@@ -81,7 +85,8 @@ test adds one scene boot, about 0.5 s.
   `-- test_build_preview_matches_commit_short_wood`,
   `-- test_build_preview_matches_commit_mid_invalid`,
   `-- test_build_preview_cache_invalidates_on_wood` and
-  `-- test_build_picker_buttons` in `artifacts/verify.log`
+  `-- test_build_picker_buttons` and
+  `-- test_bridge_picked_from_combat_places` in `artifacts/verify.log`
   with no `FAIL` after them. Visual: `docs/screenshots/build_placement_preview.png`
   shows the picker and a green/red plank preview. The existing
   `bin/capture_build_placement.gd` screenshot helper captures a 10-tile preview
@@ -112,3 +117,5 @@ and the 10-wood charge through input.
 Client placements use the same host-side range, cost and geometry checks.
 Host refusals reuse the red placement reason. A wall tip advances after the
 host accepts its starter or extension. See the [paired drive](./interact-mode.md#paired-drive).
+
+World-space price and shortage prompts pair HUD resource icons with numeric amounts.

@@ -1,8 +1,7 @@
 class_name TileCatalog
 extends RefCounted
-## Semantic names for the map tiles, mapped to TileSet source id and atlas
-## coords. Map code uses these names instead of raw atlas positions, so a
-## tileset swap changes only this file and the TileSet. See docs/tiles.md.
+## Semantic tile names map to source IDs and atlas cells. A tileset swap
+## changes only this file and the TileSet. See docs/tiles.md.
 
 const SOURCE_ID := 0
 ## Island terrain set (Match Corners and Sides). See docs/tiles.md.
@@ -214,6 +213,7 @@ const CLOUD_L_2 := Vector2i(2, 9)
 const CLOUD_L_3 := Vector2i(0, 10)
 const CLOUD_L_4 := Vector2i(1, 10)
 const CLOUD_L_5 := Vector2i(2, 10)
+const CASTLE_KEEP_SOLID := Vector2i(27, 18)
 const WALL_POST := Vector2i(16, 0)  ## Stone walls on the object layer
 const WALL_END_N := Vector2i(17, 0)
 const WALL_END_E := Vector2i(18, 0)
@@ -517,7 +517,7 @@ const _CORE := {
 	"CLOUD_L_3": {"source_id": SOURCE_ID, "atlas": CLOUD_L_3},
 	"CLOUD_L_4": {"source_id": SOURCE_ID, "atlas": CLOUD_L_4},
 	"CLOUD_L_5": {"source_id": SOURCE_ID, "atlas": CLOUD_L_5},
-	"CASTLE_KEEP_SOLID": {"source_id": SOURCE_ID, "atlas": Vector2i(27, 18)},
+	"CASTLE_KEEP_SOLID": {"source_id": SOURCE_ID, "atlas": CASTLE_KEEP_SOLID},
 	"WALL_POST": {"source_id": SOURCE_ID, "atlas": WALL_POST},
 	"WALL_END_N": {"source_id": SOURCE_ID, "atlas": WALL_END_N},
 	"WALL_END_E": {"source_id": SOURCE_ID, "atlas": WALL_END_E},

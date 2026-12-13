@@ -37,6 +37,22 @@ func _test_structure_round_trip() -> int:
 	return fail
 
 
+func _test_castle_keeps_native_ground() -> int:
+	print("-- test_castle_keeps_native_ground")
+	var castle := StructurePlacer.load_named("castle")
+	if castle == null:
+		printerr("FAIL castle_keeps_native_ground: castle did not load")
+		return 1
+	var footprint := StructurePlacer.footprint(castle, Vector2i.ZERO)
+	for cell: Vector2i in footprint:
+		var ground: Dictionary = footprint[cell][0]
+		if not ground.is_empty():
+			printerr("FAIL castle_keeps_native_ground: %s paints %s" % [cell, ground["tile"]])
+			return 1
+	print("PASS test_castle_keeps_native_ground")
+	return 0
+
+
 func _test_structure_lenient_paste() -> int:
 	## CRLF, ``` fences, tab indentation and blank lines parse to the same structure.
 	print("-- test_structure_lenient_paste")

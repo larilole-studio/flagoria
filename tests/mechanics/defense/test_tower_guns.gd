@@ -162,7 +162,7 @@ func _test_tower_guns_enemy_soldiers() -> int:
 
 func _test_upgraded_tower_fire() -> int:
 	print("-- test_upgraded_tower_fire")
-	var t := _guns("upgraded_tower_fire", DefenseStats.WOOD, 6)
+	var t := _guns("upgraded_tower_fire", DefenseStats.WOOD, 7)
 	if t.is_empty():
 		return 1
 	var dir: Vector2 = t["dir"]
@@ -170,18 +170,27 @@ func _test_upgraded_tower_fire() -> int:
 	var guns: TowerGuns = t["guns"]
 	var upgrades: DefenseUpgrades = t["scene"].get_node("World/DefenseUpgrades")
 	var inventory: Inventory = t["scene"].get_node("Inventory")
-	inventory.add(Inventory.WOOD, 10)
-	inventory.add(Inventory.STONE, 8)
+	inventory.add(Inventory.WOOD, 30)
+	inventory.add(Inventory.STONE, 24)
 	await physics_frame
 	guns.tick(0.05)
-	var correct := _health(enemy) == 6 and upgrades.upgrade(t["id"])
+	var correct := _health(enemy) == 6 and upgrades.upgrade(t["id"], 1)
 	guns.tick(0.05)
 	correct = correct and _health(enemy) == 6
 	guns.tick(0.60)
 	correct = correct and _health(enemy) == 4
+	var centre: Vector2 = t["centre"]
+	enemy.global_position = centre + dir * 104.0
+	await physics_frame
+	guns.tick(3.0)
+	correct = correct and guns.cooldown_remaining(t["id"]) == 0.0
+	correct = upgrades.upgrade(t["id"], 2) and correct
+	guns.tick(0.05)
+	guns.tick(0.70)
+	correct = correct and _health(enemy) == 1
 	t["scene"].queue_free()
 	if not correct:
-		printerr("FAIL upgraded_tower_fire: enemy outside the original radius did not lose 2 HP")
+		printerr("FAIL upgraded_tower_fire: expected hits for 2 and 3 HP beyond prior ranges")
 	return 0 if correct else 1
 
 

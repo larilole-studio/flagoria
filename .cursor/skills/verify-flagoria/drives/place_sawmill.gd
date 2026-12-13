@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
 const TREE_WARNING := "not adjacent to a tree"
 
 
@@ -64,9 +63,7 @@ func run() -> void:
 		return
 
 	step("fill resources through the game menu")
-	await click(MENU_BUTTON)
-	await click(MENU_ROWS + "/ResourceGrants/MaxResources")
-	await click(MENU_ROWS + "/Resume")
+	await grant_resources()
 
 	step("refuse the corner site")
 	var refused := [false]

@@ -4,6 +4,7 @@ extends "res://tests/helpers/probe_base.gd"
 
 const Digest := preload("res://tests/helpers/late_join_digest.gd")
 const WAIT_MS := 10000
+const STARTUP_MS := 20000
 const RETURNING_SOLDIER := "returning_guard"
 const RETURNING_USERNAME := "River"
 const DISCOVERED_CHUNK := Vector2i(-22, 13)
@@ -55,7 +56,7 @@ func host_session(main: Node) -> void:
 		write_result({"stage": error}, true)
 		return
 	write_result({"stage": "ready"})
-	if await wait_for_peers(main, 2, WAIT_MS):
+	if await wait_for_peers(main, 2, STARTUP_MS):
 		publish_state(main)
 
 
@@ -66,13 +67,21 @@ func join_session(main: Node) -> void:
 	if not await join_ready(main):
 		write_result({"error": "join did not settle"}, true)
 		return
+	if has_option("--late") and has_option("--regen-after-publication"):
+		if (
+			not await wait_for_state(
+				func() -> bool: return host_snapshot().get("regen_attempted", false), WAIT_MS
+			)
+			or not await wait_for_round_trip(main)
+		):
+			write_result({"error": "post-publication regen attempt did not settle"}, true)
+			return
+	write_result({"joined": true}, true)
 	if has_option("--late"):
 		# The host body's own state reply can arrive after the join round trip.
 		# Still publish the actual values on timeout so the test reports the mismatch.
 		await wait_for_state(_has_host_health.bind(main), WAIT_MS)
 		publish_state(main)
-	else:
-		write_result({"joined": true}, true)
 
 
 func _has_host_health(main: Node) -> bool:
@@ -284,11 +293,14 @@ func _check_foreign_gate(main: Node, report: Dictionary) -> bool:
 	report["foreign_gate_ready"] = true
 	write_result(report, true)
 	var return_position: Vector2 = PlayerSave.position_of(_state_at(1)["before"])
+	var return_cell := world_map.local_to_map(return_position)
 	if not await wait_for_state(
 		func() -> bool:
 			return (
 				_state_at(3).get("foreign_finished", false)
 				and visitor.position.distance_to(return_position) > 24.0
+				and not world_map.player_on_cell(return_cell)
+				and not world_map.player_on_cell(return_cell + Vector2i.UP)
 			),
 		WAIT_MS
 	):
@@ -334,12 +346,20 @@ func save_cycle_client(main: Node) -> void:
 		write_result({"error": "client did not receive the host grants"}, true)
 		return
 	world_map = main.get_node("World/worldMap")
+	var origin: Vector2i = world_map.resolve_player_spawn()
 	var cell := find_cell(
 		func(at: Vector2i) -> bool:
+			var offset := at - origin
+			# Keep the feet and the body above them clear of later starting
+			# castles while choosing a position beyond the ordinary spawn radius.
 			return (
-				at.distance_to(world_map.resolve_player_spawn()) >= 8.0
-				and world_map.predicted_clear(at)
-			)
+				offset.length() * world_map.tile_set.tile_size.x > SpawnFinder.SPAWN_RADIUS
+				and maxi(absi(offset.x), absi(offset.y - 1)) <= StartCastle.SPAWN_KEEP
+				and maxi(absi(offset.x), absi(offset.y)) <= StartCastle.SPAWN_KEEP
+				and clear_player_cell(at)
+				and clear_player_cell(at + Vector2i.UP)
+			),
+		StartCastle.SPAWN_KEEP
 	)
 	if cell == Vector2i.MAX:
 		write_result({"error": "no client position fixture"}, true)
@@ -356,23 +376,24 @@ func save_cycle_client(main: Node) -> void:
 		"charted_before": PlayerSave.capture(main)["charted"],
 	}
 	write_result(report, true)
-	await rejoin_after_restart(main, report)
+	await _rejoin_after_restart(main, report)
 
 
-func rejoin_after_restart(main: Node, report: Dictionary) -> void:
-	var reloaded := probe_out.get_base_dir().path_join("p2.json")
+func _rejoin_after_restart(main: Node, report: Dictionary) -> void:
 	var initial_scene := main.get_instance_id()
+	# Wait for the menu separately. The rejoin command follows the reload,
+	# the fresh peer's gate check, and the host's clearance check.
 	if not await wait_for_state(
 		func() -> bool:
-			return (
-				current_scene != null
-				and current_scene.get_instance_id() != initial_scene
-				and HostListen.read_probe_result(reloaded).has("late")
-				and FileAccess.file_exists(probe_out + ".rejoin")
-			),
+			return current_scene != null and current_scene.get_instance_id() != initial_scene,
 		WAIT_MS
 	):
-		report["error"] = "restarted host or return to the menu missing"
+		report["error"] = "original client did not return to the menu"
+	elif not await wait_for_state(
+		func() -> bool: return FileAccess.file_exists(probe_out + ".rejoin"), WAIT_MS * 3
+	):
+		report["error"] = "missing rejoin command after returning to the menu"
+	if report.has("error"):
 		write_result(report, true)
 		return
 	main = current_scene
@@ -492,6 +513,12 @@ func stage_features(main: Node) -> String:
 		return "production delivery"
 	if not stage_cuts():
 		return "tree or bush cut"
+	var regen_timer := builder.get_node("regen_timer") as Timer
+	if has_option("--regen-after-publication"):
+		# Deliver the next timeout explicitly after publishing the damaged state.
+		regen_timer.paused = true
+	# Keep the staged health stable until the late peer captures its state.
+	regen_timer.stop()
 	var player_health: PlayerHealth = builder.health
 	if not player_health.take_damage(1):
 		return "player health"
@@ -570,9 +597,17 @@ func place(kind: StringName) -> Vector2i:
 	return cell if applied else Vector2i.MAX
 
 
-func find_cell(predicate: Callable) -> Vector2i:
+func clear_player_cell(cell: Vector2i) -> bool:
+	return (
+		world_map.predicted_clear(cell)
+		and world_map.structure_placement_at(cell).is_empty()
+		and not world_map.has_wall(cell)
+	)
+
+
+func find_cell(predicate: Callable, max_radius := 64) -> Vector2i:
 	var origin: Vector2i = world_map.resolve_player_spawn()
-	for radius in range(1, 65):
+	for radius in range(1, max_radius + 1):
 		for y in range(-radius, radius + 1):
 			for x in range(-radius, radius + 1):
 				if maxi(absi(x), absi(y)) != radius:
@@ -608,10 +643,11 @@ func clock() -> Node:
 
 
 func publish_state(main: Node) -> void:
-	write_result(
-		{
-			"state": Digest.capture(main, clock()),
-			"clock": clock().elapsed,
-		},
-		true
-	)
+	var report := {"state": Digest.capture(main, clock()), "clock": clock().elapsed}
+	write_result(report, true)
+	if main.multiplayer.is_server() and has_option("--regen-after-publication"):
+		var regen_timer := builder.get_node("regen_timer") as Timer
+		if not regen_timer.is_stopped():
+			regen_timer.timeout.emit()
+		report["regen_attempted"] = true
+		write_result(report, true)

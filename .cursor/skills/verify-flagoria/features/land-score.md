@@ -5,7 +5,7 @@ Source: Scripts/mechanics/conquest/land_score.gd
 
 A player's conquest score is the number of interior city cells inside one of their flag towers' range (#279). `LandScore` (`Scripts/mechanics/conquest/land_score.gd`, the `World/LandScore` node) measures a Euclidean disk of `range_cells` (default 5) around each flag cell. A cell counts once when it is inside a city that player owns and inside that disk. Cells in the city but outside every such disk do not count. The host sets the count through `Points.set_land` (reason `land`), so the score HUD and the scoreboard show it with every other award. Losing the city, or handing the tower away, removes those points. While `LandScore.enabled` is true (the default) the flags-held timer does not pay; turn it off and `FlagsHeldPoints.tick` is the fallback.
 
-A starting castle's flag is at most 2 cells from any courtyard cell, so the default 5 covers that courtyard. A wider city needs another tower. Tapping a flag cell selects that tower and draws the disk.
+The starting castle's gate is the centre of its flag disk. The default radius of 5 covers the enclosed plot. A wider city needs another tower. Tapping a flag cell selects that tower and draws the disk.
 
 ## Sub-features
 
@@ -15,7 +15,7 @@ A starting castle's flag is at most 2 cells from any courtyard cell, so the defa
 
 ## How to get to it (user POV)
 
-1. Host. The starting castle courtyard scores at once. The top-left total and the scoreboard both include the courtyard count and earned awards.
+1. Host. The starting castle plot scores at once. The top-left total and the scoreboard both include the plot count and earned awards.
 2. Tap the castle flag. A ring marks the land that flag covers.
 3. Wall in a larger city. Cells outside every flag's ring do not add to the score until another flag tower covers them. Open a gap, or lose the flag, and those points go away.
 
@@ -33,7 +33,7 @@ Time cost: `test_land_score_range` and `test_land_score_client_skips` together a
 
 ## Gotchas
 
-- Radius 5 is the balance default. A castle courtyard is fully inside it. Set `LandScore.range_cells` to change the disk. The ring uses the same number.
+- Radius 5 is the balance default. The castle’s enclosed plot fits inside the disk from the gate. Set `LandScore.range_cells` to change the disk. The ring uses the same number.
 - Flags-held is the fallback when `LandScore.enabled` is false. The live timer does not run while land score is on.
 - A save stores earned points without the live land count. Loading applies the land again from the cities on the map.
 - Only the host changes the total. A tap selects a tower on that screen alone.

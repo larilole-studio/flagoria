@@ -5,7 +5,6 @@ const LevelDrive := preload("res://.cursor/skills/verify-flagoria/bin/production
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const MENU_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
 
 
 func run() -> void:
@@ -24,9 +23,7 @@ func run() -> void:
 		return
 
 	step("grant wood and place a mine through Buildings")
-	await click(MENU_BUTTON)
-	await click(MENU_ROWS + "/ResourceGrants/AddWood")
-	await click(MENU_ROWS + "/Resume")
+	await grant_resources("AddWood")
 	await click(BUILDINGS)
 	await _choose_building(BuildPlacement.Tool.MINE)
 	var start := root.get_final_transform() * (center + Vector2(-60, -64))
@@ -61,17 +58,10 @@ func run() -> void:
 				self,
 				target,
 				"mine",
+				"Short 14",
 				[
-					[
-						Vector2i(25, 15),
-						"25 wood + 15 stone · +1.0 stone/min",
-						"Mine · Lv 2 · 2.0 stone/min"
-					],
-					[
-						Vector2i(45, 25),
-						"45 wood + 25 stone · +1.0 stone/min",
-						"Mine · Lv 3 · 3.0 stone/min"
-					],
+					[Vector2i(25, 15), "25 + 15", "2/min +1/min"],
+					[Vector2i(45, 25), "45 + 25", "3/min"],
 				]
 			)
 		)
