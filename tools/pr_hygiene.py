@@ -6,7 +6,7 @@ Hard failures (exit 1), kept to cases that are almost never false positives:
     diff line (GitHub noreply addresses, reserved example domains and
     allowlisted addresses are fine);
   * an absolute local path: a home directory under /home or /Users, a Windows
-    user-profile path, or a path under the /workspace scratch root;
+    user-profile path, a scratch-root path, or a temporary checkout path;
   * more than CAP counted code lines without a justification in the PR body
     (a "## Why this is large" section or a "Size justification:" line);
   * an empty "Feature file:" line or an empty "## How it was checked" section
@@ -86,6 +86,7 @@ PATH_RES = [
     re.compile(r"(?<![\w.:/~-])/Users/[A-Za-z0-9._-]+"),
     re.compile(r"(?<![\w])[A-Za-z]:[\\/]+Users[\\/]+[A-Za-z0-9._ -]*"),
     re.compile(r"(?<![\w.:/~-])/" r"workspace/"),  # split so this line is not a match
+    re.compile(r"(?<![\w.:/~-])/tmp/" r"(?:wt-|abl-)[A-Za-z0-9._-]+"),
 ]
 ATTRIBUTION_RES = [
     re.compile(r"\bthe (?:owner|maintainer|user)\s+(?:wants|wanted|asked|says|said|prefers|likes|thinks|decided)\b", re.I),
@@ -231,14 +232,14 @@ def check(pr: PR, allow: Allow, cap: int = CAP) -> list:
     texts += [(f"{p}:{n}", t, p, n) for p, n, t in pr.added if p != ALLOW_FILE]
 
     for where, text, path, line in texts:
-        for addr in _emails(text, allow):
-            out.append(Finding("error", where, f"email address '{addr}'", path, line))
-        for hit in _paths(text, allow):
-            out.append(Finding("error", where, f"local path '{hit}'", path, line))
+        for _ in _emails(text, allow):
+            out.append(Finding("error", where, "email address", path, line))
+        for _ in _paths(text, allow):
+            out.append(Finding("error", where, "local path", path, line))
         for rx in ATTRIBUTION_RES:
             for m in rx.finditer(text):
                 if not allow.ok(m.group(0)):
-                    out.append(Finding("warning", where, f"possible attribution '{m.group(0)}'", path, line))
+                    out.append(Finding("warning", where, "possible attribution", path, line))
         if _login_hits(text, pr.author, pr.repo):
             out.append(Finding("warning", where, "mentions the PR author's login", path, line))
 
