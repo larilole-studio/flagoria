@@ -10,6 +10,8 @@ Builds use the Godot 4.7.2 prebuilt Android template (target SDK 36, Android 16)
 
 ## Install on a phone
 
+Published Android test builds check for updates at launch. When the game finds a newer test APK, choose **Update** to open its download or **Later** to dismiss the prompt. Download and open the APK, then confirm the install in Android. Updating in place requires the same signing key and a higher Android version code.
+
 1. On the phone, open the repository's **Releases** page and pick the newest pre-release.
 2. Under **Assets**, tap `flagoria-<tag>-<sha>.apk` (for example `flagoria-v1.4.0-test.3-f3ea9bd.apk`; the short SHA also appears in the release notes) to download it.
 3. Open the downloaded file. Android asks to allow installs from this source (the browser or file manager): enable **Install unknown apps** for it in the prompt or under *Settings > Apps > Special app access > Install unknown apps*.
