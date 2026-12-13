@@ -82,7 +82,8 @@ func can_place_geometry(
 	elif kind == BuildCosts.WALL_BLOCK:
 		_check_wall(cells, found)
 	else:
-		_check_named(kind, cells, found, quarter_turns)
+		var turns := FootprintOrientation.placement_turn(kind, quarter_turns)
+		_check_named(kind, cells, found, turns)
 	return _ordered(found)
 
 
@@ -182,11 +183,12 @@ func _purchase(
 	cells: Array[Vector2i],
 	inventory: Inventory,
 	owner: int,
-	turns: int,
+	quarter_turns: int,
 	from_host: bool
 ) -> bool:
 	if placement_limit_reached(kind, owner):
 		return false
+	var turns := FootprintOrientation.placement_turn(kind, quarter_turns)
 	var write := func() -> bool:
 		if from_host and not can_place_geometry(kind, cells, turns).is_empty():
 			return false
@@ -227,6 +229,7 @@ func _load_named(kind: StringName) -> Structure:
 
 
 func flag_for(kind: StringName, anchor: Vector2i, turns: int) -> Variant:
+	turns = FootprintOrientation.placement_turn(kind, turns)
 	var key := [kind, turns]
 	if not _flag_offsets.has(key):
 		_flag_offsets[key] = _flag_offset(kind, turns)
@@ -253,7 +256,9 @@ func footprint_of(
 	var structure := _load_named(kind)
 	if structure == null:
 		return []
-	structure = Structure.rotated(structure, quarter_turns)
+	structure = Structure.rotated(
+		structure, FootprintOrientation.placement_turn(kind, quarter_turns)
+	)
 	var out: Array[Vector2i] = []
 	for cell: Vector2i in StructurePlacer.footprint(structure, anchor_cell):
 		out.append(cell)

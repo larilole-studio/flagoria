@@ -5,10 +5,10 @@ extends RefCounted
 enum Mode { POSITION, READY, EXTEND }
 
 var tip := Vector2i.ZERO
+var starter := Vector2i.MAX
 var refusal := ""
 
 var _mode := Mode.POSITION
-var _starter := Vector2i.MAX
 var _request_serial := 0
 var _pending_request := 0
 var _requested_tip := Vector2i.ZERO
@@ -29,7 +29,7 @@ func setup_hud(hud: CanvasLayer) -> void:
 func reset() -> void:
 	_mode = Mode.POSITION
 	tip = Vector2i.ZERO
-	_starter = Vector2i.MAX
+	starter = Vector2i.MAX
 	_pending_request = 0
 	refusal = ""
 
@@ -43,26 +43,21 @@ func extending() -> bool:
 
 
 func start_positioning() -> void:
-	_starter = _interaction.build.cell_at(_interaction.get_viewport_rect().get_center())
+	starter = _interaction.build.cell_at(_interaction.get_viewport_rect().get_center())
 	_preview_starter()
 
 
-func aim(pointer: Vector2) -> void:
-	if not positioning() or _pending_request != 0:
-		return
-	var build := _interaction.build
-	if build.cells.is_empty() or build.cells[0] != build.cell_at(pointer):
-		refusal = ""
-	build.update_preview(pointer, pointer)
+func can_aim() -> bool:
+	return positioning() and starter != Vector2i.MAX and _pending_request == 0
 
 
 func keep_aim() -> void:
 	var cells := _interaction.build.cells
 	if _pending_request == 0 and not cells.is_empty():
-		_starter = cells[0]
+		starter = cells[0]
 
 
-func refresh(pointer_down: bool, picker_closed: bool) -> void:
+func refresh(pointer_down: bool, picker_closed: bool, can_show: bool) -> void:
 	var build := _interaction.build
 	var active := (
 		build.tool == BuildPlacement.Tool.WALL
@@ -73,17 +68,23 @@ func refresh(pointer_down: bool, picker_closed: bool) -> void:
 	)
 	if active and positioning() and not pointer_down:
 		_preview_starter()
-	_action.refresh(
-		active and not HudLayoutVisual.blocks_hud_actions(),
-		_mode,
-		_pending_request != 0,
-		not build.cell_ok.is_empty() and build.cell_ok[0]
-	)
+	var shown := active and can_show
+	var target := Vector2.ZERO
+	if shown:
+		var cell := tip
+		if _pending_request != 0:
+			cell = _requested_tip
+		elif not build.cells.is_empty():
+			cell = build.cost_cell
+		elif positioning():
+			cell = starter
+		target = _interaction.get_canvas_transform() * _interaction.cell_center(cell)
+	_action.refresh(shown, _mode, _pending_request != 0, build, target)
 
 
 func _preview_starter() -> void:
-	if _starter != Vector2i.MAX:
-		var point := _interaction.get_canvas_transform() * _interaction.cell_center(_starter)
+	if starter != Vector2i.MAX:
+		var point := _interaction.get_canvas_transform() * _interaction.cell_center(starter)
 		_interaction.build.update_preview(point, point)
 
 
@@ -116,7 +117,7 @@ func place_starter() -> bool:
 		return false
 	var cell := build.cells[0]
 	var one: Array[Vector2i] = [cell]
-	_starter = cell
+	starter = cell
 	refusal = ""
 	var reasons := _placer.can_place(BuildCosts.WALL_BLOCK, one, inventory)
 	if not _interaction.in_reach(cell) or not reasons.is_empty():
@@ -161,7 +162,7 @@ func _request_wall(cells: Array[Vector2i]) -> bool:
 
 
 func _confirm_starter() -> void:
-	tip = _starter
+	tip = starter
 	_mode = Mode.READY
 	_interaction.build.clear_preview()
 
@@ -181,6 +182,8 @@ func preview(from_cell: Vector2i, to_cell: Vector2i, inventory: Inventory) -> vo
 	var available := BuildCosts.balance(inventory)
 	build.shortfall = Vector2i.ZERO
 	if positioning():
+		if not build.cells.is_empty() and build.cells[0] != to_cell:
+			refusal = ""
 		build.cells.assign([to_cell])
 		build.reasons = _placer.can_place(BuildCosts.WALL_BLOCK, build.cells, inventory)
 		if not _interaction.in_reach(to_cell):

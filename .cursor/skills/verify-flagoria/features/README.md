@@ -72,6 +72,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Regrowth sync messages](./regrow-sync.md) — one `apply_regrow_cells` per regrowth tick, applied only when the host (peer 1) sent it.
 - [Tree sprouts](./tree-sprouts.md) — trees, including birch trunks, sprout where a biome is below its target tree share, host-decided, batched `apply_sprout_cells`, kept in saves and join lists.
 - [Generated tree canopies](./tree-canopies.md) — pixel-grid canopy size and generated-tree comparison (#966).
+- [Tree ground casts](./tree-ground-casts.md) — shared southeast casts for live trunks and stumps on grass, sand and island edges.
 - [Dead player cuts nothing](./dead-player-cut.md) — interact-mode taps and drags ignored while the hero is dead, host refuses `request_cut` from a dead peer.
 - [Cut request limit](./cut-rate-limit.md) — host-side per-peer bucket on `request_cut` (162 at once, 162.5 a second), drops a flood with no reply, never limits a real drag or walk.
 - [Explored map](./explored-map.md) — parchment full map from Map or M; cells revealed within 10 cells of the hero.
@@ -84,8 +85,9 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build sync](./build-sync.md) — plank bridges decided by the host and synced to every peer; late joiner gets the list (#297).
 - [Build tower](./build-tower.md) — roofed bastion for 10 wood, land only, builder-owned flag; multiplayer asks the host (#273, #497).
 - [Build a stone ballista](./build-ballista.md) — a stone-cost defense with a longer firing radius, heavier shot and slower cooldown (#892).
-- [Upgrade a tower in place](./defense-upgrades.md) — one wood-and-stone upgrade for each owned tower or ballista (#894).
-- [Build castle](./build-castle.md) — extra `castle.txt` for 35 wood and 15 stone with rotation, save/reload and multiplayer sync (#527).
+- [Team cloth badges](./team-cloth-badges.md) — a small ownership marker on production and defense buildings (#959).
+- [Upgrade a tower in place](./defense-upgrades.md) — two paid defense upgrades for each owned wooden tower or ballista (#963).
+- [Build castle](./build-castle.md) — extra upright `castle.txt` for 35 wood and 15 stone with save/reload and multiplayer sync (#527).
 - [Build guard post](./build-guard-post.md) — `guard_post.txt` for 14 wood and 6 stone from the build picker, save/reload and multiplayer sync (#528).
 - [Demolish construction](./demolish-construction.md) — host and client removal, footprint clearance, and resource refunds.
 - [Build barracks](./build-barracks.md) — `barracks.txt` for 20 wood and 10 stone from the build picker, save/reload and multiplayer sync (#556).
@@ -107,27 +109,29 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier routes around trees](./soldier-tree-path.md) — Follow and Move can detour around solid trees.
 - [Soldier routes toward enemy players and structures](./soldier-attack-path.md) — combat approaches use nearby detours.
 - [Soldier vs peer](./soldier-vs-peer.md) — trained soldiers on Follow or Hold strike living enemy players; owner is never a target; health sync (#555).
-- [Footprint rotation](./footprint-rotation.md) — rotate tower, castle, guard post and barracks footprints before placing (#493).
+- [Footprint rotation](./footprint-rotation.md) — rotate tower, ballista, guard post and barracks footprints before placing (#493). Castle, mine and sawmill place upright (#1053).
 - [Free-form walls](./free-form-walls.md) — connected palisade chain via Wall tip, 2 wood per block (#276, #498).
 - [Player-built wall gates](./wall-gates.md) — tap a nearby owned palisade to convert it into a gate or restore the wall (#809).
 - [Gate passage](./gate-passage.md) — the owner hero and soldiers cross, while enemies and mobs encounter a closed gate (#810).
-- [Castle ring exits and gates](./castle-ring.md) — a palisade ring around the starting castle, a walk out through its gate and through a free building side, and an enemy soldier stopped outside (#811).
+- [Castle ring exits and gates](./castle-ring.md) — a palisade ring around the starting castle, a walk out through its gate and around the building, and an enemy soldier stopped outside (#811).
 - [Wall health](./wall-health.md) — sword breaks on free-form palisades, hp sync and saves (#35).
 - [Castle siege](./castle-siege.md) — breach a starting castle and capture its lowered flag (#782).
+- [Compact Gatehouse ground casts](./castle-ground-casts.md) — a shared plinth cast with a clear stair approach (#947).
 - [Building health](./building-health.md) — sword and bomb damage, building destruction, and saved HP (#763).
 - [Wall and tower junctions](./wall-junctions.md) — mask pieces, collar overlays on stone, tower ring with the team flag, far corner flips when a loop closes.
+- [Wall and enclosure ground casts](./wall-ground-cast.md) — four-pixel southeast casts, open approaches and clear courtyards (#944).
 - [Stone wall fronts](./stone-wall-fronts.md) — thin caps and visible masonry courses on stone and moss walls.
 - [Walls and bridges](./walls-and-bridges.md) — wall solver and plank bridges, live via the build picker.
 - [Plank bridge corners and junctions](./bridge-junctions.md) — continuous L, T, and cross decks over water.
 - [Bridge joins](./bridge-joins.md) — adjoining plank placements share plain interior planks; rope and tips stay on shores and open ends (#416).
 - [Audio](./audio.md) — buses, music, combat, UI and mob SFX, footsteps, `audio_check` gate.
 - [Main menu](./main-menu.md) — menu theme, menu navigation and letter keyboard.
-- [Client settings](./settings-client.md) — audio and HUD preview in Settings, host gameplay options in Worlds.
+- [Client settings](./settings-client.md) — audio and HUD preview in Settings, host gameplay options under Worlds → Gameplay Settings.
 - [Main menu navigation](./menu-worlds-root.md) — Worlds, Multiplayer, Settings and Back (#708).
 - [Saved servers](./saved-servers.md) — reuse and remove addresses from successful multiplayer connections.
 - [Saved worlds](./saved-worlds.md) — main-menu list of every save, load, a new world in its own file, delete with a confirm.
-- [In-game menu and quit prompt](./ingame-menu.md) — menu button, Pause panel (Resume, Save, Main menu), quit confirm.
-- [Admin resource grants](./admin-grant-resources.md) — a log icon with +100 and Max resources in the in-game menu, with host authorization in multiplayer (#717).
+- [In-game menu and quit prompt](./ingame-menu.md) — menu button, Pause choices and Settings, quit confirm.
+- [Admin resource grants](./admin-grant-resources.md) — resource grant actions under Menu → Admin, with host authorization in multiplayer (#717).
 - [Tuning panel](./tuning-panel.md) — admin tabs and live touch steppers for the tuning registry (#737).
 - [Multiplayer tuning](./tuning-sync.md) — host costs on join and authorized client tuning requests (#739).
 - [Interact mode](./interact-mode.md) — chop on the tool wheel; Space still swings the sword in interact mode; aimed attacks stay combat-only (#351).
@@ -141,11 +145,14 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Gameplay tuning](./gameplay-tuning.md) — gameplay defaults and runtime overrides (#736).
 - [Structures (data format)](./structures.md) — `flagoria-structure 1` text files.
 - [Structure placement](./structure-placement.md) — place `castle.txt`, `tower_wood.txt`, `guard_post.txt` or `barracks.txt` at an anchor cell; refusal reasons, kept on redraw, a placed stump does not regrow; the host places the starting castle directly, clients use `StructureRequests`, joiners receive the host list.
+- [Biome overlay](./biome-overlay.md) — F3 shows the biome, tile coordinates and distance to the edge where the world is bounded.
 - [Starting castle](./start-castle.md) — each player's castle next to the spawn, player starts outside the gate; placed by the host while alone, sent to joining peers.
-- [Castle elevation](./castle-lineup.md) — hip-roof keep, south curtain, courtyard flag and scale lineup.
+- [Castle elevation](./castle-lineup.md) — Compact Gatehouse, main-spire flag and scale lineup.
 - [Cities](./cities.md) — closed wall loop around a flag tower makes a city; world tint and parchment walls; capture transfers; the host decides in multiplayer (#277, #498).
 - [Tower capture](./tower-capture.md) — flag towers taken by a lone other side or mobs standing by the flag for 5 s; the host decides, peers receive owner and progress (#274, #497).
 - [Defense towers](./defense-towers.md) — a player-owned flag tower shoots the nearest other living player in range; the host applies damage and a short tracer (#37).
+- [Bastion and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
+- [Mine and sawmill ground casts](./production-ground-casts.md) — shared cast footprints across plot rotations (#945).
 - [Stone Survey defense overlays](./stone-survey-defense.md) — stone range ticks and a silver-tipped bolt (#916).
 - [Defend a base against a raid wave](./wave-defense.md) — a displayed host, client and late-join defense check (#896).
 - [Flags held points](./flags-held-points.md) — 1 point per owned flag tower every 5 s (`flags_held`); the host awards, peers share the totals (#275, #497). The live timer is off while land score is on.

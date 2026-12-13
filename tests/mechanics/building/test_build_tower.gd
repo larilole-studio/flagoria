@@ -112,11 +112,23 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	inventory.add(Inventory.WOOD, 20)
 	inventory.add(Inventory.STONE, 20)
 	health.host_damage(id, 3, 2)
-	var correct := not upgrades.host_upgrade(id, 2) and upgrades.upgrade(id)
-	correct = not upgrades.upgrade(id) and correct
+	inventory.record_peer_credit(2, Vector2i(30, 24))
+	var correct := not upgrades.host_upgrade(id, 2, 1) and not upgrades.upgrade(id, 2)
+	correct = upgrades.upgrade(id, 1) and correct
+	correct = not upgrades.upgrade(id, 1) and not upgrades.upgrade(id, 2) and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(10, 12)
 	correct = correct and health.hp(id) == 57 and health.max_hp(id) == 60
 	correct = correct and guns.firing_range(DefenseStats.WOOD, 1) == 96.0
+	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.STONE, 4)
+	correct = upgrades.upgrade(id, 2) and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i.ZERO
+	inventory.add(Inventory.WOOD, 30)
+	inventory.add(Inventory.STONE, 24)
+	correct = not upgrades.upgrade(id, 3) and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i(30, 24)
+	correct = correct and health.hp(id) == 77 and health.max_hp(id) == 80
+	correct = correct and guns.firing_range(DefenseStats.WOOD, 2) == 112.0
 	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
@@ -128,12 +140,16 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 		StructureSaves.restore(loaded.structures, world)
 	await process_frame
 	var placement: Dictionary = world.structure_placement_at(anchor)
-	correct = correct and placement.get("upgrade_level") == 1 and placement.get("hp") == 57
-	correct = correct and ctx["scene"].find_child("UpgradeMarker", true, false) != null
+	var marker := world.find_child("LevelMarker", true, false) as Label
+	correct = correct and placement.get("upgrade_level") == 2 and placement.get("hp") == 77
+	correct = correct and health.max_hp(placement.get("id", 0)) == 80
+	correct = correct and marker != null and marker.text == "Lv 3"
 	ctx["scene"].queue_free()
 	await process_frame
 	if not correct:
-		printerr("FAIL tower_upgrade_purchase_and_save: cost, duplicate, range or saved level")
+		printerr(
+			"FAIL tower_upgrade_purchase_and_save: cost, refusal, range, health or saved level"
+		)
 	return 0 if correct else 1
 
 

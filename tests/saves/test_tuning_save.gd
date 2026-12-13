@@ -8,42 +8,86 @@ func _test_tuning_save_round_trip() -> int:
 	var scene := mount_main_scene()
 	var map_gen := root.get_node("MapGen")
 	var original_params: MapGenParams = map_gen.params
-	var inputs := MapGenParams.make_defaults()
-	inputs.ensure_seeds()
-	scene.world_params = inputs
+	var first_inputs := MapGenParams.make_defaults()
+	first_inputs.altitude_seed = 101
+	first_inputs.ensure_seeds()
+	scene.world_params = first_inputs
+	Tuning.reset_all()
 	Tuning.set_value(MINE_WOOD, 20)
 	var saved: Dictionary = scene.get_node("CanvasLayer1/InGameMenu").save_world()
-	var path: String = saved["path"]
-	var doc: Dictionary = MapSave.read_document(path).get("data", {}) if path != "" else {}
-	var stored: Dictionary = doc.get("world", {}).get("tuning", {})
-	Tuning.set_value(MINE_WOOD, 15)
+	var first_path: String = saved["path"]
+	await free_ui_scene(scene)
+
+	scene = mount_main_scene()
+	var second_inputs := MapGenParams.make_defaults()
+	second_inputs.altitude_seed = 102
+	second_inputs.ensure_seeds()
+	scene.world_params = second_inputs
+	var ok: bool = (
+		map_gen.take_loaded_world(second_inputs) == null
+		and BuildCosts.cost(BuildCosts.MINE) == 15
+		and BuildCosts.cost(BuildCosts.PLANK) == 1
+	)
+	Tuning.set_value(MINE_WOOD, 30)
 	Tuning.set_value(PLANK_WOOD, 4)
-	var loaded: bool = (
-		map_gen.load_map_inputs(path) == "" and map_gen.take_loaded_world(inputs) != null
+	saved = scene.get_node("CanvasLayer1/InGameMenu").save_world()
+	var second_path: String = saved["path"]
+	ok = ok and first_path != "" and second_path != "" and first_path != second_path
+
+	var defaults := {}
+	for entry: Dictionary in Tuning.entries_by_category()[Tuning.BUILDING]:
+		if entry["key"] in [MINE_WOOD, PLANK_WOOD]:
+			defaults[entry["key"]] = entry["default"]
+	ok = defaults == {MINE_WOOD: 15.0, PLANK_WOOD: 1.0} and ok
+
+	var doc: Dictionary = (
+		MapSave.read_document(first_path).get("data", {}) if first_path != "" else {}
 	)
-	var ok := (
-		loaded and stored == {"building.mine_wood": 20.0} and BuildCosts.cost(BuildCosts.MINE) == 20
+	var stored: Dictionary = doc.get("world", {}).get("tuning", {})
+	var first_loaded: bool = (
+		first_path != ""
+		and map_gen.load_map_inputs(first_path) == ""
+		and map_gen.take_loaded_world(first_inputs) != null
 	)
-	ok = ok and BuildCosts.cost(BuildCosts.PLANK) == 1
-	if loaded:
+	ok = (
+		first_loaded
+		and stored == {"building.mine_wood": 20.0}
+		and BuildCosts.cost(BuildCosts.MINE) == 20
+		and BuildCosts.cost(BuildCosts.PLANK) == 1
+		and ok
+	)
+
+	var second_loaded: bool = (
+		second_path != ""
+		and map_gen.load_map_inputs(second_path) == ""
+		and map_gen.take_loaded_world(second_inputs) != null
+	)
+	ok = (
+		second_loaded
+		and BuildCosts.cost(BuildCosts.MINE) == 30
+		and BuildCosts.cost(BuildCosts.PLANK) == 4
+		and ok
+	)
+
+	if first_loaded:
 		doc["world"]["tuning"] = {"unknown": 90, "building.mine_wood": 1000}
-		var edited := FileAccess.open(path, FileAccess.WRITE)
+		var edited := FileAccess.open(first_path, FileAccess.WRITE)
 		edited.store_string(JSON.stringify(doc, "", true, true))
 		edited.close()
 		ok = (
-			map_gen.load_map_inputs(path) == ""
-			and map_gen.take_loaded_world(map_gen.params) != null
+			map_gen.load_map_inputs(first_path) == ""
+			and map_gen.take_loaded_world(first_inputs) != null
 			and BuildCosts.cost(BuildCosts.MINE) == 100
 			and ok
 		)
 	Tuning.reset_all()
 	map_gen.params = original_params
-	if path != "":
-		DirAccess.remove_absolute(path)
-	scene.queue_free()
-	await process_frame
+	for path in [first_path, second_path]:
+		if path != "":
+			DirAccess.remove_absolute(path)
+	await free_ui_scene(scene)
 	if not ok:
-		printerr("FAIL tuning save: sparse overrides, world switch or invalid override handling")
+		printerr("FAIL tuning save: world isolation, sparse overrides, defaults or invalid values")
 	return 0 if ok else 1
 
 

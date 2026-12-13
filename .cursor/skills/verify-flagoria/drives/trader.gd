@@ -2,7 +2,10 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 
 const PANEL := "CanvasLayer1/TraderPanel"
+const CLOSE := PANEL + "/Body/Actions/Close"
+const EXCHANGE := PANEL + "/Body/Actions/Exchange"
 const DIRECTIONS := [["ui_left", "ui_right"], ["ui_up", "ui_down"]]
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 
 
 func run() -> void:
@@ -10,8 +13,6 @@ func run() -> void:
 		return
 	var map := current_scene.get_node(WORLD_MAP) as TileMap
 	var post := current_scene.get_node("World/Traders") as TraderPost
-	var panel := current_scene.get_node(PANEL) as TraderPanel
-	var inventory := current_scene.get_node(INVENTORY) as Inventory
 	var merchant := post.trader()
 	if merchant == null:
 		_fail("no trader near the starting area")
@@ -25,21 +26,32 @@ func run() -> void:
 		return
 	await toggle_mode()
 	await tap_cell(cell)
-	var quote := panel.get_node("Body/Exchange/ResourceAmounts") as RichTextLabel
-	var feedback := panel.get_node("Body/Feedback") as RichTextLabel
-	if (
-		not panel.visible
-		or panel.quoted != Vector2i(5, 2)
-		or " ".join(quote.get_parsed_text().split(" ", false)) != "5 → 2"
-	):
+	await _trade(cell)
+
+
+func _trade(cell: Vector2i) -> void:
+	var panel := current_scene.get_node(PANEL) as TraderPanel
+	var exchange := current_scene.get_node(EXCHANGE) as Button
+	var quote := panel.get_node("Body/Details/Quote") as RichTextLabel
+	var shortage := panel.get_node("Body/Details/Shortage") as RichTextLabel
+	var feedback := panel.get_node("Body/Details/Feedback") as RichTextLabel
+	var inventory := current_scene.get_node(INVENTORY) as Inventory
+	if not panel.visible or _visible_text(quote) != "5 → 2":
 		_fail("the default trade offer did not open")
 		return
-	await snapshot("wood-for-stone-offer")
 
-	step("refuse a trade with no wood")
-	await click(PANEL + "/Body/Exchange")
+	step("show the wood shortage and keep both actions inside the tooltip")
 	if (
-		" ".join(feedback.get_parsed_text().split(" ", false)) != "Need 5"
+		not exchange.disabled
+		or not shortage.is_visible_in_tree()
+		or _visible_text(shortage) != "Short 5"
+		or not Bounds.check(self, panel, 2)
+	):
+		_fail("the shortage did not leave a visible disabled trade action")
+		return
+	await click(EXCHANGE)
+	if (
+		not shortage.is_visible_in_tree()
 		or inventory.count_of(Inventory.WOOD) != 0
 		or inventory.count_of(Inventory.STONE) != 0
 	):
@@ -47,22 +59,33 @@ func run() -> void:
 		return
 	await snapshot("insufficient-wood")
 
-	step("fund the trade and exchange wood for stone")
-	await click(PANEL + "/Body/Header/Close")
+	step("fund the trade and reopen the offer")
+	await click(CLOSE)
 	await grant_resources("AddWood")
 	await tap_cell(cell)
-	await click(PANEL + "/Body/Exchange")
+	if exchange.disabled or shortage.is_visible_in_tree() or not Bounds.check(self, panel, 2):
+		_fail("the funded offer did not enable trade")
+		return
+	await snapshot("wood-for-stone-offer")
+
+	step("exchange wood for stone and read the receipt")
+	await click(EXCHANGE)
 	if (
-		not panel.visible
-		or " ".join(feedback.get_parsed_text().split(" ", false)) != "Received 2"
+		not feedback.is_visible_in_tree()
+		or _visible_text(feedback) != "+2 received"
 		or inventory.count_of(Inventory.WOOD) != 95
 		or inventory.count_of(Inventory.STONE) != 2
+		or not Bounds.check(self, panel, 2)
 	):
 		_fail("the trade did not spend 5 wood and grant 2 stone")
 		return
 	await snapshot("trade-complete")
-	await click(PANEL + "/Body/Header/Close")
+	await click(CLOSE)
 	done(not panel.visible)
+
+
+static func _visible_text(line: RichTextLabel) -> String:
+	return " ".join(line.get_parsed_text().split(" ", false)).strip_edges()
 
 
 func _approach(map: TileMap, target: Vector2i, actor: CharacterBody2D, merchant: Mob) -> bool:

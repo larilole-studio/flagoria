@@ -3,6 +3,8 @@ extends "res://.cursor/skills/verify-flagoria/drives/command_soldiers.gd"
 ## launch: --seed 7
 ## Spawn a held soldier and issue Move to through the Orders disc.
 
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
+
 
 func run() -> void:
 	if not await start_game():
@@ -37,14 +39,23 @@ func run() -> void:
 	step("arm Move to and ignore a short map tap")
 	await _arm_move()
 	var mode: SoldierMoveMode = current_scene.get_node(SoldierMoveMode.NODE_NAME)
+	var popup: WorldTooltip = mode.get_node("Banner")
+	if not Bounds.check(self, popup, 1):
+		done(false)
+		return
 	await tap_cell(setup[3])
 	if not mode.active or soldier.order != "hold" or soldier.position != start:
-		printerr("move to: a short tap changed the order")
+		printerr(
+			"move to: a short map tap changed armed, order, or position state: ",
+			[mode.active, soldier.order, soldier.position],
+			" expected ",
+			[true, "hold", start]
+		)
 		done(false)
 		return
 	await snapshot("move-to-armed")
 
-	step("cancel from the banner")
+	step("cancel from the tooltip")
 	await click(SoldierMoveMode.NODE_NAME + "/Banner/Actions/Cancel")
 	if mode.active or soldier.order != "hold":
 		printerr("move to: the Cancel button did not disarm")

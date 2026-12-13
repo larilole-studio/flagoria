@@ -4,17 +4,19 @@ signal new_server_created
 signal new_player_added
 signal new_player_joined(port: int)
 
+enum Page {
+	ROOT, MULTIPLAYER, SETTINGS, HUD, WORLDS, GAMEPLAY, MAP_SETTINGS, MATCH_MAP_SETTINGS, MATCH
+}
+
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
 
 var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
-var _previewing_hud := false
-var _settings_over_match := false
+var _page := Page.ROOT
 var _worlds := MenuWorlds.new(self)
 
-@onready var main_menu = $"."
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
 @onready var ux_layer = $/root/Flagoria/CanvasLayer1
@@ -45,13 +47,21 @@ func _ready() -> void:
 	admin_panel.start_host_requested.connect(_on_admin_host_requested)
 	# Defer so we are not adding children while the parent CanvasLayer is still setting up.
 	get_parent().call_deferred("add_child", admin_panel)
+	play_panel.get_node("VBoxContainer/WorldsButton").grab_focus()
 
 
 static func percent(v: float) -> String:
 	return MenuVolume.percent(v)
 
 
-func _unhandled_input(_event):
+func _unhandled_input(event: InputEvent) -> void:
+	if (
+		event.is_action_pressed("ui_cancel")
+		and (not ux_layer.visible or _page == Page.MATCH_MAP_SETTINGS)
+		and navigate_back()
+	):
+		get_viewport().set_input_as_handled()
+
 	# No "quit" action is mapped in project.godot. Without this guard the check
 	# logs an InputMap error for every unhandled event.
 	if InputMap.has_action("quit") and Input.is_action_just_pressed("quit"):
@@ -84,116 +94,139 @@ func _on_worlds_pressed() -> void:
 
 func _on_worlds_back_pressed() -> void:
 	_worlds._on_worlds_back_pressed()
+	_show_page(Page.ROOT)
+	play_panel.get_node("VBoxContainer/WorldsButton").grab_focus()
 
 
-func open_settings_over_match() -> void:
-	## Host, during a match: the same Map Settings panel, without leaving the
-	## world. Host stays disabled so it cannot start a second server.
+func show_worlds() -> void:
+	_show_page(Page.WORLDS)
+
+
+func show_gameplay_settings() -> void:
+	_show_page(Page.GAMEPLAY)
+
+
+func close_for_match() -> void:
+	_show_page(Page.MATCH)
+
+
+func _show_page(page: Page) -> void:
+	_page = page
+	play_panel.visible = page == Page.ROOT
+	multiplayer_panel.visible = page == Page.MULTIPLAYER
+	settings_panel.visible = page == Page.SETTINGS
+	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD]
+	_worlds.show_pages(page == Page.WORLDS, page == Page.GAMEPLAY)
+	if admin_panel != null:
+		admin_panel.visible = page in [Page.MAP_SETTINGS, Page.MATCH_MAP_SETTINGS]
+
+
+func open_settings_over_match() -> bool:
+	## Host, during a match: show the same Map Settings panel with Host disabled.
 	if admin_panel == null or not admin_panel.is_inside_tree():
-		return
-	_settings_over_match = true
+		return false
 	admin_panel.load_from_params(get_node("/root/MapGen").params)
-	var start := admin_panel.get_node_or_null("Margin/VBox/Buttons2/Start") as Button
-	if start != null:
-		start.disabled = true
-	admin_panel.show()
+	admin_panel.get_node("Margin/VBox/Buttons2/Start").disabled = true
+	_show_page(Page.MATCH_MAP_SETTINGS)
+	_focus_map_back()
+	return true
 
 
 func _on_settings_pressed() -> void:
-	play_panel.hide()
-	settings_panel.show()
+	MenuVolume.refresh_controls(self)
+	_show_page(Page.SETTINGS)
+	music_volume.grab_focus()
 
 
 func _on_settings_back_pressed() -> void:
-	settings_panel.hide()
-	play_panel.show()
+	_show_page(Page.ROOT)
+	play_panel.get_node("VBoxContainer/SettingsButton").grab_focus()
 
 
 func _on_customize_hud_pressed() -> void:
-	settings_panel.hide()
-	_previewing_hud = true
+	_show_page(Page.HUD)
 	ux_layer.layer = get_parent().layer + 1
 	hud_editor.open(true)
 	ux_layer.show()
 
 
 func _on_hud_preview_closed() -> void:
-	if not _previewing_hud:
+	if _page != Page.HUD:
 		return
 	ux_layer.hide()
 	ux_layer.layer = get_parent().layer
-	_previewing_hud = false
-	settings_panel.show()
+	_show_page(Page.SETTINGS)
+	%SettingsRows.get_node("CustomizeHud").grab_focus()
 
 
 func show_multiplayer() -> void:
-	play_panel.hide()
-	settings_panel.hide()
 	join_status.hide()
 	multiplayer_panel.refresh_servers()
-	multiplayer_panel.show()
-	show()
+	_show_page(Page.MULTIPLAYER)
+	multiplayer_panel.get_node("VBoxContainer/Actions/BackButton").grab_focus()
 
 
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
-	multiplayer_panel.hide()
-	play_panel.show()
+	_show_page(Page.ROOT)
+	play_panel.get_node("VBoxContainer/MultiplayerButton").grab_focus()
 
 
 func navigate_back() -> bool:
-	if _previewing_hud:
+	if _page == Page.HUD:
 		hud_editor.close_editor()
 		return true
-	if ux_layer.visible:
-		return ux_layer.get_node("InGameMenu").close_tuning()
-	var worlds := get_parent().get_node_or_null("WorldsPanel") as Control
 	if letter_keyboard.is_visible_in_tree():
 		letter_keyboard.close()
-	elif admin_panel.is_visible_in_tree():
-		var pad := admin_panel.get_node("NumberPad") as NumberPad
-		if pad.is_visible_in_tree():
-			pad.close()
-		else:
-			admin_panel._on_back_pressed()
-	elif worlds != null and worlds.is_visible_in_tree():
-		_on_worlds_back_pressed()
-	elif multiplayer_panel.is_visible_in_tree():
-		_on_multiplayer_back_pressed()
-	elif settings_panel.is_visible_in_tree():
-		_on_settings_back_pressed()
-	else:
-		return false
+		return true
+	match _page:
+		Page.MAP_SETTINGS, Page.MATCH_MAP_SETTINGS:
+			var pad := admin_panel.get_node("NumberPad") as NumberPad
+			if pad.is_visible_in_tree():
+				pad.close()
+			else:
+				admin_panel._on_back_pressed()
+		Page.GAMEPLAY:
+			_worlds.back_from_gameplay()
+		Page.WORLDS:
+			_on_worlds_back_pressed()
+		Page.MULTIPLAYER:
+			_on_multiplayer_back_pressed()
+		Page.SETTINGS:
+			_on_settings_back_pressed()
+		_:
+			if not ux_layer.visible:
+				return false
+			return ux_layer.get_node("InGameMenu").navigate_back()
 	return true
 
 
 func _on_map_settings_pressed() -> void:
 	letter_keyboard.close()
-	_worlds._worlds_panel().hide()
-	# Panel may still be deferred-added on the very first frame.
+	# The panel is deferred-added while its CanvasLayer is setting up.
 	if not admin_panel.is_inside_tree():
 		await admin_panel.ready
 	admin_panel.load_from_params(get_node("/root/MapGen").params)
-	admin_panel.show()
+	_show_page(Page.MAP_SETTINGS)
+	_focus_map_back()
+
+
+func _focus_map_back() -> void:
+	admin_panel.get_node("Margin/VBox/ButtonsDefaults/Back").grab_focus()
 
 
 func _on_admin_host_requested() -> void:
-	# Keep the root selected for the next time the menu is shown.
-	settings_panel.hide()
-	play_panel.show()
 	_on_host_button_pressed()
 
 
 func _on_admin_closed() -> void:
-	var start: Button = null
-	if admin_panel != null:
-		start = admin_panel.get_node_or_null("Margin/VBox/Buttons2/Start") as Button
-	if start != null:
-		start.disabled = false
-	if _settings_over_match:
-		_settings_over_match = false
-		return
-	_worlds._worlds_panel().show()
+	admin_panel.get_node("Margin/VBox/Buttons2/Start").disabled = false
+	if _page == Page.MATCH_MAP_SETTINGS:
+		_show_page(Page.MATCH)
+		ux_layer.get_node("InGameMenu").return_from_map_settings()
+	else:
+		show_worlds()
+		_worlds.focus_action("MapSettingsButton")
 
 
 func show_join_failed(address: String) -> void:

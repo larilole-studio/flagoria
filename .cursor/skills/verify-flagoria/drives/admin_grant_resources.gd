@@ -54,6 +54,7 @@ func run() -> void:
 
 	step("grant wood from Menu")
 	await click(MENU_BUTTON)
+	await click(ADMIN_BUTTON)
 	var panel: Control = current_scene.get_node(MENU_PANEL + "/Panel")
 	if (
 		not panel.is_visible_in_tree()
@@ -67,10 +68,11 @@ func run() -> void:
 		)
 		done(false)
 		return
-	var grant := current_scene.get_node(MENU_ROWS + "/ResourceGrants/AddWood") as Button
+	var grant := current_scene.get_node(ADMIN_PAGE + "/AddWood") as Button
 	var grant_displayed := grant.icon == RoundHudStyle.texture("log") and grant.text == "+100"
 	await snapshot("grant-buttons")
-	await click(MENU_ROWS + "/ResourceGrants/AddWood")
+	await click(ADMIN_PAGE + "/AddWood")
+	await click(ADMIN_PAGE + "/Back")
 	await click(MENU_ROWS + "/Resume")
 	if hud.label.text != "100":
 		printerr("admin grants: HUD did not show the grant")
@@ -121,6 +123,6 @@ func _tower_anchor(map: TileMap, interaction: Interaction, origin: Vector2i) -> 
 func _drag_tower(
 	map: TileMap, center: Vector2, origin: Vector2i, anchor: Vector2i, inspect := Callable()
 ) -> void:
-	var start := root.get_final_transform() * (center + Vector2(-60, -64))
+	var start := root.get_final_transform() * (center + Vector2(0, 80))
 	var delta := to_window(map, map.map_to_local(anchor)) - to_window(map, map.map_to_local(origin))
 	await BuildDrag.drag_touch(self, start, start + delta, inspect)

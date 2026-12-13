@@ -1,7 +1,7 @@
 ## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
-## Day, dusk and night on one map. The cycle is 10 minutes, so the drive
+## All four phase icons on one map. The cycle is 10 minutes, so the drive
 ## seeks the host clock to the middle of each hold and saves that screen.
 
 
@@ -27,6 +27,9 @@ func run() -> void:
 	print(
 		"day_night: phase=%s tint=%s hud_clear=%s" % [phase, mod.color if mod else "none", placed]
 	)
+	step("dawn")
+	clock.seek_phase("dawn")
+	await snapshot("dawn")
 	done(placed and night)
 
 

@@ -2,6 +2,7 @@ extends "res://.cursor/skills/verify-flagoria/drives/place_sawmill.gd"
 
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
 const WORLD_LIST := WORLDS_VIEW + "/Body/ListInset/Scroll/List"
+const LEAVE_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/MainMenu"
 const CLIENT := "--production-drive-client"
 
 
@@ -132,7 +133,7 @@ func play_joiner() -> bool:
 	):
 		return false
 	await click(MENU_BUTTON)
-	await click(MENU_ROWS + "/MainMenu")
+	await click(LEAVE_BUTTON)
 	return await wait_until(menu_root_visible, 5.0) and write_marker("left")
 
 
@@ -257,7 +258,7 @@ func capture_frame(sprite: AnimatedSprite2D, frame: int, label: String) -> bool:
 func _reload() -> bool:
 	if not await menu_save():
 		return false
-	await click(MENU_ROWS + "/MainMenu")
+	await click(LEAVE_BUTTON)
 	if not await wait_until(menu_root_visible, 10.0):
 		return false
 	await click(WORLDS_BUTTON)
