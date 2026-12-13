@@ -33,6 +33,7 @@ const FILL_COLOR := Color(0.949, 0.918, 0.945, 0.18)
 var mode := Mode.COMBAT
 var player: Node2D  ## the local player, set by bind()
 var _touch: InputEventScreenTouch
+var _start := Vector2.ZERO  ## viewport position where it went down
 var _end := Vector2.ZERO
 var _dragging := false
 var _stick = preload("res://Scripts/mechanics/interact/chop_stick.gd").new()
@@ -105,8 +106,7 @@ static func multiplayer_on(api: MultiplayerAPI) -> bool:
 
 func _process(delta: float) -> void:
 	step_chop(delta)
-	var mp := multiplayer_on(multiplayer)
-	build.on_multiplayer_changed(mp)
+	build.on_multiplayer_changed(multiplayer_on(multiplayer))
 	if mode == Mode.INTERACT:
 		if player != null and player_dead(player):
 			if _touch != null or build.has_pointer_origin():
@@ -123,7 +123,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch == null and not touch_on_hud(event.position):
 			_touch = event
-			_end = event.position
+			_start = event.position
+			_end = _start
 			_refresh_build_preview()
 		elif not event.pressed and _touch != null and event.index == _touch.index:
 			_end = event.position
@@ -140,16 +141,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _refresh_build_preview() -> void:
 	if build.tool != BuildPlacement.Tool.DEMOLISH:
-		var delta := _end - _touch.position if _touch != null else Vector2.ZERO
+		var delta := _end - _start if _touch != null else Vector2.ZERO
 		var mouse := _touch != null and _touch.device == InputEvent.DEVICE_ID_EMULATION
 		build.preview_drag(delta, _end if mouse else Vector2.INF)
 		return
-	var start := _touch.position
-	_dragging = _dragging or start.distance_to(_end) > DEMOLISH_TAP_SLOP
+	_dragging = _dragging or _start.distance_to(_end) > DEMOLISH_TAP_SLOP
 	if _dragging:
 		build.clear_preview()
 	else:
-		build.update_preview(start, start)
+		build.update_preview(_start, _start)
 
 
 static func player_dead(node: Node) -> bool:
