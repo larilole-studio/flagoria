@@ -336,3 +336,8 @@ flats. `tools/render_swamp_concepts.gd` renders all three tile-scale crops on
 the same Home Island terrain. Its `--seed` option uses the same seeds as
 `tools/render_biomes.gd`. Its `--out` option sets the filename prefix for the
 three PNGs.
+
+Pass the same seed's 4096-tile, step-8 Home Island biome PNG with
+`--wide=<file>` to also produce a wide comparison. The panels show the biome
+map, current terrain, connected pools, and mud flats, followed by the biome
+swatches. The comparison recolors only swamp samples in Archipelago Dense.

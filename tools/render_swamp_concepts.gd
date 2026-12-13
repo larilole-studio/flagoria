@@ -5,6 +5,11 @@ extends SceneTree
 const CROP := Vector2i(24, 18)
 const TILE_SIZE := 16
 const SUFFIXES := ["current", "connected-pools", "mud-flats"]
+const WIDE_PIXELS := 512  # 4096 tiles at step 8.
+const WIDE_PAD := 4
+const WIDE_LEGEND_WIDTH := 24
+const WIDE_DENSE := 0xe05aa8ff
+const WIDE_SWAMP := 0x7b4f2aff
 
 
 func _initialize() -> void:
@@ -14,11 +19,14 @@ func _initialize() -> void:
 func _run() -> void:
 	var seed_value := 42
 	var output := "res://artifacts/out/swamp"
+	var wide_path := ""
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--seed="):
 			seed_value = int(argument.trim_prefix("--seed="))
 		elif argument.begins_with("--out="):
 			output = argument.trim_prefix("--out=")
+		elif argument.begins_with("--wide="):
+			wide_path = argument.trim_prefix("--wide=")
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
@@ -45,6 +53,13 @@ func _run() -> void:
 			quit(1)
 			return
 		print("Saved ", file, " at tiles ", origin, " to ", origin + CROP)
+	if not wide_path.is_empty():
+		var comparison := "%s-%d-wide.png" % [output, seed_value]
+		if _render_wide(wide_path, comparison, noise) != OK:
+			printerr("Expected a 4096-tile, step-8 biome render and writable output: ", wide_path)
+			quit(1)
+			return
+		print("Saved ", comparison)
 	quit()
 
 
@@ -107,3 +122,31 @@ func _swamp_color(sample: float, detail: int, variant: int) -> Color:
 	if sample > -0.10:
 		return Color("#655d3e")
 	return Color("#5a7043") if detail < 14 else Color("#687c49")
+
+
+func _render_wide(input: String, output: String, noise: FastNoiseLite) -> Error:
+	# Preserve the source biome map and use its terrain panel as the common baseline.
+	var source := Image.load_from_file(input)
+	var stride := WIDE_PIXELS + WIDE_PAD
+	if source == null or source.get_size() != Vector2i(1572, 772):
+		return ERR_INVALID_DATA
+	var comparison := Image.create(
+		stride * 4 + WIDE_LEGEND_WIDTH, WIDE_PIXELS, false, Image.FORMAT_RGB8
+	)
+	var area := Rect2i(0, 0, WIDE_PIXELS, WIDE_PIXELS)
+	var terrain := Rect2i(stride, 0, WIDE_PIXELS, WIDE_PIXELS)
+	comparison.blit_rect(source, area, Vector2i.ZERO)
+	var legend := Rect2i(stride * 3, 0, WIDE_LEGEND_WIDTH, WIDE_PIXELS)
+	comparison.blit_rect(source, legend, Vector2i(stride * 4, 0))
+	for variant in SUFFIXES.size():
+		comparison.blit_rect(source, terrain, Vector2i(stride * (1 + variant), 0))
+	for y in WIDE_PIXELS:
+		for x in WIDE_PIXELS:
+			if source.get_pixel(x, y).to_rgba32() != WIDE_DENSE:
+				continue
+			if source.get_pixel(stride + x, y).to_rgba32() != WIDE_SWAMP:
+				continue
+			var sample := noise.get_noise_2dv(Vector2(x, y) * 8 * TILE_SIZE)
+			comparison.set_pixel(stride * 2 + x, y, _swamp_color(sample, 0, 1))
+			comparison.set_pixel(stride * 3 + x, y, _swamp_color(sample, 0, 2))
+	return comparison.save_png(output)
