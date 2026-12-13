@@ -17,6 +17,7 @@ Options (all optional):
 |----------|------------------------------|---------------------------------------------|
 | `--seed` | `42`                         | Base seed; other seeds derive from it       |
 | `--preset` | `sample`                   | Sample archipelago, new-world `home`, or legacy `medium` |
+| `--boundary-falloff` | `0`              | Inner edge band width in tiles for `home` or `medium` |
 | `--freq` | From preset                 | `biome_frequency`; must be above 0          |
 | `--size` | `4096`                       | Side of the square area, in tiles           |
 | `--step` | `8`                          | Tiles per pixel                             |
@@ -48,6 +49,21 @@ playable land extent. The terrain and plant panels show the world boundary.
 | 11   | 22.76 % | 27.46 %   | 27.36 %     | 22.42 %           |
 | 42   | 22.34 % | 27.59 %   | 27.60 %     | 22.47 %           |
 | 99   | 22.92 % | 26.60 %   | 27.17 %     | 23.31 %           |
+
+### Inner edge band prototype
+
+The serialized map parameter `boundary_falloff_tiles` defaults to zero,
+including when an older save omits it. With a positive extent and band
+width, the outermost ring is water. Within the band, a smooth curve lowers
+the shaped altitude toward water. Altitude at and inward of the inner
+limit stays as generated. The effective width is capped at the extent.
+Biome IDs still come from biome noise across the full area.
+
+To compare the prototype on seeds 11, 42, and 99, render each with
+`--preset=home --size=4096 --step=8 --boundary-falloff=64`. In the terrain
+panel, yellow marks the outer edge and white marks the inner limit at the
+nearest sampled pixel. The tool draws these guides after measuring terrain
+and biome coverage.
 
 ## Biome mix
 

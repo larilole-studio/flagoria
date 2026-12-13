@@ -34,8 +34,8 @@ var archipelago_jitter: float = 0.5
 var archipelago_seed: int = 0
 var archipelago_world_extent: int = 0
 var archipelago_island_count: int = 0
-# Biomes on: cay trees (MapGenParams.cay_trees). Declared above the private
-# vars for gdlint; apply_map_params copies it with the other PlantPicker.PARAMS.
+var boundary_falloff_tiles: int = 0
+# Biome-specific tree toggle copied with the other PlantPicker.PARAMS.
 var cay_trees: bool = false
 var mine_production := MineProduction.new(self)
 var sawmill_production := SawmillProduction.new(self)
