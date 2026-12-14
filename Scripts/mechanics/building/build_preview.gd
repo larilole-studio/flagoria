@@ -6,62 +6,46 @@ const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.
 
 const VALID_TINT := Color(0.2, 0.85, 0.3, 0.42)
 const INVALID_TINT := Color(0.92, 0.22, 0.18, 0.48)
-var popup: WorldTooltip
-var action: Button
-var _title: Label
+var strip: PanelContainer
 var _details: RichTextLabel
 
 
-func setup(
-	hud: CanvasLayer,
-	popup_name: String,
-	action_name: String,
-	action_text: String,
-	pressed: Callable
-) -> void:
-	popup = WorldTooltip.new()
-	popup.name = popup_name
-	popup.hide()
-	hud.add_child(popup)
-	popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func setup(hud: CanvasLayer, theme: Theme) -> void:
+	strip = PanelContainer.new()
+	strip.name = "BuildTargetStrip"
+	strip.theme = theme
+	strip.theme_type_variation = &"KeyboardPanel"
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.hide()
+	hud.add_child(strip)
+	strip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
-	var rows := VBoxContainer.new()
-	rows.name = "Actions"
-	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	popup.add_child(rows)
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 13)
-	rows.add_child(_title)
-	var separator := HSeparator.new()
-	separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_child(separator)
-	_details = ResourceAmounts.resource_line(10)
-	_details.name = "Details"
-	_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_details = ResourceAmounts.resource_line(11)
+	_details.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_details.custom_minimum_size.x = 124
-	rows.add_child(_details)
-	action = Button.new()
-	action.name = action_name
-	action.text = action_text
-	action.focus_mode = Control.FOCUS_NONE
-	action.custom_minimum_size.y = RoundHudStyle.HIT
-	action.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	action.add_to_group(&"precise_hud_hit")
-	action.pressed.connect(pressed)
-	rows.add_child(action)
-	popup.register_action(action)
+	_details.custom_minimum_size.x = 172
+	strip.add_child(_details)
 
 
-func present(title: String, parts: Array, target: Vector2, refused := false) -> void:
-	_title.text = title
-	_details.visible = not parts.is_empty()
-	if _details.visible:
-		var color := WorldTooltip.SHORTAGE if refused else WorldTooltip.ACCENT
-		if _details.get_theme_color("default_color") != color:
-			_details.add_theme_color_override("default_color", color)
-		ResourceAmounts.set_resource_line(_details, parts)
-	popup.place_at(target)
+func present(title: String, parts: Array, inset: float, refused: bool, target: Vector2) -> void:
+	var color := Color("#ffc08c") if refused else Color("#faf2e0")
+	if _details.get_theme_color("default_color") != color:
+		_details.add_theme_color_override("default_color", color)
+	ResourceAmounts.set_resource_line(_details, [title + "  "] + parts)
+	var minimum := strip.get_combined_minimum_size()
+	strip.offset_left = -minimum.x / 2.0
+	strip.offset_right = minimum.x / 2.0
+	var viewport := strip.get_viewport_rect()
+	var bottom := viewport.end.y - inset
+	var bounds := Rect2(
+		Vector2(viewport.get_center().x - minimum.x / 2.0, bottom - minimum.y), minimum
+	)
+	if bounds.has_point(target):
+		bottom = viewport.position.y + 30.0 + minimum.y
+	strip.offset_bottom = bottom - viewport.end.y
+	strip.offset_top = strip.offset_bottom - minimum.y
 
 
 static func draw_cells(
@@ -138,6 +122,15 @@ static func draw_footprint(
 	var transform := canvas.global_transform.affine_inverse() * map.global_transform
 	var build_kind := BuildToolRow.footprint_kind(tool)
 	var name := String(BuildCosts.NAMED_STRUCTURES.get(build_kind, ""))
+	if build_kind == BuildCosts.CASTLE:
+		canvas.draw_set_transform_matrix(transform)
+		canvas.draw_texture(
+			StructureArt.castle_texture(interaction.multiplayer.get_unique_id()),
+			StructureArt.castle_position(map, top_left),
+			Color(1, 1, 1, 0.55)
+		)
+		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	if DefenseStats.TYPES.has(name):
 		var owner := interaction.multiplayer.get_unique_id()
 		canvas.draw_set_transform_matrix(transform)

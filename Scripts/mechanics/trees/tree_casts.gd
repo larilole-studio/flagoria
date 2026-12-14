@@ -2,7 +2,7 @@ class_name TreeCasts
 extends "res://Scripts/mechanics/structures/ground_cast.gd"
 ## Bakes tree and stump footprints once and keeps casts near the camera.
 
-const CAST_LENGTH := 7
+const CAST_LENGTH := 4
 const CAMERA_PADDING := 4
 
 var _shapes: Dictionary[Vector2i, Shape] = {}
@@ -21,14 +21,14 @@ func _init(map: TileMap) -> void:
 	_shapes = {
 		TileCatalog.TREE: oak,
 		TileCatalog.TREE_BUSHY: oak,
-		TileCatalog.TREE_PINE_SMALL: _foot(0, 6, 2, 5),
+		TileCatalog.TREE_PINE_SMALL: _foot(0, 6, 2, 3),
 		TileCatalog.TREE_PINE_BOTTOM: tall,
 		TileCatalog.TREE_BIRCH_BOTTOM: tall,
 		TileCatalog.TREE_APPLE_BOTTOM: tall,
 		TileCatalog.TREE_AUTUMN_BOTTOM: tall,
 		TileCatalog.TREE_OAK_TALL_BOTTOM: tall,
 		TileCatalog.TREE_BIG_OAK_BL: _foot(8, 5, 3, CAST_LENGTH),
-		TileCatalog.STUMP: _foot(0, 6, 4, 3),
+		TileCatalog.STUMP: _foot(0, 6, 4, 2),
 	}
 	bake()
 	_cache_swamp_land()

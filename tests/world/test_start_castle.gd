@@ -18,8 +18,10 @@ func _check_castle(label: String, world, s: Structure) -> Dictionary:
 		out["fail"] += 1
 		return out
 	var entry: Dictionary = listed.values()[0]
-	if entry["name"] != "castle" or entry["owner"] != 1:
-		printerr("FAIL start_castle %s: placement %s, want the host's castle" % [label, entry])
+	if entry["name"] != "castle" or entry["owner"] != 1 or entry.get("rotation", 0) != 0:
+		printerr(
+			"FAIL start_castle %s: placement %s, want the host's upright castle" % [label, entry]
+		)
 		out["fail"] += 1
 	var anchor: Vector2i = entry["anchor"]
 	for c: Vector2i in StructurePlacer.footprint(s, anchor):

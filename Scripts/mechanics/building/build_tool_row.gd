@@ -13,7 +13,7 @@ const FOOTPRINT_KIND := {
 }
 const TOOL_TIPS := {
 	BuildPlacement.Tool.CUT: "Cut",
-	BuildPlacement.Tool.PLANK: "Plank",
+	BuildPlacement.Tool.PLANK: "Bridge",
 	BuildPlacement.Tool.TOWER: "Tower",
 	BuildPlacement.Tool.BALLISTA: "Ballista",
 	BuildPlacement.Tool.CASTLE: "Castle",
@@ -65,6 +65,12 @@ static func is_footprint(tool: BuildPlacement.Tool) -> bool:
 	return FOOTPRINT_KIND.has(tool)
 
 
+static func can_rotate(tool: BuildPlacement.Tool) -> bool:
+	return (
+		is_footprint(tool) and FootprintOrientation.allowed_turns(footprint_kind(tool)).size() > 1
+	)
+
+
 static func tracks_pointer(tool: BuildPlacement.Tool) -> bool:
 	return tool != BuildPlacement.Tool.CUT
 
@@ -82,7 +88,11 @@ static func placement_kind(tool: BuildPlacement.Tool) -> StringName:
 
 static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
 	var title := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
-	var icon := "tower" if tool == BuildPlacement.Tool.BALLISTA else title.to_lower()
+	var icon := title.to_lower()
+	if tool == BuildPlacement.Tool.BALLISTA:
+		icon = "tower"
+	elif tool == BuildPlacement.Tool.PLANK:
+		icon = "plank"  # the picker art keeps its pick_plank_* file names
 	var art := RoundHudStyle.texture("pick_" + icon + "_normal")
 	var kind := placement_kind(tool)
 	var cost := BuildCosts.price(kind) if BuildCosts.has_price(kind) else Vector2i.ZERO
@@ -102,6 +112,43 @@ static func open_picker(picker: RadialMenu, inventory: Inventory) -> void:
 		radial_entry(BuildPlacement.Tool.DEMOLISH),
 		inventory
 	)
+
+
+static func make_demolish_prompt(
+	hud: CanvasLayer, theme: Theme, on_cancel: Callable
+) -> PanelContainer:
+	var prompt := PanelContainer.new()
+	prompt.name = "DemolishPrompt"
+	prompt.theme = theme
+	prompt.theme_type_variation = &"KeyboardPanel"
+	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt.hide()
+	hud.add_child(prompt)
+	prompt.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 4
+	)
+	prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+	var row := HBoxContainer.new()
+	row.name = "Actions"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt.add_child(row)
+	var hint := Label.new()
+	hint.text = "Tap an owned building to demolish"
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(hint)
+	var cancel := Button.new()
+	cancel.name = "Cancel"
+	cancel.add_to_group(&"precise_hud_hit")
+	cancel.text = "Cancel"
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.add_theme_font_size_override("font_size", 11)
+	cancel.custom_minimum_size.y = 24
+	cancel.pressed.connect(on_cancel)
+	row.add_child(cancel)
+	return prompt
 
 
 static func snap_run(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:

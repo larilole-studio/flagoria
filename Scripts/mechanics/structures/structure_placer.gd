@@ -244,7 +244,7 @@ func can_place(
 			found[BUSH] = true
 		if _outside_world(cell):
 			found[OUT_OF_MAP] = true
-		if _cells.has(cell):
+		if _cells.has(cell) or _map.has_wall(cell):
 			found[OVERLAPS_STRUCTURE] = true
 		if actors and _overlaps_player(players, cell):
 			found[OVERLAPS_PLAYER] = true
@@ -486,8 +486,8 @@ func set_owner(id: int, owner: int) -> void:
 
 
 static func footprint(structure: Structure, anchor_cell: Vector2i) -> Dictionary:
-	var reserve_entrance := structure.name in [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL]
-	return structure.footprint_at(anchor_cell, reserve_entrance)
+	var reserve_all := [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL, BuildCosts.BARRACKS]
+	return structure.footprint_at(anchor_cell, structure.name in reserve_all)
 
 
 func _outside_world(cell: Vector2i) -> bool:

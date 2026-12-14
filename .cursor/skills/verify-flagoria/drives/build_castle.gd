@@ -1,8 +1,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
-## Place a second castle for 35 wood and 15 stone at rotation 90°, save and reload.
+## Place a second castle for 35 wood and 15 stone upright, save and reload.
 
-const ROTATE_BTN := "CanvasLayer1/BuildPlacementPrompt/Actions/FootprintRotateButton"
 const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
 const STAND_OFFS := [
 	Vector2i(0, 5),
@@ -42,20 +41,19 @@ func run() -> void:
 		done(false)
 		return
 	var vp := _cell_vp(it, map, anchor)
-	for i in 1:
-		await click(ROTATE_BTN)
-		it.build.update_preview(vp, vp)
-		for _j in 8:
-			await process_frame
+	it.build.update_preview(vp, vp)
+	for i in 8:
+		await process_frame
 	if it.build.price != Vector2i(35, 15) or it.build.reasons.size() > 0:
 		printerr("build_castle: preview refused %s cost %s" % [it.build.reasons, it.build.cost])
 		done(false)
 		return
+	await snapshot("castle-ready-preview")
 	step("place")
 	it.build.commit()
 	for i in 20:
 		await physics_frame
-	if map.placed_structures().size() < 2:
+	if map.placed_structures().size() < 2 or map.structure_placement_at(anchor).has("rotation"):
 		printerr("build_castle: placements %s" % map.placed_structures())
 		done(false)
 		return
@@ -88,15 +86,14 @@ func run() -> void:
 
 func _find_anchor(map: TileMap, placer: ConstructionPlacer) -> Variant:
 	var base: Vector2i = map.spawn_point + Vector2i(28, 4)
-	for turns in [0, 1, 2]:
-		for r in range(8, 56):
-			for dy in range(-r, r + 1):
-				for dx in range(-r, r + 1):
-					if maxi(absi(dx), absi(dy)) != r:
-						continue
-					var cell := base + Vector2i(dx, dy)
-					if placer.can_place_geometry(BuildCosts.CASTLE, [cell], turns).is_empty():
-						return cell
+	for r in range(8, 56):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var cell := base + Vector2i(dx, dy)
+				if placer.can_place_geometry(BuildCosts.CASTLE, [cell]).is_empty():
+					return cell
 	return null
 
 

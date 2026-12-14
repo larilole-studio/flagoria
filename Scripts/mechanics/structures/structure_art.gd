@@ -93,11 +93,7 @@ func _remember_production(id: int, mine: bool, top_left: Vector2i, turns: int) -
 
 
 func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void:
-	var tile := Vector2(_map.tile_set.tile_size)
-	var base := _map.map_to_local(top_left) - tile / 2.0 + CASTLE_OFFSETS[turns]
-	var angle := FootprintOrientation.angle_rad(turns)
-	# Raise the sprite from the footprint's feet. Wall joins keep the plot origin.
-	_attach(id, base - CASTLE_ELEVATION.rotated(angle), angle)
+	_attach(id, castle_position(_map, top_left, turns), FootprintOrientation.angle_rad(turns))
 	update_owner(id, owner, "castle")
 	_castles[id] = _sprites[id]
 	_castle_turns[id] = turns
@@ -209,8 +205,19 @@ func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2
 	if DefenseStats.TYPES.has(kind):
 		_sprites[id].texture = DefenseCasts.placed_texture(tower_texture(owner))
 	else:
-		var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
-		_sprites[id].texture = load(path) as Texture2D
+		_sprites[id].texture = castle_texture(owner)
+
+
+static func castle_texture(owner: int) -> Texture2D:
+	var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
+	return load(path) as Texture2D
+
+
+static func castle_position(map: TileMap, top_left: Vector2i, turns: int = 0) -> Vector2:
+	var tile := Vector2(map.tile_set.tile_size)
+	var base := map.map_to_local(top_left) - tile / 2.0 + CASTLE_OFFSETS[turns]
+	# Raise the sprite from the footprint's feet. Wall joins keep the plot origin.
+	return base - CASTLE_ELEVATION.rotated(FootprintOrientation.angle_rad(turns))
 
 
 static func tower_texture(owner: int) -> Texture2D:

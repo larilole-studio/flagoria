@@ -1,6 +1,5 @@
 # Existing player-path shortcuts, by drive and rule. Shrink counts as shortcuts are removed.
 # Paths are relative to drives/. Columns are tab-separated: drive, rule, count.
-build_barracks.gd	global_position write	1
 build_castle.gd	global_position write	1
 build_guard_post.gd	global_position write	1
 castle_sync.gd	global_position write	2
@@ -10,8 +9,6 @@ cities.gd	global_position write	1
 cities.gd	inventory write	1
 combat_hud.gd	global_position write	2
 combat_hud.gd	set_cell	3
-footprint_rotation.gd	global_position write	1
-footprint_rotation.gd	inventory write	1
 mob_raid.gd	global_position write	2
 night_lights.gd	seek_phase	1
 night_mobs.gd	global_position write	1

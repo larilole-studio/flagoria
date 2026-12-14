@@ -6,7 +6,10 @@ const STARTUP_MS := 20000
 
 
 func _test_late_join_state() -> int:
-	var session := saved_probe_session("late_join_state", STATE_PROBE, seeded_params(), [])
+	var options: Array[String] = []
+	if OS.get_environment("FLAGORIA_LATE_JOIN_REGEN") != "0":
+		options.append("--regen-after-publication")
+	var session := saved_probe_session("late_join_state", STATE_PROBE, seeded_params(), options)
 	if session.is_empty():
 		return 1
 	var launch: Callable = session["launch"]
@@ -269,6 +272,8 @@ func compare_join(read: Callable) -> int:
 			"FAIL late join day/night: host clock ", host["clock"], " late clock ", late["clock"]
 		)
 		failures += 1
+	else:
+		print("PASS late join day/night: host clock ", host["clock"], " late clock ", late["clock"])
 	for i in 3:
 		var errors: Array = read.call(i).get("errors", [])
 		if not errors.is_empty():

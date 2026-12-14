@@ -193,6 +193,8 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 ### `Scripts/shell/`
 
 - `Scripts/shell/MainMenu.gd`
+- `Scripts/shell/android_test_release.gd`
+- `Scripts/shell/android_update_prompt.gd`
 - `Scripts/shell/game_settings.gd`
 - `Scripts/shell/ingame_menu.gd`
 - `Scripts/shell/menu_gameplay_settings.gd`
@@ -208,6 +210,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/ui/MapAdminPanel.gd`
 - `Scripts/ui/barracks_train_chip.gd`
+- `Scripts/ui/biome_overlay.gd`
 - `Scripts/ui/building_alerts.gd`
 - `Scripts/ui/building_health_display.gd`
 - `Scripts/ui/hearts_hud.gd`

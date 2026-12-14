@@ -1,0 +1,10 @@
+# Android test build update prompt
+Drive: drives/android_update_prompt.gd
+
+Source: Scripts/shell/android_test_release.gd
+Source: Scripts/shell/android_update_prompt.gd
+
+A published Android test build checks once at startup for a newer test release with an APK. **Later** dismisses the prompt. **Update** opens the download and dismisses the prompt.
+
+- Unit proof in `test_android_test_release` covers release eligibility, numeric version ordering, and invalid responses and build tags. Time cost is under 1 s in verify.
+- The display drive injects an offline download handler and captures `update-prompt-landscape` at 960×540 and `update-prompt-portrait` at 1080×1920. Both captures show the system-themed card and its two buttons inside the viewport. The drive presses **Later** and **Update**, checks that both dismiss the prompt, and verifies that only **Update** requests the fake APK URL. Time cost is approximately 10 s.

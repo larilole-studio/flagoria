@@ -151,10 +151,6 @@ Fixture drives may set up game state directly to capture a specific scenario. Pu
 
 For a fixed map, add `## launch: --seed N` to the drive header. The launcher reads it and writes the five seeds N through N+4 into the run's scratch `user://map_gen_params.cfg`. An explicit `--seed N` overrides the annotation. Use `--seed 0` for a random map. Without an annotation or override, the map is random and the drive must pass on any map. `bin/launch.sh --print-seed drives/chop_trees.gd` prints 49 without starting Godot.
 
-### Drives in CI
-
-`verify-drive.yml` runs on gameplay pull requests (gated by `tools/play_review_paths.py`). `tools/verify_drive_picks.py` collects top-level `Drive: drives/<name>.gd` entries from changed feature pages and from pages with a `Source:` entry that exactly matches a changed path. Each feature with a drive declares its tracked production scripts with one `Source: <path>` line per script. Automatic selection skips paired and other nested drives. CI launches the selected drives with `bin/launch.sh --display` under xvfb and uses the same annotated seed default as local launches. CI uploads the `drive-screenshots` artifact, which identifies fixture runs in their evidence summaries, and fails when a drive prints `VERIFY_DONE fail`. If no feature drive is selected, CI uses the default smoke fallback. The picker reports changed gameplay source paths with no auto-selectable drive. `workflow_dispatch` still runs named drives (default `smoke`).
-
 ### Two-player Host/Join
 
 Not run in CI yet (placeholder: issue #45). What is feasible now:
@@ -173,17 +169,8 @@ A drive is a proof only if its evidence is readable after the run. Proof standar
 - Record the action and the state it led to: a `step(name)` before the action and a `snapshot(label)` after it (before and after, when the change is the proof).
 - Record side effects too, such as the world save under `user/saves/` after `menu_save()`. For the map golden, failing after a threshold edit is the mutation proof (do that only in a throwaway edit and revert).
 
-Each launch keeps its evidence in `.cursor/skills/verify-flagoria/artifacts/out/runs/<run-id>/` (gitignored, kept by Cleanup):
-
-| File | Written by | Contents |
-|---|---|---|
-| `<NN>-<label>.json` | `snapshot(label)` | Hero cell and facing, mode (`combat` or `interact`), inventory counts, explored cell count, and the tile names (`TileCatalog` names, `null` when empty) of the foliage layer (`foliage`, trees and bushes) and the ground decor layer (`ground_decor`, stumps, stones and flowers) in a 9x9 square around the hero, top row first. |
-| `<NN>-<label>.png` | `snapshot(label)` under `--display` | The window. A headless run has no image; its JSON says `"png": "skipped: headless run, ..."`. |
-| `game.log` | `launch.sh` when the game exits; `collect-evidence.sh` | The game's output, with the `VERIFY_*` lines. |
-| `user/` | `collect-evidence.sh` | The scratch `user://`: `saves/` and `*.cfg`. |
-| `summary.txt` | `collect-evidence.sh` | Run id, drive, category, resolved seed (or `random`), commit, Godot version, steps seen, result, snapshots. |
-
-The result is `ok` or `fail` from `VERIFY_DONE`; `idle (then stopped by cleanup or killed)` after `VERIFY_IDLE`; `killed (...)` when the game ended by a signal, or launch was not there to see it end, without `VERIFY_DONE`; `exited <code> without VERIFY_DONE` otherwise. Cleanup runs `collect-evidence.sh <run-id>` for every run before it removes `.run/`, so a failed or killed drive keeps its evidence. Run it by hand to look at a run that is still up.
+Each launch keeps evidence under `artifacts/out/runs/<run-id>/`. See
+`bin/collect-evidence.sh` for the files and result codes.
 
 After a successful verify drive, write a short summary:
 

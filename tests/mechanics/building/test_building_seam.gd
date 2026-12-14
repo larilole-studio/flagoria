@@ -3,11 +3,12 @@ extends "res://tests/helpers/test_helpers.gd"
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const _SHORE := Vector2i(-29, -28)
 const _TOWER := Vector2i(-34, -35)
+const _CASTLE := Vector2i(4, -46)
 const _BLOCKED_TOWER := Vector2i(-32, -35)
 const _WALL_SUPPORT := Vector2i(-20, -28)
 const _NAMED := [
 	[&"tower", "tower_wood", _TOWER, 1, 10, Vector2i(2, -1), 0],
-	[&"castle", "castle", Vector2i(23, -30), 1, 35, Vector2i(4, -3), 15],
+	[&"castle", "castle", _CASTLE, 1, 35, Vector2i(3, -4), 15],
 	[&"guard_post", "guard_post", Vector2i(16, -33), 2, 14, Vector2i(2, 3), 6],
 	[&"barracks", "barracks", Vector2i(-3, -34), 3, 20, Vector2i(-3, 2), 10],
 ]
@@ -20,6 +21,7 @@ func _test_building_seam_placement() -> int:
 	print("-- ", test_name)
 	var scene := mount_seeded_tree_world(11, 0.0)
 	var world := scene.get_node("World/worldMap") as _WorldMap
+	world.generate_chunk(world.map_to_local(_CASTLE))
 	var inventory := scene.get_node("Inventory") as Inventory
 	var placer := ConstructionPlacer.new(world)
 	var fail := 0
@@ -49,10 +51,13 @@ func _test_building_seam_placement() -> int:
 			inventory.spend(Inventory.STONE, 1)
 			fail += _refused(placer, world, inventory, kind, [cell], turns, "not enough stone")
 			inventory.add(Inventory.STONE, 1)
+		var expected := [row[1], 1, cell]
+		if kind != BuildCosts.CASTLE:
+			expected.append(turns)
 		if (
 			not placer.place(kind, [cell], inventory, turns)
 			or BuildCosts.balance(inventory) != Vector2i.ZERO
-			or not world.structures_for_sync().has([row[1], 1, cell, turns])
+			or not world.structures_for_sync().has(expected)
 		):
 			printerr("FAIL %s: placement, charge or sync row at %s" % [kind, cell])
 			fail += 1
@@ -60,10 +65,10 @@ func _test_building_seam_placement() -> int:
 		inventory.add(Inventory.STONE, stone)
 		if row[1] != "barracks":
 			var flag_offset: Vector2i = {
-				&"tower": Vector2i.RIGHT, &"castle": Vector2i(4, 0), &"guard_post": Vector2i.DOWN
+				&"tower": Vector2i.RIGHT, &"castle": Vector2i.ZERO, &"guard_post": Vector2i.DOWN
 			}[kind]
 			var want := (
-				TileCatalog.WALL_GATE_V if kind == BuildCosts.CASTLE else TileCatalog.PROP_FLAG_BLUE
+				TileCatalog.WALL_GATE_H if kind == BuildCosts.CASTLE else TileCatalog.PROP_FLAG_BLUE
 			)
 			if world.predict_cell(cell + flag_offset)[1] != want:
 				printerr("FAIL %s: missing gate or flag at %s" % [kind, cell + flag_offset])
