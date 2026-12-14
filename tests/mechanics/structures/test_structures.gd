@@ -53,6 +53,33 @@ func _test_castle_keeps_native_ground() -> int:
 	return 0
 
 
+func _test_barracks_keeps_native_ground() -> int:
+	print("-- test_barracks_keeps_native_ground")
+	var barracks := StructurePlacer.load_named("barracks")
+	if barracks == null or barracks.size != Vector2i(5, 4) or barracks.anchor != Vector2i(2, 3):
+		printerr("FAIL barracks_keeps_native_ground: footprint or anchor changed")
+		return 1
+	var exits := [Vector2i(0, -3), Vector2i(-2, -1), Vector2i(2, -1), Vector2i.ZERO]
+	var footprint := StructurePlacer.footprint(barracks, Vector2i.ZERO)
+	if footprint.size() != 20:
+		printerr("FAIL barracks_keeps_native_ground: expected all 20 cells to be reserved")
+		return 1
+	for cell: Vector2i in footprint:
+		var ground: Dictionary = footprint[cell][0]
+		var object: Dictionary = footprint[cell][1]
+		if not ground.is_empty():
+			printerr("FAIL barracks_keeps_native_ground: %s paints %s" % [cell, ground["tile"]])
+			return 1
+		if ("hero_exit" in object.get("attributes", [])) != exits.has(cell):
+			printerr("FAIL barracks_keeps_native_ground: entry changed at ", cell)
+			return 1
+	if footprint[Vector2i.ZERO][1].get("tile") != "WALL_GATE_H":
+		printerr("FAIL barracks_keeps_native_ground: gate changed")
+		return 1
+	print("PASS test_barracks_keeps_native_ground")
+	return 0
+
+
 func _test_structure_lenient_paste() -> int:
 	## CRLF, ``` fences, tab indentation and blank lines parse to the same structure.
 	print("-- test_structure_lenient_paste")
