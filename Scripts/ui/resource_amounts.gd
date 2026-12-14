@@ -6,6 +6,10 @@ static func resource_amount(sprite: String, amount: String) -> Array:
 	return [RoundHudStyle.texture(sprite), " " + amount]
 
 
+static func trade_offer(price: Vector2i) -> Array:
+	return resource_amount("log", str(price.x)) + [" → "] + resource_amount("stone", str(price.y))
+
+
 static func resource_price(amount: Vector2i, prefix := "") -> Array:
 	var parts: Array = []
 	if amount.x != 0 or amount.y == 0:

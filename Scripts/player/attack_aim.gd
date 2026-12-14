@@ -338,6 +338,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed and not aiming and can_aim() and not _on_hud(button.position):
+			var traders := player.get_node_or_null("../Traders") as TraderPost
+			if traders != null and traders.claims_pointer_at(button.position):
+				return
 			_start_aim()
 			_pointer = button.position
 			queue_redraw()
