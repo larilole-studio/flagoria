@@ -46,7 +46,7 @@ func decor_at(cell: Vector2i) -> Vector2i:
 
 func pick(cell: Vector2i) -> bool:
 	## Pick the flower on `cell`. False when it holds none or is already gone.
-	if decor_at(cell) != TileCatalog.FLOWER:
+	if has_removed(cell) or decor_at(cell) != TileCatalog.FLOWER:
 		return false
 	_mark_removed(cell)
 	return true
@@ -81,10 +81,7 @@ func resolve_mine_hit(interaction: Interaction, cell: Vector2i, miner: Node2D, p
 		_map.apply_mine_hit.rpc(cell, depleted)
 	if depleted:
 		var yields := {Inventory.STONE: int(Tuning.value(&"hand_mining.rock_stone"))}
-		if peer == 1:
-			interaction.receive_yields(cell, yields)
-		else:
-			interaction.receive_yields.rpc_id(peer, cell, yields)
+		Inventory.issue_yields(interaction, peer, cell, yields)
 
 
 func apply_mine_hit(cell: Vector2i, depleted: bool) -> void:
@@ -121,15 +118,6 @@ func _hit_rock(cell: Vector2i) -> bool:
 func destroy(cell: Vector2i) -> bool:
 	## Destroy the stones on `cell`. False when it holds none or is already gone.
 	if not mineable_rock(cell):
-		return false
-	_mark_removed(cell)
-	return true
-
-
-func remove_any(cell: Vector2i) -> bool:
-	## Remove whatever flower or stones are on `cell`.
-	var decor := decor_at(cell)
-	if decor == _map.NO_PLANT:
 		return false
 	_mark_removed(cell)
 	return true
@@ -225,11 +213,10 @@ func _redraw(cell: Vector2i) -> void:
 	_map.erase_cell(1, cell)
 	_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
 	var moist := _map.moisture.get_noise_2d(cell.x, cell.y)
-	var temp := _map.temperature.get_noise_2d(cell.x, cell.y)
 	var chance := _map.items_chance.get_noise_2d(cell.x, cell.y)
 	var b := _map.biome_at(cell)
 	var alt := _map.cell_altitude(cell, b)
-	_map.set_tile_type_z1(cell, alt, moist, temp, chance, b)
+	_map.set_tile_type_z1(cell, alt, moist, chance, b)
 
 
 func object_changes_with(cuts: TreeCuts) -> Dictionary[String, Dictionary]:
@@ -246,7 +233,10 @@ func replace_with(cuts: TreeCuts, changes: Dictionary) -> int:
 	return cuts.replace(changes) + replace(changes)
 
 
-func pick_flowers_in_arc(origin: Vector2, direction: float, reach: float, arc: float) -> void:
+func pick_flowers_in_arc(
+	origin: Vector2, direction: float, reach: float, arc: float
+) -> Array[Vector2i]:
+	var picks: Array[Vector2i] = []
 	var half := arc * 0.5
 	var cell_px: float = float(_map.tile_set.tile_size.x) * _map.global_scale.x
 	var radius := int(ceil(reach / cell_px)) + 1
@@ -259,4 +249,6 @@ func pick_flowers_in_arc(origin: Vector2, direction: float, reach: float, arc: f
 				continue
 			if absf(angle_difference(direction, offset.angle())) > half:
 				continue
-			pick(cell)
+			if pick(cell):
+				picks.append(cell)
+	return picks

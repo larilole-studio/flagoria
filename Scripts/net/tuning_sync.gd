@@ -53,11 +53,11 @@ func _edit(operation: int, key: StringName = &"", value := 0.0) -> void:
 	if multiplayer.is_server():
 		_apply_edit(operation, key, value)
 	else:
-		_request_edit.rpc_id(1, operation, key, value)
+		request_edit.rpc_id(1, operation, key, value)
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func _request_edit(operation: int, key: StringName, value: float) -> void:
+func request_edit(operation: int, key: StringName, value: float) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if multiplayer.is_server() and sender > 1 and admins.is_admin(sender):
 		_apply_edit(operation, key, value)

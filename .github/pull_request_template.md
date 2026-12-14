@@ -33,7 +33,8 @@ reach the feature), or "not player-facing". See docs/architecture.md. -->
 
 ## Links
 
-<!-- Closes #N, or Part of #N. Say which PR this stacks on, if any. -->
+<!-- Closes #N, or Part of #N. Target main. If this PR is stacked on another
+     PR, name it and say why it could not wait. See AGENTS.md. -->
 <!-- Fixes use fix: / fix(scope): or Fixes-Bug / Bug-Source trailers and the bug
      label. See docs/bug-classification.md. -->
 

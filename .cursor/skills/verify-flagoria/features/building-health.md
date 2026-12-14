@@ -34,12 +34,14 @@ ground, or HP tuning changes.
   damage and zero signals, starting castles, and the world-save round trip.
   `test_bomb_shot` checks that a blast hits a building once across several
   footprint cells and leaves a friendly tower at full health.
-- **Defense destruction.** `test_destroyed_tower_stops_firing` checks enemy soldier damage, cooldown cleanup and the absence of shots after removal. `test_tower_raid_damage_two_players` shows a host tower damaging its raider while cracked, replicating the fall to the client, and the late joiner seeing the cleared footprint. The raid scenario adds about 12–18 s.
+- **Defense destruction.** `test_destroyed_tower_stops_firing` checks enemy soldier damage, cooldown cleanup and the absence of shots after removal. `test_tower_raid_damage_two_players` shows a host tower damaging its raider while cracked, replicating the fall to the client, and the late joiner seeing the cleared footprint. The raid scenario uses a land footprint and land positions for the host, client and raider. The scenario adds about 12–18 s.
 - **Peer scenario.** `test_building_health_two_players` checks that the host
   accepts a client's sword request, rejects a direct client-side damage call,
   sends remaining HP to a late joiner, and clears the whole footprint on all
   three peers after the client's bomb.
-  `test_castle_siege_two_players` checks a breached starting castle.
+  `test_castle_siege_two_players` checks the client's sword damage, the host's
+  owner-only alert, and the restored health that the live peers and a late
+  joiner see after capture.
   `test_building_alert_owner_only` checks alerts only reach the owner.
 - **Display drive.** Run `bin/launch.sh drives/building_health.gd --display`
   after Doctor. The fixture places a mob-owned wooden tower near spawn.

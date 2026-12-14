@@ -89,7 +89,6 @@ func _test_construction_placer_plank_occupied() -> int:
 	inventory.add(Inventory.WOOD, 5)
 	var placer := ConstructionPlacer.new(world)
 	var tower := StructurePlacer.load_named(ConstructionPlacer.TOWER_STRUCTURE)
-	var offset: Vector2i = StructurePlacer.footprint(tower, Vector2i.ZERO).keys()[0]
 	for what in ["bare", "player", "mob", "wall", "structure"]:
 		var run := _shore_water_run(world, 2)  # applies the params: no bridge, wall or structure
 		if run.is_empty():
@@ -110,15 +109,17 @@ func _test_construction_placer_plank_occupied() -> int:
 				occupier.setup(MobCatalog.SLIME, at, 1)
 				scene.get_node("World/Mobs").add_child(occupier)
 			"wall":
-				world.place_wall_cells(target)  # the writer itself does not check ground
+				target[0] = run[0]
+				world.place_wall_cells(target)
 			"structure":
-				# A footprint over the cell, as a joining peer's list would put it.
-				world.replace_structures([[ConstructionPlacer.TOWER_STRUCTURE, 1, run[1] - offset]])
-				if not world._structures.has_cell(run[1]):
+				var anchor: Variant = StartCastle.find_anchor(world, tower, run[0])
+				if anchor != null and world.place_structure(tower, anchor, 1) > 0:
+					target[0] = StructurePlacer.footprint(tower, anchor).keys()[0]
+				if not world._structures.has_cell(target[0]):
 					printerr(
 						(
 							"FAIL construction_placer_plank_occupied: the test tower does not cover %s"
-							% run[1]
+							% target[0]
 						)
 					)
 					fail += 1
@@ -140,7 +141,7 @@ func _test_construction_placer_plank_occupied() -> int:
 				ConstructionPlacer.OCCUPIED not in reasons
 				or placed
 				or written
-				or world.has_bridge(run[1])
+				or world.has_bridge(target[0])
 				or inventory.count_of(Inventory.WOOD) != wood
 			):
 				printerr(

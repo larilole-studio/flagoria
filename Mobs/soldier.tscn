@@ -28,6 +28,9 @@ properties/5/replication_mode = 2
 properties/6/path = NodePath(".:attacks")
 properties/6/spawn = true
 properties/6/replication_mode = 2
+properties/7/path = NodePath(".:owner_peer")
+properties/7/spawn = true
+properties/7/replication_mode = 2
 
 [node name="Soldier" type="Node2D"]
 texture_filter = 1

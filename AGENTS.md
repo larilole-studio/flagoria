@@ -26,6 +26,32 @@ permission changes, and destructive Git actions. Passing checks or receiving
 advice grants no authority for these actions. Keep open PR history intact.
 Open issues and pull requests and comment within the assigned scope.
 
+## Working style (pstack)
+
+Work in [pstack](https://github.com/cursor/plugins/tree/main/pstack) style by default. A thin in-repo copy lives at `.agents/skills/` (pstack 0.15.51, commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, MIT; see `.agents/skills/NOTICE.md`).
+
+Load `poteto-mode` at the start of a task and the vendored principle skills as the work needs them.
+
+- Codex reads `.agents/skills/` automatically.
+- Cursor also reads `.agents/skills/` automatically. `/add-plugin pstack` remains available for the full plugin.
+- Claude Code's documented project path is `.claude/skills/`. This repository keeps symlinks there to the same skill folders. `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`, still installs the full plugin; commands are prefixed (for example `/pstack:poteto-mode`).
+
+Steps that need a pstack skill or Cursor-only tool not present in this copy are optional. Skip them and continue with the playbook steps and the vendored principles.
+
+Project safety, house rules, and human-in-the-loop requirements take precedence.
+
+Core principles, each with a leaf under `.agents/skills/`, and the existing repo checks they already map to:
+
+- **Subtract before you add.** Remove dead code, redundant paths, and stub references first, then build on the simpler base.
+- **Guard the context window.** Keep briefs and discovery inside the caps enforced by `tools/agent_budget.py` (brief size, at most 10 discovery reads). Prefer the feature map and pinned paths over broad search.
+- **Sequence verifiable units.** One concern per pull request; each unit ends in a checkable state. The small-PR rule and the one-verify, one-drive Ready path already require this.
+- **Encode lessons in structure.** Prefer a lint, script, or check over repeating a rule in prose. Use the checks linked from the relevant rules.
+- **Minimize reader load.** Do not restate rules that already live in this file or in those checks. Link, don't copy.
+- **Build the lever.** Prefer a rerunnable tool or drive over a one-off hand procedure.
+- **Prove it works.** Verify against the real artifact (`tools/verify.sh`, the feature drive, screenshots), not a proxy.
+- **Fix root causes.** Trace each symptom to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.
+- **Smallest change, never a framework.** Bias toward deletion and the smallest script or edit that solves the problem. Stay within the 1,000-line pull request cap. This is the laziness-protocol leaf.
+
 ## Deep-work sessions
 
 Follow the [deep-work playbook](.cursor/skills/deep-work/SKILL.md).
@@ -73,7 +99,7 @@ The routing labels from `tools/issue_triage.py` do not grant approval.
 - Keep PRs within the code size check in `tools/pr_hygiene.py`.
   Split oversized changes along independently reviewable seams. Justify
   larger changes that cannot be split.
-- Run `tools/verify.sh` before opening a pull request;
+- Run `tools/verify.sh` before opening a pull request.
 - CI time is weighed, not capped. Each new test, verify step or CI job states its expected time cost in the pull request (template line "Time cost").
 - Where code goes: [docs/architecture.md](docs/architecture.md) maps every script to its module and its target folder, and says where new scripts, data, tests and tools go.
 - For scripted verification recipes (launch, doctor, drive, evidence), use `.cursor/skills/verify-flagoria/` when that skill is present. The feature map under that skill is the index of what to open and drive.
@@ -81,7 +107,12 @@ The routing labels from `tools/issue_triage.py` do not grant approval.
 - Every new player-facing mechanic (a new choppable, a tower, a wall type, a city rule) adds its feature file `.cursor/skills/verify-flagoria/features/<feature>.md` and its index line in `features/README.md` in the same pull request. It also adds a drive under `.cursor/skills/verify-flagoria/drives/` when a player can reach the feature in a running game. Before each checkpoint in #253's gate, a verification maintenance pass checks the skill against the game. The rule and the pass are described in [docs/architecture.md](docs/architecture.md#rules).
 - Before a pull request is Ready: run that feature's drive locally under xvfb (`./.cursor/skills/verify-flagoria/bin/launch.sh drives/<name>.gd --display`, using the feature file's `Drive:` line), compare the screenshots to the screens the feature file promises, fix mismatches, and attach the screenshots on the pull request (or point at the CI `drive-screenshots` artifact). Pull requests that are not player-facing skip the drive and say so under Feature file. Record the one-pass Verify/Drive receipt lines in the PR body.
 - Merges require these four checks to pass on the current pull request head: `Load project and parse scripts`, `Privacy and size check`, `Netcode stress`, and `Gameplay drives`. Review threads must be resolved. Gameplay pull requests also require the contributor's own feature drive run and reviewed screenshot evidence, as described above. These requirements do not replace the approval rules under Human in the loop.
+- Temporary merge track while #1039 is open: a gameplay pull request that does not touch netcode or multiplayer paths may carry the `gameplay-netcode-exempt` label. Netcode stress then accepts failures limited to the scenarios in `tests/netcode/known_flaky_1039.txt` as warnings; any other failing scenario still fails the check. Unlabeled pull requests, netcode changes, and pushes to main stay fully gated. The main-branch watch still reports main as red when those scenarios fail there. The fix for #1039 removes the label rule, the list, and this bullet. See [Merge tracks](docs/merge-tracks.md).
+- Resource amounts next to a player action are icon-first. Build and upgrade prices, production rates, trader offers, construction and demolish prompts, training costs, and the shortage or result lines beside those actions show the game's pixel-art resource icons (`RoundHudStyle.texture("log")` for wood and `RoundHudStyle.texture("stone")` for stone, the same stickers as the resource HUD) plus digits. Do not write resource words such as "wood" or "stone" in those labels, and do not use a system emoji font. Compact forms such as icon-plus-digits for a price and icon-plus-`+1/min` for a rate are the default. Accessibility names may still use words. Tuning field names, code identifiers, and flavor text that is not next to an action are out of scope.
+- Only in-world popups anchored to game objects use the shared anchored tooltip (Style C): a bubble with inset padding, a tail aimed at the target, and viewport clamping that flips the side or tail near edges. Action buttons stay fully inside both the popup and the viewport at 1920×1080, 2400×1080, 960×540, and portrait 1080×1920. Do not add new full-width flush panels for world-floating menus. Every object-anchored popup must be covered by the popup button-bounds check. Can't-afford actions stay visible and dimmed. Resource amounts on those popups follow the icon-first rule above. See [In-world popups](docs/world-popups.md). Game and system menus (Pause, Settings submenus, quit confirmation, main menu, Worlds, Admin panels, and Tuning) keep their pre-rollout styling and must never use the white Style C card. Map-targeting modes use screen-edge strips for instructions, costs and refusals, including long-press hints. Keep the map target clear and keep Cancel, Rotate, Place and Position reachable. HUD chrome and radials are out of scope.
 - Roadmap and epic trackers follow [docs/issue-trackers.md](docs/issue-trackers.md).
+- New map placeables, including buildings, walls and markers, start with their preview centered on screen. Dragging anywhere on the playfield moves the preview by the drag delta. The preview never snaps under the finger.
+- Ground shadows, casts, decals and similar per-structure overlays use shared static textures keyed by structure type and rotation. Per-instance texture generation is prohibited except for a small, cached set of edge or special-case variants. Explain the exception and cache key in the pull request.
 
 ## Writing netcode stress scenarios
 
@@ -105,12 +136,15 @@ local to those drives.
 
 ## Stacked pull requests
 
-After the parent merges, retarget the child to main, then merge the latest
-main into the child and push normally. Record the parent PR in the child
-description. An import-only change must stay in its own PR.
+Branch from and target main by default. Stack only when unavoidable and at
+most two pull requests deep. Name the parent PR and explain why the child
+cannot wait in its description. After the parent merges, retarget the child
+to main, then merge the latest main into the child and push normally. An
+import-only change must stay in its own PR.
 
 ## Human in the loop
 
-Resolve review threads before merge. Use the current head and the required
-jobs in `.github/required-checks.txt`. For gameplay changes, run the relevant
-drive and review and link screenshot evidence before marking Ready.
+Use the maintainer’s pipeline for merges. Follow the required checks and
+review rules under Other house rules.
+
+- If a task or pull request conflicts with an earlier design decision or repository rule, name that decision or rule in a pull request comment and apply `needs-decision`. Wait for a maintainer to explicitly approve or waive the conflict before merging. Passing checks do not waive it.

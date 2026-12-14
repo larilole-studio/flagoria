@@ -4,9 +4,17 @@ extends Resource
 
 const ANY_SPAWN_BIOME := -1
 const SIZE_LABELS := ["Small", "Medium", "Big"]
+const ISLAND_SIZE_LABELS := ["Small", "Medium", "Big", "Home Island"]
 const MEDIUM := 1
-# Island radius, archipelago spacing, archipelago island radius, world extent (tiles).
-const ISLAND_PRESETS := [[80, 80, 40, 512], [140, 112, 52, 768], [200, 144, 64, 1024]]
+const HOME_ISLAND := 3
+const HOME_WATER_BUFFER := 4.0
+# Island radius, archipelago spacing, outer island radius, world extent, home radius.
+const ISLAND_PRESETS := [
+	[80, 80, 40, 512, 0],
+	[140, 112, 52, 768, 0],
+	[200, 144, 64, 1024, 0],
+	[140, 112, 52, 768, 40],
+]
 const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 
 @export_storage var island_preset: bool = false
@@ -89,6 +97,8 @@ const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 # other squares are sea. Count 0 keeps one island per square in the extent.
 @export_range(0, 1024) var archipelago_spacing: int = 0
 @export_range(1, 512) var archipelago_island_radius: int = 24
+# 0 uses the outer island radius for every square, including in older saves.
+@export_range(0, 512) var home_island_radius: int = 0
 @export_range(0.0, 1.0, 0.05) var archipelago_jitter: float = 0.5
 @export_range(0, 4096) var archipelago_world_extent: int = 0
 @export_range(0, 256) var archipelago_island_count: int = 0
@@ -130,13 +140,7 @@ const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 # plus the biome's birch_chance (BiomeCatalog.PLANTS). Biomes on only.
 @export_range(-1.0, 2.0, 0.05) var birch_min_chance: float = 0.55
 
-# On-demand WFC building (#26). Width and height are the footprint in cells.
-# Style 0 keeps the stone piece tiles; style 1 remaps walls onto the moss set
-# and shifts the solve seed. The host sends the values used for each building.
 @export_group("Game")
-@export_range(5, 16) var building_width: int = 6
-@export_range(5, 16) var building_height: int = 5
-@export_range(0, 1) var building_style: int = 0
 ## Shared day/night cycle (#558). On for a new world. A save that does not
 ## name the field loads with the cycle on.
 @export var day_night_cycle: bool = true
@@ -186,9 +190,6 @@ const RANDOM_SPECS_SKIP := [
 	"chunk_width",
 	"chunk_height",
 	"chunk_refresh_frames",
-	"building_width",
-	"building_height",
-	"building_style",
 	"day_night_cycle",
 	"oceanic_altitude_bias",
 	"temperate_altitude_bias",
@@ -231,7 +232,7 @@ static func make_defaults() -> MapGenParams:
 
 static func make_world_defaults() -> MapGenParams:
 	var params := make_defaults()
-	params.set_island_size(MEDIUM)
+	params.set_island_size(HOME_ISLAND)
 	params.set_biome_size(MEDIUM)
 	params.starter_wood = true
 	return params
@@ -241,7 +242,13 @@ func island_size_choice() -> int:
 	if not island_preset or archipelago_island_count != 0:
 		return -1
 	return ISLAND_PRESETS.find(
-		[island_radius, archipelago_spacing, archipelago_island_radius, archipelago_world_extent]
+		[
+			island_radius,
+			archipelago_spacing,
+			archipelago_island_radius,
+			archipelago_world_extent,
+			home_island_radius
+		]
 	)
 
 
@@ -252,6 +259,7 @@ func set_island_size(choice: int) -> void:
 	archipelago_spacing = preset[1]
 	archipelago_island_radius = preset[2]
 	archipelago_world_extent = preset[3]
+	home_island_radius = preset[4]
 	archipelago_island_count = 0
 
 
@@ -308,6 +316,7 @@ func randomize_specs() -> void:
 	swamp_special_alt = sand_max_alt + _rand_range("swamp_gap")
 	island_falloff = _rand_range("island_falloff")
 	island_preset = false
+	home_island_radius = 0
 	# Shape: island (most common) or archipelago — mutually exclusive. Open
 	# (island_radius=0 and archipelago_spacing=0) is skipped: unlucky noise near
 	# the origin can still be all water even with a capped water_max_alt (#335).

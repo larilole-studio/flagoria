@@ -108,8 +108,7 @@ func _straight(map: TileMap, origin: Vector2i, ring: Array[Vector2i]) -> Diction
 		_ensure_cell(map, stand)
 		if map.has_wall(stand) or map._structures.has_cell(stand):
 			continue
-		var ground: Vector2i = map.predict_cell(stand)[0]
-		if not map.ground_is_walkable(ground):
+		if not WorldCellQueries.on_land(map, stand):
 			continue
 		return {"wall": at, "stand": stand}
 	return {}

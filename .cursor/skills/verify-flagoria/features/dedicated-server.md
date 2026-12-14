@@ -20,9 +20,6 @@ Drive: not player-facing
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`.
-
-- **Run.** Run `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` (or `./tools/verify.sh`) and read `artifacts/verify.log`.
 - **Proof.** Each header `-- test_server_port_from_args`, `-- test_dedicated_server_join`, `-- test_server_params_from_args`, `-- test_dedicated_server_params_file`, `-- test_params_mount_copy`, `-- test_server_quit`, `-- test_two_player_smoke` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.` `test_two_player_smoke` is the CI move proof. It does not click Host or Join. The menu pair in [Two-player Host/Join](./two-player-host-join.md) is a different drive and is not this check. [Join an address with an optional port](./join-port.md) clicks Join for one client and checks server seeds plus rendered ground; it is not two humans and not `test_two_player_smoke`. Time cost: `server_quit` ~4–8 s in verify, and about that for each netcode-stress run. `params_mount_copy` is file copies, under 0.2 s in verify.
 
 ## Gotchas

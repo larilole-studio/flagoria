@@ -27,10 +27,10 @@ saved.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: the two new tests add about
+Time cost: the two new tests add about
 0.4 s to `tools/verify.sh` with `--only=object_removals`.
 
-- **Run.** `./tools/verify.sh` and read `artifacts/verify.log` for
+- **Headless checks.**
   `-- test_object_removals_round_trip` and `-- test_object_removals_in_game`.
 - **Drive (live).** `bin/launch.sh drives/object_removals_save.gd --display
   --seed 7` stages a flower west and stones east of the hero south of the

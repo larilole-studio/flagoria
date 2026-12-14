@@ -21,11 +21,11 @@ func _run() -> void:
 	var map: WorldMap = main.get_node("World/worldMap")
 	var health: BuildingHealth = main.get_node("World/BuildingHealth")
 	var alerts: BuildingAlerts = main.get_node("CanvasLayer1/BuildingAlerts")
-	var deadline := Time.get_ticks_msec() + 40000
+	var budget := WaitBudget.new(40000)
 	var command_path := probe_out + ".hit"
 	var last_command := ""
 	var placement_id := 0
-	while game_active(main, deadline):
+	while game_active(main, budget):
 		var peers := main.multiplayer.get_peers()
 		if host and peers.size() == 1 and FileAccess.file_exists(command_path):
 			var command := FileAccess.get_file_as_string(command_path).strip_edges()

@@ -34,15 +34,13 @@ const DIR := "res://structures"
 const INVISIBLE_COLLISION_TILE := 1
 
 ## Placed cell -> [ground atlas, object atlas, placement id, hero exit].
-## NO_PLANT keeps generated ground or leaves the object layer empty.
 var _cells: Dictionary = {}
 ## Auto wall or tower-ring cell -> WallSolver entry.
 var _auto: Dictionary = {}
 ## Placement id -> name, owner, anchor and optional rotation, start_castle and hp.
 var _placed: Dictionary = {}
 var _footprints: Dictionary = {}  ## Placement id -> occupied cells.
-## Placement id -> its `team` flag cells, the towers TowerCapture watches.
-var _flags: Dictionary = {}
+var _flags: Dictionary = {}  ## Placement id -> capture cells.
 var _next_id := 1
 var _map: _WorldMap
 ## Placement id -> facing sprite at the anchor (#493).
@@ -75,11 +73,12 @@ func paint_object(cell: Vector2i) -> void:
 	var atlas := object_at(cell)
 	if atlas != _WorldMap.NO_PLANT:
 		var id := placement_at(cell)
-		var is_tower: bool = DefenseStats.TYPES.has(_placed[id]["name"])
-		var elevated := _art.has_sprite(id) and (_auto.has(cell) or is_tower)
-		var hidden := _production_sprites.has(id) or elevated
+		var kind: String = _placed[id]["name"]
+		var elevated := _art.has_sprite(id) and (_auto.has(cell) or DefenseStats.TYPES.has(kind))
+		var hidden := kind == "castle" or _production_sprites.has(id) or elevated
 		var alternative := INVISIBLE_COLLISION_TILE if hidden else 0
-		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas, alternative)
+		var painted_atlas := TileCatalog.CASTLE_KEEP_SOLID if kind == "castle" else atlas
+		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, painted_atlas, alternative)
 
 
 func placements() -> Dictionary:
@@ -172,10 +171,16 @@ func clear() -> void:
 
 
 func set_upgrade_level(id: int, level: int, hp: int) -> bool:
-	if not _placed.has(id) or not DefenseStats.TYPES.has(_placed[id]["name"]) or level != 1:
+	if not _placed.has(id):
 		return false
+	var kind: String = _placed[id]["name"]
+	if not BuildingLevels.valid_upgrade(kind, level):
+		return false
+	if DefenseStats.TYPES.has(kind):
+		_art.set_tower_level(id, level)
+	else:
+		_art.set_level_marker(_production_sprites.get(id), level)
 	_placed[id]["upgrade_level"] = level
-	_art.mark_upgraded(id)
 	set_building_hp(id, hp)
 	return true
 
@@ -225,7 +230,7 @@ func can_place(
 	var placed := Structure.rotated(structure, quarter_turns)
 	for cell: Vector2i in footprint(placed, anchor_cell):
 		var p: Array = _map.predict_cell(cell)
-		if not _map.ground_is_walkable(p[0]) or _map.has_bridge(cell):
+		if not WorldCellQueries.on_land(_map, cell):
 			found[WATER] = true
 		elif (
 			p[1] == TileCatalog.TREE
@@ -239,7 +244,7 @@ func can_place(
 			found[BUSH] = true
 		if _outside_world(cell):
 			found[OUT_OF_MAP] = true
-		if _cells.has(cell):
+		if _cells.has(cell) or _map.has_wall(cell):
 			found[OVERLAPS_STRUCTURE] = true
 		if actors and _overlaps_player(players, cell):
 			found[OVERLAPS_PLAYER] = true
@@ -341,7 +346,7 @@ func replace_from_host(list: Array) -> int:
 			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
 				var hp := int(entry[6])
 				if hp > 0 or (hp == 0 and _placed[placed_id].get("start_castle", false)):
-					if entry.size() < 8 or entry[7] != 1 or not set_upgrade_level(placed_id, 1, hp):
+					if entry.size() < 8 or not set_upgrade_level(placed_id, int(entry[7]), hp):
 						set_building_hp(placed_id, hp)
 	return _placed.size()
 
@@ -382,12 +387,12 @@ func _write(
 		if not o.is_empty():
 			var tile: String = o["tile"]
 			var attrs: PackedStringArray = o["attributes"]
-			if "auto" in attrs and _remember_auto(placed, anchor_cell, cell, tile, attrs):
-				pass
-			else:
-				if "team" in attrs and tile.begins_with("PROP_FLAG_"):
-					tile = OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG)
-					flags.append(cell)
+			if "team" in attrs and tile.begins_with("PROP_FLAG_"):
+				flags.append(cell)
+				tile = OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG)
+			elif "team" in attrs and tile == "WALL_GATE_H":
+				flags.append(cell)
+			if "auto" not in attrs or not _remember_auto(placed, anchor_cell, cell, tile, attrs):
 				object = _atlas(tile)
 		_cells[cell] = [ground, object, id, "hero_exit" in o.get("attributes", [])]
 		occupied.append(cell)
@@ -417,6 +422,8 @@ func _write(
 	elif is_sawmill:
 		_map.sawmill_production.register_sawmill(id)
 		_production_sprites[id] = SawmillAnim.attach(_map, id, anchor_cell - placed.anchor, turns)
+	if BuildingLevels.supports(structure.name):
+		_art.attach_production(id, structure.name, owner, _production_sprites[id])
 	if not flags.is_empty():
 		_flags[id] = flags
 	if not is_mine and not is_sawmill:
@@ -451,7 +458,6 @@ func _remember_auto(
 
 
 func towers() -> Dictionary:
-	## Placement id -> its `team` flag cells, for placements that have one.
 	return _flags.duplicate(true)
 
 
@@ -466,9 +472,11 @@ func set_owner(id: int, owner: int) -> void:
 	if not _placed.has(id):
 		return
 	_placed[id]["owner"] = owner
-	_art.update_owner(id, owner, DefenseStats.TYPES.has(_placed[id]["name"]))
+	_art.update_owner(id, owner, _placed[id]["name"], _production_sprites.get(id))
 	var flag := _atlas(OWNER_FLAGS.get(owner, OTHER_OWNER_FLAG))
 	for cell: Vector2i in _flags.get(id, []):
+		if _auto.has(cell):
+			continue  # A capture point on a solved gate does not replace its wall tile.
 		_cells[cell][1] = flag
 		_map._predict_cache.erase(cell)
 		if _map.get_cell_source_id(1, cell) != -1:
@@ -478,8 +486,8 @@ func set_owner(id: int, owner: int) -> void:
 
 
 static func footprint(structure: Structure, anchor_cell: Vector2i) -> Dictionary:
-	var reserve_entrance := structure.name in [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL]
-	return structure.footprint_at(anchor_cell, reserve_entrance)
+	var reserve_all := [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL, BuildCosts.BARRACKS]
+	return structure.footprint_at(anchor_cell, structure.name in reserve_all)
 
 
 func _outside_world(cell: Vector2i) -> bool:

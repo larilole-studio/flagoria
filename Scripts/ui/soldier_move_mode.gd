@@ -19,6 +19,7 @@ var send_destination: Callable
 
 var _banner: PanelContainer
 var _label: Label
+var _cancel_button: Button
 var _pointer := NO_POINTER
 var _pressed_at := Vector2.ZERO
 var _remaining := 0.0
@@ -28,10 +29,12 @@ func _ready() -> void:
 	layer = 7
 	_banner = PanelContainer.new()
 	_banner.name = "Banner"
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.add_theme_stylebox_override("panel", _frame(RadialMenu.INK, RadialMenu.SAGE))
 	add_child(_banner)
 	var row := HBoxContainer.new()
 	row.name = "Actions"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 8)
 	_banner.add_child(row)
 	_label = Label.new()
@@ -39,19 +42,20 @@ func _ready() -> void:
 	_label.add_theme_font_size_override("font_size", 8)
 	_label.add_theme_color_override("font_color", RadialMenu.GOLD)
 	row.add_child(_label)
-	var cancel_button := Button.new()
-	cancel_button.name = "Cancel"
-	cancel_button.text = "Cancel"
-	cancel_button.focus_mode = Control.FOCUS_NONE
-	cancel_button.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
-	cancel_button.add_theme_font_size_override("font_size", 8)
-	cancel_button.add_theme_stylebox_override("normal", _frame(RadialMenu.FACE, RadialMenu.SAGE))
-	cancel_button.add_theme_stylebox_override("hover", _frame(RadialMenu.FACE, RadialMenu.GOLD))
-	cancel_button.add_theme_stylebox_override(
+	_cancel_button = Button.new()
+	_cancel_button.name = "Cancel"
+	_cancel_button.text = "Cancel"
+	_cancel_button.focus_mode = Control.FOCUS_NONE
+	_cancel_button.custom_minimum_size.y = 24
+	_cancel_button.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
+	_cancel_button.add_theme_font_size_override("font_size", 8)
+	_cancel_button.add_theme_stylebox_override("normal", _frame(RadialMenu.FACE, RadialMenu.SAGE))
+	_cancel_button.add_theme_stylebox_override("hover", _frame(RadialMenu.FACE, RadialMenu.GOLD))
+	_cancel_button.add_theme_stylebox_override(
 		"pressed", _frame(RadialMenu.SELECTED_FACE, RadialMenu.GOLD)
 	)
-	cancel_button.pressed.connect(cancel)
-	row.add_child(cancel_button)
+	_cancel_button.pressed.connect(cancel)
+	row.add_child(_cancel_button)
 	_banner.resized.connect(_position_banner)
 	get_viewport().size_changed.connect(_position_banner)
 	_position_banner()
@@ -104,7 +108,7 @@ func _input(event: InputEvent) -> void:
 
 func _press(pointer: int, at: Vector2, pressed: bool) -> void:
 	if pressed:
-		if _banner.get_global_rect().has_point(at) or hud_at.call(at):
+		if _cancel_button.get_global_rect().has_point(at) or hud_at.call(at):
 			return
 		get_viewport().set_input_as_handled()
 		if active and _pointer == NO_POINTER:

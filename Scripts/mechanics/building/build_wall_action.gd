@@ -10,6 +10,7 @@ var _mode: Label
 func setup(hud: CanvasLayer, action: Callable) -> void:
 	_button = Button.new()
 	_button.name = "WallAction"
+	_button.add_to_group(&"precise_hud_hit")
 	_button.hide()
 	hud.add_child(_button)
 	_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)

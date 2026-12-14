@@ -11,6 +11,7 @@ const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 var _archipelago_active_squares: Dictionary = {}
 var _archipelago_count_limited: bool = false
 var _map: _WorldMap
+var _home_centre := Vector2.ZERO
 
 
 func _init(map: _WorldMap) -> void:
@@ -55,19 +56,22 @@ func archipelago_altitude(cell: Vector2i, alt: float) -> float:
 		floori(float(cell.y) / _map.archipelago_spacing)
 	)
 	if _archipelago_count_limited:
-		var local := cell - square * _map.archipelago_spacing
-		if not _archipelago_active_squares.has(square) or local.x == 0 or local.y == 0:
+		return _count_limited_altitude(cell, square, alt)
+	var home_radius := _map.home_island_radius
+	if home_radius > 0:
+		var distance := Vector2(cell).distance_to(_home_centre)
+		if distance <= home_radius:
+			var home := distance / float(home_radius)
+			return alt + _map.island_falloff * (1.0 - home * home)
+		# Jitter and altitude noise can bring two shores together. Keep a
+		# channel around the home island while retaining the outer centres.
+		if distance <= home_radius + MapGenParams.HOME_WATER_BUFFER:
 			return _map.water_max_alt - 1.0
-		var own := (
-			Vector2(cell).distance_to(archipelago_centre(square))
-			/ float(_map.archipelago_island_radius)
-		)
-		return alt + _map.island_falloff * (1.0 - own * own)
 	var nearest := INF
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
 			var sq := square + Vector2i(dx, dy)
-			if not archipelago_square_active(sq):
+			if (home_radius > 0 and sq == Vector2i.ZERO) or not archipelago_square_active(sq):
 				continue
 			var centre := archipelago_centre(sq)
 			nearest = minf(nearest, Vector2(cell).distance_to(centre))
@@ -75,6 +79,17 @@ func archipelago_altitude(cell: Vector2i, alt: float) -> float:
 		return _map.water_max_alt - 1.0 if _map.use_archipelago_preset else alt
 	var d := nearest / float(_map.archipelago_island_radius)
 	return alt + _map.island_falloff * (1.0 - d * d)
+
+
+func _count_limited_altitude(cell: Vector2i, square: Vector2i, alt: float) -> float:
+	var local := cell - square * _map.archipelago_spacing
+	if not _archipelago_active_squares.has(square) or local.x == 0 or local.y == 0:
+		return _map.water_max_alt - 1.0
+	var radius := _map.archipelago_island_radius
+	if square == Vector2i.ZERO and _map.home_island_radius > 0:
+		radius = _map.home_island_radius
+	var distance := Vector2(cell).distance_to(archipelago_centre(square)) / float(radius)
+	return alt + _map.island_falloff * (1.0 - distance * distance)
 
 
 func archipelago_centre(square: Vector2i) -> Vector2:
@@ -136,6 +151,7 @@ func _rebuild_archipelago_active_squares() -> void:
 	## are the squares inside archipelago_world_extent, or a box around the
 	## origin big enough for the count when the extent is 0. The spawn square
 	## (0, 0) is always kept; the rest are taken nearest-first.
+	_home_centre = archipelago_centre(Vector2i.ZERO)
 	_archipelago_active_squares.clear()
 	_archipelago_count_limited = false
 	if _map.archipelago_spacing <= 0 or _map.archipelago_island_count <= 0:

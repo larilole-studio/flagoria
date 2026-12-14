@@ -26,9 +26,37 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 	if v4.get_size() != v3.get_size():
 		printerr("FAIL structure_final_tiles: atlas size %s != %s" % [v4.get_size(), v3.get_size()])
 		return 1
+	# The widened generated canopies keep their atlas coordinates.
+	var redrawn := {
+		TileCatalog.TREE: true,
+		TileCatalog.TREE_BUSHY: true,
+		TileCatalog.PINE: true,
+		TileCatalog.TREE_BIRCH_TOP: true,
+	}
+	var cleaned_tree_bases := [
+		TileCatalog.TREE_PINE_BOTTOM,
+		TileCatalog.TREE_BIRCH_BOTTOM,
+		TileCatalog.TREE_APPLE_BOTTOM,
+		TileCatalog.TREE_AUTUMN_BOTTOM,
+		TileCatalog.TREE_OAK_TALL_BOTTOM,
+		TileCatalog.TREE_BIG_OAK_BL,
+		TileCatalog.TREE_BIG_OAK_BR,
+		TileCatalog.TREE_PINE_SMALL,
+		TileCatalog.STUMP,
+	]
+	var restyled_ground := {
+		TileCatalog.GRASS_A: true,
+		TileCatalog.GRASS_B: true,
+		TileCatalog.GRASS_C: true,
+		TileCatalog.GRASS_D: true,
+		TileCatalog.SAND: true,
+		TileCatalog.SWAMP: true,
+		TileCatalog.SWAMP_SPECIAL: true,
+	}
 	# Wall fronts and their collars have new perspective art.
-	var redrawn := {}
 	for tile_name: String in TileCatalog.TILES:
+		if tile_name.begins_with("ISLAND_BLOB_"):
+			restyled_ground[TileCatalog.TILES[tile_name]["atlas"]] = true
 		if (
 			tile_name.begins_with("WALL_")
 			or tile_name.begins_with("PALISADE_")
@@ -38,9 +66,12 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 	var cols := v4.get_width() / 16
 	var rows := v4.get_height() / 16
 	var fail := 0
+	var coast_ink := Color("#2a2238")
+	var cast_ink := Color("#3d3a5c")
 	for cy in rows:
 		for cx in cols:
-			if redrawn.has(Vector2i(cx, cy)):
+			var atlas := Vector2i(cx, cy)
+			if redrawn.has(atlas):
 				continue
 			var ox := cx * 16
 			var oy := cy * 16
@@ -58,7 +89,15 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 				for x in 16:
 					var p3 := v3.get_pixel(ox + x, oy + y)
 					var p4 := v4.get_pixel(ox + x, oy + y)
-					if p3 != p4:
+					var recolored := (
+						restyled_ground.has(atlas)
+						and p3.a == p4.a
+						and (p3 == coast_ink) == (p4 == coast_ink)
+					)
+					var foot_mark_removed := (
+						atlas in cleaned_tree_bases and p3 == cast_ink and p4.a == 0.0
+					)
+					if p3 != p4 and not recolored and not foot_mark_removed:
 						printerr(
 							(
 								"FAIL structure_final_tiles: cell (%d,%d) pixel (%d,%d) changed"

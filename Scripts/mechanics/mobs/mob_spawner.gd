@@ -362,15 +362,13 @@ func opening_roster(world: TileMap, origin: Vector2i, seed_value: int, rate: flo
 	## True when every planned mob is still here and no player body exists
 	## yet. A later castle may clear trees and change the plan; a death or
 	## a player already in the world means this set must stay.
-	if mobs().size() != plan(world, origin, seed_value, rate).size():
-		return false
 	var parent := world.get_parent()
 	if parent == null:
 		return false
 	for child in parent.get_children():
 		if child is CharacterBody2D:
 			return false
-	return true
+	return mobs().size() == plan(world, origin, seed_value, rate).size()
 
 
 func spawn_for_world(
@@ -392,18 +390,22 @@ func spawn_for_world(
 	var plans := plan(world, origin, seed_value, rate)
 	for i in plans.size():
 		var p: Dictionary = plans[i]
-		(
-			spawner
-			. spawn(
-				{
-					"name": "mob_%d" % i,
-					"type": p["type"],
-					"pos": world.map_to_local(p["cell"]),
-					"seed": hash(Vector2i(seed_value, i)),
-				}
-			)
+		spawn_on_land(
+			{
+				"name": "mob_%d" % i,
+				"type": p["type"],
+				"pos": world.map_to_local(p["cell"]),
+				"seed": hash(Vector2i(seed_value, i)),
+			}
 		)
-	return plans.size()
+	return mobs().size()
+
+
+func spawn_on_land(data: Dictionary) -> Mob:
+	var at := to_global(data["pos"])
+	if multiplayer.is_server() and WorldCellQueries.position_on_land(_world(), at, false):
+		return spawner.spawn(data) as Mob
+	return null
 
 
 func clear_mobs() -> void:
@@ -464,18 +466,14 @@ func run_ambient_tick() -> Dictionary:
 		if node is Mob and not (node as Mob).is_queued_for_deletion():
 			node.queue_free()
 	for item in plan["spawn"]:
-		var cell: Vector2i = item["cell"]
 		var index := int(str(item["name"]).trim_prefix("mob_a_"))
-		(
-			spawner
-			. spawn(
-				{
-					"name": item["name"],
-					"type": item["type"],
-					"pos": world.map_to_local(cell),
-					"seed": hash(Vector2i(_map_seed(), index)),
-				}
-			)
+		spawn_on_land(
+			{
+				"name": item["name"],
+				"type": item["type"],
+				"pos": world.map_to_local(item["cell"]),
+				"seed": hash(Vector2i(_map_seed(), index)),
+			}
 		)
 	return plan
 

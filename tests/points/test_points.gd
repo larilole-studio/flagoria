@@ -138,8 +138,8 @@ func _test_points_sync() -> int:
 	cmp.multiplayer_peer = cpeer
 	var me := cpeer.get_unique_id()
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	if not await _client_connected(smp, cpeer):
@@ -226,8 +226,8 @@ func _test_points_scoreboard_two_players() -> int:
 	var me := cpeer.get_unique_id()
 	c_panel.bind(c_points, me)
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	if not await _client_connected(smp, cpeer):
@@ -317,8 +317,8 @@ func _test_points_scoreboard_late_join() -> int:
 	cmp.multiplayer_peer = cpeer
 	var me := cpeer.get_unique_id()
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	if not await _client_connected(smp, cpeer):
@@ -402,8 +402,8 @@ func _test_points_scoreboard_four_players() -> int:
 	smp.multiplayer_peer = speer
 	var clients: Array = []
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 8000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(8000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	for i in 3:
@@ -581,8 +581,8 @@ func _test_points_mob_kill_once() -> int:
 			c_seen.append([peer_id, total, amount, reason])
 	)
 	var wait := func(cond: Callable) -> bool:
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not cond.call():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not cond.call():
 			await process_frame
 		return cond.call()
 	if not await _client_connected(smp, cpeer):
@@ -739,6 +739,7 @@ func _test_points_kill_late_join() -> int:
 	var probes: Array[Dictionary] = []
 	var start_joiner := func(i: int) -> String:
 		var out := dir.path_join("p%d.json" % i)
+		mark_host_listening(out)
 		probes.append(spawn_probe("res://tests/late_join_probe.gd", out, ["--port=%d" % port]))
 		return out
 	var read := read_probe_result
@@ -748,14 +749,13 @@ func _test_points_kill_late_join() -> int:
 		return s.get("origin") != null and s.get("players", {}).has(s.get("id"))
 	if fail == 0:
 		var first: String = start_joiner.call(1)
-		if not await wait.call(
+		if not await wait.call(joined.bind(first), 18000):
+			printerr("FAIL points_kill_late_join first joiner did not start: ", read.call(first))
+			fail += 1
+		elif not await wait.call(
 			func() -> bool:
 				var s: Dictionary = read.call(first)
-				return (
-					joined.call(first)
-					and s.get("host_points") == paid
-					and s.get("mobs") == server_mobs
-				),
+				return s.get("host_points") == paid and s.get("mobs") == server_mobs,
 			8000
 		):
 			printerr(
@@ -813,14 +813,16 @@ func _test_points_kill_late_join() -> int:
 				fail += 1
 			else:
 				var second: String = start_joiner.call(2)
-				if not await wait.call(
+				if not await wait.call(joined.bind(second), 18000):
+					printerr(
+						"FAIL points_kill_late_join second joiner did not start: ",
+						read.call(second)
+					)
+					fail += 1
+				elif not await wait.call(
 					func() -> bool:
 						var s: Dictionary = read.call(second)
-						return (
-							joined.call(second)
-							and s.get("mobs") == server_mobs
-							and s.get("host_points") == paid
-						),
+						return s.get("mobs") == server_mobs and s.get("host_points") == paid,
 					8000
 				):
 					printerr(

@@ -15,9 +15,7 @@ A pixel-art tower is the project, window and Android launcher icon.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`.
-
-- **Run.** `./.cursor/skills/verify-flagoria/bin/drive-verify.sh`. The generator smoke step prints `PASS app icon and 3 launcher icons` (the project icon and each Android launcher key with its square size). Time cost: under a second inside `tools/verify.sh`.
+- **Proof.** The generator smoke step prints `PASS app icon and 3 launcher icons` (the project icon and each Android launcher key with its square size). Time cost: under a second inside `tools/verify.sh`.
 
 ## Gotchas
 

@@ -79,8 +79,8 @@ func _test_player_respawn_no_snapback() -> int:
 		for i in 20:
 			await physics_frame
 		s_copy.health.take_damage(s_copy.health.max_health)
-		var until := Time.get_ticks_msec() + 5000
-		while Time.get_ticks_msec() < until and not owner_copy.health.is_dead():
+		var budget := WaitBudget.new(5000)
+		while budget.has_time() and not owner_copy.health.is_dead():
 			await physics_frame
 		for i in 10:
 			await physics_frame
@@ -180,6 +180,7 @@ func _test_player_respawn_hold_before_first_sync() -> int:
 	await process_frame
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
+	scene.get_node("World/worldMap").apply_map_params(_inland_params(11))
 	var copy = load("res://Scripts/player/character_body_2d.tscn").instantiate()
 	copy.name = "2"  # owned by peer 2; this (offline) peer is the server
 	scene.get_node("World").add_child(copy)

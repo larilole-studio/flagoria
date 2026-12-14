@@ -8,6 +8,13 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const SETTLE_FRAMES := 8
 
 
+func host_from_menu() -> void:
+	# The solver fixture uses the short east-west channel on Medium.
+	var params: MapGenParams = root.get_node("MapGen").params
+	params.set_island_size(MapGenParams.MEDIUM)
+	await super.host_from_menu()
+
+
 func run() -> void:
 	step("separate")
 	if not await start_game() or not await settle():

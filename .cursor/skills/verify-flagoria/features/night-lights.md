@@ -16,9 +16,8 @@ At night a gold pool sits on each player and on castles, towers and guard posts.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits 0. Time cost: the two headless tests add under 0.1 s to `tools/verify.sh`. The live drive is about 30 s with `--display`.
+Time cost: the two headless tests add under 0.1 s to `tools/verify.sh`. The live drive is about 30 s with `--display`.
 
-- **Run.** `./tools/verify.sh`.
 - **Proof.** `-- test_night_lights_energy` and `-- test_night_lights_cap` with no `FAIL` after them.
 - **Drive (live).** `bin/launch.sh drives/night_lights.gd --seed 11 --display`. Shot `night-lights` is the hero beside the starting castle. Both are lit. The ground between them is darker than either pool.
 

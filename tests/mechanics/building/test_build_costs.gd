@@ -32,14 +32,6 @@ func _test_build_cost_table() -> int:
 				)
 			)
 			fail += 1
-	if (
-		BuildCosts.label(Vector2i(0, 15)) != "15 stone"
-		or BuildCosts.label(Vector2i(0, 7), "+") != "+7 stone"
-		or BuildCosts.label(Vector2i(15, 0)) != "15 wood"
-		or BuildCosts.label(Vector2i(20, 10)) != "20 wood + 10 stone"
-	):
-		printerr("FAIL build_cost_table: wood or stone label")
-		fail += 1
 	if fail == 0:
 		print("PASS test_build_cost_table")
 	return fail

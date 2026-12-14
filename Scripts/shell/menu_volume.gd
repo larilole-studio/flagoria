@@ -2,9 +2,14 @@ extends RefCounted
 ## Binds the menu volume controls to AudioSettings.
 
 
-static func bind_controls(menu: PanelContainer) -> void:
+static func bind_controls(menu: Control) -> void:
 	bind_slider(menu.music_volume, menu.music_value, "Music")
 	bind_slider(menu.sfx_volume, menu.sfx_value, "SFX")
+
+
+static func refresh_controls(menu: Control) -> void:
+	refresh_slider(menu.music_volume, menu.music_value, "Music")
+	refresh_slider(menu.sfx_volume, menu.sfx_value, "SFX")
 
 
 static func bind_slider(slider: HSlider, label: Label, bus: String) -> void:

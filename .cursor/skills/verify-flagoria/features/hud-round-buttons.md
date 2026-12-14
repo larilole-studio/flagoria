@@ -10,7 +10,7 @@ Map and Menu start on the top edge. Attack mirrors the joystick, with Run and th
 
 ## Sub-features
 
-- `hud-round-arc` Map sits beside Menu, and Buildings sits beside the Attack, Run and tool wheel cluster, with clear space around the tap targets (`-- test_hud_no_overlap` and live drive). Run is a smaller neighbour of the attack button.
+- `hud-round-arc` `-- test_hud_no_overlap` and the live drive cover the default positions above. See [HUD customization](./hud-customize.md) for editing positions and [Sage HUD discs](./hud-button-styles.md) for shared styling.
 - `hud-build-list` Buildings opens the centered picker. A single tap explains a choice, double tap confirms, and an outside tap dismisses. The fixture checks that map movement and the pause button are blocked while the picker is open (`-- test_hud_round_buttons`, `-- test_build_picker_switches_tool`).
 - `hud-build-saved-layout` If a saved layout would put another HUD target over Buildings, the opener shifts clear. The regression test loads a wide saved layout in a narrower viewport, checks that all options are accessible, and dismisses the picker (`-- test_build_picker_saved_layout_tap`).
 - `hud-no-overlap` All visible tap targets stay inside the viewport and clear of one another at phone, desktop and tablet sizes. The test opens Buildings, Scores and the tool wheel, and repeats the default and Buildings states with a saved custom layout (`-- test_hud_no_overlap`).
@@ -22,9 +22,9 @@ Map and Menu start on the top edge. Attack mirrors the joystick, with Run and th
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_hud_round_buttons` is about 0.8 s in `tools/verify.sh`. The live drive is about 25 s under xvfb.
+Time cost: `test_hud_round_buttons` is about 0.8 s in `tools/verify.sh`. The live drive is about 25 s under xvfb.
 
-- **Run.** `./tools/verify.sh`, or `godot --headless --path . --script res://tests/run_tests.gd -- --only=hud_round_buttons,hud_no_overlap,build_picker_saved_layout_tap`.
+- **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=hud_round_buttons,hud_no_overlap,build_picker_saved_layout_tap`.
 - **Proof.** `PASS test_hud_round_buttons`, `PASS test_hud_no_overlap` and `PASS test_build_picker_saved_layout_tap`.
 - **Drive (live).** `bin/launch.sh drives/hud_round_buttons.gd --seed 49 --display` captures `match-start`, `building-list` with the Barracks explanation, `building-dismissed` after a blocked pause-button tap, `building-selected` after confirming Plank, `parchment`, and `interact`.
 

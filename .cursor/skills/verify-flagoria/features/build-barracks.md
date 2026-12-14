@@ -3,6 +3,7 @@
 Drive: drives/build_barracks.gd
 Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/construction_placer.gd
+Source: Scripts/mechanics/structures/structure_placer.gd
 
 Interact-mode Barracks tool places `structures/barracks.txt` for 20 wood and 10 stone (#556).
 The preview greens the full rotated footprint and charges 20 wood and 10 stone when `commit`
@@ -11,7 +12,8 @@ will place. On release, placement goes through `ConstructionPlacer`
 is not a flag tower: `StructurePlacer.towers()` does not list it. Land only; no
 overlap with structures, players or water. Rotation follows #493. In multiplayer
 the host validates and syncs through `StructureRequests`, including late joiners
-and world saves. Soldier training is #553.
+and world saves. The barracks reserves all 20 cells and preserves the terrain beneath
+them (#1078). Soldier training is #553.
 
 ## Sub-features
 
@@ -33,13 +35,17 @@ and world saves. Soldier training is #553.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: unit tests about 2 s together;
+Time cost: unit tests about 2 s together;
 `test_barracks_save_round_trip` about 0.5 s; `test_barracks_build_two_players`
 about 8–12 s per stress run. Drive about 25–45 s under xvfb.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_placement,barracks_not_a_tower,build_picker_buttons,barracks_save_round_trip,barracks_build_two_players`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=barracks_keeps_native_ground,building_seam_placement,barracks_not_a_tower,build_picker_buttons,barracks_save_round_trip,barracks_build_two_players`.
 - **Proof.** `PASS test_building_seam_placement`, `PASS test_barracks_not_a_tower`, `PASS test_build_picker_buttons`, `PASS test_barracks_save_round_trip`, and `PASS test_barracks_build_two_players` with no `FAIL` after them.
+- **Blueprint regression.** `PASS test_barracks_keeps_native_ground` covers the 5×4 footprint, gate anchor, four hero exits, and absence of ground paint.
 - **Drive (live).** `bin/launch.sh drives/build_barracks.gd --seed 11 --display`.
+  Compare `barracks-grass-before`, `barracks-placed`, and `barracks-loaded`. The
+  same grass should reach the walls after placement and reload. The drive checks
+  the drawn terrain, occupied cells, and owner entry behavior in both states.
 
 ## Gotchas
 

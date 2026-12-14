@@ -17,3 +17,5 @@ AGENTS.md
 .github/ISSUE_TEMPLATE/*
 .cursor/skills/verify-flagoria/*.md
 .cursor/skills/verify-flagoria/features/*
+.agents/skills/*
+.claude/skills/*

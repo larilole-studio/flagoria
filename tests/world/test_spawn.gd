@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Player spawn on reachable land (Scripts/world/spawn_finder.gd resolve_player_spawn).
 
+const MAIN_SCENE := preload("res://flagoria_main.tscn")
+
 
 func _test_spawn_on_land() -> int:
 	print("-- test_spawn_on_land")
@@ -367,7 +369,7 @@ func _test_spawn_presets_and_starter_wood() -> int:
 	var map_gen := root.get_node("MapGen")
 	var previous: MapGenParams = map_gen.params
 	var failures := 0
-	for scenario in [[11, 0, 0], [42, 1, 2], [99, 2, 3], [42, 1, 1]]:
+	for scenario in [[11, 0, 0], [42, 1, 2], [99, 2, 3], [42, 1, 1], [42, 3, -1]]:
 		var params := MapGenParams.make_world_defaults()
 		params.set_island_size(scenario[1])
 		params.spawn_biome = scenario[2]
@@ -376,13 +378,14 @@ func _test_spawn_presets_and_starter_wood() -> int:
 		params.temperature_seed = scenario[0] + 2
 		params.items_seed = scenario[0] + 3
 		params.biome_seed = scenario[0] + 4
-		# The last case needs an actual grove, with every natural wood source off.
-		if scenario[2] == 1:
+		# Force a fallback grove with every natural wood source off.
+		var force_grove: bool = scenario[2] == 1 or scenario[1] == 3
+		if force_grove:
 			params.bush_min_chance = 2.0
 			params.tree_min_chance = 2.0
 			params.pine_min_chance = 2.0
 			params.swamp_bush_min_chance = 2.0
-		var scene = load("res://flagoria_main.tscn").instantiate()
+		var scene = MAIN_SCENE.instantiate()
 		root.add_child(scene)
 		await process_frame
 		if scene.setup_server(params, _free_udp_port()) != OK:
@@ -399,12 +402,12 @@ func _test_spawn_presets_and_starter_wood() -> int:
 					var plant: InteractableType = world.choppable(stand + offset)
 					if plant != null and plant.amount_of(Inventory.WOOD) > 0:
 						found_wood = true
-			var beyond := Vector2i([513, 769, 1025][scenario[1]], 0)
+			var beyond := Vector2i([513, 769, 1025, 769][scenario[1]], 0)
 			if (
-				world.biome_at(spawn) != scenario[2]
+				(scenario[2] >= 0 and world.biome_at(spawn) != scenario[2])
 				or not found_wood
-				or world.archipelago_island_radius != [40, 52, 64][scenario[1]]
-				or world.archipelago_spacing != [80, 112, 144][scenario[1]]
+				or world.archipelago_island_radius != [40, 52, 64, 52][scenario[1]]
+				or world.archipelago_spacing != [80, 112, 144, 112][scenario[1]]
 				or not world.is_open_sea(beyond)
 			):
 				printerr(
@@ -414,13 +417,16 @@ func _test_spawn_presets_and_starter_wood() -> int:
 					)
 				)
 				failures += 1
-			if scenario[2] == 1:
+			if force_grove:
 				var round_trip := MapGenParams.new()
 				round_trip.from_dict(
 					JSON.parse_string(JSON.stringify(scene.world_params.to_dict()))
 				)
 				world.apply_map_params(round_trip)
 				world.generate_chunk(world.map_to_local(spawn))
+				if scenario[1] == 3 and round_trip.island_size_choice() != 3:
+					printerr("FAIL spawn_presets_and_starter_wood: Home Island did not round-trip")
+					failures += 1
 				if round_trip.starter_grove.is_empty():
 					printerr("FAIL spawn_presets_and_starter_wood: no persisted fallback grove")
 					failures += 1
@@ -438,4 +444,52 @@ func _test_spawn_presets_and_starter_wood() -> int:
 	map_gen.params = previous
 	if failures == 0:
 		print("PASS test_spawn_presets_and_starter_wood")
+	return failures
+
+
+func _test_home_island_width() -> int:
+	print("-- test_home_island_width")
+	const STEPS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+	var scene = MAIN_SCENE.instantiate()
+	root.add_child(scene)
+	var world: TileMap = scene.get_node("World/worldMap")
+	var failures := 0
+	for seed_value in [11, 42, 99]:
+		var params := MapGenParams.make_world_defaults()
+		params.altitude_seed = seed_value
+		params.moisture_seed = seed_value + 1
+		params.temperature_seed = seed_value + 2
+		params.items_seed = seed_value + 3
+		params.biome_seed = seed_value + 4
+		world.apply_map_params(params)
+		var spawn: Vector2i = world.resolve_player_spawn()
+		var centre := Vector2i(world.archipelago_centre(Vector2i.ZERO).round())
+		# Flood the landmass from the actual spawn, ignoring foliage. Stop if
+		# it already exceeds the width budget.
+		var bounds := Rect2i(spawn, Vector2i.ONE)
+		var land := {spawn: true}
+		var queue: Array[Vector2i] = [spawn]
+		var head := 0
+		while head < queue.size() and maxi(bounds.size.x, bounds.size.y) <= 80:
+			var cell := queue[head]
+			head += 1
+			bounds = bounds.expand(cell).expand(cell + Vector2i.ONE)
+			for direction in STEPS:
+				var next: Vector2i = cell + direction
+				if not land.has(next) and world.predict_cell(next)[0] != TileCatalog.WATER:
+					land[next] = true
+					queue.append(next)
+		print("home island seed %d: %d x %d tiles" % [seed_value, bounds.size.x, bounds.size.y])
+		if (
+			not land.has(centre)
+			or mini(bounds.size.x, bounds.size.y) < 60
+			or maxi(bounds.size.x, bounds.size.y) > 80
+		):
+			printerr(
+				"FAIL home_island_width: seed %d has wrong spawn or landmass size" % seed_value
+			)
+			failures += 1
+	scene.queue_free()
+	if failures == 0:
+		print("PASS test_home_island_width")
 	return failures

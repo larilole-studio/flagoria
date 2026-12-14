@@ -4,7 +4,9 @@ extends "res://tests/helpers/test_helpers.gd"
 const MAIN := preload("res://flagoria_main.tscn")
 const MENU := "CanvasLayer2/MainMenu"
 const WORLDS_BUTTON := MENU + "/MarginContainer/VBoxContainer/WorldsButton"
-const MOB_RATE := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/GameplayScroll/Rows/MobRateRow/MobRate"
+const WORLDS_MARGIN := "CanvasLayer2/WorldsPanel/Margin"
+const GAMEPLAY_BUTTON := WORLDS_MARGIN + "/VBox/Body/Actions/GameplaySettingsButton"
+const MOB_RATE := WORLDS_MARGIN + "/GameplaySettings/GameplayScroll/Rows/MobRateRow/MobRate"
 
 
 func _test_audio_settings() -> int:
@@ -117,6 +119,7 @@ func check_settings_restart(scene: Node, audio: Node) -> int:
 	DirAccess.remove_absolute(game.save_path)
 	game.load_from_disk()
 	scene.get_node(WORLDS_BUTTON).pressed.emit()
+	scene.get_node(GAMEPLAY_BUTTON).pressed.emit()
 	scene.get_node(MOB_RATE).value = 0.75
 
 	var audio_cfg := ConfigFile.new()
@@ -134,6 +137,7 @@ func check_settings_restart(scene: Node, audio: Node) -> int:
 	game.load_from_disk()
 	var restarted := await mount_ui_scene(MAIN, root.size, 1)
 	restarted.get_node(WORLDS_BUTTON).pressed.emit()
+	restarted.get_node(GAMEPLAY_BUTTON).pressed.emit()
 	var menu = restarted.get_node(MENU)
 	var rate: HSlider = restarted.get_node(MOB_RATE)
 	var ok: bool = (
