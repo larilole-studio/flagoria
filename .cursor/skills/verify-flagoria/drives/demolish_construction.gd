@@ -30,6 +30,7 @@ func run() -> void:
 
 	step("place a tower through Buildings")
 	await click(BUILDINGS)
+	await snapshot("demolish-control")
 	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var start_cell := map.local_to_map(map.to_local(interaction.to_world(center)))
@@ -56,9 +57,16 @@ func demonstrate_demolition(
 
 	step("arm Demolish from Sword with one tap on the side control")
 	await arm_demolish()
-	var prompt := current_scene.get_node_or_null(PROMPT) as Control
+	var prompt := current_scene.get_node_or_null(PROMPT) as PanelContainer
 	var radial := current_scene.get_node(BuildPlacement.RADIAL_PATH) as RadialMenu
-	if not started_in_sword or prompt == null or not prompt.visible or radial.visible:
+	var target := map.get_global_transform_with_canvas() * map.map_to_local(anchor)
+	if (
+		not started_in_sword
+		or prompt == null
+		or radial.visible
+		or not _edge_control_is_clear(PROMPT, target)
+		or not _edge_control_is_clear(CANCEL, target)
+	):
 		printerr("demolish: expected one tap from Sword to close Buildings and show the hint")
 		await snapshot("demolish-arm-failed")
 		done(false)
@@ -93,7 +101,8 @@ func demonstrate_demolition(
 		at + root.get_final_transform().basis_xform(Vector2(8, 0)),
 		func() -> void:
 			preview[0] = (
-				prompt.visible
+				_edge_control_is_clear("CanvasLayer1/BuildTargetStrip", target)
+				and _edge_control_is_clear(PROMPT, target)
 				and interaction.build.cells.has(anchor)
 				and interaction.build.cost == 5
 				and interaction.build.reasons.is_empty()

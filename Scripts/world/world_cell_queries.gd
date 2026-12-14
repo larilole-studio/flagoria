@@ -1,3 +1,4 @@
+class_name WorldCellQueries
 extends RefCounted
 ## Checks terrain collision, occupancy and spawn cells on the map.
 
@@ -45,6 +46,27 @@ static func is_walkable_land(map, cell: Vector2i) -> bool:
 	return td.get_collision_polygons_count(0) == 0
 
 
+static func on_land(map, cell: Vector2i, bridges := false) -> bool:
+	if map.has_bridge(cell):
+		return bridges
+	# Drawn ground includes authoritative claims that the terrain prediction omits.
+	if map.is_drawn(cell):
+		return is_walkable_land(map, cell)
+	return ground_is_walkable(map, map.predict_cell(cell)[0])
+
+
+static func area_on_land(map, origin: Vector2i, size: Vector2i) -> bool:
+	for y in size.y:
+		for x in size.x:
+			if not on_land(map, origin + Vector2i(x, y)):
+				return false
+	return true
+
+
+static func position_on_land(map, at: Vector2, bridges := true) -> bool:
+	return at.is_finite() and on_land(map, map.local_to_map(map.to_local(at)), bridges)
+
+
 static func is_clear_ground(map, cell: Vector2i) -> bool:
 	## Walkable ground with no tree, bush or stones on it; generates the cell's chunk first.
 	if not map.is_drawn(cell):
@@ -67,3 +89,13 @@ static func resolve_player_spawn(
 			&"resolved_spawn", SpawnFinder.resolve_player_spawn(map, origin_cell, max_radius)
 		)
 	return map.get_meta(&"resolved_spawn")
+
+
+static func standing_position(map, cell: Vector2i) -> Vector2:
+	var centre: Vector2 = map.map_to_local(cell)
+	var north: Dictionary = map.structure_placement_at(cell + Vector2i.UP)
+	if north.get("name") == "castle":
+		# The player's body reaches 10 px above its feet. Allow one pixel
+		# between its top and the castle's solid tile edge.
+		centre.y += 3.0
+	return centre

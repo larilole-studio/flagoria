@@ -165,6 +165,14 @@ func _test_player_save_legacy_defaults() -> int:
 			)
 		)
 		fail += 1
+	var world: TileMap = scene.get_node("World/worldMap")
+	var front: Vector2i = world.resolve_player_spawn()
+	world.replace_structures([["castle", 1, front + Vector2i.UP, 0, 1, true]])
+	var courtyard := world.map_to_local(front + Vector2i(0, -2))
+	PlayerSave.apply(scene, body, {"position": [courtyard.x, courtyard.y]})
+	if body.position != world.map_to_local(front) + Vector2(0, 3):
+		printerr("FAIL player_save_legacy_defaults: legacy courtyard position did not move outside")
+		fail += 1
 	body.queue_free()
 	await process_frame
 

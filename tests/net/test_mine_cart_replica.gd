@@ -67,6 +67,7 @@ func _check_late_join(
 	var idle_site: Variant = _place_idle_mine(placer)
 	if idle_site == null or not _parked(_cart_at(host_map, JOINER_SITE)):
 		return false
+	joiner.get_node("PlayerSessions").configure_client("127.0.0.1", port)
 	client.multiplayer_peer = client_peer
 	if not await _client_connected(server, client_peer):
 		return false

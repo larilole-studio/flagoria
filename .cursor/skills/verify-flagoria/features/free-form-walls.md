@@ -6,16 +6,21 @@ Source: Scripts/mechanics/building/build_wall_placement.gd
 Source: Scripts/mechanics/building/build_wall_action.gd
 Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/structure_requests.gd
+Source: Scripts/mechanics/interact/interaction.gd
 
-Free-form wooden palisades cost 2 wood per block. In Position mode, pressing
-or dragging on the playfield moves a one-tile preview. **Place** confirms a
+Free-form wooden palisades cost 2 wood per block. On touch, Position opens
+with a one-tile preview at the snapped screen center. Drag from open playfield
+to move it by the finger's travel. Lifting holds the new aim for another drag.
+With a mouse, Position follows the pointer while held. A bottom strip shows the icon-first quote and refusals. The disc below it shows
+the current action. **Place** confirms a
 reachable starter that shares a side with a structure or wall. In multiplayer,
 the host validates the starter and replies before **Extend** becomes available.
 A refusal keeps Position mode active and shows the host's reason.
 
 **Extend** enables relative drags that lay straight H/V runs from the tip's
 neighbour. The green cells and wood quote reflect the reachable part of the run.
-**Position** starts a fresh wall placement, and switching tools clears the tip.
+**Position** starts a fresh wall placement at the snapped center. Switching
+tools or leaving interact mode cancels placement.
 Palisades remain subject to land, occupancy and adjacency rules. Stone contact
 adds collars ([Wall and tower junctions](./wall-junctions.md)).
 
@@ -45,22 +50,26 @@ adds collars ([Wall and tower junctions](./wall-junctions.md)).
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Placement and charge use the shared
+Placement and charge use the shared
 [construction seam](./construction-placement.md).
 `test_build_wall_segment_tip_and_gap` under 0.05 s (~1.8 s alone);
 `test_build_wall_preview_matches_commit` about 0.6 s (~2.3 s alone);
-`test_build_wall_first_must_touch_structure` about 0.5 s (~2.2 s alone). Drive
-about 20 s under xvfb.
+`test_build_wall_first_must_touch_structure` about 0.5 s (~2.2 s alone).
+`test_wall_touch_drag_moves_from_preview` adds one scene boot and checks
+touch-down, two relative drags and cancel. Drive about 20 s under xvfb.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_runs,building_seam_refund,build_picker_buttons,build_wall_segment_tip_and_gap,build_wall_preview_matches_commit,build_wall_first_must_touch_structure`, or the full `tools/verify.sh`.
-- **Drive (live).** `bin/launch.sh drives/free_form_walls.gd --display`
-  drags before Place and checks the one-tile quote, unchanged wood and
-  unbuilt starter. It places that tile, enters Extend, drags a two-cell run
-  and checks the wall and charge. It returns to Position and attempts a
-  refused starter. The drive captures each state from real input.
-- **Proof.** The drive captures `position-drag`, `place-ready`,
-  `starter-confirmed`, `extend-drag` and `return-to-position`. The building
-  tests above cover geometry, the quote, and spending and refunds.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_runs,building_seam_refund,build_picker_buttons,build_wall_segment_tip_and_gap,build_wall_preview_matches_commit,build_wall_first_must_touch_structure,wall_touch_drag_moves_from_preview`.
+- **Drive (live).** Run `bin/launch.sh drives/free_form_walls.gd --display`
+  with `VERIFY_WINDOW_SIZE=1080x1920` and `VERIFY_WINDOW_SIZE=2400x1080`.
+  The drive checks centering on entry, a remote touch-down that leaves the
+  preview in place, and a relative drag with no charge before Place. It checks
+  the starter charge, a relative two-cell run from the tip, centering on return
+  to Position, a refused starter, absolute mouse aiming and cancel on exit.
+  The drive checks screen-edge action bounds, including the disabled Place
+  button for the refused starter.
+- **Proof.** The drive captures `centered-starter`, `position-drag`,
+  `place-ready`, `starter-confirmed`, `extend-drag`,
+  `centered-follow-on-starter` and `return-to-position`.
 
 ## Gotchas
 

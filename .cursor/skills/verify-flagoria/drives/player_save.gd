@@ -6,7 +6,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
 const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
 const STATUS := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Status"
-const LIST := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Scroll/List"
+const LIST := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/ListInset/Scroll/List"
 const LOAD := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/Load"
 
 
@@ -46,6 +46,7 @@ func run() -> void:
 		printerr("player save: status '%s'" % status.text)
 		done(false)
 		return
+	var saved_spot := _saved_spot()
 	await snapshot("saved")
 	if not await _leave() or not await _open_worlds():
 		done(false)
@@ -70,7 +71,7 @@ func run() -> void:
 	await snapshot("loaded")
 	var after := _progress()
 	var spot_ok: bool = (
-		Vector2(before["x"], before["y"]).distance_to(Vector2(after["x"], after["y"])) <= 48.0
+		saved_spot.is_finite() and saved_spot.distance_to(Vector2(after["x"], after["y"])) <= 48.0
 	)
 	var ok: bool = (
 		spot_ok
@@ -81,7 +82,7 @@ func run() -> void:
 		and before["chart"] > 0
 	)
 	if not ok:
-		printerr("player save: before %s after %s" % [before, after])
+		printerr("player save: before %s saved at %s after %s" % [before, saved_spot, after])
 	else:
 		print(
 			(
@@ -90,6 +91,13 @@ func run() -> void:
 			)
 		)
 	done(ok)
+
+
+func _saved_spot() -> Vector2:
+	var result := MapSave.load_world(MapSave.path_for(str(current_scene.save_name)))
+	var world := result.get("world") as WorldSave
+	var spot: Variant = PlayerSave.position_of(world.player) if world != null else null
+	return spot if spot is Vector2 else Vector2.INF
 
 
 func _progress() -> Dictionary:

@@ -3,6 +3,8 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
+const PLACEMENT := "CanvasLayer1/BuildTargetStrip"
+const ROTATE := "CanvasLayer1/FootprintRotateButton"
 
 
 func run() -> void:
@@ -40,6 +42,22 @@ func run() -> void:
 				interaction.build.reasons == [BuildCosts.NOT_ENOUGH_STONE]
 				and interaction.build.cells.has(anchor)
 				and interaction.build.price == Vector2i(14, 6)
+				and _edge_control_is_clear(PLACEMENT, interaction.build.cost_viewport)
+				and _edge_control_is_clear(ROTATE, interaction.build.cost_viewport)
+				and (
+					BuildPreview.label_parts(interaction.build)
+					== [
+						RoundHudStyle.texture("log"),
+						" 14",
+						" + ",
+						RoundHudStyle.texture("stone"),
+						" 6",
+						" — ",
+						"Short ",
+						RoundHudStyle.texture("stone"),
+						" 6"
+					]
+				)
 			)
 			if not refused[0]:
 				printerr(
@@ -73,6 +91,18 @@ func run() -> void:
 			valid[0] = (
 				interaction.build.reasons.is_empty()
 				and (interaction.build.price == Vector2i(14, 6))
+				and _edge_control_is_clear(PLACEMENT, interaction.build.cost_viewport)
+				and _edge_control_is_clear(ROTATE, interaction.build.cost_viewport)
+				and (
+					BuildPreview.label_parts(interaction.build)
+					== [
+						RoundHudStyle.texture("log"),
+						" 14",
+						" + ",
+						RoundHudStyle.texture("stone"),
+						" 6"
+					]
+				)
 			)
 			await snapshot("funded-preview")
 	)
@@ -109,7 +139,18 @@ func _refund_guard_post(
 		anchor,
 		func() -> void:
 			refundable[0] = (
-				interaction.build.reasons.is_empty() and (interaction.build.price == Vector2i(7, 3))
+				interaction.build.reasons.is_empty()
+				and (interaction.build.price == Vector2i(7, 3))
+				and (
+					BuildPreview.label_parts(interaction.build)
+					== [
+						RoundHudStyle.texture("log"),
+						" +7",
+						" + ",
+						RoundHudStyle.texture("stone"),
+						" +3"
+					]
+				)
 			)
 			await snapshot("demolish-preview")
 	)

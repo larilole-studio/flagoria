@@ -17,7 +17,7 @@ depletion to both peers. Depleted rocks stay gone across chunk redraws, joins,
 and save reloads using the existing `world.object_changes` entry
 `{"removed": true}`. A partially mined rock starts fresh after a reload.
 
-- **Player-path drive.** Approach a generated rock on seed 4 and aim a sword
+- **Player-path drive.** Approach a reachable generated rock on Home Island seed 11 and aim a sword
   swing at it. Arm Chop and aim at the same rock. `rock-hit` shows the first
   impact with the rock present and zero stone. `rock-depleted` shows empty
   ground and two stone in the HUD.

@@ -5,6 +5,12 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 
 
+func host_from_menu() -> void:
+	var params: MapGenParams = root.get_node("MapGen").params
+	params.set_island_size(MapGenParams.MEDIUM)
+	await super.host_from_menu()
+
+
 func run() -> void:
 	if not await start_game():
 		return
@@ -17,6 +23,9 @@ func run() -> void:
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
 	if not _preview_at(interaction, origin):
 		printerr("center build preview: expected a Tower refusal at center cell %s" % [origin])
+		done(false)
+		return
+	if not _edge_control_is_clear("CanvasLayer1/BuildTargetStrip", center):
 		done(false)
 		return
 	await snapshot("centered-tower-warning")
@@ -54,6 +63,7 @@ func _place_plank_preview(interaction: Interaction, map: TileMap, center: Vector
 	await _choose_building(BuildPlacement.Tool.PLANK)
 	var inventory := current_scene.get_node(INVENTORY) as Inventory
 	var wood_before := inventory.count_of(Inventory.WOOD)
+	var strip: Control = current_scene.get_node("CanvasLayer1/BuildTargetStrip")
 	var from := root.get_final_transform() * center
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
 	var shoreward := origin + Vector2i(-6, 0)
@@ -74,7 +84,8 @@ func _place_plank_preview(interaction: Interaction, map: TileMap, center: Vector
 					green.append(build.cells[i])
 				else:
 					red.append(build.cells[i])
-			if build.cost != green.size():
+			# The bridge tool hides its placement strip; only the cost is checked.
+			if build.cost != green.size() or strip.visible:
 				green.clear()
 			await snapshot("plank-preview")
 	)

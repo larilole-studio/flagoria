@@ -3,15 +3,19 @@ extends Node2D
 ## One host-placed trader, replicated through the mob scene's spawn data.
 
 const TRADER_NAME := &"Trader"
+const NOT_ENOUGH_WOOD := "Not enough wood."
 const WOOD_PRICE := &"trader.wood_price"
 const STONE_YIELD := &"trader.stone_yield"
 const DISTANCE := &"trader.distance"
 const WALL_CAP_LAYER := 6
 const REACH := 48.0
 const PICK_BOX := Rect2(-9, -24, 18, 30)
+const TOOLTIP_ANCHOR := Vector2(0, -18)
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
 var _finger := -1
 var _start := Vector2.ZERO
+var _trade_pending := false
 
 @onready var _map: TileMap = $"../worldMap"
 @onready var _interaction: Interaction = $"../Interaction"
@@ -23,6 +27,7 @@ func _ready() -> void:
 	$MultiplayerSpawner.spawn_function = _make_trader
 	_panel.exchange_requested.connect(_buy)
 	_interaction.mode_changed.connect(func(_mode: Interaction.Mode) -> void: _panel.hide())
+	multiplayer.server_disconnected.connect(func() -> void: _trade_pending = false)
 
 
 func spawn_near(origin: Vector2i) -> void:
@@ -51,7 +56,7 @@ func spawn_near(origin: Vector2i) -> void:
 			best = cell
 			if distance == preferred:
 				break
-	if best != origin:
+	if best != origin and WorldCellQueries.on_land(_map, best):
 		$MultiplayerSpawner.spawn(_map.map_to_local(best))
 
 
@@ -63,31 +68,86 @@ static func offer() -> Vector2i:
 	return Vector2i(int(Tuning.value(WOOD_PRICE)), int(Tuning.value(STONE_YIELD)))
 
 
-func host_trade(peer_id: int, trader_name: StringName, quoted: Vector2i) -> String:
-	## The first trade slice is for the host's player and their local inventory.
-	if not multiplayer.is_server() or peer_id != multiplayer.get_unique_id():
-		return "Trading is available to the host."
+func host_trade(
+	peer_id: int, trader_name: StringName, quoted: Vector2i, reported_wood := 0
+) -> String:
+	if not multiplayer.is_server():
+		return "Trader unavailable."
 	var actor := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
 	if trader_name != TRADER_NAME or not _in_reach(actor, trader()):
 		return "Trader out of reach."
 	var price := offer()
 	if quoted != price:
 		return "Offer changed. Check the price."
-	if not _inventory.spend(Inventory.WOOD, price.x):
-		return "Not enough wood."
-	_inventory.add(Inventory.STONE, price.y)
+	var local := peer_id == multiplayer.get_unique_id()
+	var charged := _inventory.issued_charges(peer_id).x
+	var available := (
+		_inventory.count_of(Inventory.WOOD) if local else maxi(reported_wood, charged) - charged
+	)
+	if available < price.x:
+		return NOT_ENOUGH_WOOD
+	if local:
+		_inventory.spend(Inventory.WOOD, price.x)
+		_inventory.add(Inventory.STONE, price.y)
+	else:
+		_interaction.issue_charge(peer_id, Vector2i(price.x, 0))
+		_inventory.record_peer_credit(peer_id, Vector2i(0, price.y))
 	return ""
 
 
 func _buy() -> void:
 	var quoted := _panel.quoted
-	var refusal := host_trade(multiplayer.get_unique_id(), TRADER_NAME, quoted)
-	_panel.present(offer(), refusal if not refusal.is_empty() else "Received %d stone." % quoted.y)
+	if multiplayer.is_server():
+		_show_result(host_trade(multiplayer.get_unique_id(), TRADER_NAME, quoted), quoted.y)
+	elif not _trade_pending and Interaction.multiplayer_on(multiplayer):
+		var reported := _inventory.count_of(Inventory.WOOD) + _inventory.processed_charges.x
+		if rpc_id(1, &"request_trade", quoted, reported) == OK:
+			_trade_pending = true
+			_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func request_trade(quoted: Vector2i, reported_wood: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	var refusal := host_trade(peer, TRADER_NAME, quoted, reported_wood)
+	receive_trade.rpc_id(peer, refusal, quoted.y if refusal.is_empty() else 0)
+
+
+@rpc("authority", "reliable", "call_remote")
+func receive_trade(refusal: String, stone: int) -> void:
+	_trade_pending = false
+	if stone > 0:
+		_inventory.add(Inventory.STONE, stone)
+	if _panel.visible:
+		_show_result(refusal, stone)
+
+
+func _show_result(refusal: String, stone: int) -> void:
+	var price := offer()
+	var wood := _inventory.count_of(Inventory.WOOD)
+	var feedback: Array = []
+	if refusal.is_empty():
+		feedback = ResourceAmounts.resource_amount("stone", "+%d" % stone) + [" received"]
+	elif refusal == NOT_ENOUGH_WOOD:
+		if wood >= price.x:
+			feedback = ["Need "] + ResourceAmounts.resource_price(Vector2i(price.x, 0))
+	else:
+		feedback = [refusal]
+	_panel.present(price, feedback)
+	_panel.update_availability(wood, _trade_pending)
 
 
 func _process(_delta: float) -> void:
-	if _panel.visible and not _in_reach(_interaction.player, trader()):
+	if not _panel.visible:
+		return
+	var merchant := trader()
+	if not _in_reach(_interaction.player, merchant):
 		_panel.hide()
+		return
+	_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
+	_panel.place_at(merchant.get_global_transform_with_canvas() * TOOLTIP_ANCHOR)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -111,9 +171,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			and event.position.distance_to(_start) <= Interaction.DRAG_START
 			and _can_open_at(event.position)
 		):
-			var is_host := multiplayer.is_server()
-			_panel.present(offer(), "" if is_host else "Trading is available to the host.")
-			_panel.set_trade_enabled(is_host)
+			_panel.present(offer())
+			_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
 			_panel.show()
 			get_viewport().set_input_as_handled()
 

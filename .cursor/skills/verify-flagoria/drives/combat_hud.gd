@@ -8,6 +8,12 @@ const HEARTS := "CanvasLayer1/HeartsHud"
 const SCORE := "CanvasLayer1/ScoreHud"
 const ATTACK_BUTTON := "CanvasLayer1/TouchScreenButton"
 const RESUME_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Resume"
+const SETTINGS_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/Settings"
+const SETTINGS_PAGE := MENU_PANEL + "/Panel/Margin/Settings"
+const QUIT_PROMPT := "QuitLayer/QuitPrompt"
+const QUIT_DIM := QUIT_PROMPT + "/Dim"
+const QUIT_DIALOG := QUIT_DIM + "/Panel"
+const QUIT_BUTTONS := QUIT_DIALOG + "/Margin/VBox/Buttons/"
 const FULL_HEALTH := 6  ## half-hearts (Scripts/player/player_health.gd)
 ## The aimed swing: a drag this far from the button's centre (viewport px,
 ## past the 8 px dead zone) at this angle. -60 degrees is 30 degrees right of
@@ -19,6 +25,18 @@ const SWING_TIMEOUT_S := 2.0
 
 
 func run() -> void:
+	if DisplayServer.get_name() != "headless":
+		var configured := OS.get_environment("VERIFY_WINDOW_SIZE").split("x")
+		var window_size := Vector2i(1280, 720)
+		if configured.size() == 2:
+			window_size = Vector2i(configured[0].to_int(), configured[1].to_int())
+		root.size = window_size
+		DisplayServer.window_set_size(window_size)
+		for frame in 12:
+			await process_frame
+		if DisplayServer.window_get_size() != window_size:
+			_fail("could not size the Pause menu drive to %s" % window_size)
+			return
 	if not await start_game():
 		return
 	var ok := true
@@ -82,6 +100,8 @@ func run() -> void:
 	print("combat_hud: swing under the menu %s" % hero().isAttacking)
 	ok = ok and not hero().isAttacking
 	await snapshot("menu-open")
+	if not await _visit_pause_settings():
+		return
 	await click(RESUME_BUTTON)
 	await process_frame
 	print("combat_hud: menu closed %s" % (not panel.is_visible_in_tree()))
@@ -89,7 +109,87 @@ func run() -> void:
 	step("sword-los")
 	ok = ok and await _sword_los_shots()
 
-	done(ok)
+	if not ok:
+		done(false)
+		return
+	await _quit_prompt(panel)
+
+
+func _quit_prompt(menu: Control) -> void:
+	step("request a window close and check the modal quit actions")
+	# Desktop close arrives as a window-manager notification.
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await process_frame
+	await process_frame
+	var dim: Control = current_scene.get_node(QUIT_DIM)
+	if not dim.is_visible_in_tree() or paused:
+		_fail("window close did not open the quit prompt over the running match")
+		return
+	await snapshot("quit-confirmation")
+	var dialog: Control = current_scene.get_node(QUIT_DIALOG)
+	var viewport := root.get_visible_rect()
+	for button_name in ["Cancel", "Quit"]:
+		var button: Button = current_scene.get_node(QUIT_BUTTONS + button_name)
+		var rect := button.get_global_rect()
+		if (
+			not button.is_visible_in_tree()
+			or not dialog.get_global_rect().encloses(rect)
+			or not viewport.encloses(rect)
+		):
+			_fail("%s does not fit inside the quit dialog and viewport" % button_name)
+			return
+	await click(MENU_BUTTON)
+	if menu.is_visible_in_tree() or not dim.is_visible_in_tree():
+		_fail("the quit dimmer let a click reach the Pause menu")
+		return
+	await click(QUIT_BUTTONS + "Cancel")
+	if dim.is_visible_in_tree():
+		_fail("Cancel did not dismiss the quit prompt")
+		return
+
+	step("dismiss the quit prompt with Escape")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await tap_key(KEY_ESCAPE)
+	if dim.is_visible_in_tree() or menu.is_visible_in_tree():
+		_fail("Escape did not dismiss just the quit prompt")
+		return
+
+	step("confirm quit and check that it closes the session")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await process_frame
+	var prompt := current_scene.get_node(QUIT_PROMPT)
+	prompt.connect(
+		&"quit_confirmed",
+		func() -> void: done(get_multiplayer().multiplayer_peer is OfflineMultiplayerPeer)
+	)
+	await click(QUIT_BUTTONS + "Quit")
+	done(false)
+
+
+func _visit_pause_settings() -> bool:
+	step("open Pause Settings and return with Back")
+	var menu_rows: Control = current_scene.get_node(RESUME_BUTTON.get_base_dir())
+	var settings: Control = current_scene.get_node(SETTINGS_PAGE)
+	if settings.is_visible_in_tree() or not menu_rows.is_visible_in_tree():
+		return _fail("Pause did not open at the choices")
+	await click(SETTINGS_BUTTON)
+	var music: HSlider = settings.get_node("MusicVolumeRow/MusicVolume")
+	var sfx: HSlider = settings.get_node("SFXVolumeRow/SFXVolume")
+	if (
+		menu_rows.is_visible_in_tree()
+		or not music.is_visible_in_tree()
+		or not sfx.is_visible_in_tree()
+	):
+		return _fail("Settings did not replace the Pause choices with both volume controls")
+	await snapshot("pause-settings")
+	await click(SETTINGS_PAGE + "/Back")
+	if not menu_rows.is_visible_in_tree() or settings.is_visible_in_tree():
+		return _fail("Settings Back did not return to Pause")
+	await tap_key(KEY_ENTER)
+	if not settings.is_visible_in_tree():
+		return _fail("Back did not return focus to the Settings button")
+	await tap_key(KEY_ESCAPE)
+	return menu_rows.is_visible_in_tree() or _fail("Escape did not return to Pause")
 
 
 ## Paint a closed pad east of the hero with a palisade, then an open gate;

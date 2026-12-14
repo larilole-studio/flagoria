@@ -96,8 +96,8 @@ func _test_server_quit() -> int:
 
 
 func _wait_status(path: String, text: String, timeout_ms: int) -> bool:
-	var deadline := Time.get_ticks_msec() + timeout_ms
-	while Time.get_ticks_msec() < deadline:
+	var budget := WaitBudget.new(timeout_ms)
+	while budget.has_time():
 		if FileAccess.file_exists(path) and text in FileAccess.get_file_as_string(path):
 			return true
 		await process_frame
@@ -105,8 +105,8 @@ func _wait_status(path: String, text: String, timeout_ms: int) -> bool:
 
 
 func _wait_exit(pid: int, timeout_ms: int) -> bool:
-	var deadline := Time.get_ticks_msec() + timeout_ms
-	while Time.get_ticks_msec() < deadline:
+	var budget := WaitBudget.new(timeout_ms)
+	while budget.has_time():
 		if not OS.is_process_running(pid):
 			return true
 		await process_frame

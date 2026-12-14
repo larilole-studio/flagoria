@@ -155,8 +155,8 @@ func _test_points_discovery_two_players() -> int:
 	var fail := 0
 	var me := 0
 	var covered := 0
-	var deadline := Time.get_ticks_msec() + 30000
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	var budget := WaitBudget.new(30000)
+	while budget.has_time() and OS.is_process_running(pid):
 		me = scene.multiplayer.get_unique_id()
 		covered = land.covered_of(me) if me > 1 else 0
 		if me > 1 and covered > 0 and discovery.get(me, 0) >= Points.DISCOVERY_POINTS:

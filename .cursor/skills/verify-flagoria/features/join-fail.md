@@ -20,7 +20,7 @@ A Join that never connects (wrong address, host not running, port blocked) retur
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `join_fail_host_quits` ~6–8 s (probe); live drive ~8 s.
+Time cost: `join_fail_host_quits` ~6–8 s (probe); live drive ~8 s.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=join_fail_host_quits`, or full `tools/verify.sh`.
 - **Drive (live).** `bin/launch.sh drives/join_fail.gd --display` (## launch: --seed 42). Steps `menu`, `join`: open the main scene, open Multiplayer, enter `127.0.0.1:<free UDP port>`, click Join, and check recovery within 8 s. Snapshots: `before-join` and `join-failed`.

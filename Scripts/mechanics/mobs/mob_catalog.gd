@@ -90,7 +90,6 @@ const DOWN := 0
 const LEFT := 1
 const RIGHT := 2
 const UP := 3
-const FACING_VECTORS := [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]
 
 ## First row, frame count and fps of each animation block.
 const ANIMS := {

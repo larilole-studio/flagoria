@@ -30,7 +30,7 @@ var _checks: Dictionary = {}
 
 func _ready() -> void:
 	var params: MapGenParams = get_node("/root/MapGen").params
-	_island_size = _add_choice("IslandSize", "Island size", MapGenParams.SIZE_LABELS)
+	_island_size = _add_choice("IslandSize", "Island size", MapGenParams.ISLAND_SIZE_LABELS)
 	_biome_size = _add_choice("BiomeSize", "Biome size", MapGenParams.SIZE_LABELS)
 	_spawn_biome = _add_choice(
 		"SpawnBiome",
@@ -104,13 +104,14 @@ func _toggle_advanced(enabled: bool) -> void:
 
 
 func _show_simple_values() -> void:
-	_show_size_choice(_island_size, _draft.island_size_choice())
-	_show_size_choice(_biome_size, _draft.biome_size_choice())
+	_show_size_choice(
+		_island_size, _draft.island_size_choice(), MapGenParams.ISLAND_SIZE_LABELS.size()
+	)
+	_show_size_choice(_biome_size, _draft.biome_size_choice(), MapGenParams.SIZE_LABELS.size())
 	_spawn_biome.select(clampi(_draft.spawn_biome + 1, 0, _spawn_biome.item_count - 1))
 
 
-func _show_size_choice(option: OptionButton, choice: int) -> void:
-	var preset_count := MapGenParams.SIZE_LABELS.size()
+func _show_size_choice(option: OptionButton, choice: int, preset_count: int) -> void:
 	if choice < 0:
 		if option.item_count == preset_count:
 			option.add_item("Custom")
@@ -165,8 +166,6 @@ func _build_groups(params: MapGenParams) -> void:
 			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.get_child(0).custom_minimum_size.x = 86
 			row.get_child(1).custom_minimum_size = Vector2(104, 20)
-	if bodies.has("Game"):
-		_build_generate_button(bodies["Game"])
 
 
 func _add_group(group_name: String) -> Container:
@@ -330,8 +329,8 @@ func _on_random_specs_pressed() -> void:
 		params.randomize_specs()
 	else:
 		params.randomize_seeds()
-		params.set_island_size(randi() % MapGenParams.SIZE_LABELS.size())
-		params.set_biome_size(randi() % MapGenParams.SIZE_LABELS.size())
+		params.set_island_size(randi() % MapGenParams.ISLAND_PRESETS.size())
+		params.set_biome_size(randi() % MapGenParams.BIOME_FREQUENCIES.size())
 		params.spawn_biome = randi_range(
 			MapGenParams.ANY_SPAWN_BIOME, BiomeCatalog.ARCHIPELAGO_DENSE
 		)
@@ -348,25 +347,6 @@ func _on_back_pressed() -> void:
 	get_node("/root/MapGen").save_to_disk()
 	hide()
 	emit_signal("closed")
-
-
-func _build_generate_button(body: Container) -> void:
-	## Inside the scrolling form, so the pinned Host row stays on screen.
-	var button := Button.new()
-	button.name = "GenerateBuilding"
-	button.text = "Generate building"
-	button.custom_minimum_size = Vector2(160, 24)
-	button.pressed.connect(_on_generate_building_pressed)
-	body.add_child(button)
-
-
-func _on_generate_building_pressed() -> void:
-	## Host only. The placement itself refuses a client. Size and style are
-	## whatever the spins say now, including a value not yet saved with Back.
-	apply_to_params(get_node("/root/MapGen").params)
-	var buildings := get_node_or_null("/root/Flagoria/World/GeneratedBuildings")
-	if buildings != null:
-		buildings.generate_at_player()
 
 
 func _on_start_pressed() -> void:

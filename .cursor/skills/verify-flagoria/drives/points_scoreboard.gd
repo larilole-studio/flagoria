@@ -50,11 +50,8 @@ func run() -> void:
 	print("points_scoreboard: host total %s after walking" % pts.total_of(me))
 	step("scoreboard")
 	await snapshot("hud-before-scores")
-	await click(MENU_BUTTON)
-	await snapshot("menu-open")
-	await click(SCORES)
+	var opened := await open_scores(true)
 	var panel: ScoreboardPanel = current_scene.get_node(SCOREBOARD)
-	var opened := await wait_until(func() -> bool: return panel.is_open(), 3.0)
 	var rows := panel.sorted_rows() if opened else []
 	var labels := panel.display_lines() if opened else PackedStringArray()
 	print("points_scoreboard: open=%s rows=%s lines=%s" % [opened, rows, labels])
@@ -73,6 +70,15 @@ func run() -> void:
 	await snapshot("phone-scoreboard")
 	await _stop_clients(pids, outs)
 	done(true)
+
+
+func open_scores(save_menu := false) -> bool:
+	await click(MENU_BUTTON)
+	if save_menu:
+		await snapshot("menu-open")
+	await click(SCORES)
+	var panel: ScoreboardPanel = current_scene.get_node(SCOREBOARD)
+	return await wait_until(panel.is_open, 3.0)
 
 
 func _player_count() -> int:

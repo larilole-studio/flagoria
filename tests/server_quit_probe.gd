@@ -2,6 +2,8 @@ extends SceneTree
 ## Joins a dedicated server with add_player_joined, then waits until SIGTERM
 ## brings the main menu back. The test starts the server and sends SIGTERM.
 
+const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -28,9 +30,9 @@ func _run() -> void:
 	var main = current_scene
 	main.add_player_joined(port)
 	var world: Node = main.get_node("World")
-	var deadline := Time.get_ticks_msec() + 20000
+	var budget := WaitBudget.new(20000)
 	var client_id := 0
-	while Time.get_ticks_msec() < deadline:
+	while budget.has_time():
 		client_id = main.multiplayer.get_unique_id()
 		if main.world_params != null and client_id != 1 and world.has_node(str(client_id)):
 			break
@@ -44,9 +46,9 @@ func _run() -> void:
 	status.close()
 	# Longer than the test's 6 s menu bound, so a slow parent can still
 	# send SIGTERM before this probe gives up.
-	deadline = Time.get_ticks_msec() + 12000
+	budget = WaitBudget.new(12000)
 	var menu: Node = null
-	while Time.get_ticks_msec() < deadline:
+	while budget.has_time():
 		await process_frame
 		main = current_scene
 		if main == null:

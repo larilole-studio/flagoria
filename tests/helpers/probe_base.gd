@@ -2,6 +2,7 @@ extends SceneTree
 ## Lifecycle for headless peers that publish live JSON snapshots.
 
 const HostListen = preload("res://tests/helpers/test_helpers.gd")
+const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
 
 var probe_port: int
 var probe_out: String
@@ -81,18 +82,18 @@ func join_game(main: Node) -> void:
 	await HostListen.join_when_host_listening(main, probe_port, probe_out)
 
 
-func game_active(main, deadline: int) -> bool:
+func game_active(main, budget: WaitBudget) -> bool:
 	return (
 		is_instance_valid(main)
 		and main.is_inside_tree()
-		and Time.get_ticks_msec() < deadline
+		and budget.has_time()
 		and not FileAccess.file_exists(probe_out + ".stop")
 	)
 
 
 func wait_for_peers(main, count: int, timeout_ms: int) -> bool:
-	var deadline := Time.get_ticks_msec() + timeout_ms
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(timeout_ms)
+	while game_active(main, budget):
 		if main.multiplayer.has_multiplayer_peer() and main.multiplayer.get_peers().size() >= count:
 			return true
 		await process_frame
@@ -136,9 +137,9 @@ func finish(main, snapshot: Callable) -> void:
 
 
 func wait_for_state(predicate: Callable, timeout_ms: int) -> bool:
-	var deadline := Time.get_ticks_msec() + timeout_ms
+	var budget := WaitBudget.new(timeout_ms)
 	while not predicate.call():
-		if Time.get_ticks_msec() >= deadline or FileAccess.file_exists(probe_out + ".stop"):
+		if not budget.has_time() or FileAccess.file_exists(probe_out + ".stop"):
 			return false
 		await process_frame
 	return true

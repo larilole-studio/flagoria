@@ -6,14 +6,7 @@ const PROBE := "res://tests/bomb_probe.gd"
 
 func _test_bomb_two_players() -> int:
 	print("-- test_bomb_two_players")
-	var params := MapGenParams.make_defaults()
-	params.biome_frequency = 0.0
-	params.altitude_seed = 11
-	params.moisture_seed = 11
-	params.temperature_seed = 11
-	params.items_seed = 11
-	params.biome_seed = 11
-	var session := saved_probe_session("bomb_two_players", PROBE, params, [])
+	var session := saved_probe_session("bomb_two_players", PROBE, _inland_params(11), [])
 	if session.is_empty():
 		return 1
 	var launch: Callable = session["launch"]
