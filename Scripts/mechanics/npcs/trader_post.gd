@@ -141,7 +141,7 @@ func _show_result(refusal: String, stone: int) -> void:
 
 func _process(_delta: float) -> void:
 	var merchant := trader()
-	var in_reach := _in_reach(_interaction.player, merchant) and merchant.visible
+	var in_reach := _can_reach_visible_trader(merchant)
 	if merchant != null:
 		var hint := merchant.get_node("OfferHint") as RichTextLabel
 		hint.visible = in_reach and not _panel.visible
@@ -186,11 +186,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func claims_pointer_at(point: Vector2) -> bool:
 	var merchant := trader()
 	return (
-		_in_reach(_interaction.player, merchant)
-		and merchant.visible
+		_can_reach_visible_trader(merchant)
 		and not _interaction.build.tracks_pointer()
 		and not _interaction.touch_on_hud(point)
 		and PICK_BOX.has_point(merchant.to_local(_interaction.to_world(point)))
+	)
+
+
+func _can_reach_visible_trader(merchant: Mob) -> bool:
+	return (
+		is_instance_valid(_interaction.player)
+		and _in_reach(_interaction.player, merchant)
+		and merchant.visible
 	)
 
 
