@@ -126,3 +126,25 @@ func _test_land_score_client_skips() -> int:
 		)
 		return 1
 	return 0
+
+
+func _test_tower_selection_clears_on_structure_replace() -> int:
+	print("-- test_tower_selection_clears_on_structure_replace")
+	var t := _setup_city()
+	if t.is_empty():
+		return 1
+	var land: LandScore = t["land"]
+	var map: TileMap = t["world"]
+	var flag := FIRST_TOWER + Vector2i.UP
+	var initial := land.select_cell(flag)
+	var rows: Array = map.structures_for_sync(true)
+	map.replace_structures(rows)
+	var cleared := land.selected_tower == -1
+	var reopened := land.select_cell(flag)
+	t["scene"].queue_free()
+	if initial != t["id"] or not cleared or reopened != initial:
+		printerr(
+			"FAIL tower_selection: replacing placements should clear selection and allow reopening"
+		)
+		return 1
+	return 0

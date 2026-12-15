@@ -48,6 +48,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Tool wheel](./tool-wheel.md) — hold the button beside Run for the centered tool radial; a short tap swaps back; Customize HUD can move that button (#574, #575).
 - [Shared radial menu](./radial-menu.md) — centered open ring, option explanations, confirmation, and modal input.
 - [Mobs](./mobs.md) — seeded placement, spawn rate, wander, chase, contact damage, sword hits, hidden on ungenerated ground, sounds, sync.
+- [Spitter](./mob-spitter.md) — a ranged grass mob, with wind-up and avoidable shots that hit cover.
 - [Mob home wandering](./mob-home-wander.md) — idle mobs wander and pause around individual home anchors.
 - [Trader NPC](./trader.md) — the host trades wood for stone with a stationary NPC in Interact mode.
 - [Mob band](./mob-band.md) — server spawn and despawn around players, caps, late joiners see the same names.
@@ -59,6 +60,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Sky islands](./sky-islands.md) — open sea is sky, island edges on the coast, clouds off the walkable ground.
 - [Home island](./home-island.md) — a compact starting island with room to build and water to bridge.
 - [Biomes](./biomes.md) — biome terrain, plants, stones, island and archipelago shaping, biomes on by default, `render_biomes` coverage gate.
+- [Reed Marsh](./reed-marsh.md) — connected swamp shallows, mossy banks and sparse rushes.
 - [Day and night](./day-night.md) — shared 10 minute clock, world tint, Map Settings switch, save and host sync (#558).
 - [Night lights](./night-lights.md) — gold pools on players, castles, towers and guard posts, fading with the clock, capped at 16, drawn locally (#560).
 - [Map save files](./map-save.md) — versioned world saves (inputs plus cuts and plank bridges), v1 migration, Save from the in-game menu, saved-maps API.
@@ -145,6 +147,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Customize HUD layout](./hud-customize.md) — Settings preview and in-game edit mode; drag and resize touch controls, including the tool wheel; per-device user settings (#492, #575).
 - [Gameplay tuning](./gameplay-tuning.md) — gameplay defaults and runtime overrides (#736).
 - [Structures (data format)](./structures.md) — `flagoria-structure 1` text files.
+- [Structure ground casts through the day/night cycle](./structure-ground-cast-fade.md) — fixed-camera phase and late-join captures.
 - [Structure placement](./structure-placement.md) — place `castle.txt`, `tower_wood.txt`, `guard_post.txt` or `barracks.txt` at an anchor cell; refusal reasons, kept on redraw, a placed stump does not regrow; the host places the starting castle directly, clients use `StructureRequests`, joiners receive the host list.
 - [Biome overlay](./biome-overlay.md) — F3 shows the biome, tile coordinates and distance to the edge where the world is bounded.
 - [Starting castle](./start-castle.md) — each player's castle next to the spawn, player starts outside the gate; placed by the host while alone, sent to joining peers.

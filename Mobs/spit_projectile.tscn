@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/mechanics/mobs/mob_spit_projectile.gd" id="1_shot"]
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_shot"]
+properties/0/path = NodePath(".:position")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:impacted")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+
+[node name="MobSpitProjectile" type="Node2D"]
+z_index = 2
+script = ExtResource("1_shot")
+
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_shot")

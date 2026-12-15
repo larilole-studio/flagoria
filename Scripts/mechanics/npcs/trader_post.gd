@@ -219,7 +219,7 @@ func _make_trader(at: Vector2) -> Node:
 	merchant.setup(MobCatalog.TRADER, at, 0)
 	var label := Label.new()
 	label.text = "Trader"
-	label.position = Vector2(-24, -26)
+	label.position = Vector2(-24, -33)
 	label.size.x = 48
 	label.z_as_relative = false
 	label.z_index = _map.get_layer_z_index(WALL_CAP_LAYER) + 1

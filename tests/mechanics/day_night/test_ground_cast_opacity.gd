@@ -2,7 +2,9 @@ extends RefCounted
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
 const TILE_SET := preload("res://art/flagoria/flagoria_tiles_v3.tres")
-const LAYERS := [preload("res://Scripts/mechanics/trees/tree_casts.gd")]
+const STRUCTURE_LAYERS := [
+	"CastleGroundCasts", "GroundCasts", "ProductionGroundCasts", "WallGroundCasts"
+]
 
 var tree: SceneTree
 
@@ -11,26 +13,43 @@ func _test_ground_cast_opacity() -> int:
 	print("-- test_ground_cast_opacity")
 	var map := WorldMap.new()
 	map.tile_set = TILE_SET
+	map.add_layer(-1)
+	map.add_layer(-1)
 	tree.root.add_child(map)
 	var clock_processing := DayNight.is_processing()
 	DayNight.set_process(false)
 	DayNight.begin(MapGenParams.new(), 480.0)
 	var failures := 0
-	for layer: GDScript in LAYERS:
-		var casts: Node2D = layer.new(map)
-		map.add_child(casts)
-		if casts.self_modulate.a != 0.25:
-			printerr("FAIL %s starts at night with alpha %s" % [casts.name, casts.self_modulate.a])
+	var trees := TreeCasts.new(map)
+	map.add_child(trees)
+	failures += _check_layer(trees)
+	var plots := [
+		["castle", 1, Vector2i.ZERO, 0],
+		[DefenseStats.WOOD, 1, Vector2i(-8, 0), 0],
+		["mine", 1, Vector2i(8, 0), 0],
+	]
+	map.replace_structures(plots)
+	map.replace_wall_cells_from_host([Vector2i(0, 8), Vector2i(1, 8)])
+	for layer: String in STRUCTURE_LAYERS:
+		var casts := map.get_node_or_null(layer) as Node2D
+		if casts == null:
+			printerr("FAIL missing ground cast layer " + layer)
 			failures += 1
 		else:
-			failures += _check_curve(casts)
-		casts.free()
+			failures += _check_layer(casts)
 	DayNight.stop()
 	DayNight.set_process(clock_processing)
 	map.free()
 	if failures == 0:
 		print("PASS test_ground_cast_opacity")
 	return failures
+
+
+func _check_layer(casts: Node2D) -> int:
+	if casts.self_modulate.a != 0.25:
+		printerr("FAIL %s starts at night with alpha %s" % [casts.name, casts.self_modulate.a])
+		return 1
+	return _check_curve(casts)
 
 
 func _check_curve(casts: Node2D) -> int:

@@ -19,7 +19,7 @@ func run() -> void:
 		return
 	var cell := map.local_to_map(map.to_local(merchant.global_position))
 
-	step("walk into trade reach with Sword equipped")
+	step("walk to the striped merchant wagon with Sword equipped")
 	var actor := hero() as CharacterBody2D
 	if not await _approach(map, cell, actor, merchant):
 		_fail("could not reach the trader")
