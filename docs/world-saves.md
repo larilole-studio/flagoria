@@ -74,7 +74,7 @@ The JSON inside the gzip, shown with line breaks:
 | `params` | The generation inputs: every `MapGenParams` value, seeds included. Floats are written with enough digits to read back the same value. |
 | `world.tile_edits` | Changed tiles (#41). |
 | `world.object_changes` | Changed world objects such as felled trees or picked items (#198). |
-| `world.client_progress` | Optional host records for returning clients, keyed by a public key fingerprint. Each record holds position, wood, stone and an owner ID outside the ENet peer range. Saved structures, walls and soldiers refer to that owner ID. The host gives those assets the active peer ID when the profile reconnects. Legacy remote owners without a matching profile stay dormant. |
+| `world.client_progress` | Optional host records for authenticated returning profiles. Each record holds position, wood, stone, earned score, charted ground in the same format as `player.charted`, and an owner ID outside the ENet peer range. Saved structures, walls, soldiers and discovery credits refer to that owner ID. The host rebinds them to the active peer ID when the profile reconnects. Legacy records can omit the score and chart, and remote owners without a matching profile stay dormant. |
 | `world.structures` | Placed structures (#42). |
 | `world.soldier_training` | Host training queue. Optional array of rows containing peer ID, barracks cell x and y, remaining seconds, paid wood, and paid stone. Missing means no pending jobs. |
 | `world.soldiers` | Living trained soldiers (#553). Optional array on format version 3; missing means none. |
@@ -225,9 +225,11 @@ version 2), so the version stays 2.
 
 The host's own progress (#197) is the `player` object. `PlayerSave.capture`
 writes it when the in-game menu saves, and `PlayerSave.apply` puts it back
-when that host's body is placed (`add_player`). A joining peer is not this
-section: they start fresh, and the host's health and score still sync the
-way they do in a live match. Held items are not stored; there are none yet.
+when that host's body is placed (`add_player`). Returning peers receive
+their saved progress from `world.client_progress` after the host sends map
+parameters. The saved positions, charted bitsets and earned scores belong
+to the matching signed profiles. The host keeps the paid discovery ledger
+for the whole world in `player.discovered`.
 
 ```json
 "player": {
@@ -249,7 +251,7 @@ way they do in a live match. Held items are not stored; there are none yet.
 | `stone` | Stone in the inventory. Missing, or not a nonnegative whole number: 0. |
 | `score` | This peer's point total. Missing, or negative: 0. |
 | `charted` | Explored ground (#247). Chunk key -> base64 of that chunk's 128-byte bitset, the same 32-cell grid as the chart. A bad chunk is dropped. Missing: nothing charted. |
-| `discovered` | Chunks that already paid discovery points, `"cx,cy"` -> peer id. Kept so the saved score is not paid again for the same chunk. A bad entry is dropped. Missing: no chunk has paid. |
+| `discovered` | World-wide ledger of chunks that already paid discovery points, `"cx,cy"` -> owner ID. The host uses its peer ID and each returning client's persistent owner ID. Each chunk can pay only once. A bad entry is dropped. Missing means no chunk has paid. |
 
 An older player section with `wood` and no `stone` loads the saved wood and resets stone to 0. An absent or empty player section loads the default player at spawn with full health, empty inventory, no score and nothing charted. The format stays at version 3.
 

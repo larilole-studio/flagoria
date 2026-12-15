@@ -35,9 +35,15 @@ trained soldier on hold. The fresh peer starts with zero wood and stone.
 
 The fresh profile starts at its own spawn with zero wood and stone. It reaches
 the saved gate and the host refuses its request. The returning profile keeps
-its last host-observed position, 17 wood and 9 stone. Its original castle,
-wall and soldier gain its new peer ID. The connected observer sees the owner
-change, the owner opens the gate, and a later observer receives the new owner
-and open gate in its join snapshot.
+its last host-observed position, 17 wood and 9 stone. The test compares the
+returning profile's exact explored chunk bitsets before the save and after
+rejoining. The fresh profile receives none of those bits. The host's paid
+discovery ledger retains every chunk, rebinds the discoverer's owner ID on
+rejoin and refuses to pay the same chunk twice. The returning peer keeps the
+earned discovery point.
+
+The returning profile's original castle, wall and soldier gain its new peer
+ID. The connected observer sees the owner change, the owner opens the gate,
+and a later observer receives the new owner and open gate in its join snapshot.
 
 Run `python3 tools/stress_netcode.py --only test_multiplayer_world_save_restart --runs 4`.
