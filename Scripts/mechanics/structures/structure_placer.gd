@@ -1,8 +1,6 @@
 class_name StructurePlacer
 extends RefCounted
-## Owns placed footprints and their metadata. The map delegates placement,
-## prediction and painting here. Live peers use place_from_host and join
-## snapshots replace the list before chunks draw.
+## Owns placed footprints, metadata and object painting. Join snapshots replace placements before chunks draw.
 
 signal health_display_changed
 signal flags_removed
@@ -494,7 +492,6 @@ static func footprint(structure: Structure, anchor_cell: Vector2i) -> Dictionary
 
 
 func _outside_world(cell: Vector2i) -> bool:
-	## Past the archipelago world bound, when the map has one.
 	var e := _map.archipelago_world_extent
 	return _map.archipelago_spacing > 0 and e > 0 and (absi(cell.x) > e or absi(cell.y) > e)
 
