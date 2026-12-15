@@ -59,6 +59,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Sky islands](./sky-islands.md) — open sea is sky, island edges on the coast, clouds off the walkable ground.
 - [Home island](./home-island.md) — a compact starting island with room to build and water to bridge.
 - [Biomes](./biomes.md) — biome terrain, plants, stones, island and archipelago shaping, biomes on by default, `render_biomes` coverage gate.
+- [Reed Marsh](./reed-marsh.md) — connected swamp shallows, mossy banks and sparse rushes.
 - [Day and night](./day-night.md) — shared 10 minute clock, world tint, Map Settings switch, save and host sync (#558).
 - [Night lights](./night-lights.md) — gold pools on players, castles, towers and guard posts, fading with the clock, capped at 16, drawn locally (#560).
 - [Map save files](./map-save.md) — versioned world saves (inputs plus cuts and plank bridges), v1 migration, Save from the in-game menu, saved-maps API.
