@@ -1,10 +1,9 @@
 class_name StructurePlacer
 extends RefCounted
-## Owns placed footprints and their metadata. The map delegates placement,
-## prediction and painting here. Live peers use place_from_host and join
-## snapshots replace the list before chunks draw.
+## Owns placed footprints and rebuilds them from join snapshots before chunks draw.
 
 signal health_display_changed
+signal flags_removed
 
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
@@ -130,7 +129,8 @@ func remove(id: int) -> bool:
 	_map.mine_production.remove_mine(id)
 	_map.sawmill_production.remove_sawmill(id)
 	_footprints.erase(id)
-	_flags.erase(id)
+	if _flags.erase(id):
+		flags_removed.emit()
 	var marker := _markers.get(id) as Sprite2D
 	if is_instance_valid(marker):
 		marker.hide()
@@ -166,6 +166,7 @@ func clear() -> void:
 	_map.sawmill_production.clear()
 	_footprints.clear()
 	_flags.clear()
+	flags_removed.emit()
 	_next_id = 1
 	health_display_changed.emit()
 
@@ -244,7 +245,7 @@ func can_place(
 			found[BUSH] = true
 		if _outside_world(cell):
 			found[OUT_OF_MAP] = true
-		if _cells.has(cell):
+		if _cells.has(cell) or _map.has_wall(cell):
 			found[OVERLAPS_STRUCTURE] = true
 		if actors and _overlaps_player(players, cell):
 			found[OVERLAPS_PLAYER] = true
@@ -486,12 +487,11 @@ func set_owner(id: int, owner: int) -> void:
 
 
 static func footprint(structure: Structure, anchor_cell: Vector2i) -> Dictionary:
-	var reserve_entrance := structure.name in [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL]
-	return structure.footprint_at(anchor_cell, reserve_entrance)
+	var reserve_all := [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL, BuildCosts.BARRACKS]
+	return structure.footprint_at(anchor_cell, structure.name in reserve_all)
 
 
 func _outside_world(cell: Vector2i) -> bool:
-	## Past the archipelago world bound, when the map has one.
 	var e := _map.archipelago_world_extent
 	return _map.archipelago_spacing > 0 and e > 0 and (absi(cell.x) > e or absi(cell.y) > e)
 

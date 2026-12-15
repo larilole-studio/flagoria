@@ -4,8 +4,8 @@ Drive: drives/footprint_rotation.gd
 Source: Scripts/mechanics/building/footprint_orientation.gd
 Source: Scripts/mechanics/building/build_placement_rotate.gd
 
-When placing a tower, ballista, guard post or barracks, the placement tooltip
-shows Rotate. Each tap turns the footprint 90° clockwise through turns 0–3 and
+When placing a tower, ballista, guard post or barracks, the bottom edge shows
+the Rotate disc. Each tap turns the footprint 90° clockwise through turns 0–3 and
 wraps back to 0. The footprint cells and placement refusals follow the turn.
 
 New castles (including starting castles), mines and sawmills always use turn 0.
@@ -21,14 +21,15 @@ Changing that footprint could overlap other construction or extend off land.
 
 1. Enter interact mode and open Buildings.
 2. Pick Castle, Mine or Sawmill to see an upright preview.
-3. Pick Barracks and tap Rotate in the placement tooltip to turn its preview.
+3. Pick Barracks and tap the bottom Rotate disc to turn its preview.
 4. Drag from open playfield and lift to place at the previewed cell.
 
 ## Verification
 
-The display drive checks the placement tooltip and captures `castle`, `mine`,
+The display drive checks the screen-edge targeting controls and captures `castle`, `mine`,
 `sawmill`, `barracks-0` and `barracks-1`. The barracks footprint changes after
-one tap and Rotate stays inside the tooltip and viewport.
+one tap. Rotate stays at the bottom edge, and the cost strip moves to the top
+edge if its bottom position would cover the target.
 
 The headless tests in `tools/verify.sh` cover:
 

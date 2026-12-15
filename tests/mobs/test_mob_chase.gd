@@ -21,6 +21,8 @@ func _test_mob_chase() -> int:
 	var fail := 0
 	var tested := 0
 	for mob in scene.get_node("World/Mobs").mobs():
+		if mob is Spitter:
+			continue
 		var spot = _chase_spot(world, mob, 3)
 		if spot == null:
 			continue
@@ -96,7 +98,7 @@ func _test_mob_chase() -> int:
 
 
 func _test_mob_chase_two_players() -> int:
-	## Two players: a client of a dedicated server walks up to a mob, and the
+	## A client of a seeded dedicated server approaches a melee mob. The
 	## server's chase reaches the client as the mob's CHASE state and movement
 	## towards that client's player.
 	print("-- test_mob_chase_two_players")
@@ -105,6 +107,11 @@ func _test_mob_chase_two_players() -> int:
 	if port == 0:
 		printerr("FAIL mob_chase_two_players found no free UDP port")
 		return 1
+	var saved := MapSave.save_map(_spawn_params(42, 0.003), "test_mob_chase_two_players")
+	if saved["error"] != "":
+		printerr("FAIL mob_chase_two_players could not save the map: ", saved["error"])
+		return 1
+	var params_path := ProjectSettings.globalize_path(saved["path"])
 	var pid := OS.create_process(
 		OS.get_executable_path(),
 		[
@@ -113,10 +120,12 @@ func _test_mob_chase_two_players() -> int:
 			ProjectSettings.globalize_path("res://"),
 			"--",
 			"--server",
-			"--port=%d" % port
+			"--port=%d" % port,
+			"--params=" + params_path
 		]
 	)
 	if pid <= 0:
+		DirAccess.remove_absolute(params_path)
 		printerr("FAIL mob_chase_two_players could not start the server process")
 		return 1
 	var scene = load("res://flagoria_main.tscn").instantiate()
@@ -127,23 +136,25 @@ func _test_mob_chase_two_players() -> int:
 	var fail := 0
 	var player: Node2D = null
 	var budget := WaitBudget.new(30000)
+	var melee: Array = []
 	while budget.has_time() and OS.is_process_running(pid):
 		player = scene.get_node("World").get_node_or_null(str(scene.multiplayer.get_unique_id()))
-		if player and scene.world_params and not mobs_node.mobs().is_empty():
+		melee = mobs_node.mobs().filter(func(mob: Mob) -> bool: return not mob is Spitter)
+		if player and scene.world_params and not melee.is_empty():
 			break
 		await process_frame
 	var mob: Mob = null
 	var spot = null
 	var open_ground := false  # the server picks the map, so a straight run of home ground is not certain
 	if player and scene.world_params:
-		for m in mobs_node.mobs():
+		for m in melee:
 			spot = _chase_spot(world, m, 3)
 			if spot != null:
 				mob = m
 				open_ground = true
 				break
-		if mob == null and not mobs_node.mobs().is_empty():
-			mob = mobs_node.mobs()[0]
+		if mob == null and not melee.is_empty():
+			mob = melee[0]
 			spot = mob.position + Vector2(Mob.CHASE_RADIUS * 0.5, 0)
 	if mob == null:
 		printerr("FAIL mob_chase_two_players no player or mobs on the client")
@@ -168,6 +179,7 @@ func _test_mob_chase_two_players() -> int:
 			printerr("FAIL mob_chase_two_players %s chased but did not close in" % mob.name)
 			fail += 1
 	OS.kill(pid)
+	DirAccess.remove_absolute(params_path)
 	scene.enet_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()

@@ -6,8 +6,10 @@ const PLACE_FRAMES := 480
 const PLACE_RESEND_EVERY := 15
 
 var _refused_wood := -1
+var _saved_upgrade := false
 var _place_error := ""
 var _shot := false
+var _placed_tower_id := -1
 var _gap := Vector2i(1 << 20, 0)
 ## Cell the host erased after the open request. The sentinel means it has not.
 var _erased := Vector2i(1 << 20, 0)
@@ -24,7 +26,7 @@ func _run() -> void:
 		quit(1)
 		return
 	main.get_node("CanvasLayer2/MainMenu").hide()
-	if mode == "wall":
+	if mode in ["wall", "upgrade"]:
 		install_round_trip(main)
 	if host:
 		var error := host_saved_game(main, save)
@@ -45,7 +47,7 @@ func _run() -> void:
 			break
 		var me: Node2D = local_player(main)
 		var ready := main.world_params != null and me != null
-		if not host and mode in ["wall", "city", "drive"] and phase == "idle" and ready:
+		if not host and mode in ["wall", "upgrade", "city", "drive"] and phase == "idle" and ready:
 			phase = "working"
 			_place_error = await _do_place(main, world, me, mode)
 			phase = "done"
@@ -67,7 +69,7 @@ func _run() -> void:
 			and mode == "drive"
 			and phase == "done"
 			and not _shot
-			and _tower_in_cities(main, world)
+			and _tower_in_cities(main)
 		):
 			if shot != "" and DisplayServer.get_name() != "headless":
 				await _frames(20)
@@ -75,6 +77,10 @@ func _run() -> void:
 				_shot = root.get_texture().get_image().save_png(shot) == OK
 			else:
 				_shot = true
+		if host and mode == "upgrade" and not _saved_upgrade and not has_option("--reload"):
+			_place_error = _stage_wall_upgrade_save(main, world, save)
+			if not _place_error.is_empty():
+				break
 		if snapshot_due(main):
 			_write(main, world, me)
 		await process_frame
@@ -91,8 +97,11 @@ func _do_place(main, world, me: Node2D, mode: String) -> String:
 	var inventory: Inventory = main.get_node("Inventory")
 	var requests = main.get_node("World/StructureRequests")
 	var interaction: Interaction = main.get_node("World/Interaction")
-	if mode == "wall":
-		return await _place_one_wall(main, world, me, inventory, requests, interaction)
+	if mode in ["wall", "upgrade"]:
+		var error := await _place_one_wall(main, world, me, inventory, requests, interaction)
+		if error.is_empty() and mode == "upgrade":
+			return await _upgrade_wall(main, world, inventory, requests)
+		return error
 	return await _place_city(main, world, me, inventory, requests, interaction, mode)
 
 
@@ -146,6 +155,60 @@ func _place_one_wall(
 	return ""
 
 
+func _stage_wall_upgrade_save(main: Node, world: TileMap, save: String) -> String:
+	var walls: Array = world.free_wall_cells()
+	if walls.is_empty():
+		return ""
+	var target: Vector2i = walls[0]
+	if world.wall_hp(target) == 3:
+		var requests: StructureRequests = main.get_node("World/StructureRequests")
+		if not requests.host_damage_wall(target):
+			return "could not damage the wooden wall"
+	elif world.wall_hp(target) == 5:
+		main.save_name = save.get_file().get_basename()
+		var menu: Node = main.get_node("CanvasLayer1/InGameMenu")
+		var result: Dictionary = menu.save_world()
+		_saved_upgrade = result["error"] == ""
+		return result["error"]
+	return ""
+
+
+func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequests) -> String:
+	var target: Vector2i = world.free_wall_cells()[0]
+	if (
+		not requests.toggle_wall_gate(target)
+		or not await wait_for_state(
+			func() -> bool:
+				return world.wall_hp(target) == 2 and world.wall_state(target).get("gate", false),
+			5000
+		)
+	):
+		return "the host did not send the damaged wooden gate"
+	if (
+		not requests.place(BuildCosts.WALL_UPGRADE, [target])
+		or not await wait_for_round_trip(main)
+		or world.wall_hp(target) != 2
+		or inventory.count_of(Inventory.STONE) != 0
+	):
+		return "unaffordable upgrade did not preserve the damaged wall and stone"
+	inventory.add(Inventory.STONE, 4)
+	if (
+		not requests.place(BuildCosts.WALL_UPGRADE, [target])
+		or not await wait_for_state(
+			func() -> bool:
+				return world.wall_hp(target) == 5 and inventory.count_of(Inventory.STONE) == 0,
+			5000
+		)
+	):
+		return "the host did not upgrade and charge the wall"
+	inventory.add(Inventory.STONE, 4)
+	if not requests.place(BuildCosts.WALL_UPGRADE, [target]) or not await wait_for_round_trip(main):
+		return "could not send a repeat upgrade request"
+	if world.wall_hp(target) != 5 or inventory.count_of(Inventory.STONE) != 4:
+		return "repeat upgrade altered the wall or charged stone"
+	return ""
+
+
 func _place_city(
 	main, world, me: Node2D, inventory: Inventory, requests, interaction: Interaction, mode: String
 ) -> String:
@@ -165,9 +228,15 @@ func _place_city(
 	var tower_cell: Array[Vector2i] = [anchor]
 	if not requests.place(BuildCosts.TOWER, tower_cell):
 		return "tower place was not sent"
-	if not await wait_for_state(func() -> bool: return _tower_id(world) >= 0, 8000):
-		return "tower was not applied"
-	var flag: Vector2i = _tower_flag(world)
+	var owner: int = main.multiplayer.get_unique_id()
+	if not await wait_for_state(
+		func() -> bool:
+			_placed_tower_id = _tower_at(world, anchor, owner)
+			return _placed_tower_id > 0,
+		8000
+	):
+		return "wooden tower at %s was not applied for peer %d" % [anchor, owner]
+	var flag: Vector2i = ConstructionPlacer.new(world).flag_for(BuildCosts.TOWER, anchor, 0)
 	err = await _wait_host_position(main, me, interaction.cell_center(flag), 5000)
 	if err != "":
 		return err
@@ -307,6 +376,8 @@ func _ring_at(world, structure: Structure, cell: Vector2i) -> Dictionary:
 
 
 func _rect_clear(world, origin: Vector2i, size: int) -> bool:
+	if not WorldCellQueries.area_on_land(world, origin, Vector2i(size, size)):
+		return false
 	for y in size:
 		for x in size:
 			var c := origin + Vector2i(x, y)
@@ -348,20 +419,20 @@ func _tower_id(world) -> int:
 	return -1
 
 
-func _tower_flag(world) -> Vector2i:
-	var id := _tower_id(world)
-	var towers: Dictionary = world._structures.towers()
-	if towers.has(id) and not towers[id].is_empty():
-		return towers[id][0]
-	return Vector2i.ZERO
+func _tower_at(world, anchor: Vector2i, owner: int) -> int:
+	var entry: Dictionary = world.structure_placement_at(anchor)
+	if (
+		entry.get("name") == DefenseStats.WOOD
+		and entry.get("owner") == owner
+		and entry.get("anchor") == anchor
+	):
+		return int(entry["id"])
+	return -1
 
 
-func _tower_in_cities(main, world) -> bool:
-	var id := _tower_id(world)
-	if id < 0:
-		return false
+func _tower_in_cities(main) -> bool:
 	var cities = main.get_node("World/Cities")
-	return cities.cities.has(id)
+	return cities.cities.has(_placed_tower_id)
 
 
 func _wait(ms: int) -> void:
@@ -381,7 +452,7 @@ func _write(main, world, me: Node2D) -> void:
 	var cities: Array = []
 	var tower := -1
 	if main != null and main.world_params != null:
-		tower = _tower_id(world)
+		tower = _tower_id(world) if main.multiplayer.is_server() else _placed_tower_id
 		var cells: Array = world.free_wall_cells()
 		cells.sort_custom(
 			func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y)
@@ -394,7 +465,8 @@ func _write(main, world, me: Node2D) -> void:
 					cell.y,
 					WallBuilder._atlas_wall_name(world._walls.piece(cell)),
 					",".join(caps),
-					world.wall_state(cell).get("owner", 0)
+					world.wall_state(cell).get("owner", 0),
+					world.wall_hp(cell)
 				]
 			)
 		var auto_cells: Array = world._structures.auto_cells().keys()
@@ -422,6 +494,7 @@ func _write(main, world, me: Node2D) -> void:
 			"ready": main != null and main.world_params != null and me != null,
 			"wood": inventory.count_of(Inventory.WOOD) if inventory != null else -1,
 			"refused_wood": _refused_wood,
+			"saved_upgrade": _saved_upgrade,
 			"place_error": _place_error,
 			"shot": _shot,
 			"tower_id": tower,

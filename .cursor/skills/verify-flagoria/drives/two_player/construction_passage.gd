@@ -6,7 +6,7 @@ const Fixture := preload("res://tests/helpers/construction_fixture.gd")
 const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const WALL_ACTION := "CanvasLayer1/WallPrompt/Actions/WallAction"
+const WALL_ACTION := "CanvasLayer1/WallAction"
 
 var _map: TileMap
 var _port := int(OS.get_environment("FLAGORIA_CONSTRUCTION_PORT"))
@@ -89,7 +89,7 @@ func _build_gate() -> bool:
 
 	step("place a wall run, then convert its center to an owned gate")
 	await _pick(BuildPlacement.Tool.WALL)
-	await tap_cell(Fixture.WALLS.front())
+	await _drag_to(Fixture.WALLS.front())
 	await click(WALL_ACTION)
 	if not await wait_until(func() -> bool: return _map.has_wall(Fixture.WALLS.front()), 5.0):
 		return false

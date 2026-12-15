@@ -23,7 +23,7 @@ func run() -> void:
 	var origin := to_window(map, map.map_to_local(interaction.build.cost_cell))
 	var target := to_window(map, map.map_to_local(gate))
 	await BuildDrag.drag_touch(self, origin, target)
-	await click("CanvasLayer1/WallPrompt/Actions/WallAction")
+	await click("CanvasLayer1/WallAction")
 	if not map.has_wall(gate):
 		printerr("wall_gate: wall placement failed at ", gate)
 		done(false)

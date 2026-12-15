@@ -3,7 +3,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
-const WALL_ACTION := "CanvasLayer1/WallPrompt/Actions/WallAction"
+const WALL_ACTION := "CanvasLayer1/WallAction"
 const TRAIN := "CanvasLayer1/BarracksTrain/Rows/TrainButton"
 
 var _map: TileMap

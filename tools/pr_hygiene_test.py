@@ -22,6 +22,8 @@ HOME_PATH = "/" + "home" + "/someone/project/main.gd"
 MAC_PATH = "/" + "Users" + "/someone/project"
 WIN_PATH = "C:" + "\\" + "Users" + "\\someone\\project"
 SCRATCH_PATH = "/" + "workspace" + "/flagoria/tools"
+CHECKOUT_PATH = "/" + "tmp" + "/wt-example/AGENTS.md"
+REPLAY_PATH = "/" + "tmp" + "/abl-example"
 ATTRIBUTION = "the owner " + "wants a bigger map"
 CLEAN_BODY = (
     "## Why\nFix a thing.\n\n"
@@ -54,6 +56,9 @@ FIXTURES = [
     ("mac path in title", dict(title="Fix " + MAC_PATH, body=CLEAN_BODY), 1, []),
     ("windows path in body", dict(body=CLEAN_BODY + WIN_PATH), 1, []),
     ("scratch path in body", dict(body=CLEAN_BODY + "see " + SCRATCH_PATH), 1, []),
+    ("temporary checkout path", dict(body=CLEAN_BODY + "see " + CHECKOUT_PATH), 1, []),
+    ("temporary replay path", dict(title="see " + REPLAY_PATH, body=CLEAN_BODY), 1, []),
+    ("temporary checkout URL", dict(body=CLEAN_BODY + "https://example.test" + CHECKOUT_PATH), 0, None),
     ("url is not a path", dict(body=CLEAN_BODY + "https://example.test/home/page"), 0, None),
     ("attribution is a warning", dict(body=CLEAN_BODY + ATTRIBUTION), 0, ["attribution"]),
     ("missing Size line is a warning", dict(body=CLEAN_BODY.replace("Size: ~40 code lines\n", "")), 0, ["Size:"]),
@@ -86,7 +91,12 @@ def run_fixtures(allow: h.Allow) -> int:
         findings = h.check(h.PR(**fields), allow)
         errors = [f for f in findings if f.level == "error"]
         warns = " | ".join(f.message for f in findings if f.level == "warning")
-        ok = len(errors) == want_errors and (
+        redacted = all(
+            secret not in finding.message
+            for finding in findings
+            for secret in (EMAIL, HOME_PATH, MAC_PATH, WIN_PATH, CHECKOUT_PATH, REPLAY_PATH, ATTRIBUTION)
+        )
+        ok = redacted and len(errors) == want_errors and (
             not warns if want_warn is None else all(w in warns for w in want_warn))
         print(f"{'ok  ' if ok else 'FAIL'} {name}: {len(errors)} error(s); warnings: {warns or '-'}")
         failed += not ok

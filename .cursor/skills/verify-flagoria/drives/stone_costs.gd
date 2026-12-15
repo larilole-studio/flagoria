@@ -2,9 +2,9 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
-const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const PLACEMENT := "CanvasLayer1/BuildPlacementPrompt"
+const PLACEMENT := "CanvasLayer1/BuildTargetStrip"
+const ROTATE := "CanvasLayer1/FootprintRotateButton"
 
 
 func run() -> void:
@@ -31,7 +31,6 @@ func run() -> void:
 		done(false)
 		return
 	var anchor := site[1]
-	var popup: WorldTooltip = current_scene.get_node(PLACEMENT)
 	var refused := [false]
 	step("refuse a guard post with no stone")
 	await drag_preview(
@@ -43,7 +42,8 @@ func run() -> void:
 				interaction.build.reasons == [BuildCosts.NOT_ENOUGH_STONE]
 				and interaction.build.cells.has(anchor)
 				and interaction.build.price == Vector2i(14, 6)
-				and Bounds.check(self, popup, 1)
+				and _edge_control_is_clear(PLACEMENT, interaction.build.cost_viewport)
+				and _edge_control_is_clear(ROTATE, interaction.build.cost_viewport)
 				and (
 					BuildPreview.label_parts(interaction.build)
 					== [
@@ -91,7 +91,8 @@ func run() -> void:
 			valid[0] = (
 				interaction.build.reasons.is_empty()
 				and (interaction.build.price == Vector2i(14, 6))
-				and Bounds.check(self, popup, 1)
+				and _edge_control_is_clear(PLACEMENT, interaction.build.cost_viewport)
+				and _edge_control_is_clear(ROTATE, interaction.build.cost_viewport)
 				and (
 					BuildPreview.label_parts(interaction.build)
 					== [

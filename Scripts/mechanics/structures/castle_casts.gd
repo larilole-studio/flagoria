@@ -16,7 +16,7 @@ var _joins: Dictionary[Array, Shape] = {}
 
 
 func _init(map: TileMap, elevation: Vector2) -> void:
-	super(map)
+	super(map, true)
 	name = "CastleGroundCasts"
 	for turns in 4:
 		var pose := Transform2D(FootprintOrientation.angle_rad(turns), Vector2.ZERO)

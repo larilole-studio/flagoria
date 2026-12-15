@@ -6,85 +6,69 @@ const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.
 
 const VALID_TINT := Color(0.2, 0.85, 0.3, 0.42)
 const INVALID_TINT := Color(0.92, 0.22, 0.18, 0.48)
-var popup: WorldTooltip
-var action: Button
-var _title: Label
+var strip: PanelContainer
 var _details: RichTextLabel
 
 
-func setup(
-	hud: CanvasLayer,
-	popup_name: String,
-	action_name: String,
-	action_text: String,
-	pressed: Callable
-) -> void:
-	popup = WorldTooltip.new()
-	popup.name = popup_name
-	popup.hide()
-	hud.add_child(popup)
-	popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func setup(hud: CanvasLayer, theme: Theme) -> void:
+	strip = PanelContainer.new()
+	strip.name = "BuildTargetStrip"
+	strip.theme = theme
+	strip.theme_type_variation = &"KeyboardPanel"
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.hide()
+	hud.add_child(strip)
+	strip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
-	var rows := VBoxContainer.new()
-	rows.name = "Actions"
-	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	popup.add_child(rows)
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 13)
-	rows.add_child(_title)
-	var separator := HSeparator.new()
-	separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_child(separator)
-	_details = ResourceAmounts.resource_line(10)
-	_details.name = "Details"
-	_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_details = ResourceAmounts.resource_line(11)
+	_details.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_details.custom_minimum_size.x = 124
-	rows.add_child(_details)
-	action = Button.new()
-	action.name = action_name
-	action.text = action_text
-	action.focus_mode = Control.FOCUS_NONE
-	action.custom_minimum_size.y = RoundHudStyle.HIT
-	action.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	action.add_to_group(&"precise_hud_hit")
-	action.pressed.connect(pressed)
-	rows.add_child(action)
-	popup.register_action(action)
+	_details.custom_minimum_size.x = 172
+	strip.add_child(_details)
 
 
-func present(title: String, parts: Array, target: Vector2, refused := false) -> void:
-	_title.text = title
-	_details.visible = not parts.is_empty()
-	if _details.visible:
-		var color := WorldTooltip.SHORTAGE if refused else WorldTooltip.ACCENT
-		if _details.get_theme_color("default_color") != color:
-			_details.add_theme_color_override("default_color", color)
-		ResourceAmounts.set_resource_line(_details, parts)
-	popup.place_at(target)
-
-
-func show_placement(
-	build: BuildPlacement, interaction: Interaction, target: Vector2, refused: bool
+func refresh(
+	build: BuildPlacement, can_show: bool, has_target: bool, interaction: Interaction
 ) -> void:
 	var tool := build.tool
-	if (
-		BuildToolRow.is_footprint(tool)
-		and not BuildToolRow.can_rotate(tool)
-		and not build.cells.is_empty()
-	):
-		var map := interaction.world_map
-		var local_anchor := map.map_to_local(build.cost_cell)
-		var top_left: Vector2i = build.cells[0]
-		local_anchor.y = (
-			StructureArt.castle_position(map, top_left).y
-			if tool == BuildPlacement.Tool.CASTLE
-			else map.map_to_local(top_left).y - map.tile_set.tile_size.y / 2.0
-		)
-		target = interaction.get_canvas_transform() * map.to_global(local_anchor)
-	var verb := "Can't place" if refused else "Place"
-	var title := "%s %s" % [verb, BuildToolRow.tip(tool).to_lower()]
-	present(title, label_parts(build), target, refused)
+	var wall_tool := tool == BuildPlacement.Tool.WALL
+	var shows_quote := can_show and tool != BuildPlacement.Tool.PLANK and (has_target or wall_tool)
+	var parts := label_parts(build) if shows_quote else []
+	strip.visible = not parts.is_empty()
+	if parts.is_empty():
+		return
+	var target := interaction.get_canvas_transform() * interaction.cell_center(build.cost_cell)
+	var refused := not build.reasons.is_empty() or (wall_tool and not build.wall.refusal.is_empty())
+	if tool == BuildPlacement.Tool.DEMOLISH:
+		_present("Can't demolish" if refused else "Refund", parts, 38, refused, target)
+	elif wall_tool:
+		_present("Wall", parts, 74, refused, target)
+	elif tool == BuildPlacement.Tool.WALL_UPGRADE:
+		_present("Can't upgrade" if refused else "Upgrade wall", parts, 4, refused, target)
+	else:
+		var title := ("Can't place " if refused else "Place ") + BuildToolRow.tip(tool).to_lower()
+		_present(title, parts, 42 if BuildToolRow.can_rotate(tool) else 4, refused, target)
+
+
+func _present(title: String, parts: Array, inset: float, refused: bool, target: Vector2) -> void:
+	var color := Color("#ffc08c") if refused else Color("#faf2e0")
+	if _details.get_theme_color("default_color") != color:
+		_details.add_theme_color_override("default_color", color)
+	ResourceAmounts.set_resource_line(_details, [title + "  "] + parts)
+	var minimum := strip.get_combined_minimum_size()
+	strip.offset_left = -minimum.x / 2.0
+	strip.offset_right = minimum.x / 2.0
+	var viewport := strip.get_viewport_rect()
+	var bottom := viewport.end.y - inset
+	var bounds := Rect2(
+		Vector2(viewport.get_center().x - minimum.x / 2.0, bottom - minimum.y), minimum
+	)
+	if bounds.has_point(target):
+		bottom = viewport.position.y + 30.0 + minimum.y
+	strip.offset_bottom = bottom - viewport.end.y
+	strip.offset_top = strip.offset_bottom - minimum.y
 
 
 static func draw_cells(
@@ -108,30 +92,39 @@ static func draw_cells(
 
 static func label_parts(build: BuildPlacement) -> Array:
 	if build.tool == BuildPlacement.Tool.WALL and not build.wall.refusal.is_empty():
-		return _refusal_label(build, build.wall.refusal)
+		return _refusal_label(build, build.wall.refusal, false)
 	if build.tool == BuildPlacement.Tool.DEMOLISH and build.reasons.is_empty():
 		return ResourceAmounts.resource_price(build.price, "+")
 	var parts := ResourceAmounts.resource_price(build.price) if build.price != Vector2i.ZERO else []
-	if not parts.is_empty() and not build.reasons.is_empty():
+	var refusals: Array = []
+	for reason: String in build.reasons:
+		var label := _refusal_label(build, reason, build.price != Vector2i.ZERO)
+		if label.is_empty():
+			continue
+		if not refusals.is_empty():
+			refusals.append(", ")
+		refusals.append_array(label)
+	if not parts.is_empty() and not refusals.is_empty():
 		parts.append(" — ")
-	for i in build.reasons.size():
-		if i > 0:
-			parts.append(", ")
-		parts.append_array(_refusal_label(build, build.reasons[i]))
+	parts.append_array(refusals)
 	return parts
 
 
-static func _refusal_label(build: BuildPlacement, reason: String) -> Array:
+static func _refusal_label(build: BuildPlacement, reason: String, price_shown: bool) -> Array:
 	match reason:
 		BuildCosts.NOT_ENOUGH_WOOD, BuildCosts.NOT_ENOUGH_STONE, BuildCosts.NOT_ENOUGH_WOOD_AND_STONE:
 			if build.shortfall != Vector2i.ZERO:
 				return ["Short "] + ResourceAmounts.resource_price(build.shortfall)
-			var unit := BuildCosts.price(BuildToolRow.placement_kind(build.tool))
+			var unit := (
+				BuildCosts.WALL_UPGRADE_PRICE
+				if build.tool == BuildPlacement.Tool.WALL_UPGRADE
+				else BuildCosts.price(BuildToolRow.placement_kind(build.tool))
+			)
 			if reason == BuildCosts.NOT_ENOUGH_WOOD:
 				unit.y = 0
 			elif reason == BuildCosts.NOT_ENOUGH_STONE:
 				unit.x = 0
-			return ["Need at least "] + ResourceAmounts.resource_price(unit)
+			return [] if price_shown else ResourceAmounts.resource_price(unit)
 	return [reason]
 
 
@@ -146,6 +139,34 @@ static func show_refusal(
 	build.cell_ok.assign([false])
 	build.reasons.assign([reason])
 	build.set_cost_cell(cell)
+
+
+static func update_tap_target(
+	interaction: Interaction, inventory: Inventory, remover: ConstructionRemover, cell: Vector2i
+) -> void:
+	var build := interaction.build
+	var peer_id := interaction.multiplayer.get_unique_id()
+	var why: String
+	build.reasons.clear()
+	if build.tool == BuildPlacement.Tool.WALL_UPGRADE:
+		var state: Dictionary = interaction.world_map.wall_state(cell)
+		why = BuildCosts.wall_upgrade_refusal(state, peer_id, BuildCosts.balance(inventory))
+		if not interaction.in_reach(cell):
+			why = "out of reach"
+		build.cells.assign([cell])
+		build.cell_ok.assign([why.is_empty()])
+		build.price = BuildCosts.WALL_UPGRADE_PRICE
+	else:
+		var target := remover.target_at(cell, peer_id)
+		build.cells = target["cells"]
+		build.cell_ok.resize(build.cells.size())
+		build.cell_ok.fill(false)
+		why = target["reason"]
+		if why.is_empty() and not interaction.in_reach(cell):
+			why = "out of reach"
+		build.price = target["refund"] if why.is_empty() else Vector2i.ZERO
+	if not why.is_empty():
+		build.reasons.append(why)
 
 
 static func draw_footprint(

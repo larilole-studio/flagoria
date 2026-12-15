@@ -6,4 +6,4 @@ Scripts/world/tile_catalog.gd 646 gdformat baseline; shared data table mapping e
 Scripts/mechanics/mobs/mob_spawner.gd 535 gdformat baseline line wrapping
 Scripts/mechanics/trees/tree_sprouts.gd 526 gdformat baseline line wrapping
 flagoria_main.gd 518 gdformat baseline line wrapping and join tuning order
-Scripts/world/TileMap.gd 504 thin wrapper restore_visible_ground delegating to world_chunks.gd; main sits at the 500-line budget
+Scripts/world/TileMap.gd 508 delegates wall upgrades to WallBuilder and visible terrain restore to WorldChunks
