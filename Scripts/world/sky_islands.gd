@@ -19,6 +19,8 @@ const CLOUD_LAYER := 9
 ## ground and under ground decor (z -1). Only the grass edge of a sand cell is
 ## on it; layer 0 keeps the logical tile.
 const FRINGE_LAYER := CLOUD_LAYER + 1
+const MARSH_LAYER := FRINGE_LAYER + 1
+const ReedMarsh := preload("res://Scripts/world/reed_marsh.gd")
 const _SIDES := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const _SIDE_BIT := [1, 4, 16, 64]
 const _CORNER := [Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1)]
@@ -200,6 +202,7 @@ func _paint_cell(map, cell: Vector2i) -> void:
 	_sea.erase(cell)
 	map.erase_cell(SEA_LAYER, cell)
 	map.set_cell(0, cell, TileCatalog.SOURCE_ID, shown)
+	_paint_marsh(map, cell, shown)
 	if _spawnable(logical) and map.spawn_point == Vector2i.ZERO:
 		map.spawn_point = cell
 
@@ -220,6 +223,7 @@ func claim(map, cell: Vector2i, atlas: Vector2i) -> void:
 	_sea.erase(cell)
 	map.erase_cell(SEA_LAYER, cell)
 	map.erase_cell(FRINGE_LAYER, cell)
+	map.erase_cell(MARSH_LAYER, cell)
 	map.set_cell(0, cell, TileCatalog.SOURCE_ID, atlas)
 	_invalidate_window_at(cell)
 
@@ -285,6 +289,16 @@ func _paint_fringe(map, cell: Vector2i) -> void:
 		map.erase_cell(FRINGE_LAYER, cell)
 
 
+func _paint_marsh(map, cell: Vector2i, shown: Vector2i) -> void:
+	# Leave island edges and structure ground visible where they replace swamp.
+	if shown != TileCatalog.SWAMP and shown != TileCatalog.SWAMP_SPECIAL:
+		if map.get_cell_source_id(MARSH_LAYER, cell) != -1:
+			map.erase_cell(MARSH_LAYER, cell)
+		return
+
+	map.set_cell(MARSH_LAYER, cell, ReedMarsh.SOURCE_ID, ReedMarsh.atlas_for(cell, map, self))
+
+
 func _edge_atlas(mask: int, cell: Vector2i) -> Vector2i:
 	## Base piece, or a wobble variant. The pick is a hash of the cell, so
 	## every peer draws the same coast. Necks (masks 17 and 68) wobble less.
@@ -309,12 +323,14 @@ func _edge_atlas(mask: int, cell: Vector2i) -> Vector2i:
 
 func _paint_sea(map, cell: Vector2i) -> void:
 	map.erase_cell(0, cell)
+	map.erase_cell(MARSH_LAYER, cell)
 	map.set_cell(SEA_LAYER, cell, TileCatalog.SOURCE_ID, TileCatalog.WATER)
 	_sea[cell] = true
 
 
 func _paint_bridge(map, cell: Vector2i) -> void:
 	map.set_cell(0, cell, TileCatalog.SOURCE_ID, map._bridges.piece(cell))
+	map.erase_cell(MARSH_LAYER, cell)
 	map.erase_cell(FRINGE_LAYER, cell)
 	map.erase_cell(SEA_LAYER, cell)
 	_sea.erase(cell)
@@ -330,7 +346,7 @@ func _spawnable(logical: Vector2i) -> bool:
 
 
 func _ensure_layers(map) -> void:
-	while map.get_layers_count() <= FRINGE_LAYER:
+	while map.get_layers_count() <= MARSH_LAYER:
 		map.add_layer(map.get_layers_count())
 	map.set_layer_name(SEA_LAYER, "sea_collision")
 	map.set_layer_enabled(SEA_LAYER, true)
@@ -344,6 +360,10 @@ func _ensure_layers(map) -> void:
 		map.set_layer_name(FRINGE_LAYER, "sand_fringe")
 		map.set_layer_enabled(FRINGE_LAYER, true)
 		map.set_layer_z_index(FRINGE_LAYER, map.get_layer_z_index(0))
+
+	if map.get_layer_name(MARSH_LAYER) != "reed_marsh":
+		map.set_layer_name(MARSH_LAYER, "reed_marsh")
+		map.set_layer_z_index(MARSH_LAYER, map.get_layer_z_index(0))
 
 
 func _paint_clouds(map, origin: Vector2i, w: int, h: int) -> void:

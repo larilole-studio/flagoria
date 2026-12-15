@@ -115,7 +115,7 @@ func _paint_fixed(map: TileMap) -> Dictionary:
 		origin + Vector2i(0, -2),
 		origin + Vector2i(0, -4),
 		origin + Vector2i(0, -6),
-		origin + Vector2i(0, -15),
+		origin + Vector2i(0, -14),
 	]
 	var spared: Array[Vector2i] = [origin + Vector2i(0, -16), origin + Vector2i(0, 8)]
 	var drag: Array[Vector2i] = [origin + Vector2i(4, 1), origin + Vector2i(8, 1)]

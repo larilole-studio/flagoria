@@ -10,8 +10,8 @@ func _test_structure_round_trip() -> int:
 	var files := Array(DirAccess.get_files_at("res://structures")).filter(
 		func(f): return f.ends_with(".txt")
 	)
-	if not "barracks.txt" in files:
-		printerr("FAIL structure_round_trip: barracks.txt is missing")
+	if not "guard_post.txt" in files:
+		printerr("FAIL structure_round_trip: res://structures/guard_post.txt is missing")
 		fail += 1
 	for file in files:
 		var text := FileAccess.get_file_as_string("res://structures/" + file)
@@ -37,10 +37,53 @@ func _test_structure_round_trip() -> int:
 	return fail
 
 
+func _test_castle_keeps_native_ground() -> int:
+	print("-- test_castle_keeps_native_ground")
+	var castle := StructurePlacer.load_named("castle")
+	if castle == null:
+		printerr("FAIL castle_keeps_native_ground: castle did not load")
+		return 1
+	var footprint := StructurePlacer.footprint(castle, Vector2i.ZERO)
+	for cell: Vector2i in footprint:
+		var ground: Dictionary = footprint[cell][0]
+		if not ground.is_empty():
+			printerr("FAIL castle_keeps_native_ground: %s paints %s" % [cell, ground["tile"]])
+			return 1
+	print("PASS test_castle_keeps_native_ground")
+	return 0
+
+
+func _test_barracks_keeps_native_ground() -> int:
+	print("-- test_barracks_keeps_native_ground")
+	var barracks := StructurePlacer.load_named("barracks")
+	if barracks == null or barracks.size != Vector2i(5, 4) or barracks.anchor != Vector2i(2, 3):
+		printerr("FAIL barracks_keeps_native_ground: footprint or anchor changed")
+		return 1
+	var exits := [Vector2i(0, -3), Vector2i(-2, -1), Vector2i(2, -1), Vector2i.ZERO]
+	var footprint := StructurePlacer.footprint(barracks, Vector2i.ZERO)
+	if footprint.size() != 20:
+		printerr("FAIL barracks_keeps_native_ground: expected all 20 cells to be reserved")
+		return 1
+	for cell: Vector2i in footprint:
+		var ground: Dictionary = footprint[cell][0]
+		var object: Dictionary = footprint[cell][1]
+		if not ground.is_empty():
+			printerr("FAIL barracks_keeps_native_ground: %s paints %s" % [cell, ground["tile"]])
+			return 1
+		if ("hero_exit" in object.get("attributes", [])) != exits.has(cell):
+			printerr("FAIL barracks_keeps_native_ground: entry changed at ", cell)
+			return 1
+	if footprint[Vector2i.ZERO][1].get("tile") != "WALL_GATE_H":
+		printerr("FAIL barracks_keeps_native_ground: gate changed")
+		return 1
+	print("PASS test_barracks_keeps_native_ground")
+	return 0
+
+
 func _test_structure_lenient_paste() -> int:
 	## CRLF, ``` fences, tab indentation and blank lines parse to the same structure.
 	print("-- test_structure_lenient_paste")
-	var text := FileAccess.get_file_as_string("res://tests/fixtures/test_fort.txt")
+	var text := FileAccess.get_file_as_string("res://structures/guard_post.txt")
 	var pasted := "\n\n```\n" + text.replace("\n  ", "\n\t").replace("\n", "\r\n") + "```\n\n"
 	var result := Structure.parse(pasted)
 	if result["structure"] == null or result["structure"].to_text() != text:
@@ -51,10 +94,10 @@ func _test_structure_lenient_paste() -> int:
 
 
 func _test_structure_rejects() -> int:
-	## Each broken variant of the test fort gives one error naming the problem.
+	## Each broken variant of the guard post gives one error naming the problem.
 	print("-- test_structure_rejects")
 	var fail := 0
-	var good := FileAccess.get_file_as_string("res://tests/fixtures/test_fort.txt")
+	var good := FileAccess.get_file_as_string("res://structures/guard_post.txt")
 	var cases := [
 		["# = WALL_H auto", "# = WALL_NOPE auto", "unknown tile WALL_NOPE"],
 		["# = WALL_H auto", "# = WALL_V auto", "WALL_V is not allowed on the object layer"],
@@ -68,7 +111,7 @@ func _test_structure_rejects() -> int:
 		["size: 5x4", "size: 17x4", "size must be WxH"],
 		["anchor: 2,3", "anchor: 2,4", "anchor 2,4 is outside"],
 		["flagoria-structure 1", "flagoria-structure 2", "expected 'flagoria-structure 1'"],
-		["name: test_fort", "name: Test Fort", "name must match"],
+		["name: guard_post", "name: Guard Post", "name must match"],
 		["anchor: 2,3\n", "", "missing 'anchor:'"],
 		["  ##G##\n", "  ##G##\n  #####\n", "object: 5 rows, size says 4"],
 	]

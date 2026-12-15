@@ -9,6 +9,7 @@ const PLACE_RESEND_EVERY := 15
 var _refused_wood := -1
 var _aside := false
 var _shot := false
+var _capture_cues := 0
 var _place_error := ""
 var _demolition_stage := ""
 var _demolition_origin := Vector2.ZERO
@@ -31,6 +32,7 @@ func _run() -> void:
 		quit(1)
 		return
 	main.get_node("CanvasLayer2/MainMenu").hide()
+	main.get_node("World/TowerCapture").child_entered_tree.connect(_observe_capture_cue)
 	if host:
 		var error := host_saved_game(main, save)
 		if error != "":
@@ -107,6 +109,18 @@ func _run() -> void:
 			_write(main, world, me)
 		await process_frame
 	finish(main, func() -> void: _write(main, world, local_player(main)))
+
+
+func _observe_capture_cue(node: Node) -> void:
+	if (
+		node is AudioStreamPlayer2D
+		and node.bus == &"SFX"
+		and node.playing
+		and node.stream.resource_path.get_file() == "tower_capture_01.wav"
+	):
+		_capture_cues += 1
+		if option("--mode") == "drive":
+			print("VERIFY_STEP client-capture-cue-playing")
 
 
 func _peer_id(main) -> String:
@@ -216,12 +230,12 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 					return (
 						distance > Interaction.REACH + Interaction.REACH_SLACK + 64
 						and distance < Interaction.REACH + Interaction.REACH_SLACK + 144
-						and placer.can_place_geometry(BuildCosts.BARRACKS, [cell]).is_empty()
+						and placer.can_place_geometry(BuildCosts.GUARD_POST, [cell]).is_empty()
 						and world.is_clear_ground(cell + Vector2i.DOWN * 2)
 					)
 			)
 			if land == null:
-				_place_error = "no out-of-range barracks site"
+				_place_error = "no out-of-range guard post site"
 				_demolition_stage = "failed"
 				return
 			_demolition_origin = me.global_position
@@ -229,14 +243,14 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 			me.global_position = interaction.cell_center(land + Vector2i.DOWN * 2)
 			_demolition_stage = "far"
 		["far", "build"]:
-			inventory.add(Inventory.WOOD, 22)
-			inventory.add(Inventory.STONE, 10)
+			inventory.add(Inventory.WOOD, 16)
+			inventory.add(Inventory.STONE, 6)
 			requests.demolish(towers[peer])
-			# Same reliable channel: applying the barracks proves the earlier
+			# Same reliable channel: applying the guard post proves the earlier
 			# out-of-range request was handled before we read the balances.
-			requests.place(BuildCosts.BARRACKS, [_demolition_site])
-			_demolition_stage = "barracks"
-		["barracks", "wall"]:
+			requests.place(BuildCosts.GUARD_POST, [_demolition_site])
+			_demolition_stage = "guard"
+		["guard", "wall"]:
 			var placer := ConstructionPlacer.new(world)
 			var wall: Variant = _search(
 				world,
@@ -257,10 +271,10 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 		["wall", "remove wall"]:
 			requests.demolish(_demolition_wall)
 			_demolition_stage = "wall removed"
-		["wall removed", "remove barracks"]:
+		["wall removed", "remove guard"]:
 			requests.demolish(_demolition_site)
-			_demolition_stage = "barracks removed"
-		["barracks removed", "return"]:
+			_demolition_stage = "guard removed"
+		["guard removed", "return"]:
 			me.global_position = _demolition_origin
 			_demolition_stage = "near"
 		["near", "remove tower"]:
@@ -284,7 +298,7 @@ func _demolition_snapshot(main, world) -> Dictionary:
 			positions[str(body.name)] = [body.global_position.x, body.global_position.y]
 	var footprints := {}
 	for placement: Dictionary in world.placed_structures().values():
-		if placement["name"] not in ["tower_wood", "barracks"]:
+		if placement["name"] not in ["tower_wood", "guard_post"]:
 			continue
 		var anchor: Vector2i = placement["anchor"]
 		var cells: Array[Vector2i] = world.structure_placement_at(anchor)["cells"]
@@ -342,8 +356,14 @@ func _scripted_ticks(main, world, text: String) -> void:
 	var me: Node2D = main.get_node_or_null("World/" + str(main.multiplayer.get_unique_id()))
 	if me == null:
 		return
-	me.global_position = world.to_global(world.map_to_local(info["flag"]))
-	var capture = main.get_node("World/TowerCapture")
+	var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
+	var capture: TowerCapture = main.get_node("World/TowerCapture")
+	me.global_position = centre
+	if parts.size() >= 3 and parts[2] == "abandon_first":
+		capture.tick(2.0)
+		me.global_position = centre + Vector2(64, 0)
+		capture.tick(2.0)
+		me.global_position = centre
 	for _i in ticks:
 		capture.tick(delta)
 
@@ -452,6 +472,7 @@ func _write(main, world, me: Node2D) -> void:
 			"place_error": _place_error,
 			"placements": placements,
 			"capture": capture,
+			"capture_cues": _capture_cues,
 			"points": points,
 			"errors": _errors.snapshot(),
 		}

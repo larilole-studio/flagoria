@@ -1,0 +1,181 @@
+path	bytes	scope	R spans	E spans	J spans
+.cursor/skills/bug-classification/SKILL.md	1320	agent			1-4 8-10 12-16 18-22 24-26
+.cursor/skills/deep-work/SKILL.md	4517	agent			1-4 10-16 18-22 26-31 33-35 37-41 43-47 51 52 53 54 55 57-59 63-65 66-70 71-72 76-77 79-85 87-89 93-94 96-103
+.cursor/skills/verify-flagoria/SKILL.md	20054	agent	156 176 178 179 180 181 182 183 184 186 212 214 215 216 217 218 219 220 221 222 223 224 225	150	1-4 8 10 12 14 16 18 20 22 23 24 25 29 31-36 38 40 42 43 44 45 46 48 50 51 52 53 54 55 57 58 59 60 61 63 65 67 69 73 75-77 79 83-85 87 88 89 90 91 93 99-101 103 105 109-111 113 117 119-120 122-129 131 133 134 135 136 137 138 139 140 141 142 143 144 146 148 152 160 162 163 164 166 170 172 173 174 188 190-192 194 198-200 202 203 204 206 208 227 231 233
+.cursor/skills/verify-flagoria/artifacts/e2e-summary.txt	290	evidence			1-8
+.cursor/skills/verify-flagoria/brief.template.md	166	agent			1-7 8
+.cursor/skills/verify-flagoria/ci-netcode-stress.md	4864	agent			3 5 7 11 13 17 18 19 20 22 26 28 29 30 32 34 38 42 44 48 49 50
+.cursor/skills/verify-flagoria/features/README.md	21977	agent			3 7 8 9 10 11 12 16 17 18 19 20 24 25 26 27 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 146 147 148 149 150 151 152 153 154 155 159 160
+.cursor/skills/verify-flagoria/features/admin-grant-resources.md	846	agent		1-2	6-9 11 12 13-14
+.cursor/skills/verify-flagoria/features/app-icon.md	986	agent		3	5 9 10 14 18 20 24
+.cursor/skills/verify-flagoria/features/audio.md	2135	agent		3	5 9 10 11 12 13 14 15 16 20 24 26 27 31 32
+.cursor/skills/verify-flagoria/features/biomes.md	3250	agent		3	5 9 10 11 12 13 14 15 16 20 21 25 27 28 32 33
+.cursor/skills/verify-flagoria/features/bomb-throw.md	3729	agent		3-8	10 12 14 16 18 19 20 21 22
+.cursor/skills/verify-flagoria/features/bridge-joins.md	4787	agent		3-4	5 7-16 18-21 25-30 34-37 41-43 45 46 47 48 52 53 54
+.cursor/skills/verify-flagoria/features/bridge-junctions.md	1007	agent		3 5-6	4 8-11 13-16 18
+.cursor/skills/verify-flagoria/features/build-ballista.md	1749	agent		3-5	7 9 13 14 15 16 18
+.cursor/skills/verify-flagoria/features/build-barracks.md	2663	agent		3-5	7-14 18-20 21-22 23-24 25 29 30-31 32 36-38 40 41 42 46-47 48
+.cursor/skills/verify-flagoria/features/build-castle.md	2900	agent		3-5	7-13 17-19 20-21 22-23 24 25-26 30 31 32 36-40 42 43 44 48-49 50-51 52
+.cursor/skills/verify-flagoria/features/build-costs.md	2713	agent		3	5-6 8 9 10 11 12 13 14 15 16 17 19-21 25 26 27 31 35 37 38 42 43 44
+.cursor/skills/verify-flagoria/features/build-guard-post.md	3240	agent		3-5	7-14 18 20-22 23-24 25-26 27-28 32 33-34 35 39-43 45 46 47-48 52-53 54-55
+.cursor/skills/verify-flagoria/features/build-placement.md	6818	agent		3-8	10-30 32-34 36-38 42-45 46 47-48 49-50 54 55-56 57-60 64-74 76 77-90 92-99 101-103 107-108 109-110 111-112
+.cursor/skills/verify-flagoria/features/build-sync.md	4630	agent		3	5-12 16-18 19-24 25-26 27-30 31-33 37 38 39-40 44-46 48 49-50 55-61 63-65 67-70 72-78 82-83 84-85 86-87
+.cursor/skills/verify-flagoria/features/build-tower.md	5422	agent		3-5	7-18 22 24-25 26-28 29-32 33-34 38 39 40-41 45-51 53 54 55-64 65-69 70-75 79-80 81-82 83-84 86
+.cursor/skills/verify-flagoria/features/building-alert.md	915	agent		3-6	8-11 15 16 20-23
+.cursor/skills/verify-flagoria/features/building-block-pieces.md	1878	agent		3	5 9 10 11 12 16 17 21 23 24
+.cursor/skills/verify-flagoria/features/building-exits.md	1225	agent		3-7	9-12 14-16 20-24
+.cursor/skills/verify-flagoria/features/building-health.md	3237	agent		3-12	14-18 20-24 26-28 32-36 37 38-43 44-48
+.cursor/skills/verify-flagoria/features/building-merge.md	2060	agent		3-4	6 10 11 15 16 20 22 23 24
+.cursor/skills/verify-flagoria/features/castle-lineup.md	636	agent		3-4	6-10 12-14
+.cursor/skills/verify-flagoria/features/castle-ring.md	2584	agent		3-7	9 11-15 17-19 21-23 25-26 30 31 32 33 37-39 41-44 45-47 51-53 54-55
+.cursor/skills/verify-flagoria/features/castle-siege.md	1050	agent		3-4	6-8 12 13 14 18-22
+.cursor/skills/verify-flagoria/features/castle-sync.md	3559	agent		3-5	7-13 17-20 21-23 27 28-29 30 34-38 40 41 42 46 47 48 49 50
+.cursor/skills/verify-flagoria/features/chop-trees-and-bushes.md	8292	agent		3 5-7	9 11 15 16 17 18 19 20 21 22 23 24 25 26 30 34 36 37 38 39 43 44 45 46 47
+.cursor/skills/verify-flagoria/features/chop-trees.md	6807	agent		3-5	7 11 12 13 14 15 16 17 21 25 27 28 29 33 34 35 36 37 38 39 40
+.cursor/skills/verify-flagoria/features/cities.md	3768	agent		3-4	6-18 22-24 25-26 27-28 29-30 31 32-33 37-38 39-41 45-48 50 51 52 56 57-58 59
+.cursor/skills/verify-flagoria/features/city-wall-trim.md	872	agent		3-4	6-10 12-15 17-18
+.cursor/skills/verify-flagoria/features/combat-and-aiming.md	8506	agent		3-8	10 14 15 16 17 18 19 20 21 22 23 24 28 29 33 35 36 37 41 42 43 44
+.cursor/skills/verify-flagoria/features/command-tool.md	1749	agent		3-7	9-13 15-19 23 24 25-26 30-31 32-33 34-35 36-37
+.cursor/skills/verify-flagoria/features/conquest-sync.md	4421	agent		3-4	6-15 17-18 22-23 24-25 26-27 28-30 31-32 33-34 38 39 40-41 42-44 48-52 54 55 56 60 61 62 63
+.cursor/skills/verify-flagoria/features/construction-placement.md	4891	agent		3	5-16 18-23 27-31 32-34 35-38 39-43 44-45 46-48 49-51 55-56 60-63 64-71 72-76 77-78 82 83-84
+.cursor/skills/verify-flagoria/features/cut-rate-limit.md	4181	agent		3	5 9 10 11 15 19 21 22 23 27 28 29 30
+.cursor/skills/verify-flagoria/features/cut-sync.md	10878	agent		3	5 7 11 12 13 14 15 16 17 18 19 23 27 29 30 31 32 33 34 35 39 40 41 42
+.cursor/skills/verify-flagoria/features/day-night.md	2503	agent		3-4	6 10 11 12 13 17 18 22 24 25 26 30 31
+.cursor/skills/verify-flagoria/features/dead-player-cut.md	3428	agent		3	5 7 11 12 13 17 21 23 24 25 29
+.cursor/skills/verify-flagoria/features/dedicated-play-round.md	3464	agent		3-4	6 8 10 14 15 16 20 21 25 27 28 29-38 39 43 44 45
+.cursor/skills/verify-flagoria/features/dedicated-server.md	3438	agent		3	5 9 10 11 12 13 14 15 19 23 25 26 30 31 32 33
+.cursor/skills/verify-flagoria/features/defense-towers.md	6435	agent		3-5	7 9 11 13-18 22 23 24 25 26 27 28 29 30 31 35 36 37 41 43 44 45 46 47 48 49-52 56 57 58
+.cursor/skills/verify-flagoria/features/defense-upgrades.md	1123	agent		3-5	7 11 12 13 14
+.cursor/skills/verify-flagoria/features/demolish-construction.md	3530	agent		3 5-13	4 15-18 22-24 25-26 27-29 33-37 38-40 41-42 43-48 49-56 57-60
+.cursor/skills/verify-flagoria/features/explored-map.md	1758	agent		3-5	7 9 11 15 16 17
+.cursor/skills/verify-flagoria/features/flags-held-points.md	2817	agent		3	5 9 10 11 15 19 21 22 23 27 28
+.cursor/skills/verify-flagoria/features/footprint-rotation.md	2287	agent		3-5	7-12 16-17 18-19 20-21 25 26 27-28 32-35 37 38-40 44-46 47-48
+.cursor/skills/verify-flagoria/features/free-form-walls.md	3986	agent		3-8	10-14 16-20 24-25 26-27 28-29 30-33 34-35 39 40 41 42 43-44 48-53 55 56-60 61-63 67-68 69-70 71-72 73
+.cursor/skills/verify-flagoria/features/gameplay-tuning.md	398	agent		3-4	6 8
+.cursor/skills/verify-flagoria/features/gate-passage.md	1088	agent		3 5-6	4 8-11 13-16 18-20 22
+.cursor/skills/verify-flagoria/features/generated-building.md	3451	agent		3-5	7 9 13 14 18 19 20 21 25 27 28 29 33 34
+.cursor/skills/verify-flagoria/features/hand-mine-stone.md	1367	agent		3-8	10-13 15-18 20-23 24-25 26-27
+.cursor/skills/verify-flagoria/features/headless-verify.md	4456	agent		3	5 7 11 12 13 14 15 16 17 18 19 21 25 26 30 32 33 35 36 37 38 42 43 44
+.cursor/skills/verify-flagoria/features/hero-sprites.md	1131	agent		3	5 9 10 14 18 20 24 25
+.cursor/skills/verify-flagoria/features/hero-wall-draw.md	1976	agent		3-7	9 11 15 19 20 21
+.cursor/skills/verify-flagoria/features/hud-button-styles.md	977	agent		3 5	7-10 12 14 15 16 17-19 21-22
+.cursor/skills/verify-flagoria/features/hud-customize.md	4373	agent		3-5	7 11 12 13 14 15 16 17 21 22 26 28 29 30 34 35 36
+.cursor/skills/verify-flagoria/features/hud-direction-c.md	1144	agent		3-4	6 10 14 16 17 18
+.cursor/skills/verify-flagoria/features/hud-round-buttons.md	3607	agent		3-7	9 13 14 15 16 17 21 25 27 28 29 33 34 35 36
+.cursor/skills/verify-flagoria/features/ingame-menu.md	2644	agent		3-5	7 11 12 13 14 15 16 17 21 25 27 28 29
+.cursor/skills/verify-flagoria/features/interact-mode.md	1776	agent		3	5 9 10 14 18 20 21 25
+.cursor/skills/verify-flagoria/features/join-fail.md	2937	agent		3-5	7 9 13 14 18 19 23 25 26 27 31 32
+.cursor/skills/verify-flagoria/features/join-no-ip.md	1300	agent		3-5	7 11 12 16 18 19
+.cursor/skills/verify-flagoria/features/join-port.md	3953	agent		3-6	8 12 13 14 15 19 20 21 25 27 28 29 33 34 35 36
+.cursor/skills/verify-flagoria/features/land-score.md	3690	agent		3-4	6 8 12 13 14 18 19 20 24 26 27 28 29 33 34 35 36
+.cursor/skills/verify-flagoria/features/late-join-state.md	1324	agent		3	5-10 14-21 22-24 25
+.cursor/skills/verify-flagoria/features/main-menu.md	3113	agent		3-4	6 10 11 12 13 14 15 16 17 21 25 27 28 29 33
+.cursor/skills/verify-flagoria/features/map-characterization.md	2346	agent		3	5 7 9 13 14 15 16 20 21 25 27 29 30 31 32 36 37 38
+.cursor/skills/verify-flagoria/features/map-save.md	7077	agent		3-10	12 16 17 18 19 20 21 22 23 24 25 26 27 31 32 36 38 39 40 41 45
+.cursor/skills/verify-flagoria/features/map-settings-panel.md	3965	agent		3-5	7 9 10 11 12 13 14 15 19 20 21 22 23
+.cursor/skills/verify-flagoria/features/map-zoom.md	1406	agent		3-4	6 8 9 10 14 15
+.cursor/skills/verify-flagoria/features/menu-worlds-root.md	1417	agent		3-6	8 10 12 14 15 16 17 18 20
+.cursor/skills/verify-flagoria/features/mine-cart.md	1365	agent		3-10	12-15 17-21 22-23 24-25
+.cursor/skills/verify-flagoria/features/mine-production.md	2134	agent		3-10	12-16 18-19 21-23 24-25 26-27 29-31 33-36 37-38
+.cursor/skills/verify-flagoria/features/mob-band.md	2583	agent		3-5	7 11 15 17 18 22 23 24 25 29
+.cursor/skills/verify-flagoria/features/mob-home-wander.md	867	agent		3-4	6 8
+.cursor/skills/verify-flagoria/features/mob-raid.md	3340	agent		3-6	8 12 13 14 18 20 21 25 26 27 28 32 33 34
+.cursor/skills/verify-flagoria/features/mobs.md	3384	agent		3	5 9 10 11 12 13 14 15 16 17 18 19 20 24 28 30 31 35 36 37
+.cursor/skills/verify-flagoria/features/night-lights.md	1946	agent		3-4	6 10 11 15 19 21 22 23 27 28 29 30
+.cursor/skills/verify-flagoria/features/night-mobs.md	2683	agent		3-4	6 10 11 15 17 18 19 23 24 25 26 30 31
+.cursor/skills/verify-flagoria/features/object-removals-save.md	2184	agent		3-5	7-11 15-18 19-20 24-25 26 30-31 33-34 35-40 44-46 47-48
+.cursor/skills/verify-flagoria/features/place-mine.md	2104	agent		3-10	12-18 20-23 25-28 29-30 31-32 33-36 38-39
+.cursor/skills/verify-flagoria/features/place-sawmill.md	2163	agent		3-12	14-19 21-24 26-29 30-31 32-33 34-36 38-39
+.cursor/skills/verify-flagoria/features/player-health.md	2694	agent		3	5 9 10 11 12 13 14 18 19 20 24 26 27 31 32
+.cursor/skills/verify-flagoria/features/player-save.md	2813	agent		3-4	6 10 11 12 13 17 21 23 24 25 29 30 31 32
+.cursor/skills/verify-flagoria/features/player-spawn.md	2675	agent		3	5 7 11 12 13 14 15 19 23 25 26 30 31
+.cursor/skills/verify-flagoria/features/points-scoreboard.md	1711	agent		3-5	7 11 12 16 20 22 23 24 28
+.cursor/skills/verify-flagoria/features/points.md	3548	agent		3-7	9 13 14 15 16 17 18 22 26 28 29 30 34
+.cursor/skills/verify-flagoria/features/radial-menu.md	1076	agent		3-6	8 10 14
+.cursor/skills/verify-flagoria/features/regrow-sync.md	3475	agent		3	5 9 10 14 18 20 21 22 26 27
+.cursor/skills/verify-flagoria/features/run-control.md	2331	agent		3-4	6 10 11 12 13 14 18 22 24 25 26 30 31
+.cursor/skills/verify-flagoria/features/saved-servers.md	1218	agent		3-5	7 9 11 12
+.cursor/skills/verify-flagoria/features/saved-worlds.md	4000	agent		3-5	7 11 12 13 14 15 16 20 24 26 27 28 32 33
+.cursor/skills/verify-flagoria/features/sawmill-animation.md	1374	agent		3-6	8-13 15-19 20-21 22-24
+.cursor/skills/verify-flagoria/features/sawmill-production.md	2375	agent		3-11	13-18 20-21 23-26 27-28 29-32 34-36 38-41 42-43
+.cursor/skills/verify-flagoria/features/settings-client.md	1498	agent		3-6	8 10 12 13 14 16
+.cursor/skills/verify-flagoria/features/sky-islands.md	2090	agent		3-7	9 11 15 16 17 18 19 23 27 29 30 34 35
+.cursor/skills/verify-flagoria/features/soldier-attack-path.md	678	agent		3-4	6 8
+.cursor/skills/verify-flagoria/features/soldier-fight.md	1062	agent		3-5	9 13 17 18 22 23 24
+.cursor/skills/verify-flagoria/features/soldier-formations.md	1310	agent		3-6	8-11 13-17 21 22 23 27-30
+.cursor/skills/verify-flagoria/features/soldier-mob-path.md	602	agent		3-4	6 8
+.cursor/skills/verify-flagoria/features/soldier-move-to.md	787	agent		3-6	8 10
+.cursor/skills/verify-flagoria/features/soldier-sight.md	1017	agent		3-6	8 12 13 14 18
+.cursor/skills/verify-flagoria/features/soldier-tactical-orders.md	2258	agent		3-12	14-16 18 19 20 21 23-26 28-33 35-39
+.cursor/skills/verify-flagoria/features/soldier-tree-path.md	711	agent		3-4	6 8
+.cursor/skills/verify-flagoria/features/soldier-visuals.md	1410	agent		3-8	10-16 20 21 22 23 27-31
+.cursor/skills/verify-flagoria/features/soldier-vs-peer.md	923	agent		3-5	9 13 17 21 22 23
+.cursor/skills/verify-flagoria/features/start-castle.md	4222	agent		3	5 7 11 12 13 14 15 16 17 21 22 26 28 29 30 34
+.cursor/skills/verify-flagoria/features/stone-costs.md	2206	agent		3 5-13	15 16 17 18 19 21-31 33-41 43
+.cursor/skills/verify-flagoria/features/stone-resource.md	1389	agent		3-7	9-12 14-18 19-21 22-24 25
+.cursor/skills/verify-flagoria/features/stone-wall-fronts.md	566	agent		3-4	6-9 11-13
+.cursor/skills/verify-flagoria/features/structure-placement.md	3954	agent		3	5 7 11 12 13 14 15 19 23 25 26 27
+.cursor/skills/verify-flagoria/features/structures.md	1991	agent		3	5 9 10 11 15 19 21 22 23
+.cursor/skills/verify-flagoria/features/tileset-and-collision.md	1478	agent		3	5 9 10 11 12 13 17 21 23 24 28
+.cursor/skills/verify-flagoria/features/tool-wheel.md	1500	agent		3-4	6 8 10 14 16 17 18
+.cursor/skills/verify-flagoria/features/touch-controls.md	3218	agent		3-6	8 12 13 14 15 19 20 24 26 27 28 32
+.cursor/skills/verify-flagoria/features/tower-capture.md	5457	agent		3-4	6 8 12 13 14 15 16 17 18 19 23 27 29 30 31 32 33 37 38 39 40
+.cursor/skills/verify-flagoria/features/trader.md	998	agent		3-5	7 9 11
+.cursor/skills/verify-flagoria/features/train-soldier.md	4022	agent		3-8	12-17 19-26 30-33 37 38 39-40 41 42 43 44-45 46 47 48 52-54 55-61 62-69
+.cursor/skills/verify-flagoria/features/tree-sprouts.md	7301	agent		3	5 7 11 12 13 14 15 19 23 25 26 27 29 33 34 35 36
+.cursor/skills/verify-flagoria/features/tuning-panel.md	1684	agent		1-7	11-13 15-18 20-23 25-30 32-34
+.cursor/skills/verify-flagoria/features/tuning-sync.md	1328	agent		1 3	2 7-10 12-17 19-22 24-26
+.cursor/skills/verify-flagoria/features/two-player-host-join.md	4363	agent		3-5	7 11 12 13 17 18 22 24 25 27 28-31 32 33 34 35 36 37 38 42 43 44 45 46 47
+.cursor/skills/verify-flagoria/features/wall-gates.md	1078	agent		3 5-7	4 9-12 14-15 17-19 21
+.cursor/skills/verify-flagoria/features/wall-health.md	1980	agent		3-5	7-9 13 14 15 19 20 21 25-27 29 30 31 35 36 37 39
+.cursor/skills/verify-flagoria/features/wall-junctions.md	4784	agent		3-4	6-16 18-25 27-30 34-39 40-43 47-51 55-58 60 61 62 66 67 68 69 70
+.cursor/skills/verify-flagoria/features/walls-and-bridges.md	2575	agent		3	5 9 10 11 15-17 21 23 24 28 29
+.cursor/skills/verify-flagoria/features/walls-cities-sync.md	4145	agent		3-5	7-14 18 19-21 22-23 24-26 27-28 32 33 34-36 37-38 42-45 47 48 49 53 54 55 56 58
+.github/pull_request_template.md	1880	agent		1-6 18-22 24-26 30-32 40 42-45 47-48	10 14 36-38 49-51
+AGENTS.md	20096	agent	64 68 70 71 72 74 79 81 82 83 85 87 89 91-92 94 96 98 100 102 104 106 108 110 112 114-115 124 125	9 10 11	3 7 12 14 16 20 22 24 26 30-31 35 39 43 45 49 51 53 55 59 60 66 76 77 119 120 121 122 123 126 127 128 129 130 131 132 133 134 135 136 137 138 142 144 148 149 150 151 152 153 154 155 156 157 161 163 164 165 166 167 168 169 170 171 172 173 174 175 179 181 182 183 184 186
+LICENSE.md	1081	legal			1 3 5 7 9
+README.md	5022	public-or-asset			2 5 6 7 8 9 10 11 12 13 14 19 21 26-28 30 32 33 34 35 39 41-44 46 47 48 49 50 54 58 60 61 62 63 64 65
+VISION.md	4898	project			3 7 11 15 19 23 27 31 35 37 41 43 44 45 47 49 50 52 54 55 56 60 64 66 68 70 74
+art/Sprites/NinjaAdventure/README.md	599	legal			3-5 9 11-12 15-17
+art/audio/CREDITS.md	8666	legal			3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 53-54 56 58-59 61-62 64 66-67 69 71-72 74 76-77 79 81-82 84
+art/flagoria/CREDITS.md	1635	legal			3 4 5 6 8 10-12 14 16
+art/icon/README.md	936	public-or-asset			3-5 7-8 9 10 11-13 15 17 19-20
+art/mobs/README.md	1494	public-or-asset			3 4 5 6 7 8 12-14 16 17 18 19 20 21 23-26 30-37
+art/soldiers/README.md	1286	public-or-asset			3-4 6 7 8 9 10 11 12 13 14 16-18 20-22
+art/ui/README.md	3265	public-or-asset			3-4 8-12 14-16 20-22 24-26 30-33 35-38 42-46 50-53 54-55 56 57-58 60-62 66-71
+docs/android-apk.md	3725	project			3 5 7 11 12 13 14 16 20 24 26 27 28 29 30
+docs/architecture.md	26532	project	37 38 39 40 41 42 48 52 53 54 55 56 57 58 59 60 61 62 63 67 68 69 70 71 72 76 77 81 82 83 84 85 86 90 91 95 96 97 101 102 103 107 108 109 113 114 115 116 117 121 122 123 124 125 126 127 128 132 136 137 138 139 140 141 142 143 144 145 149 150 151 152 153 157 161 162 166 167 168 169 173 174 175 176 177 178 179 180 181 182 186 187 188 192 193 194 195 196 197 198 199 200 201 202 206 207 208 209 210 211 212 213 214 215 216 217 218 219 220 221 222 223 224 225 226 227 228 229 230 231 232 236 237 238 239 240 241 242 243 244 245 246 247 248 249 250 251 252 253 254 255 259 260 262		3 7 8 9 10 11 12 13 17 18 19 20 21 22 23 24 25 29 33 266 267 268 269 270 271 272 273 274 275 276 277 278 279 280 281 282 286 287 288 292 293 294 295 296 297 298 299 300 301 305 306 307 308 309 310 311 312 313 314 315 316 317 318 319 320 321
+docs/art/structures-final/FINAL_SPEC.md	14599	project			3 5 6 7 8 9 10 11 12 13 14 15 16 17 18 22 23 24 25 27 28 29 30 31 32 36 37 38 39 41 42 43 44 45 46 47 48 49 50 51 52 53 57 58 59 60 62 63 64 65 66 67 68 69 70 71 75 76 77 78 80 81 82 83 84 85 86 87 88 89 93 94 95 96 98 99 100 101 102 103 107 108 109 110 112 113 114 115 116 117 118 119 123 124 125 126 128 129 130 131 132 136 137 138 139 141 142 143 144 145 146 147 148 149 150 151 152 156 157 158 159 160 161 165 166 167 168 169 170 171 172 173 174-175 176 177 178 179 180 181 182 183 187 188 189 190 191 192 193 194
+docs/audio.md	10047	project			5-12 14-15 19-20 22-23 24-26 28-30 34-36 40-46 50-53 55 56 57 58 59 60 61 63-64 65 66-67 68-69 70-71 72-73 77-81 83 84 85 86 87 88 89 91-92 96-98 100 101 102 103 104 105 106 108-110 111 112-113 115-116 120 122-124 126-134 136-138 139-141 142-143 145 147-148 149-152 153-154 155-159 160-161 162-163 165-166 168 169 170-171 175 177-179 181-183 185 186-187 191-193 194-196 197-202 203-206 207
+docs/biomes.md	16921	project			3-6 10-12 14 16 17 18 19 20 21 22 24-28 32-38 40 41 42 43 44 45 47-48 52 54 55 56 57 58 59 61-67 71-79 80-85 86 88-96 100-101 103 104 105 106 107 108 110-113 117-119 121 122 123 124 125 126 128-130 134-139 141 142 143 144 145 146 148-149 153-159 161 162 163 164 165 166 168-171 175-179 181 182 183 184 185 186 188-190 194-200 202 203 204 205 206 207 209-211 215-220 222 223 224 225 226 227 229-234 238-246 248 249 250 251 252 253 255-260 264-271 273 274 275 276 277 278 280-282 286-290 292 293 294 295 296 297 299-302 306-308
+docs/bug-classification.md	2649	project	47-52		3-5 7-10 14-19 23-24 25-26 27 31-33 34-38 39-40 42-43
+docs/ci-required-checks.md	930	project	7-9 11 21		3 15 16 17
+docs/day_night.md	11914	project			3-8 10-11 15-18 20 22 23 24 25 26 27 28 29 30 31 33-38 40-42 44-46 50 52 53 54 55 56 57 59-64 68-72 76-78 80 81 82 83 84 85 86 87 88 89 90 91 92 93 95-97 99-102 104-108 112-116 118-119 121 123 124 125 126 127 128 130-132 134-136 138 140-143 145-148 152-153 155 156 157 158 159 160 162-169 173-175 177-183 185-190 192 193 194 195 197 199-200 201-203 204-205 206-208 209 213 214 215 216 217 218 219 220 221 222 223 224 225 226 227 228 229 230 231 232 233 234 236-238 242 243 244 245
+docs/dedicated-server.md	12666	project			3 5 9 11 15 16 17 19 23 25-27 29 31 33 39 40 44 45 47 49-51 53 55-58 60 64 66-68 70 72-74 76 80 82 83 84 85 86 88 90 94 96-99 101 103-105 107 109-111 113 115 116 117 118 120 122 124 126 128 129 130 132 134 136 140 142 143 144 145 147 151 155 157 159 160 162 166 167 171 172 173 177 178 179 180 181 182 183
+docs/docker-dedicated-server.md	2833	project			3 5 7-10 12 14 16-18 20 22-24 26 28 30-32 34 36 38
+docs/evidence/bomb-throw/README.md	1223	evidence			3 5 6 7 8 9 10 11 12 13 14 15 16 17 18 20
+docs/evidence/chop-sway-2px/README.md	921	evidence			3 5 6 7 8 9
+docs/evidence/hud-button-styles/README.md	358	evidence			3-4 6 7 8 9
+docs/evidence/main-menu-662/README.md	1929	evidence			3 7 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 29 33 34 35
+docs/evidence/map-settings-664/coverage.md	976	evidence			3 5 6 7 8 9 11 13
+docs/evidence/map-settings-headers/README.md	773	evidence			3 5 6 7 9 11-13
+docs/evidence/mine-cart/README.md	1110	evidence			3-7 9 10 11 12 13 14 15 16 18-19
+docs/evidence/mine-keep-ground/README.md	999	evidence			3-5 7-9 11 12 13 14 15 16 18-19
+docs/evidence/place-sawmill/README.md	571	evidence			3-5 7 8 9 10 11
+docs/evidence/plank-run-cap-684/README.md	482	evidence			3 5
+docs/evidence/sawmill-anim/README.md	1103	evidence			3-7 9-11 13-14 15-16 17-18 20
+docs/evidence/sawmill-art/README.md	1721	evidence			3-5 7-10 11-14 15-17 18-19 20-22 24-26 28-30
+docs/evidence/sawmill-art/REVIEW.md	2724	evidence			3 4 5 6 7 8 9 10 11 12 14-17
+docs/evidence/sawmill-production/README.md	295	evidence			3-4 6 7
+docs/evidence/stone-costs/README.md	1066	evidence			3-5 7 8 9 10 11 12 13 14 16
+docs/hero-sprites.md	3813	project			3-5 9-11 13 15 16-17 18 20 24-26 28 29 30 31 33-34 38-40 42-43 47 49-52 54-57 59-61 65 68-73 75 77-78 79-80 81-82 83-85 87-88 90 91 92 93 94 95 96 97 98 100-101 103-105 109-110
+docs/hud_direction_c.md	2408	project			3-6 8-10 14-15 19 20 21 22 24 28 29 30 31 32 33 35 39 43-47
+docs/interactables.md	10105	project			3 5 9 11 13 14 15 16 17 18 19 20 21 22 23 25 26 27 29 31 35 36 37 38 39 40 44 45 46 47 48 49 50 51-52 53 54 58 59 63 64 68 69 70 71 72 74 78 79 80 82 83 84 85 86 87 88 90
+docs/issue-trackers.md	1883	project			5 7 11 13 17 19 21 22 23 25 29 31
+docs/laptop-dedicated-server.md	1859	project			3 5 7-9 11 13-15 17 19 21-23 25 27 29-31 33 35 37 39 41-43
+docs/performance.md	1412	project			3-6 8-13 15 16 17 18-19 23-27 29-30
+docs/private-server.md	4844	project			3 5 9 13 15 17 21 23-25 27 29 31-33 35 37 39 40 42 44 46 50 52-54 56 58-60 62 64 66-68 70 72 76 78 79 80 81 83
+docs/ranged-weapons.md	8833	project			3-5 9-16 17-21 22-25 26-31 35-37 39 40 41 42 43 44 46-54 58-62 63-69 70-75 76-78 82-90 92 93 94 95 96 97 99-103 107-109 111-115 116-118 119-123 127-129 133 135 139 141
+docs/tiles.md	18854	project			3 5 6 7 11 12 13 14 15 16 17 18 22 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 43 47 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 101 103 105 107 108 109 110 114 116 117 118 119 120 121 122 123 124 125 126 127 128 129 133 135 136 137 138 139 140 141 142 143 144 145 146 147 148 149 150 151 152 156 158 159 160 161 162 163 164 165 166 167 168 169 170 171 172 173 174 175 176 180 182 184 185 186 187 188 189 190 191 192 193 194 195 196 197 198 199 200 201 202 203 204 205 206 207 208 209 210 211 212 213 217 219 221 223 224 225 226 227 228 229 230 231 232 233 234 235 236 237 238 239 240 241 242 243 244 245 246 247 248 249 250 254 258 260 261 262 263 264 265 266 267 268 269 270 271 272 273 274 275 276 277 278 279 280 281 282 283 284 285 286 287 288 289 290 291 292
+docs/world-saves.md	19296	project			3-6 8-17 21-25 27-30 32 34 35 36 37 39-44 48 50-65 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 83-90 92-95 97-103 107 109-111 113 114 115 116 118-121 123-127 129-132 134-136 138-141 145-146 148-150 152 153 154 156-159 163-164 166-168 170 171 172 174-181 185-189 191-192 194-196 198 199 200 201 202 203 204 205 206 207 209-215 217-221 225-229 231-241 243 244 245 246 247 248 249 250 251 253 257 259-261 263 264 265 267 271-277 281-289 291-296 300-310 312-322 324 326-327 328-331 332-334 335-339 341-343 347 348 349 350 351 355 356-357 358-360 361 363-364 368-373
+tests/README.md	6688	project			3 7 8 9 10 14 16 20-24 26 28 32 34-37 39 43 45-50 54 56 60

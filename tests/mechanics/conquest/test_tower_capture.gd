@@ -1,6 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Flag towers change hands (TowerCapture, #274). Each test places one
-## tower_wood for the host (peer 1) and calls TowerCapture.tick by hand, so
+## guard_post for the host (peer 1) and calls TowerCapture.tick by hand, so
 ## nothing depends on frame timing. DT is exact in binary: 40 ticks are
 ## exactly CAPTURE_TIME.
 
@@ -10,11 +10,11 @@ const TICKS := 40  # CAPTURE_TIME / DT
 
 func _tower(label: String) -> Dictionary:
 	## {scene, world, capture, id, flag (cell), centre (px)} with a host-owned
-	## tower_wood on clear land near the origin, or {} after a FAIL line.
+	## guard_post on clear land near the origin, or {} after a FAIL line.
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
-	var s: Structure = StructurePlacer.load_named("tower_wood")
+	var s: Structure = StructurePlacer.load_named("guard_post")
 	for sv in [11, 42, 99]:
 		world.apply_map_params(_spawn_params(sv, 0.0))
 		world.generate_chunk(Vector2(0, 0))
@@ -33,7 +33,7 @@ func _tower(label: String) -> Dictionary:
 					"flag": flag,
 					"centre": world.to_global(world.map_to_local(flag))
 				}
-	printerr("FAIL %s: no clear tower_wood spot near the origin on seeds 11, 42, 99" % label)
+	printerr("FAIL %s: no clear guard_post spot near the origin on seeds 11, 42, 99" % label)
 	scene.queue_free()
 	return {}
 
@@ -292,7 +292,7 @@ func _test_tower_capture_changes_owner_and_flag_only() -> int:
 	var before: Dictionary = world.placed_structures()[t["id"]]
 	var anchor: Vector2i = before["anchor"]
 	var cells := {}
-	for c: Vector2i in StructurePlacer.footprint(StructurePlacer.load_named("tower_wood"), anchor):
+	for c: Vector2i in StructurePlacer.footprint(StructurePlacer.load_named("guard_post"), anchor):
 		cells[c] = [
 			world.get_cell_atlas_coords(0, c),
 			world.get_cell_atlas_coords(1, c),

@@ -12,7 +12,7 @@ The shared component also provides directional highlighting for hold-to-select c
 ## Live menus
 
 - Buildings lists Plank, Wall, Tower, Castle, Guard, Barracks, Mine, Sawmill
-  and Ballista around the ring, with Demolish as a single-tap side action.
+  and Stone wall around the ring, with Demolish as a single-tap side action.
 - Orders lists Follow, Move to, Hold, Attack, Guard and Regroup. Move to,
   Attack and Guard arm a long press to choose the target on the map.
 - The Tool Wheel uses the same ring with a hold-and-release gesture.

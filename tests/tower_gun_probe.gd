@@ -29,6 +29,7 @@ var _late_impact_seen := false
 var _preview_range := 0.0
 var _captured_ballista: Dictionary = {}
 var _upgrade_sent := 0
+var _client_tooltip_dismissed := false
 var _upgrade_funded := false
 var _soldier_staged := false
 var _soldier_moving := false
@@ -177,7 +178,15 @@ func _run() -> void:
 				var dir := _away(centre, _other_flags(world, info["flag"]))
 				_pin(me, centre + dir * 200.0)
 				if mode == "ballista" and _upgrade_sent < 2:
-					_try_ballista_upgrade(main, info["id"])
+					_try_ballista_upgrade(main, info["id"], info["flag"])
+				elif (
+					mode == "ballista"
+					and not _client_tooltip_dismissed
+					and world.structure_placement_at(info["flag"]).get("upgrade_level") == 2
+				):
+					_client_tooltip_dismissed = await _dismiss_upgraded_ballista(main, info["id"])
+					if not _client_tooltip_dismissed:
+						_place_error = "The upgraded ballista selection did not clear on touch"
 		if snapshot_due(main):
 			_write(main, world, me, held, dropped_outside)
 		_observe_arrows(guns)
@@ -202,7 +211,7 @@ func _read_preview(interaction: Interaction, tool: BuildPlacement.Tool) -> float
 	return radius
 
 
-func _try_ballista_upgrade(main: Node, id: int) -> void:
+func _try_ballista_upgrade(main: Node, id: int, flag: Vector2i) -> void:
 	var requested := int(FileAccess.get_file_as_string(probe_out + ".upgrade"))
 	if requested != _upgrade_sent + 1:
 		return
@@ -212,9 +221,38 @@ func _try_ballista_upgrade(main: Node, id: int) -> void:
 		inventory.add(Inventory.WOOD, 30)
 		inventory.add(Inventory.STONE, 24)
 		upgrades.upgrade(id, 2)  # A request to skip Lv 2 must be refused.
+	else:
+		var hud: CanvasLayer = main.get_node("CanvasLayer1")
+		hud.show()
+		var land: LandScore = main.get_node("World/LandScore")
+		land.select_cell(flag)
 	upgrades.upgrade(id, requested)
 	upgrades.upgrade(id, requested)
 	_upgrade_sent = requested
+
+
+func _dismiss_upgraded_ballista(main: Node, id: int) -> bool:
+	var land: LandScore = main.get_node("World/LandScore")
+	var popup: WorldTooltip = main.get_node("CanvasLayer1/TowerUpgrade")
+	if land.selected_tower != id:
+		printerr("ballista dismissal: expected selection %d, got %d" % [id, land.selected_tower])
+		return false
+	if not await wait_for_state(popup.is_visible_in_tree, 1000):
+		printerr("ballista dismissal: max-level popup did not show")
+		return false
+	var viewport := root.get_visible_rect()
+	var point := viewport.get_center()
+	# Use the end of the viewport opposite the anchored card.
+	point.x = viewport.end.x - 1.0 if popup.position.x < point.x else viewport.position.x + 1.0
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = pressed
+		touch.position = root.get_final_transform() * point
+		Input.parse_input_event(touch)
+		Input.flush_buffered_events()
+	return await wait_for_state(
+		func() -> bool: return land.selected_tower == -1 and not popup.is_visible_in_tree(), 1000
+	)
 
 
 func _stage_raider(world: TileMap, me: Node2D) -> void:
@@ -571,6 +609,7 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"preview_range": _preview_range,
 			"ballista_owner": int(ballista.get("owner", -1)),
 			"ballista_upgrade": level,
+			"client_tooltip_dismissed": _client_tooltip_dismissed,
 			"ballista_hp": ballista_hp,
 			"ballista_range": upgrade_range,
 			"ballista_look": ballista_look,

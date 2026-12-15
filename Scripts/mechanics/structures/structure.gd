@@ -1,6 +1,6 @@
 class_name Structure
 extends RefCounted
-## A small hand-drawn structure (castle, barracks, wall piece) in the plain-text
+## A small hand-drawn structure (guard post, wall piece, camp) in the plain-text
 ## `flagoria-structure 1` format: header, one shared legend, then a `ground`
 ## and an `object` layer of rows. Tiles are named by TileCatalog, never by
 ## atlas cell. parse() is lenient about pasted text; to_text() is canonical,

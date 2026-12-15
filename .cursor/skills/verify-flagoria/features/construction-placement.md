@@ -15,7 +15,7 @@ charge after a successful remote purchase. A refused writer refunds the
 full charge. Peers apply live named placements through `apply_replica` and
 read the result through `TileMap.placed_structures` or `structures_for_sync`.
 
-Registered kinds are plank, wall block, wooden tower, castle and
+Registered kinds are plank, wall block, wooden tower, castle, guard post and
 barracks. Planks need a straight water run of up to 10 tiles touching land or a plank
 (#684). Walls
 need a straight land run touching a wall or structure. Named buildings take
@@ -72,7 +72,7 @@ wrong ground, occupancy, straightness, adjacency and insufficient resources.
 - **Peer scenarios.** `test_building_seam_connecting` covers the connecting
   client preview and submit behavior (#297, #497, #498).
   `test_building_seam_host_sync` checks that an already-connected client and
-  a late joiner receive the host's rotated barracks, with the same owner
+  a late joiner receive the host's rotated guard post, with the same owner
   and anchor and one host charge. Run with `--only=building_seam_host_sync`.
 - **Live input.** See [Build castle](./build-castle.md) and
   [Free-form walls](./free-form-walls.md).

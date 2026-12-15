@@ -1,6 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Trees that sprout on free cells up to the biome's target tree share
-## (#361, TreeSprouts). A test fort built on chopped trees takes them away
+## (#361, TreeSprouts). A guard post built on chopped trees takes them away
 ## for good; trees sprout back on free cells of the area until it holds the
 ## smaller of BiomeCatalog.TREE_SHARE of its land and what the map generates
 ## there, and never on a blocked cell.
@@ -9,17 +9,17 @@ const SPARSE_TARGET := 82
 const TREES: Array[Vector2i] = [
 	TileCatalog.TREE, TileCatalog.TREE_BUSHY, TileCatalog.PINE, TileCatalog.TREE_BIRCH_BOTTOM
 ]
-## test_fort cells (from its top-left) with sand ground and no object: only
+## guard_post cells (from its top-left) with sand ground and no object: only
 ## the structure guard keeps a sprout off them.
 const OPEN_CELLS: Array[Vector2i] = [
 	Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(1, 2), Vector2i(3, 2)
 ]
 
 
-static func fort_fixture() -> Structure:
+static func guard_post() -> Structure:
 	return (
 		Structure
-		. parse(FileAccess.get_file_as_string("res://tests/fixtures/test_fort.txt"))["structure"]
+		. parse(FileAccess.get_file_as_string("res://structures/guard_post.txt"))["structure"]
 	)
 
 
@@ -153,7 +153,7 @@ func _sprouts_of(world, label: String) -> Variant:
 
 
 func _test_sprouts_stop_at_target() -> int:
-	## An area that lost trees for good under a test fort: one sprout pass
+	## An area that lost trees for good under a guard post: one sprout pass
 	## at chance 1 sprouts exactly the missing trees, up to the target, and
 	## more passes add none, and an area still at its share after a loss
 	## sprouts none. A sprouted tree can be chopped and regrows as
@@ -164,11 +164,11 @@ func _test_sprouts_stop_at_target() -> int:
 	var world = s["world"]
 	var fail := 0
 	var sprouts = _sprouts_of(world, "sprouts_stop_at_target")
-	var d := deficit_world(world, fort_fixture()) if sprouts != null else {}
+	var d := deficit_world(world, guard_post()) if sprouts != null else {}
 	if sprouts == null or d.is_empty():
 		if sprouts != null:
 			printerr(
-				"FAIL sprouts_stop_at_target: no test fort spot that leaves an area short of trees"
+				"FAIL sprouts_stop_at_target: no guard post spot that leaves an area short of trees"
 			)
 		s["scene"].queue_free()
 		await process_frame
@@ -235,7 +235,7 @@ func _test_sprouts_stop_at_target() -> int:
 			fail += 1
 			break
 	# An area that lost trees but still holds its share sprouts none.
-	var dense := deficit_world(world, fort_fixture(), true)
+	var dense := deficit_world(world, guard_post(), true)
 	var extra: Array = [] if dense.is_empty() else sprouts.sprout_pass(dense["window"], 1.0)
 	if dense.is_empty() or not extra.is_empty():
 		printerr(
@@ -265,7 +265,7 @@ func _test_sprouts_skip_blocked_cells() -> int:
 	var scene = s["scene"]
 	var fail := 0
 	var sprouts = _sprouts_of(world, "sprouts_skip_blocked_cells")
-	var d := deficit_world(world, fort_fixture()) if sprouts != null else {}
+	var d := deficit_world(world, guard_post()) if sprouts != null else {}
 	if sprouts == null or d.is_empty():
 		scene.queue_free()
 		await process_frame
@@ -280,7 +280,7 @@ func _test_sprouts_skip_blocked_cells() -> int:
 	if open.is_empty() or open.any(func(c: Vector2i) -> bool: return c in free):
 		printerr(
 			(
-				"FAIL sprouts_skip_blocked_cells: test fort cells %s (trees there before) are candidates"
+				"FAIL sprouts_skip_blocked_cells: guard post cells %s (trees there before) are candidates"
 				% [open]
 			)
 		)
@@ -413,7 +413,7 @@ func _test_sprout_pass_time() -> int:
 	## 0.25 s of play as TileMap does: on a map not counted yet until the
 	## first pass sprouts, then with a second player and trees still missing
 	## (the sprouts are taken out again), then walking 2 cells a call (40 a
-	## pass, the fastest walk). Run with one test fort, then with 25 or more,
+	## pass, the fastest walk). Run with one guard post, then with 25 or more,
 	## then with 12000 trees cut around them too. One call may
 	## reach SPIKE_MS, and a run that breaks the limits runs once more from
 	## no counts, for a busy CI host.
@@ -423,7 +423,7 @@ func _test_sprout_pass_time() -> int:
 	var s := _scene()
 	var world = s["world"]
 	var sprouts = _sprouts_of(world, "sprout_pass_time")
-	var d := deficit_world(world, fort_fixture()) if sprouts != null else {}
+	var d := deficit_world(world, guard_post()) if sprouts != null else {}
 	var fail := 0 if not d.is_empty() else 1
 	for stage: String in ["1 post", "posts", "cuts"] if not d.is_empty() else []:
 		var label := stage
@@ -466,10 +466,10 @@ func _test_sprout_pass_time() -> int:
 
 
 func _crowd(world, window: Rect2i) -> int:
-	## Test forts every 3 cells across `window` where they fit once the
+	## Guard posts every 3 cells across `window` where they fit once the
 	## trees and bushes on the footprint are chopped. Returns how many.
 	var placed := 0
-	var post := fort_fixture()
+	var post := guard_post()
 	for y in range(window.position.y + 2, window.end.y - 6, 3):
 		for x in range(window.position.x + 2, window.end.x - 6, 3):
 			for c: Vector2i in StructurePlacer.footprint(post, Vector2i(x, y)):

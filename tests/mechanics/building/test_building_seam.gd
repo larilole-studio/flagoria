@@ -9,6 +9,7 @@ const _WALL_SUPPORT := Vector2i(-20, -28)
 const _NAMED := [
 	[&"tower", "tower_wood", _TOWER, 1, 10, Vector2i(2, -1), 0],
 	[&"castle", "castle", _CASTLE, 1, 35, Vector2i(3, -4), 15],
+	[&"guard_post", "guard_post", Vector2i(16, -33), 2, 14, Vector2i(2, 3), 6],
 	[&"barracks", "barracks", Vector2i(-3, -34), 3, 20, Vector2i(-3, 2), 10],
 ]
 const _SPEND_FAIL := preload("res://tests/mechanics/building/spend_fail_inventory.gd")
@@ -63,7 +64,9 @@ func _test_building_seam_placement() -> int:
 		inventory.add(Inventory.WOOD, price)
 		inventory.add(Inventory.STONE, stone)
 		if row[1] != "barracks":
-			var flag_offset: Vector2i = {&"tower": Vector2i.RIGHT, &"castle": Vector2i.ZERO}[kind]
+			var flag_offset: Vector2i = {
+				&"tower": Vector2i.RIGHT, &"castle": Vector2i.ZERO, &"guard_post": Vector2i.DOWN
+			}[kind]
 			var want := (
 				TileCatalog.WALL_GATE_H if kind == BuildCosts.CASTLE else TileCatalog.PROP_FLAG_BLUE
 			)
@@ -258,7 +261,7 @@ func _actor_refusals(
 	scene.get_node("World/Mobs").add_child(mob)
 	var fail := 0
 	for row in [
-		[&"tower", _TOWER, 1], [&"barracks", Vector2i(-3, -34), 3], [&"wall_block", wall, 0]
+		[&"tower", _TOWER, 1], [&"guard_post", Vector2i(16, -33), 2], [&"wall_block", wall, 0]
 	]:
 		var cell: Vector2i = row[1]
 		var pos := world.to_global(world.map_to_local(cell))

@@ -2,10 +2,10 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Placing a structure file on the world map (StructurePlacer, #270).
 
 
-func _fort_fixture() -> Structure:
+func _guard_post() -> Structure:
 	return (
 		Structure
-		. parse(FileAccess.get_file_as_string("res://tests/fixtures/test_fort.txt"))["structure"]
+		. parse(FileAccess.get_file_as_string("res://structures/guard_post.txt"))["structure"]
 	)
 
 
@@ -35,17 +35,17 @@ func _find_anchor(world, s: Structure, want: Callable) -> Variant:
 
 
 func _test_structure_place() -> int:
-	## test_fort placed on clear land: sand ground, solved wall and gate
+	## guard_post placed on clear land: sand ground, solved wall and gate
 	## pieces with collision, the host's blue flag, nothing left of the
 	## plants or decor under it, and predict_cell agrees. It is listed by id
 	## with owner and anchor, stays when the chunk is drawn again, and a
-	## second test fort on top of it is refused. A new map clears it.
+	## second guard post on top of it is refused. A new map clears it.
 	print("-- test_structure_place")
 	var fail := 0
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
-	var s := _fort_fixture()
+	var s := _guard_post()
 	var anchor: Variant = null
 	var seed_value := 0
 	for sv in [11, 42, 99]:
@@ -139,7 +139,7 @@ func _test_structure_place() -> int:
 		printerr("FAIL structure_place: the host's flag at %s is not blue" % flag_cell)
 		fail += 1
 	var listed: Dictionary = world.placed_structures()
-	if listed != {id: {"name": "test_fort", "owner": 1, "anchor": anchor}}:
+	if listed != {id: {"name": "guard_post", "owner": 1, "anchor": anchor}}:
 		printerr("FAIL structure_place: placements listed as %s" % listed)
 		fail += 1
 	world.clear()
@@ -151,7 +151,7 @@ func _test_structure_place() -> int:
 		or world.place_structure(s, anchor, 1) != -1
 		or world.placed_structures().size() != 1
 	):
-		printerr("FAIL structure_place: a test fort on top of the first got %s" % again)
+		printerr("FAIL structure_place: a guard post on top of the first got %s" % again)
 		fail += 1
 	world.apply_map_params(_spawn_params(seed_value, 0.0))
 	world.generate_chunk(Vector2(0, 0))
@@ -159,7 +159,7 @@ func _test_structure_place() -> int:
 		not world.placed_structures().is_empty()
 		or world.get_cell_atlas_coords(1, flag_cell) == TileCatalog.PROP_FLAG_BLUE
 	):
-		printerr("FAIL structure_place: a new map kept the test fort")
+		printerr("FAIL structure_place: a new map kept the guard post")
 		fail += 1
 	scene.queue_free()
 	await process_frame
@@ -177,7 +177,7 @@ func _test_structure_place_refused() -> int:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
-	var s := _fort_fixture()
+	var s := _guard_post()
 	var top := func(c: Vector2i) -> Vector2i: return world.predict_cell(c)[1]
 	var wet := func(cells):
 		return cells.any(func(c): return world.predict_cell(c)[0] == TileCatalog.WATER)
@@ -276,7 +276,7 @@ func _test_structure_place_refuses_bridge() -> int:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
-	var s := _fort_fixture()
+	var s := _guard_post()
 	var anchor: Variant = null
 	for sv in [11, 42, 99]:
 		world.apply_map_params(_spawn_params(sv, 0.0))
@@ -307,7 +307,7 @@ func _test_structure_place_refuses_bridge() -> int:
 
 
 func _test_structure_place_over_stump() -> int:
-	## A test fort placed over a stump drops the cut, so a regrowth tick
+	## A guard post placed over a stump drops the cut, so a regrowth tick
 	## long after it leaves the structure's cell as placed (no plant grows
 	## back inside it) and the cut is no longer listed or saved.
 	print("-- test_structure_place_over_stump")
@@ -315,7 +315,7 @@ func _test_structure_place_over_stump() -> int:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
-	var s := _fort_fixture()
+	var s := _guard_post()
 	var anchor: Variant = null
 	var stump := Vector2i.MAX
 	for sv in [11, 42, 99]:

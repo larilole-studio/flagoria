@@ -1,11 +1,10 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 42
-## Pick upright buildings, then turn a barracks once with the placement tooltip.
+## Pick upright buildings, then turn a barracks once with the bottom Rotate disc.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
-const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
-const POPUP := "CanvasLayer1/BuildPlacementPrompt"
-const ROTATE_BTN := POPUP + "/Actions/FootprintRotateButton"
+const STRIP := "CanvasLayer1/BuildTargetStrip"
+const ROTATE_BTN := "CanvasLayer1/FootprintRotateButton"
 
 
 func run() -> void:
@@ -45,7 +44,8 @@ func _pick(tool: BuildPlacement.Tool) -> void:
 func _capture(tool: BuildPlacement.Tool, turns: int, save_preview: Callable) -> Array[Vector2i]:
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
-	var popup: WorldTooltip = current_scene.get_node(POPUP)
+	var rotate: Control = current_scene.get_node(ROTATE_BTN)
+	var strip: Control = current_scene.get_node(STRIP)
 	var center := root.get_visible_rect().get_center()
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
 	var offset := Vector2i(-7, -7) if tool == BuildPlacement.Tool.BARRACKS else Vector2i(-7, 7)
@@ -60,12 +60,15 @@ func _capture(tool: BuildPlacement.Tool, turns: int, save_preview: Callable) -> 
 		finger + delta,
 		func() -> void:
 			var build := interaction.build
-			var actions := 1 if tool == BuildPlacement.Tool.BARRACKS else 0
+			var can_rotate := tool == BuildPlacement.Tool.BARRACKS
+			var quote_at_bottom := strip.position.y > center.y
 			if (
 				build.tool != tool
 				or build.cost_cell != target
 				or build.footprint_rotation != turns
-				or not Bounds.check(self, popup, actions)
+				or rotate.visible != can_rotate
+				or (can_rotate and not _edge_control_is_clear(ROTATE_BTN, build.cost_viewport))
+				or not _edge_control_is_clear(STRIP, build.cost_viewport, quote_at_bottom)
 			):
 				printerr(
 					(

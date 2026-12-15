@@ -125,13 +125,14 @@ A 128 px texture at `texture_scale` 1.0 covers 128 art px (radius 64).
 | player | 64 | 1.00 | 1.10 |
 | castle | 96 | 1.50 | 1.20 |
 | tower | 56 | 0.875 | 0.90 |
+| guard post | 48 | 0.75 | 0.75 |
 
 Energy is 0 during the day hold, follows the dusk/dawn ease, and uses
 the table values during the night hold. Shadows, placeable torches and
 per-owner colours are out of scope.
 
 Mobile: cap active lights at 16. Keep the local player and the nearest
-castles and towers; drop the rest by distance to the
+castles, towers and guard posts; drop the rest by distance to the
 camera. That cap is a budget, not an art constraint.
 
 Preview lighting in this pack uses

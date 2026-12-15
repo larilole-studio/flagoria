@@ -7,6 +7,7 @@
 .cursor/skills/verify-flagoria/drives/bridge_joins.gd	max-returns	Function "run" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/build_barracks.gd	max-returns	Function "run" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/build_castle.gd	max-returns	Function "run" has more than 6 return statements
+.cursor/skills/verify-flagoria/drives/build_guard_post.gd	max-returns	Function "run" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/castle_sync.gd	max-line-length	Max allowed line length (100) exceeded	c3e4376f6546021b
 .cursor/skills/verify-flagoria/drives/chop_trees.gd	max-returns	Function "run" has more than 6 return statements
 .cursor/skills/verify-flagoria/drives/cities.gd	max-returns	Function "run" has more than 6 return statements

@@ -174,6 +174,8 @@ func _upgrade_seen(read: Callable, count: int, upgrade: int) -> bool:
 	if not _ballista_seen(read, count):
 		return false
 	var client: Dictionary = read.call(1)
+	if upgrade == 2 and not client.get("client_tooltip_dismissed", false):
+		return false
 	var remaining := Vector2i(20, 16) if upgrade == 1 else Vector2i.ZERO
 	if Vector2i(int(client.get("wood", -1)), int(client.get("stone", -1))) != remaining:
 		return false

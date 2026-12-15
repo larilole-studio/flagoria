@@ -82,6 +82,7 @@ GAMEPLAY = [
     "Scripts/net/tuning_sync.gd",
     "Scripts/shell/quit_prompt.gd", "Scripts/ui/number_pad.gd", "Scripts/ui/hud_layout_edit.tscn",
     "data/interactables/*.tres",  # choppable types: hits, yields, regrowth, art and sounds
+    "structures/*.txt",  # placed footprints, terrain and collision
 ]
 
 # Not player-facing gameplay (no drive evidence, no debug APK, no
@@ -251,6 +252,7 @@ def self_test() -> int:
         (["Scripts/shell/ingame_menu.gd"], None, None, True),
         (["Scripts/ui/hud_layout.gd", "Scripts/ui/hud_layout_edit.gd", "Scripts/ui/hud_layout_edit.tscn"], None, None, True),
         (["data/interactables/tree.tres"], None, None, True),
+        (["structures/castle.txt"], None, None, True),
         (["Scripts/player/attack_aim.gd.uid", "data/interactables/tree.tres.uid"], None, None, False),
         (["Scripts/audio/combat_sfx.gd", "Scripts/audio/music_player.gd", "tools/render_biomes.gd"], None, None, False),
         (["project.godot"], None, None, True),

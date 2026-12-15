@@ -134,6 +134,11 @@ With biomes on, `BiomeCatalog.TERRAIN` changes the ground mix per biome
 get no bushes or flowers, because wider beaches reach into those bands.
 With `biome_frequency = 0` none of this applies and the map is unchanged.
 
+Both swamp ground IDs use the Reed Marsh layer wherever their ground tile is
+visible. The atlas has 47 grass-neighbor masks and four variants per mask.
+Coordinates determine where the two sparse rush variants appear. The logical
+terrain, swamp layout and coverage calculations use the original ground IDs.
+
 ## Per-biome plants
 
 With biomes on, `BiomeCatalog.PLANTS` changes tree and bush density per

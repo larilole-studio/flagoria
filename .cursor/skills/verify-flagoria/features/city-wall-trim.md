@@ -5,7 +5,7 @@ Source: Scripts/mechanics/conquest/cities.gd
 
 A player's stone city ring shows two shades of team trim. The bands follow
 the wall cap and upper front on runs, corners, posts, and gates. Capture
-recolors the trim along with the flag. Where barracks rings
+recolors the trim along with the flag. Where barracks and guard-post rings
 touch, masonry closes the grass pockets and the trim follows each ring along
 the shared edge. Gate art and owner exit flags use the solved walls.
 

@@ -74,6 +74,9 @@ func _test_tower_range_preview() -> int:
 	var vp := _cell_vp(interaction, ctx["world"], site)
 	interaction.build.update_preview(vp, vp)
 	var correct := BuildPreview.firing_range(interaction) == 112.0
+	interaction.build.set_tool(BuildPlacement.Tool.GUARD)
+	interaction.build.update_preview(vp, vp)
+	correct = correct and BuildPreview.firing_range(interaction) == 112.0
 	interaction.build.set_tool(BuildPlacement.Tool.CUT)
 	correct = correct and BuildPreview.firing_range(interaction) == 0.0
 	var anchor: Vector2i = site

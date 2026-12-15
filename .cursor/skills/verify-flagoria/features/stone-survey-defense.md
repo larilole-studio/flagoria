@@ -11,4 +11,4 @@ The defense tower shows firing reach with a one-pixel ring in alternating stone 
 - `test_defense_survey_pixels` checks the ring's single-pixel stroke, dither, tick and transparent edges, and verifies the visible tip and shaft in two bolt orientations.
 - `test_tower_arrow_flight` checks the bolt position and speed over two flight distances.
 - Run `bin/launch.sh drives/stone_survey_defense.gd --display` from the verification skill directory. The host, connected client and late joiner select an owned flag and capture the two rings. After the late joiner connects, the host tower fires a fresh bolt that all three peers capture.
-- Run `bin/launch.sh drives/build_ballista.gd --display` to see the larger ring after upgrading to Ballista's placement preview.
+- Run `bin/launch.sh drives/build_ballista.gd --display` to see the larger ring after upgrading a tower to Ballista.

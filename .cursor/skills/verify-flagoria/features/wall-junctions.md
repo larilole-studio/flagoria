@@ -3,12 +3,12 @@
 Drive: drives/wall_collar_sides.gd
 Source: Scripts/mechanics/walls/wall_solver.gd
 
-Free-form palisades, castle and barracks walls, and the bastion's collision ring
+Free-form palisades, castle and guard-post walls, and the bastion's collision ring
 are solved together (`WallSolver`, `WallBuilder.resolve`). A cell's piece comes
 from the N=1, E=2, S=4, W=8 mask: post, end, straight, outside corner, T or
 cross. An outside corner becomes the inside corner when the cell along both
 arms is outside every enclosure and the cell on the other side of the bend is
-enclosed. Castle and barracks corners are ordinary auto wall cells, so they
+enclosed. Castle and guard-post corners are ordinary auto wall cells, so they
 come out as corners (or a T or cross once a palisade attaches). Tower ring
 cells count as stone neighbours beneath the bastion sprite. The centre cell
 stays the team flag. Bastion arms grow a visible stone footing when a wall
@@ -33,7 +33,7 @@ show the wall profile on a straight run, a bend, and the nearby stone joins.
 
 - `wall-junctions` straight, corner, T and cross palisades pick the mask piece
   and a collar on each stone side; two stone sides draw both collars; castle
-  and barracks corners solve as wall pieces; a tower ring keeps the centre
+  and guard-post corners solve as wall pieces; a tower ring keeps the centre
   flag and grows an arm toward a palisade; closing a loop flips a distant
   corner; removing the joining cell clears the collar layers. Save and load
   restore the same pieces.

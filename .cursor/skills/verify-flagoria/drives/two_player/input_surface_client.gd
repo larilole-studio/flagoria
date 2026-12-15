@@ -6,7 +6,7 @@ const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const Fixture := preload("res://tests/helpers/construction_fixture.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
-const WALL_ACTION := "CanvasLayer1/WallPrompt/Actions/WallAction"
+const WALL_ACTION := "CanvasLayer1/WallAction"
 const ORDERS := "CanvasLayer1/SoldierOrderButton"
 const TRAIN := "CanvasLayer1/BarracksTrain/Rows/TrainButton"
 const TRADER := "CanvasLayer1/TraderPanel"
@@ -464,6 +464,7 @@ func _build() -> bool:
 		BuildPlacement.Tool.MINE,
 		BuildPlacement.Tool.SAWMILL,
 		BuildPlacement.Tool.CASTLE,
+		BuildPlacement.Tool.GUARD,
 	]
 	for tool in footprints:
 		var kind := BuildToolRow.footprint_kind(tool)
@@ -476,7 +477,7 @@ func _build() -> bool:
 		if not await _pick(tool):
 			return _check_failure("Buildings did not select " + str(kind))
 		if turns > 0:
-			await click("CanvasLayer1/BuildPlacementPrompt/Actions/FootprintRotateButton")
+			await click("CanvasLayer1/FootprintRotateButton")
 		await _drag_site(target)
 		if not await _observe_both("structure", target, BuildCosts.NAMED_STRUCTURES[kind]):
 			success = false
@@ -529,7 +530,7 @@ func _wall_gate() -> bool:
 	step("client places a wall starter, extends it, and toggles a gate")
 	if not await _pick(BuildPlacement.Tool.WALL):
 		return false
-	await tap_cell(Fixture.WALLS.front())
+	await _drag_site(Fixture.WALLS.front())
 	await click(WALL_ACTION)
 	if not await _observe_both("wall", Fixture.WALLS.front(), true):
 		return false

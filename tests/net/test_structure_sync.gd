@@ -6,7 +6,7 @@ const PROBE := "res://tests/cut_sync_probe.gd"
 
 func _test_structure_sync_join() -> int:
 	## A host (its own process, tests/cut_sync_probe.gd) on seed 7 places
-	## a barracks near the spawn while alone. A client that joins then
+	## a guard post near the spawn while alone. A client that joins then
 	## holds the same placement, and every footprint cell predicts, draws
 	## and collides as on the host (a wall blocks on both). The client
 	## cannot place itself ("multiplayer on"). It then sends a second
@@ -23,23 +23,30 @@ func _test_structure_sync_join() -> int:
 	params.ensure_seeds()
 	scene._apply_params_to_world(params)
 	var spawn: Vector2i = world.resolve_player_spawn()
-	var barracks: Structure = (
-		Structure.parse(FileAccess.get_file_as_string("res://structures/barracks.txt"))["structure"]
+	var guard: Structure = (
+		Structure
+		. parse(FileAccess.get_file_as_string("res://structures/guard_post.txt"))["structure"]
 	)
-	var anchor: Variant = _clear_structure_site(world, barracks, spawn)
-	var legacy_anchor: Variant
-	if anchor != null and world.place_structure(barracks, anchor, 1) > 0:
-		legacy_anchor = _clear_structure_site(world, barracks, spawn)
+	var anchor = null
+	for r in range(6, 40):  # clear of the players spawning at the spawn
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var cell := spawn + Vector2i(dx, dy)
+				if (
+					anchor == null
+					and maxi(absi(dx), absi(dy)) == r
+					and world.can_place_structure(guard, cell).is_empty()
+				):
+					anchor = cell
 	scene.queue_free()
 	await process_frame
-	if anchor == null or legacy_anchor == null:
-		printerr("FAIL structure_sync_join: seed 7 has no room for both placements")
+	if anchor == null:
+		printerr("FAIL structure_sync_join: seed 7 has no spot for a guard post near the spawn")
 		return 1
-	var foot: Array = StructurePlacer.footprint(barracks, anchor).keys()
+	var foot: Array = StructurePlacer.footprint(guard, anchor).keys()
 	var keys: Array = foot.map(func(c: Vector2i) -> String: return WorldSave.cell_key(c))
 	var west_exit := WorldSave.cell_key(anchor + Vector2i(-2, -1))
-	var want := [["barracks", 1.0, float(anchor.x), float(anchor.y)]]  # as JSON reads it back
-	var legacy := ["guard_post", 1.0, float(legacy_anchor.x), float(legacy_anchor.y)]
+	var want := [["guard_post", 1.0, float(anchor.x), float(anchor.y)]]  # as JSON reads it back
 	var peers := saved_probe_session("structure_sync", PROBE, params, ["--cells=" + ";".join(keys)])
 	if peers.is_empty():
 		return 1
@@ -56,7 +63,6 @@ func _test_structure_sync_join() -> int:
 			not data.get("ready", false)
 			or data.get("placements") != host_list
 			or not (host_list is Array and want[0] in host_list)
-			or legacy in host_list
 		):
 			return false
 		var blocked := false
@@ -70,17 +76,10 @@ func _test_structure_sync_join() -> int:
 
 	var fail := 0
 	var host_args: Array = (
-		peers["host_args"]
-		+ [
-			"--place=barracks@%s" % WorldSave.cell_key(anchor),
-			"--legacy-structure=%s" % WorldSave.cell_key(legacy_anchor)
-		]
+		peers["host_args"] + ["--place=guard_post@%s" % WorldSave.cell_key(anchor)]
 	)
 	launch.call(host_args)
-	var host_has_legacy := func() -> bool:
-		var data: Dictionary = read.call(0)
-		return data.get("ready", false) and legacy in data.get("placements", [])
-	if not await wait_until(host_has_legacy, 30000):
+	if not await wait_until(func() -> bool: return read.call(0).get("ready", false), 30000):
 		printerr("FAIL structure_sync_join: the host did not start: %s" % read.call(0))
 		fail += 1
 	else:
@@ -144,24 +143,11 @@ func _test_structure_sync_join() -> int:
 	if fail == 0:
 		print(
 			(
-				"PASS test_structure_sync_join (barracks at %s, %d footprint cells)"
+				"PASS test_structure_sync_join (guard post at %s, %d footprint cells)"
 				% [anchor, keys.size()]
 			)
 		)
 	return fail
-
-
-func _clear_structure_site(world, structure: Structure, spawn: Vector2i) -> Variant:
-	for radius in range(6, 40):
-		for dy in range(-radius, radius + 1):
-			for dx in range(-radius, radius + 1):
-				var cell := spawn + Vector2i(dx, dy)
-				if (
-					maxi(absi(dx), absi(dy)) == radius
-					and world.can_place_structure(structure, cell).is_empty()
-				):
-					return cell
-	return null
 
 
 func _test_castle_sync_join() -> int:

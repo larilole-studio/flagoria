@@ -3,7 +3,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
-const WALL_ACTION := "CanvasLayer1/WallPrompt/Actions/WallAction"
+const WALL_ACTION := "CanvasLayer1/WallAction"
 const TRAIN := "CanvasLayer1/BarracksTrain/Rows/TrainButton"
 
 var _map: TileMap
@@ -31,6 +31,7 @@ func run() -> void:
 	done(
 		(
 			await _walls_and_bastion()
+			and await _enclosure(BuildCosts.GUARD_POST, BuildPlacement.Tool.GUARD)
 			and await _enclosure(BuildCosts.BARRACKS, BuildPlacement.Tool.BARRACKS)
 		)
 	)
@@ -47,7 +48,9 @@ func _walls_and_bastion() -> bool:
 	if not await _walk_to(gate + Vector2i.DOWN):
 		return false
 	await _tool(BuildPlacement.Tool.WALL)
-	await tap_cell(_run_cells[0])
+	var origin := to_window(_map, _map.map_to_local(_interaction.build.cost_cell))
+	var target := to_window(_map, _map.map_to_local(_run_cells[0]))
+	await BuildDrag.drag_touch(self, origin, target)
 	await click(WALL_ACTION)
 	if not _map.has_wall(_run_cells[0]):
 		printerr(

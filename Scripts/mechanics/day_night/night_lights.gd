@@ -2,7 +2,7 @@ class_name NightLights
 extends Node
 ## Local night pools on players and lit buildings (#560).
 ##
-## One gold PointLight2D per player, castle and tower. Energy is
+## One gold PointLight2D per player, castle, tower and guard post. Energy is
 ## the docs/day_night.json night value times a 0–1 factor: 0 through the day
 ## hold, smoothstep across the dusk minute, 1 through the night hold, and
 ## back down across the dawn minute. Each peer builds the pools from the
@@ -26,16 +26,19 @@ const SCALE := {
 	"player": 1.0,
 	"castle": 1.5,
 	"tower": 0.875,
+	"guard_post": 0.75,
 }
 const ENERGY := {
 	"player": 1.1,
 	"castle": 1.2,
 	"tower": 0.9,
+	"guard_post": 0.75,
 }
 ## Structure file name -> light kind. Barracks and other files are dark.
 const KIND := {
 	"castle": "castle",
 	"tower_wood": "tower",
+	"guard_post": "guard_post",
 }
 
 var _draws := false

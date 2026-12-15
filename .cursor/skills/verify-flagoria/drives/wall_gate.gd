@@ -1,6 +1,8 @@
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
+const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
+
 
 func run() -> void:
 	if not await start_game():
@@ -18,8 +20,10 @@ func run() -> void:
 		done(false)
 		return
 	step("place the palisade starter through the Wall tool")
-	await tap_cell(gate)
-	await click("CanvasLayer1/WallPrompt/Actions/WallAction")
+	var origin := to_window(map, map.map_to_local(interaction.build.cost_cell))
+	var target := to_window(map, map.map_to_local(gate))
+	await BuildDrag.drag_touch(self, origin, target)
+	await click("CanvasLayer1/WallAction")
 	if not map.has_wall(gate):
 		printerr("wall_gate: wall placement failed at ", gate)
 		done(false)

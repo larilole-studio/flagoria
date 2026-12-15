@@ -2,17 +2,17 @@
 
 Drive: not player-facing
 
-Small hand-drawn structures (castle, barracks, wall piece) are stored as plain text in the `flagoria-structure 1` format: a header, one legend, then a `ground` and an `object` layer, up to 16 x 16, with tiles named by `TileCatalog`. Legend attributes: `auto` (wall pieces from `WallSolver`), `team` (marks a capture point and uses the owner’s colour on flag tiles) and `open` (the gate is drawn open). Placing a parsed structure on the map is covered in [Structure placement](./structure-placement.md).
+Small hand-drawn structures (guard post, wall piece, camp) are stored as plain text in the `flagoria-structure 1` format: a header, one legend, then a `ground` and an `object` layer, up to 16 x 16, with tiles named by `TileCatalog`. `structures/guard_post.txt` is the first one and `structures/castle.txt` the starting castle. Legend attributes: `auto` (wall pieces from `WallSolver`), `team` (marks a capture point and uses the owner’s colour on flag tiles) and `open` (the gate is drawn open). Placing a parsed structure on the map is covered in [Structure placement](./structure-placement.md).
 
 ## Sub-features
 
-- `structure-parse` `Structure.parse` (`Scripts/mechanics/structures/structure.gd`) accepts pasted text leniently and gives one error naming the problem for each broken variant of the test structure (unknown tile, bad size, tile outside the layer's palette).
+- `structure-parse` `Structure.parse` (`Scripts/mechanics/structures/structure.gd`) accepts pasted text leniently and gives one error naming the problem for each broken variant of the guard post (unknown tile, bad size, tile outside the layer's palette).
 - `structure-text` `to_text()` is canonical: `parse(text).to_text() == text` for every canonical file.
 - `structure-export` every Android export preset includes `structures/*.txt`, which `all_resources` would leave out of the APK.
 
 ## How to get to it (user POV)
 
-- Read or paste a file under `structures/`. In game, footprint structures load from `structures/castle.txt`, `structures/tower_wood.txt` and `structures/barracks.txt` through [Structure placement](./structure-placement.md) and the build picker. The [starting castle](./start-castle.md) uses `castle.txt`.
+- Read or paste a file under `structures/`. In game, footprint structures load from `structures/castle.txt`, `structures/tower_wood.txt`, `structures/guard_post.txt` and `structures/barracks.txt` through [Structure placement](./structure-placement.md) and the build picker. The [starting castle](./start-castle.md) uses `castle.txt`.
 
 ## Driving it with verify-flagoria helpers
 

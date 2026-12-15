@@ -181,45 +181,10 @@ func _shows_flag(world, structure: Structure, anchor: Vector2i, flag: Vector2i) 
 	)
 
 
-func _test_removed_structure_save_and_snapshot() -> int:
-	var scene := _structure_save_scene()
-	var world := scene.get_node("World/worldMap") as TileMap
-	if not world.place_start_castle(1):
-		scene.queue_free()
-		return 1
-	var expected: Array = world.structures_for_sync()
-	var legacy_cell := Vector2i(16, 16)
-	var saved := WorldSave.new(scene.world_params)
-	saved.structures = StructureSaves.to_changes(world)
-	var legacy_chunk := WorldSave.chunk_key(legacy_cell)
-	if not saved.structures.has(legacy_chunk):
-		saved.structures[legacy_chunk] = {}
-	saved.structures[legacy_chunk][WorldSave.cell_key(legacy_cell)] = {
-		"structure": "guard_post", "owner": 2, "order": 10
-	}
-	var result := MapSave.save_world(saved, "test_removed_structure")
-	var correct := false
-	if result["error"].is_empty():
-		var loaded := MapSave.load_world(result["path"])
-		DirAccess.remove_absolute(result["path"])
-		if loaded["error"].is_empty():
-			var restored: WorldSave = loaded["world"]
-			world.apply_map_params(restored.params)
-			correct = (
-				StructureSaves.restore(restored.structures, world) == 1
-				and world.structures_for_sync() == expected
-			)
-	var snapshot: Array = expected + [["guard_post", 2, legacy_cell]]
-	correct = (
-		world.replace_structures(snapshot) == 1
-		and world.structures_for_sync() == expected
-		and correct
+func _test_guard_post_save_round_trip() -> int:
+	return await _rotated_structure_round_trip(
+		"guard_post", {1: TileCatalog.PROP_FLAG_BLUE, 2: TileCatalog.PROP_FLAG_RED}
 	)
-	scene.queue_free()
-	await process_frame
-	if not correct:
-		printerr("FAIL removed_structure_save_and_snapshot: restored placements differed")
-	return 0 if correct else 1
 
 
 func _test_barracks_save_round_trip() -> int:

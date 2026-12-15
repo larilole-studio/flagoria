@@ -51,14 +51,16 @@ func _test_wall_junctions() -> int:
 	if world.predict_cell(castle_corner)[1] != TileCatalog.WALL_CORNER_OUT_NW:
 		printerr("FAIL wall_junctions: castle corner did not solve")
 		fail += 1
-	var post := StructurePlacer.load_named("barracks")
+	var post := StructurePlacer.load_named("guard_post")
 	# Fixed seed 11 fixtures leave room for the towers, joins and notch.
 	var post_at := Vector2i(-18, -25)
 	if world.place_structure(post, post_at, 1) <= 0:
-		printerr("FAIL wall_junctions: no barracks on seed 11")
+		printerr("FAIL wall_junctions: no guard_post on seed 11")
 		scene.queue_free()
 		return 1
-	fail += _expect_prefix(world, post_at + Vector2i(-2, -3), "WALL_CORNER_OUT_", "barracks corner")
+	fail += _expect_prefix(
+		world, post_at + Vector2i(-2, -3), "WALL_CORNER_OUT_", "guard_post corner"
+	)
 	var tower := StructurePlacer.load_named("tower_wood")
 	var a := Vector2i(-3, -36)
 	var gap := Vector2i(-1, -37)
@@ -220,7 +222,7 @@ func _test_stone_abutments() -> int:
 	var post_at := Vector2i(-8, -31)
 	var barracks_at := post_at + Vector2i(5, 0)
 	world.generate_chunk(world.map_to_local(barracks_at))
-	var post := StructurePlacer.load_named("barracks")
+	var post := StructurePlacer.load_named("guard_post")
 	var barracks := StructurePlacer.load_named("barracks")
 	var fail := 0
 	var post_id: int = world.place_structure(post, post_at, 1)
