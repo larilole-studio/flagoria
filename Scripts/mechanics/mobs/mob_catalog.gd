@@ -1,10 +1,7 @@
 class_name MobCatalog
 extends RefCounted
-## Mob types and the frame layout their sheets share.
-##
-## Each type names one sheet path and nothing else about its art: the frame
-## table below is the same for every mob, so a recoloured sheet is a file swap
-## (same PNG name, or a new path here). See art/mobs/README.md.
+## Mob types and the frame layout shared by animated mobs.
+## The stationary trader uses a single wagon sprite. See art/mobs/README.md.
 
 const SLIME := "slime"
 const CRAB := "crab"
@@ -64,7 +61,7 @@ const TYPES := {
 }
 
 const TRADER_STATS := {
-	"sheet": "res://art/hero/sheets/flagbearer_sheet.png",
+	"sheet": "res://art/mobs/trader_wagon.png",
 	"home": HOME_GRASS,
 	"wander_speed": 0.0,
 	"chase_speed": 0.0,
