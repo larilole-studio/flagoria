@@ -1,6 +1,88 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Island falloff and archipelago shaping.
 
+const WorldMap := preload("res://Scripts/world/TileMap.gd")
+const WORLD_TILES := preload("res://art/flagoria/flagoria_tiles_v3.tres")
+
+
+func _test_boundary_falloff() -> int:
+	print("-- test_boundary_falloff")
+	var params := MapGenParams.make_world_defaults()
+	params.altitude_seed = 42
+	params.moisture_seed = 43
+	params.temperature_seed = 44
+	params.items_seed = 45
+	params.biome_seed = 46
+	var legacy_data := params.to_dict()
+	legacy_data.erase("boundary_falloff_tiles")
+	var extent := params.archipelago_world_extent
+	var width := 64
+	params.boundary_falloff_tiles = width
+	var received := MapGenParams.make_defaults()
+	received.from_dict(JSON.parse_string(JSON.stringify(params.to_dict())))
+	if received.boundary_falloff_tiles != width:
+		printerr("FAIL boundary_falloff: width did not survive JSON")
+		return 1
+	var legacy := params.duplicate_params()
+	legacy.from_dict(legacy_data)
+	if legacy.boundary_falloff_tiles != 0:
+		printerr("FAIL boundary_falloff: missing width did not disable the band")
+		return 1
+
+	var baseline := WorldMap.new()
+	var host := WorldMap.new()
+	var client := WorldMap.new()
+	host.tile_set = WORLD_TILES
+	client.tile_set = WORLD_TILES
+	baseline.apply_map_params(legacy)
+	host.apply_map_params(params)
+	client.apply_map_params(received)
+	var failure := ""
+	var lowered_land := 0
+	var flooded_land := 0
+	for depth in [-8, 0, 16, 32, 48, 64, 80]:
+		var radius: int = extent - depth
+		for offset in range(-radius, radius + 1, 16):
+			for cell in [
+				Vector2i(offset, -radius),
+				Vector2i(offset, radius),
+				Vector2i(-radius, offset),
+				Vector2i(radius, offset)
+			]:
+				var biome := host.biome_at(cell)
+				var before := baseline.cell_altitude(cell, biome)
+				var after := host.cell_altitude(cell, biome)
+				var terrain := host.predict_cell(cell)
+				if (
+					biome != client.biome_at(cell)
+					or after != client.cell_altitude(cell, biome)
+					or terrain != client.predict_cell(cell)
+				):
+					failure = "host and client terrain differ at %s" % str(cell)
+				elif biome != baseline.biome_at(cell):
+					failure = "biome changed at %s" % str(cell)
+				elif depth <= 0 and terrain[0] != TileCatalog.WATER:
+					failure = "expected water at %s" % str(cell)
+				elif depth >= width and before != after:
+					failure = "interior altitude changed at %s" % str(cell)
+				elif depth > 0 and after > before:
+					failure = "band raised altitude at %s" % str(cell)
+				elif depth > 0 and depth < width and before > params.water_max_alt:
+					if terrain[0] == TileCatalog.WATER:
+						flooded_land += 1
+					elif after < before:
+						lowered_land += 1
+	baseline.free()
+	host.free()
+	client.free()
+	if not failure.is_empty():
+		printerr("FAIL boundary_falloff: " + failure)
+		return 1
+	if lowered_land == 0 or flooded_land == 0:
+		printerr("FAIL boundary_falloff: expected both lowered and flooded land inside the band")
+		return 1
+	return 0
+
 
 func _test_island_falloff() -> int:
 	## island_radius 0 leaves altitude alone; a set radius raises the origin,

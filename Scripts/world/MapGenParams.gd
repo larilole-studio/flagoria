@@ -201,6 +201,9 @@ const RANDOM_SPECS_SKIP := [
 	"archipelago_dense_island_density",
 ]
 
+## Opt-in inner boundary band for a positive extent, in tiles.
+var boundary_falloff_tiles: int = 0
+
 
 func biome_altitude_biases() -> PackedFloat32Array:
 	## Per-biome altitude bias, indexed by BiomeCatalog biome id.
@@ -406,7 +409,8 @@ func to_dict() -> Dictionary:
 		"starter_wood": starter_wood,
 		"starter_grove": starter_grove.duplicate(),
 		"swamp_trees": swamp_trees,
-		"cay_trees": cay_trees
+		"cay_trees": cay_trees,
+		"boundary_falloff_tiles": boundary_falloff_tiles
 	}
 	for prop in exported_properties():
 		data[prop["name"]] = get(prop["name"])
@@ -414,6 +418,7 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(data: Dictionary) -> void:
+	boundary_falloff_tiles = 0
 	for key in to_dict().keys():
 		if key == "starter_grove":
 			var cells: Variant = data.get(key)
