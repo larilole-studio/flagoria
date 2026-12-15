@@ -22,3 +22,6 @@ Demolition removes the artwork and sound together.
 - `test_sawmill_animation_late_join` checks that both peers show matching art
   and producing playback on an existing sawmill, and that disconnect restores
   the idle pose and stops the audio.
+
+The paired display drive starts the guest with fixture resources. It places
+through Buildings and checks the real placement debit and production credit.

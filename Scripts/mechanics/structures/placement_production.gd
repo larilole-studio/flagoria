@@ -71,7 +71,9 @@ func advance(seconds: float) -> void:
 		if total < cycle:
 			_elapsed[id] = total
 			continue
-		var amount := floori(total / cycle) * amount_per_cycle
+		var entry: Dictionary = _map._structures.placement_details(id)
+		var level := int(entry.get("upgrade_level", 0)) + 1
+		var amount := floori(total / cycle) * amount_per_cycle * level
 		_elapsed[id] = fmod(total, cycle)
 		_deliver(_map._structures.owner_of(id), amount)
 		completed_cycle = true

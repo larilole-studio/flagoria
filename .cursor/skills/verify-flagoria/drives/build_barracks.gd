@@ -1,130 +1,143 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
-## Place a barracks for 20 wood and 10 stone, save and reload.
 
-const ROTATE_BTN := "CanvasLayer1/FootprintRotateButton"
-const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
-const STAND_OFFS := [
-	Vector2i(0, 5),
-	Vector2i(5, 0),
-	Vector2i(-5, 0),
-	Vector2i(0, -5),
-	Vector2i(0, 4),
-	Vector2i(4, 0),
-	Vector2i(-4, 0),
-	Vector2i(0, -4),
-]
+const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
+const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
+const GRASS := [TileCatalog.GRASS_A, TileCatalog.GRASS_B, TileCatalog.GRASS_C, TileCatalog.GRASS_D]
+const MAIN_MENU_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/MainMenu"
+const SAVED_WORLDS := WORLDS_VIEW + "/Body/ListInset/Scroll/List"
+const LOAD := WORLDS_VIEW + "/Body/Actions/Load"
 
 
 func run() -> void:
-	step("start")
 	if not await start_game():
 		return
-	var it: Interaction = current_scene.get_node(INTERACTION)
-	var map: TileMap = current_scene.get_node(WORLD_MAP)
-	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	await grant_resources()
-	await toggle_mode()
+	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var interaction: Interaction = current_scene.get_node(INTERACTION)
+	var player := hero() as CharacterBody2D
+	var feet := player.get_node("CollisionShape2D") as CollisionShape2D
+	var from := map.local_to_map(map.to_local(feet.global_position))
+	var barracks := StructurePlacer.load_named("barracks")
+	var site := _find_site(map, barracks, from)
+	if site.is_empty():
+		_fail("barracks: no reachable grass plot")
+		return
+	step("walk to the grass plot")
+	for cell: Vector2i in site.route:
+		if not await WalkCells.walk(self, map, player, cell):
+			done(false)
+			return
+
+	var anchor: Vector2i = site.anchor
+	var footprint := StructurePlacer.footprint(barracks, anchor)
+	var before := {}
+	for cell: Vector2i in footprint:
+		before[cell] = map.get_cell_atlas_coords(0, cell)
+		if before[cell] not in GRASS:
+			_fail("barracks: grass not drawn at %s" % cell)
+			return
+	await snapshot("barracks-grass-before")
+
+	step("place barracks using the build picker")
+	if interaction.mode != Interaction.Mode.INTERACT:
+		await toggle_mode()
 	await click("CanvasLayer1/BuildingsButton")
-	it.build.set_tool(BuildPlacement.Tool.BARRACKS)
-	var placer := ConstructionPlacer.new(map)
-	var anchor: Variant = _find_anchor(map, placer)
-	if anchor == null:
-		printerr("build_barracks: no anchor on this seed")
-		done(false)
-		return
-	if not await _stand_near(it, map, placer, inventory, anchor):
-		printerr("build_barracks: could not reach anchor %s" % anchor)
-		done(false)
-		return
-	var vp := _cell_vp(it, map, anchor)
-	it.build.update_preview(vp, vp)
-	for _j in 8:
-		await process_frame
-	if it.build.price != Vector2i(20, 10) or it.build.reasons.size() > 0:
-		printerr("build_barracks: preview refused %s cost %s" % [it.build.reasons, it.build.cost])
-		done(false)
-		return
-	step("place")
-	it.build.commit()
-	for i in 20:
-		await physics_frame
-	var found := false
-	for p in map.placed_structures().values():
-		if str(p["name"]) == "barracks":
-			found = true
-			break
-	if not found:
-		printerr("build_barracks: placements %s" % map.placed_structures())
+	await _choose_building(BuildPlacement.Tool.BARRACKS)
+	var center := root.get_visible_rect().get_center()
+	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
+	if interaction.build.has_pointer_origin():
+		origin = interaction.build.cost_cell
+	var start := root.get_final_transform() * (center + Vector2(0, 64))
+	var delta := to_window(map, map.map_to_local(anchor)) - to_window(map, map.map_to_local(origin))
+	await BuildDrag.drag_touch(self, start, start + delta)
+	if not _check_placement(map, anchor, footprint, before):
 		done(false)
 		return
 	await snapshot("barracks-placed")
 
-	step("save")
+	step("save and reload from Worlds")
+	if not await _reload():
+		_fail("barracks: save or reload failed")
+		return
+	map = current_scene.get_node(WORLD_MAP)
+	if not _check_placement(map, anchor, footprint, before):
+		done(false)
+		return
+	await snapshot("barracks-loaded")
+	done(true)
+
+
+func _find_site(map: TileMap, barracks: Structure, from: Vector2i) -> Dictionary:
+	for radius in range(1, 41):
+		for y in range(-radius, radius + 1):
+			for x in range(-radius, radius + 1):
+				if maxi(absi(x), absi(y)) != radius:
+					continue
+				var anchor := from + Vector2i(x, y)
+				var cells := StructurePlacer.footprint(barracks, anchor).keys()
+				if not cells.all(
+					func(cell: Vector2i) -> bool: return map.predict_cell(cell)[0] in GRASS
+				):
+					continue
+				if not map.can_place_structure(barracks, anchor).is_empty():
+					continue
+				var stand := anchor + Vector2i(0, 2)
+				var route := WalkCells.route(map, from, stand, get_multiplayer().get_unique_id())
+				if not route.is_empty():
+					return {"anchor": anchor, "route": route.slice(1)}
+	return {}
+
+
+func _check_placement(
+	map: TileMap, anchor: Vector2i, footprint: Dictionary, before: Dictionary
+) -> bool:
+	var placement: Dictionary = map.structure_placement_at(anchor)
+	var owner := get_multiplayer().get_unique_id()
+	if placement.get("name") != "barracks" or placement.get("owner") != owner:
+		printerr("barracks: placement missing at ", anchor)
+		return false
+	if placement["cells"] != footprint.keys():
+		printerr("barracks: occupied cells changed at ", anchor)
+		return false
+	for cell: Vector2i in footprint:
+		var object: Dictionary = footprint[cell][1]
+		var is_exit: bool = "hero_exit" in object.get("attributes", [])
+		if map.is_hero_exit(cell, owner) != is_exit:
+			printerr("barracks: entry behavior changed at ", cell)
+			return false
+		if map.get_cell_atlas_coords(0, cell) != before[cell]:
+			printerr("barracks: placed ground changed at ", cell)
+			return false
+	return true
+
+
+func _reload() -> bool:
 	var saved := []
 	root.get_node("MapGen").map_saved.connect(func(path: String) -> void: saved.append(path))
 	if (
 		not await menu_save()
 		or not await wait_until(func() -> bool: return not saved.is_empty(), 5.0)
 	):
-		printerr("build_barracks: save failed")
-		done(false)
-		return
+		return false
 	await click(MAIN_MENU_BUTTON)
-	await wait_until(menu_root_visible, 10.0)
-	var err: String = root.get_node("MapGen").load_map_inputs(saved[0])
-	if err != "" or not await start_game():
-		printerr("build_barracks: load %s" % err)
-		done(false)
-		return
-	for i in 20:
-		await physics_frame
-	map = current_scene.get_node(WORLD_MAP)
-	var ok: bool = false
-	for p in map.placed_structures().values():
-		if str(p["name"]) == "barracks":
-			ok = true
-			break
-	await snapshot("barracks-loaded")
-	done(ok)
-
-
-func _find_anchor(map: TileMap, placer: ConstructionPlacer) -> Variant:
-	var base: Vector2i = map.spawn_point + Vector2i(20, 2)
-	for r in range(8, 56):
-		for dy in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				if maxi(absi(dx), absi(dy)) != r:
-					continue
-				var cell := base + Vector2i(dx, dy)
-				if placer.can_place_geometry(BuildCosts.BARRACKS, [cell], 0).is_empty():
-					return cell
-	return null
-
-
-func _stand_near(
-	it: Interaction,
-	map: TileMap,
-	placer: ConstructionPlacer,
-	inventory: Inventory,
-	anchor: Vector2i
-) -> bool:
-	var one: Array[Vector2i] = [anchor]
-	for off: Vector2i in STAND_OFFS:
-		hero().global_position = map.to_global(map.map_to_local(anchor + off))
-		for i in 8:
-			await process_frame
-		if (
-			it.in_reach(anchor)
-			and (
-				placer
-				. can_place(BuildCosts.BARRACKS, one, inventory, it.build.footprint_rotation)
-				. is_empty()
-			)
-		):
-			return true
-	return false
-
-
-func _cell_vp(it: Interaction, map: TileMap, cell: Vector2i) -> Vector2:
-	return it.get_canvas_transform() * map.to_global(map.map_to_local(cell))
+	if not await wait_until(menu_root_visible, 10.0):
+		return false
+	await click(WORLDS_BUTTON)
+	var list: ItemList = current_scene.get_node(SAVED_WORLDS)
+	if (
+		list.item_count != 1
+		or not await wait_until(func() -> bool: return list.get_item_rect(0).has_area(), 5.0)
+	):
+		return false
+	var at := to_window(list, list.get_item_rect(0).get_center())
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		Input.parse_input_event(event)
+		await process_frame
+	await click(LOAD)
+	return await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S)

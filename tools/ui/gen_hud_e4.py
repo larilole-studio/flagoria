@@ -74,11 +74,6 @@ def icon_shapes(name):
         E += [('f', f'<g {ax}><rect x="50" y="12" width="12" height="84" rx="6"/></g>', 'wood'),
               ('f', f'<g {ax}><path d="M58 14 L70 14 C74 6 86 0 96 4 C102 20 102 42 96 58 C84 54 74 48 70 42 L58 42 Z"/></g>', 'shade'),
               ('d', f'<g {ax}><path d="M92 10 C96 24 96 40 92 52" fill="none"/></g>', '#FFFFFF', 4)]
-    elif name == 'bow':
-        E += [('s', 'M22 74 Q15 12 77 19', 'wood', 10),
-              ('s', 'M22 74 L77 19', 'shade', 4),
-              ('s', 'M35 61 L80 81', 'main', 6),
-              ('f', '<path d="M82 68 L91 86 L71 89 Z"/>', 'acc')]
     elif name == 'pot':
         E += [('s', 'M50 27 Q50 14 65 13 L71 15', 'shade', 7),
               ('f', '<path d="M40 24 H59 L61 41 H38 Z"/>', 'shade'),
@@ -104,12 +99,6 @@ def icon_shapes(name):
               ('f', '<rect x="14" y="66" width="72" height="16" rx="8"/>', 'main')]
     elif name == 'close':
         E += [('s', 'M24 24 L76 76 M76 24 L24 76', 'main', 18)]
-    elif name == 'trophy':
-        E += [('s', 'M28 30 C8 30 10 56 34 58 M72 30 C92 30 90 56 66 58', 'acc', 8),
-              ('f', '<path d="M24 12 L76 12 L74 40 C72 58 60 66 50 66 C40 66 28 58 26 40 Z"/>', 'acc'),
-              ('f', '<rect x="44" y="64" width="12" height="14"/>', 'acc'),
-              ('f', '<rect x="28" y="76" width="44" height="14" rx="4"/>', 'wood'),
-              ('d', '<path d="M36 20 L36 40" fill="none"/>', '#FFFFFF', 5)]
     elif name == 'heart':
         E += [('f', f'<path d="{HEART}"/>', 'red'), ('d', '<path d="M24 30 C24 24 28 22 32 22" fill="none"/>', '#FFFFFF', 6)]
     elif name == 'star':
@@ -326,8 +315,6 @@ def main():
         sticker(f'heart_{state}', 'heart', state)
     for icon in ('star', 'log'):
         sticker(icon, icon)
-    for state in ('normal', 'pressed', 'selected'):
-        sticker(f'scores_{state}', 'trophy', state)
 
 
 if __name__ == '__main__':

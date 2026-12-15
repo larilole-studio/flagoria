@@ -89,6 +89,8 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			var structure := StructurePlacer.load_named(str(entry.get("structure", "")))
 			var rotation: Variant = entry.get("rotation", 0)
 			var turns := int(rotation) if rotation is int or rotation is float else 0
+			var raw_upgrade: Variant = entry.get("upgrade_level")
+			var upgrade := int(raw_upgrade) if raw_upgrade is int or raw_upgrade is float else 0
 			if structure != null and _on_land(map, structure, cell, turns):
 				placed.append(
 					[
@@ -100,7 +102,7 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						entry.get("start_castle"),
 						entry.get("production_elapsed"),
 						entry.get("hp"),
-						entry.get("upgrade_level", 0)
+						upgrade
 					]
 				)
 			elif entry.get("wall") == PALISADE and WorldCellQueries.on_land(map, cell):

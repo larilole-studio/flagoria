@@ -27,7 +27,7 @@ static var _overrides: Dictionary[StringName, float] = {}
 
 
 static func _static_init() -> void:
-	_add(&"building.plank_wood", BUILDING, "Plank wood", 1, 0, 100, 1)
+	_add(&"building.plank_wood", BUILDING, "Bridge wood", 1, 0, 100, 1)
 	_add(&"building.wall_block_wood", BUILDING, "Palisade wall block wood", 2, 0, 100, 1)
 	_add(
 		&"building.tower_wood",

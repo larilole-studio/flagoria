@@ -6,6 +6,19 @@ extends "res://.cursor/skills/verify-flagoria/bin/production_pair.gd"
 const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const WAVE_NAMES := [&"wave_slime", &"wave_crab"]
 const SHOTS := ["approach", "arrows", "tower-damage", "kill", "cleared"]
+const BASE_WALK := [
+	"",
+	"ui_right",
+	"ui_right",
+	"ui_up",
+	"ui_left",
+	"ui_up",
+	"ui_left",
+	"ui_up",
+	"ui_up",
+	"ui_right",
+	"ui_right"
+]
 
 var _port: int
 var _map: TileMap
@@ -35,17 +48,23 @@ func run() -> void:
 	if not await start_game():
 		return
 	_bind_scene()
+	step("join the first observer before choosing tower sites")
+	var client := await _connect_observer("client", "client-joined")
+	if client < 0:
+		_fail("wave defense: unable to launch the first client")
+		return
 	if not await _build_base():
+		await _finish_observer(client)
 		_fail("wave defense: unable to build both towers and clear the firing lane")
 		return
 	var host_framed := await _before_camera("host")
-	if not host_framed or not _publish_layout():
+	if (
+		not host_framed
+		or not _publish_layout()
+		or not await _wait_marker("client-ready", client, 45.0)
+	):
+		await _finish_observer(client)
 		_fail("wave defense: unable to share the base location")
-		return
-	step("join the first observer")
-	var client := await _connect_observer("client", "client-ready")
-	if client < 0:
-		_fail("wave defense: unable to launch the first client")
 		return
 	var ok := await _play_wave(client)
 	await _finish_observer(client)
@@ -75,7 +94,7 @@ func _build_base() -> bool:
 	await grant_resources("AddWood")
 	if interaction.mode != Interaction.Mode.INTERACT:
 		await toggle_mode()
-	for action in ["", "ui_right", "ui_right", "ui_up", "ui_left", "ui_up", "ui_left"]:
+	for action in BASE_WALK:
 		if action != "":
 			await _walk(action)
 		if _find_layout(interaction):
@@ -95,8 +114,11 @@ func _build_base() -> bool:
 
 func _find_layout(interaction: Interaction) -> bool:
 	var placer := ConstructionPlacer.new(_map)
+	var tower := StructurePlacer.load_named(DefenseStats.WOOD)
 	var director: RaidDirector = current_scene.get_node("World/RaidDirector")
-	var candidates := _nearby_cells(_map, interaction)
+	var candidates: Array[Vector2i] = _nearby_cells(_map, interaction).filter(
+		_has_building_clearance.bind(tower)
+	)
 	for anchor in candidates:
 		if not placer.can_place_geometry(BuildCosts.TOWER, [anchor]).is_empty():
 			continue
@@ -121,6 +143,17 @@ func _find_layout(interaction: Interaction) -> bool:
 					_direction = direction
 					return true
 	return false
+
+
+func _has_building_clearance(anchor: Vector2i, tower: Structure) -> bool:
+	# Leave room for the castle elevation art beyond its footprint.
+	var area := Rect2i(anchor - tower.anchor, tower.size).grow(2)
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var cell := Vector2i(x, y)
+			if _map.has_wall(cell) or not _map.structure_placement_at(cell).is_empty():
+				return false
+	return true
 
 
 func _open_lane(flag: Vector2i, direction: Vector2i) -> bool:
@@ -166,7 +199,7 @@ func _away_from_wave(point: Vector2) -> bool:
 
 func _publish_layout() -> bool:
 	_frame_base()
-	return _write_values("layout", [_front, _back, _direction])
+	return _write_values("layout", [_front, _back, _direction]) and write_marker("layout-ready")
 
 
 func _start_observer(role: String) -> int:
@@ -265,18 +298,34 @@ func _send_wave() -> bool:
 
 func _observe_wave(role: String) -> bool:
 	_bind_scene()
+	if role == "client":
+		if not write_marker("client-joined"):
+			return false
+		if not await wait_until(
+			func() -> bool: return FileAccess.file_exists(marker("layout-ready")), 60.0
+		):
+			return false
 	var layout := _read_values("layout")
 	if layout.size() != 3:
 		return false
 	_front = layout[0]
 	_back = layout[1]
 	_direction = layout[2]
-	if not await wait_until(_base_visible, 15.0):
+	if not await _walk_to_base():
 		return false
 	if role == "late":
 		var late_framed := await _before_camera("late")
 		return await _confirm_late_state() if late_framed else false
 	return await _follow_wave()
+
+
+func _walk_to_base() -> bool:
+	for action in BASE_WALK:
+		if _base_visible():
+			return true
+		if action != "":
+			await _walk(action)
+	return await wait_until(_base_visible, 5.0)
 
 
 func _follow_wave() -> bool:

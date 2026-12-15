@@ -144,8 +144,14 @@ func _test_mob_spawn_rate() -> int:
 		"CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
 	)
 	worlds_button.pressed.emit()
+	(
+		scene
+		. get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/GameplaySettingsButton")
+		. pressed
+		. emit()
+	)
 	var row: HBoxContainer = scene.get_node(
-		"CanvasLayer2/WorldsPanel/Margin/VBox/Body/GameplayScroll/Rows/MobRateRow"
+		"CanvasLayer2/WorldsPanel/Margin/GameplaySettings/GameplayScroll/Rows/MobRateRow"
 	)
 	var slider: HSlider = row.get_node("MobRate")
 	var label: Label = row.get_node("MobRateValue")
@@ -338,7 +344,7 @@ func _test_mob_band_plan() -> int:
 			[player],
 			0,
 			[
-				["slime", Vector2i(29, -46)],
+				["spitter", Vector2i(29, -46)],
 				["crab", Vector2i(23, -13)],
 				["slime", Vector2i(-25, -39)],
 				["piglet", Vector2i(-47, -52)],
@@ -355,10 +361,10 @@ func _test_mob_band_plan() -> int:
 				["crab", Vector2i(23, -13)],
 				["piglet", Vector2i(37, -48)],
 				["piglet", Vector2i(-25, -39)],
-				["piglet", Vector2i(-47, -52)],
+				["spitter", Vector2i(-47, -52)],
 				["slime", Vector2i(31, 1)],
-				["piglet", Vector2i(-21, -32)],
-				["piglet", Vector2i(32, 4)],
+				["spitter", Vector2i(-21, -32)],
+				["spitter", Vector2i(32, 4)],
 			]
 		],
 	]

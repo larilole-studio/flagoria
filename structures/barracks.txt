@@ -10,12 +10,6 @@ legend:
   E = WALL_H auto hero_exit
   G = WALL_GATE_H auto hero_exit
   T = WALL_POST auto
-  s = SAND
-ground:
-  .....
-  .sss.
-  .sss.
-  ..s..
 object:
   T#E#T
   #...#

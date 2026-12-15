@@ -2,10 +2,14 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const STATE_PROBE := "res://tests/late_join_state_probe.gd"
 const WAIT_MS := 12000
+const STARTUP_MS := 20000
 
 
 func _test_late_join_state() -> int:
-	var session := saved_probe_session("late_join_state", STATE_PROBE, seeded_params(), [])
+	var options: Array[String] = []
+	if OS.get_environment("FLAGORIA_LATE_JOIN_REGEN") != "0":
+		options.append("--regen-after-publication")
+	var session := saved_probe_session("late_join_state", STATE_PROBE, seeded_params(), options)
 	if session.is_empty():
 		return 1
 	var launch: Callable = session["launch"]
@@ -51,8 +55,8 @@ func run_save_restart(session: Dictionary) -> int:
 	launch.call(session["host_args"])
 	launch.call([])
 	var saved: Dictionary = await wait_result(session["probes"][0], WAIT_MS)
-	if not saved.get("saved", false) or saved.get("peers") != 1:
-		printerr("FAIL save/restart: host did not save with one client connected")
+	if not saved.get("named_progress", false) or saved.get("peers") != 1:
+		printerr("FAIL save/restart: host did not save progress under the client's username")
 		return 1
 	var original_host: Dictionary = session["probes"][0]
 	await stop_probes([original_host], 3000)
@@ -234,6 +238,15 @@ func seeded_params() -> MapGenParams:
 
 
 func compare_join(read: Callable) -> int:
+	var joined := await wait_until(
+		func() -> bool:
+			var late: Dictionary = read.call(2)
+			return late.has("joined") or late.has("state") or late.has("error"),
+		STARTUP_MS
+	)
+	if not joined or read.call(2).has("error"):
+		printerr("FAIL late join startup: ", read.call(2))
+		return 1
 	await wait_until(
 		func() -> bool: return read.call(0).has("state") and read.call(2).has("state"), WAIT_MS
 	)
@@ -259,6 +272,8 @@ func compare_join(read: Callable) -> int:
 			"FAIL late join day/night: host clock ", host["clock"], " late clock ", late["clock"]
 		)
 		failures += 1
+	else:
+		print("PASS late join day/night: host clock ", host["clock"], " late clock ", late["clock"])
 	for i in 3:
 		var errors: Array = read.call(i).get("errors", [])
 		if not errors.is_empty():

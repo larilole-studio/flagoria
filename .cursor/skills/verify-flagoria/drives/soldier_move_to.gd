@@ -37,9 +37,22 @@ func run() -> void:
 	step("arm Move to and ignore a short map tap")
 	await _arm_move()
 	var mode: SoldierMoveMode = current_scene.get_node(SoldierMoveMode.NODE_NAME)
+	var banner := SoldierMoveMode.NODE_NAME + "/Banner"
+	var at := map.get_global_transform_with_canvas() * map.map_to_local(setup[3])
+	if (
+		not _edge_control_is_clear(banner, at, false)
+		or not _edge_control_is_clear(banner + "/Actions/Cancel", at, false)
+	):
+		done(false)
+		return
 	await tap_cell(setup[3])
 	if not mode.active or soldier.order != "hold" or soldier.position != start:
-		printerr("move to: a short tap changed the order")
+		printerr(
+			"move to: a short map tap changed armed, order, or position state: ",
+			[mode.active, soldier.order, soldier.position],
+			" expected ",
+			[true, "hold", start]
+		)
 		done(false)
 		return
 	await snapshot("move-to-armed")

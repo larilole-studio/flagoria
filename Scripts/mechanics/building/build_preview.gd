@@ -1,12 +1,51 @@
 class_name BuildPreview
 extends RefCounted
 
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 
 const VALID_TINT := Color(0.2, 0.85, 0.3, 0.42)
 const INVALID_TINT := Color(0.92, 0.22, 0.18, 0.48)
-const COST_COLOR := Color(0.98, 0.95, 0.88, 1.0)
-const REASON_COLOR := Color(1.0, 0.75, 0.55, 1.0)
+var strip: PanelContainer
+var _details: RichTextLabel
+
+
+func setup(hud: CanvasLayer, theme: Theme) -> void:
+	strip = PanelContainer.new()
+	strip.name = "BuildTargetStrip"
+	strip.theme = theme
+	strip.theme_type_variation = &"KeyboardPanel"
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.hide()
+	hud.add_child(strip)
+	strip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+	_details = ResourceAmounts.resource_line(11)
+	_details.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_details.custom_minimum_size.x = 172
+	strip.add_child(_details)
+
+
+func present(title: String, parts: Array, inset: float, refused: bool, target: Vector2) -> void:
+	var color := Color("#ffc08c") if refused else Color("#faf2e0")
+	if _details.get_theme_color("default_color") != color:
+		_details.add_theme_color_override("default_color", color)
+	ResourceAmounts.set_resource_line(_details, [title + "  "] + parts)
+	var minimum := strip.get_combined_minimum_size()
+	strip.offset_left = -minimum.x / 2.0
+	strip.offset_right = minimum.x / 2.0
+	var viewport := strip.get_viewport_rect()
+	var bottom := viewport.end.y - inset
+	var bounds := Rect2(
+		Vector2(viewport.get_center().x - minimum.x / 2.0, bottom - minimum.y), minimum
+	)
+	if bounds.has_point(target):
+		bottom = viewport.position.y + 30.0 + minimum.y
+	strip.offset_bottom = bottom - viewport.end.y
+	strip.offset_top = strip.offset_bottom - minimum.y
 
 
 static func draw_cells(
@@ -28,32 +67,33 @@ static func draw_cells(
 			canvas.draw_rect(rect.grow(-0.5), Color(edge, 0.95), false, 1.0)
 
 
-static func draw_label(canvas: Node2D, point: Vector2, text: String, refused: bool) -> void:
-	if text.is_empty():
-		return
-	var font := ThemeDB.fallback_font
-	const FONT_SIZE := 13
-	var anchor := canvas.to_local(point) + Vector2(10, -8)
-	var visible := (
-		canvas.get_global_transform_with_canvas().affine_inverse() * canvas.get_viewport_rect()
-	)
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-	anchor.x = clampf(
-		anchor.x, visible.position.x + 4, maxf(visible.position.x + 4, visible.end.x - width - 4)
-	)
-	anchor.y = clampf(anchor.y, visible.position.y + FONT_SIZE, visible.end.y - 4)
-	canvas.draw_string_outline(
-		font, anchor, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 3, Color(0.15, 0.10, 0.20)
-	)
-	canvas.draw_string(
-		font,
-		anchor,
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		FONT_SIZE,
-		REASON_COLOR if refused else COST_COLOR
-	)
+static func label_parts(build: BuildPlacement) -> Array:
+	if build.tool == BuildPlacement.Tool.WALL and not build.wall.refusal.is_empty():
+		return _refusal_label(build, build.wall.refusal)
+	if build.tool == BuildPlacement.Tool.DEMOLISH and build.reasons.is_empty():
+		return ResourceAmounts.resource_price(build.price, "+")
+	var parts := ResourceAmounts.resource_price(build.price) if build.price != Vector2i.ZERO else []
+	if not parts.is_empty() and not build.reasons.is_empty():
+		parts.append(" — ")
+	for i in build.reasons.size():
+		if i > 0:
+			parts.append(", ")
+		parts.append_array(_refusal_label(build, build.reasons[i]))
+	return parts
+
+
+static func _refusal_label(build: BuildPlacement, reason: String) -> Array:
+	match reason:
+		BuildCosts.NOT_ENOUGH_WOOD, BuildCosts.NOT_ENOUGH_STONE, BuildCosts.NOT_ENOUGH_WOOD_AND_STONE:
+			if build.shortfall != Vector2i.ZERO:
+				return ["Short "] + ResourceAmounts.resource_price(build.shortfall)
+			var unit := BuildCosts.price(BuildToolRow.placement_kind(build.tool))
+			if reason == BuildCosts.NOT_ENOUGH_WOOD:
+				unit.y = 0
+			elif reason == BuildCosts.NOT_ENOUGH_STONE:
+				unit.x = 0
+			return ["Need at least "] + ResourceAmounts.resource_price(unit)
+	return [reason]
 
 
 static func show_refusal(
@@ -66,7 +106,7 @@ static func show_refusal(
 	build.cells.assign([cell])
 	build.cell_ok.assign([false])
 	build.reasons.assign([reason])
-	build.cost_viewport = interaction.get_canvas_transform() * interaction.cell_center(cell)
+	build.set_cost_cell(cell)
 
 
 static func draw_footprint(
@@ -82,6 +122,15 @@ static func draw_footprint(
 	var transform := canvas.global_transform.affine_inverse() * map.global_transform
 	var build_kind := BuildToolRow.footprint_kind(tool)
 	var name := String(BuildCosts.NAMED_STRUCTURES.get(build_kind, ""))
+	if build_kind == BuildCosts.CASTLE:
+		canvas.draw_set_transform_matrix(transform)
+		canvas.draw_texture(
+			StructureArt.castle_texture(interaction.multiplayer.get_unique_id()),
+			StructureArt.castle_position(map, top_left),
+			Color(1, 1, 1, 0.55)
+		)
+		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	if DefenseStats.TYPES.has(name):
 		var owner := interaction.multiplayer.get_unique_id()
 		canvas.draw_set_transform_matrix(transform)

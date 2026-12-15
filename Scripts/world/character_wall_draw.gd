@@ -31,7 +31,7 @@ static func wall_cover(map: TileMap, feet: Vector2, body_rect: Rect2) -> float:
 	for y in range(mini(top_left.y, bottom_right.y), maxi(top_left.y, bottom_right.y) + 1):
 		for x in range(mini(top_left.x, bottom_right.x), maxi(top_left.x, bottom_right.x) + 1):
 			var cell := Vector2i(x, y)
-			if not _is_wall(map, cell):
+			if not _is_wall(map, cell, feet):
 				continue
 			var center := map.to_global(map.map_to_local(cell))
 			var tile := Vector2(map.tile_set.tile_size)
@@ -42,11 +42,17 @@ static func wall_cover(map: TileMap, feet: Vector2, body_rect: Rect2) -> float:
 	return covered / area
 
 
-static func _is_wall(map: TileMap, cell: Vector2i) -> bool:
+static func _is_wall(map: TileMap, cell: Vector2i, feet: Vector2) -> bool:
 	if map.get_cell_source_id(1, cell) == -1:
 		return false
+	var atlas := map.get_cell_atlas_coords(1, cell)
+	if atlas == TileCatalog.CASTLE_KEEP_SOLID:
+		# The elevated keep covers characters behind it. Only feet in front
+		# of the foundation should move a character over the sprite.
+		var south_edge := map.map_to_local(cell).y + map.tile_set.tile_size.y / 2.0
+		return map.to_local(feet).y >= south_edge
 	_ensure_wall_atlases()
-	return _wall_atlases.has(map.get_cell_atlas_coords(1, cell))
+	return _wall_atlases.has(atlas)
 
 
 static func _ensure_wall_atlases() -> void:

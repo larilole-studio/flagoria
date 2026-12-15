@@ -9,9 +9,8 @@ extends Node2D
 ## `enabled` is true. A tap on a flag cell selects that tower and draws the
 ## disk. Clients draw the ring locally; they do not award.
 
-## Default disk. A starting castle's flag sits at most 2 cells from any
-## courtyard cell, so 5 covers that courtyard. A wider city needs another
-## tower. Flags-held stays available when `enabled` is false.
+## The default disk covers the starting castle plot from its gate. A wider
+## city needs another tower. Flags-held stays available when `enabled` is false.
 static var range_cells := 5
 static var enabled := true
 
@@ -30,6 +29,8 @@ var _seen := {}  ## peer id -> true once land was applied, so a drop to 0 still 
 
 func _ready() -> void:
 	z_index = 12  # over the city tint, under nothing the player aims with
+	if _map != null:
+		_map._structures.flags_removed.connect(_validate_selection)
 
 
 func _physics_process(_delta: float) -> void:
@@ -104,9 +105,22 @@ func covered_counts() -> Dictionary:
 func select_cell(cell: Vector2i) -> int:
 	## Select the flag tower on `cell`, or clear the ring when it is not a
 	## flag. Returns the tower id, or -1.
-	selected_tower = _tower_at(cell)
-	queue_redraw()
-	return selected_tower
+	var id := _tower_at(cell)
+	if id != selected_tower:
+		selected_tower = id
+		queue_redraw()
+	return id
+
+
+func clear_selection() -> void:
+	if selected_tower >= 0:
+		selected_tower = -1
+		queue_redraw()
+
+
+func _validate_selection() -> void:
+	if selected_tower >= 0 and not _map._structures.towers().has(selected_tower):
+		clear_selection()
 
 
 func ring_radius_px() -> float:
@@ -129,16 +143,13 @@ func selected_firing_range() -> float:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	## A tap on a flag cell selects that tower. Other touches are left alone,
-	## so a swing or a build drag still happens.
+	## An empty tap dismisses the selection and remains available to other handlers.
 	if _map == null or not event is InputEventScreenTouch or not event.pressed:
 		return
 	var world_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
 	var cell := _map.local_to_map(_map.to_local(world_pos))
-	if _tower_at(cell) < 0:
-		return
-	select_cell(cell)
-	get_viewport().set_input_as_handled()
+	if select_cell(cell) >= 0:
+		get_viewport().set_input_as_handled()
 
 
 func _draw() -> void:

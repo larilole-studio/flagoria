@@ -26,9 +26,13 @@ func _test_admin_resource_menu() -> int:
 	var wood: ResourceHud = hud.get_node("ResourceHud")
 	wood.bind(inventory)
 	menu.open()
-	var row := menu.get_node_or_null("Pause/Panel/Margin/VBox/ResourceGrants") as Control
+	var row := menu.get_node("Pause/Panel/Margin/Admin") as Control
 	var fail := 0
-	if row == null or not row.is_visible_in_tree():
+	if row.is_visible_in_tree():
+		printerr("FAIL admin_resource_menu: resource grants are visible before opening Admin")
+		fail += 1
+	menu.get_node("Pause/Panel/Margin/VBox/Admin").pressed.emit()
+	if not row.is_visible_in_tree():
 		printerr("FAIL admin_resource_menu: admin grant buttons are missing")
 		fail += 1
 	else:
@@ -50,8 +54,9 @@ func _test_admin_resource_menu() -> int:
 		menu.close()
 		grants.allowed = false
 		menu.open()
+		menu.get_node("Pause/Panel/Margin/VBox/Admin").pressed.emit()
 		add_wood.pressed.emit()
-		if row.is_visible_in_tree() or wood.label.text != "1099":
+		if add_wood.is_visible_in_tree() or wood.label.text != "1099":
 			printerr("FAIL admin_resource_menu: non-admin could see or use the buttons")
 			fail += 1
 	scene.queue_free()
@@ -104,7 +109,7 @@ func _check_host_grant(
 ) -> bool:
 	var peer_id := joiner_api.get_unique_id()
 	server.allowed = false
-	joiner.grant(true)
+	joiner.request_grant.rpc_id(1, true)
 	var budget := WaitBudget.new(2000)
 	while server.checked_peer == 0 and budget.has_time():
 		await process_frame
@@ -114,7 +119,7 @@ func _check_host_grant(
 	# Read the client count before the next frame lets the host poll.
 	server.allowed = true
 	server.checked_peer = 0
-	joiner.grant(false)
+	joiner.request_grant.rpc_id(1, false)
 	var before_host := joiner.inventory.count_of(Inventory.WOOD)
 	budget = WaitBudget.new(2000)
 	while joiner.inventory.count_of(Inventory.WOOD) == 0 and budget.has_time():

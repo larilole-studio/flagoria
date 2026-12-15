@@ -12,6 +12,7 @@ func run() -> void:
 	step("island_edge")
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var origin := _hero_cell(map)
+	await snapshot("castle_ground")
 	var coast := _nearest_shore(map, origin)
 	if not _beside_sea(map, coast):
 		for y in range(-4, 5):

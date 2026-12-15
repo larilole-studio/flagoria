@@ -25,7 +25,12 @@ func ensure(hud: CanvasLayer, theme: Theme) -> Button:
 		_button.tooltip_text = "Rotate"
 		RoundHudStyle.apply_disc(_button, "rotate")
 		_button.mouse_filter = Control.MOUSE_FILTER_STOP
+		_button.add_to_group(&"precise_hud_hit")
 		hud.add_child(_button)
+		_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_button.offset_left = -RoundHudStyle.HIT / 2.0
+		_button.offset_top = -RoundHudStyle.HIT - 4.0
+		_button.reset_size()
 	_button.visible = false
 	return _button
 
@@ -38,10 +43,3 @@ func connect_pressed(callable: Callable) -> void:
 func set_visible(show: bool) -> void:
 	if _button != null:
 		_button.visible = show
-
-
-func position_at(viewport_pos: Vector2) -> void:
-	if _button == null or not _button.visible:
-		return
-	var offset := Vector2(-RoundHudStyle.HIT - 6.0, -RoundHudStyle.HIT * 0.5)
-	_button.position = viewport_pos + offset
