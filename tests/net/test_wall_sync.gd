@@ -30,6 +30,66 @@ func _test_city_change_two_players() -> int:
 	)
 
 
+func _test_wall_upgrade_two_players() -> int:
+	print("-- test_wall_upgrade_two_players")
+	var session := saved_probe_session("wall_upgrade", WALL_PROBE, _spawn_params(11, 0.0), [])
+	if session.is_empty():
+		return 1
+	var ok := await _run_wall_upgrade(session)
+	var read: Callable = session["read"]
+	for i in session["probes"].size():
+		var result: Dictionary = read.call(i)
+		if not result.get("errors", []).is_empty() or result.get("place_error", "") != "":
+			printerr("FAIL wall upgrade peer ", i, ": ", result)
+			ok = false
+	await close_probe_session(session)
+	if ok:
+		print("PASS test_wall_upgrade_two_players")
+	return 0 if ok else 1
+
+
+func _run_wall_upgrade(session: Dictionary) -> bool:
+	var launch: Callable = session["launch"]
+	var read: Callable = session["read"]
+	var probes: Array[Dictionary] = session["probes"]
+	var host_args: Array = session["host_args"] + ["--mode=upgrade"]
+	launch.call(host_args)
+	launch.call(["--mode=upgrade"])
+	if not await wait_until(
+		func() -> bool:
+			return (
+				read.call(0).get("saved_upgrade", false)
+				and _stone_wall(read.call(0))
+				and _same_built(read.call(1), read.call(0))
+			),
+		25000
+	):
+		printerr("FAIL wall upgrade: host or owner did not confirm the saved stone wall")
+		return false
+	launch.call(["--mode=watch"])
+	if not await wait_until(func() -> bool: return _same_built(read.call(2), read.call(0)), 15000):
+		printerr("FAIL wall upgrade: late joiner saw different walls")
+		return false
+	var original_host: Dictionary = probes[0]
+	await stop_probes([original_host], 3000)
+	if OS.is_process_running(original_host["pid"]):
+		printerr("FAIL wall upgrade: original host did not exit")
+		return false
+	original_host["pid"] = -1
+	launch.call(host_args + ["--reload"])
+	if not await wait_until(func() -> bool: return _stone_wall(read.call(3)), 15000):
+		printerr("FAIL wall upgrade: reload lost the stone wall or its HP")
+		return false
+	return true
+
+
+func _stone_wall(data: Dictionary) -> bool:
+	var walls: Array = data.get("walls", [])
+	return (
+		walls.size() == 1 and str(walls[0][2]).begins_with("WALL_GATE_") and int(walls[0][5]) == 5
+	)
+
+
 func run_wall_row(
 	label: String,
 	kind: String,
