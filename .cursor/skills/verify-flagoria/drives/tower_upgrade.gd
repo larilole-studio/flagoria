@@ -30,7 +30,7 @@ func run() -> void:
 	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
-	var anchor := _tower_anchor(map, interaction, origin)
+	var anchor := _building_anchor(map, interaction, origin)
 	if anchor == origin:
 		_fail("no clear tower site with a raid approach in reach")
 		return
@@ -45,13 +45,10 @@ func run() -> void:
 	):
 		_fail("the wooden tower did not place")
 		return
-	if not await _upgrade(map, anchor):
-		_fail("the tower upgrade did not reach the expected level")
-		return
-	done(await _repel_raid(map, mobs, anchor))
+	done(await _upgrade(map, mobs, anchor, origin))
 
 
-func _upgrade(map: TileMap, anchor: Vector2i) -> bool:
+func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i) -> bool:
 	step("select the tower flag and check the stone shortage")
 	await tap_key(KEY_1)
 	await tap_cell(anchor + Vector2i.UP)
@@ -71,6 +68,7 @@ func _upgrade(map: TileMap, anchor: Vector2i) -> bool:
 
 	step("fund the upgrade and check the enabled action")
 	await grant_resources()
+	await tap_cell(anchor + Vector2i.UP)
 	if not await wait_until(func() -> bool: return popup.visible and not button.disabled, 3.0):
 		printerr("tower upgrade: the funded upgrade did not become available")
 		return false
@@ -86,7 +84,7 @@ func _upgrade(map: TileMap, anchor: Vector2i) -> bool:
 	var before := BuildCosts.balance(inventory)
 	var gain: Label = popup.get_node("Rows/Gain")
 	step("buy Lv 2 and check the Lv 3 quote")
-	await click(UPGRADE_BUTTON)
+	await _touch_control(button)
 	if (
 		map.structure_placement_at(anchor).get("upgrade_level") != 1
 		or BuildCosts.balance(inventory) != before - Vector2i(10, 8)
@@ -96,8 +94,14 @@ func _upgrade(map: TileMap, anchor: Vector2i) -> bool:
 		return false
 	await snapshot("tower-level-2")
 
+	step("tap empty ground after the first upgrade")
+	await tap_cell(ground)
+	await snapshot("level-2-ground-tap")
+	var ground_closed := _selection_closed(popup)
+	await tap_cell(anchor + Vector2i.UP)
+
 	step("buy Lv 3 and check the max-level tooltip")
-	await click(UPGRADE_BUTTON)
+	await _touch_control(button)
 	if (
 		map.structure_placement_at(anchor).get("upgrade_level") != 2
 		or BuildCosts.balance(inventory) != before - Vector2i(30, 24)
@@ -106,6 +110,80 @@ func _upgrade(map: TileMap, anchor: Vector2i) -> bool:
 	):
 		return false
 	await snapshot("tower-level-3")
+	var raid_repelled := await _repel_raid(map, mobs, anchor)
+
+	step("tap empty ground after the final upgrade")
+	await tap_cell(ground)
+	await snapshot("level-3-ground-tap")
+	var final_ground_closed := _selection_closed(popup)
+	await tap_cell(anchor + Vector2i.UP)
+	var reopened := popup.is_visible_in_tree() and gain.text == "Max level"
+	if not reopened:
+		printerr("tower upgrade: the max-level tooltip did not reopen")
+	var build_closed := await _build_after_upgrade(map, popup)
+	return ground_closed and final_ground_closed and reopened and build_closed and raid_repelled
+
+
+func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:
+	step("open Buildings after the final upgrade")
+	var interaction: Interaction = current_scene.get_node(INTERACTION)
+	if interaction.mode != Interaction.Mode.INTERACT:
+		await toggle_mode()
+	await _touch_control(current_scene.get_node(BUILDINGS))
+	var picker: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	if not picker.visible:
+		printerr("tower upgrade: Buildings did not open")
+		return false
+	await snapshot("level-3-build-menu")
+	var menu_closed := _selection_closed(popup)
+	var guard := BuildToolRow.picker_tools().find(BuildPlacement.Tool.GUARD)
+	var guard_at := root.get_final_transform() * picker.option_position(guard)
+	await _touch_at(guard_at)
+	await _touch_at(guard_at)
+	var centre := root.get_visible_rect().get_center()
+	var preview := interaction.build.cost_viewport
+	var origin := map.local_to_map(map.to_local(interaction.to_world(preview)))
+	var build_cell := _building_anchor(map, interaction, origin, BuildCosts.GUARD_POST)
+	if build_cell == origin:
+		printerr("tower upgrade: no clear guard post site in reach")
+		return false
+	var drag_end := root.get_final_transform() * (centre + Vector2(-130, 8))
+	var offset := (
+		to_window(map, map.map_to_local(build_cell)) - to_window(map, map.map_to_local(origin))
+	)
+	await BuildDrag.drag_touch(self, drag_end - offset, drag_end)
+	if not await wait_until(
+		func() -> bool:
+			return map.placed_structures().values().any(
+				func(entry: Dictionary) -> bool: return entry.get("name") == BuildCosts.GUARD_POST
+			),
+		3.0
+	):
+		printerr("tower upgrade: could not place a guard post after dismissal")
+		return false
+	await snapshot("level-3-after-building")
+	return _selection_closed(popup) and menu_closed
+
+
+func _touch_control(control: Control) -> void:
+	await _touch_at(to_window(control, control.size / 2.0))
+
+
+func _touch_at(at: Vector2) -> void:
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = pressed
+		touch.position = at
+		Input.parse_input_event(touch)
+		await process_frame
+		await process_frame
+
+
+func _selection_closed(popup: WorldTooltip) -> bool:
+	var land: LandScore = current_scene.get_node("World/LandScore")
+	if popup.is_visible_in_tree() or land.selected_tower >= 0:
+		printerr("tower upgrade: the popup or range ring remained after dismissal")
+		return false
 	return true
 
 
@@ -169,8 +247,11 @@ func _repel_raid(map: TileMap, mobs: MobSpawner, anchor: Vector2i) -> bool:
 	if not await wait_until(_long_shot.bind(guns, raider, centre), 3.0):
 		printerr("tower upgrade: Lv 3 did not shoot the raider beyond the Lv 2 range")
 		return false
+	var raider_id := raider.get_instance_id()
 	await snapshot("long-range-raid-shot")
-	var defeated := await wait_until(func() -> bool: return not is_instance_valid(raider), 4.0)
+	var defeated := await wait_until(
+		func() -> bool: return not is_instance_id_valid(raider_id), 4.0
+	)
 	if not defeated:
 		printerr("tower upgrade: the Lv 3 shot did not clear the raid")
 		return false
@@ -193,7 +274,9 @@ func _long_shot(guns: TowerGuns, raider: Mob, centre: Vector2) -> bool:
 	return false
 
 
-func _tower_anchor(map: TileMap, interaction: Interaction, origin: Vector2i) -> Vector2i:
+func _building_anchor(
+	map: TileMap, interaction: Interaction, origin: Vector2i, kind := BuildCosts.TOWER
+) -> Vector2i:
 	var placer := ConstructionPlacer.new(map)
 	for dx in [3, 4, 5, 2, 1, 0, -1, -2, -3, -4, -5]:
 		for dy in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]:
@@ -201,8 +284,10 @@ func _tower_anchor(map: TileMap, interaction: Interaction, origin: Vector2i) -> 
 			if (
 				cell != origin
 				and interaction.in_reach(cell)
-				and placer.can_place_geometry(BuildCosts.TOWER, [cell]).is_empty()
+				and placer.can_place_geometry(kind, [cell]).is_empty()
 			):
+				if kind != BuildCosts.TOWER:
+					return cell
 				_raid_direction = _open_approach(map, cell + Vector2i.UP)
 				if _raid_direction != Vector2i.ZERO:
 					return cell

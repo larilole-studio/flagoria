@@ -5,6 +5,7 @@ extends RefCounted
 ## snapshots replace the list before chunks draw.
 
 signal health_display_changed
+signal flags_removed
 
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
@@ -130,7 +131,8 @@ func remove(id: int) -> bool:
 	_map.mine_production.remove_mine(id)
 	_map.sawmill_production.remove_sawmill(id)
 	_footprints.erase(id)
-	_flags.erase(id)
+	if _flags.erase(id):
+		flags_removed.emit()
 	var marker := _markers.get(id) as Sprite2D
 	if is_instance_valid(marker):
 		marker.hide()
@@ -166,6 +168,7 @@ func clear() -> void:
 	_map.sawmill_production.clear()
 	_footprints.clear()
 	_flags.clear()
+	flags_removed.emit()
 	_next_id = 1
 	health_display_changed.emit()
 
