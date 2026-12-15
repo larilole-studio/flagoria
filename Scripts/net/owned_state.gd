@@ -13,6 +13,9 @@ static func saved_owners(save: WorldSave) -> Array[int]:
 	for row in save.soldier_training:
 		if _has_training_owner(row) and int(row[0]) > 1:
 			owners.append(int(row[0]))
+	for owner in _discovery_owners(save).values():
+		if _is_discovery_owner(owner) and int(owner) > 1:
+			owners.append(int(owner))
 	return owners
 
 
@@ -26,6 +29,20 @@ static func replace_saved_owners(save: WorldSave, replacements: Dictionary) -> v
 	for row in save.soldier_training:
 		if _has_training_owner(row) and replacements.has(int(row[0])):
 			row[0] = replacements[int(row[0])]
+	var found := _discovery_owners(save)
+	for chunk in found:
+		var owner = found[chunk]
+		if _is_discovery_owner(owner) and replacements.has(int(owner)):
+			found[chunk] = replacements[int(owner)]
+
+
+static func _discovery_owners(save: WorldSave) -> Dictionary:
+	var found: Variant = save.player.get("discovered")
+	return found if found is Dictionary else {}
+
+
+static func _is_discovery_owner(owner: Variant) -> bool:
+	return owner is int or (owner is float and is_finite(owner) and owner == floorf(owner))
 
 
 static func rebind_map(map: TileMap, from: int, to: int) -> bool:
