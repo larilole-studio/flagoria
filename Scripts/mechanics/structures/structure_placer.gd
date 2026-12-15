@@ -1,6 +1,6 @@
 class_name StructurePlacer
 extends RefCounted
-## Owns placed footprints, metadata and object painting. Join snapshots replace placements before chunks draw.
+## Owns placed footprints and rebuilds them from join snapshots before chunks draw.
 
 signal health_display_changed
 signal flags_removed
