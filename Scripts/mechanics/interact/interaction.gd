@@ -1,12 +1,6 @@
 class_name Interaction
 extends Node2D
-## Combat or interact mode. Combat leaves the map to AttackAim.
-## Interact Cut aims from the attack button (ChopStick): a drag past
-## DRAG_START sets the cone's direction and its reach, clamped to CHOP_REACH,
-## and a shorter press chops in the facing direction at full reach. Plants and rocks
-## queue in the cone. Build gestures are tracked separately from chop.
-## The host decides cuts, regrowth and sprouts. Named structure, wall and
-## demolition requests go through StructureRequests.
+## Routes combat and interact input. The host decides terrain and construction changes.
 
 signal mode_changed(mode: Mode)
 ## A chop's axe landed on `cell`; `hit` counts from 1 to the type's `hits`.
@@ -32,7 +26,7 @@ const FILL_COLOR := Color(0.949, 0.918, 0.945, 0.18)
 
 var mode := Mode.COMBAT
 var player: Node2D  ## the local player, set by bind()
-var _touch := -1  ## index of the touch being followed, or -1
+var _touch: InputEventScreenTouch
 var _start := Vector2.ZERO  ## viewport position where it went down
 var _end := Vector2.ZERO
 var _dragging := false
@@ -106,43 +100,45 @@ static func multiplayer_on(api: MultiplayerAPI) -> bool:
 
 func _process(delta: float) -> void:
 	step_chop(delta)
-	var mp := multiplayer_on(multiplayer)
-	build.on_multiplayer_changed(mp)
+	build.on_multiplayer_changed(multiplayer_on(multiplayer))
 	if mode == Mode.INTERACT:
 		if player != null and player_dead(player):
-			if _touch != -1 or build.has_pointer_origin():
+			if _touch != null or build.has_pointer_origin():
 				_cancel()
-		elif _touch != -1 or build.has_pointer_origin():
+		elif _touch != null or build.has_pointer_origin():
 			_refresh_build_preview()
 		queue_redraw()
-	build.refresh_hud(_touch != -1)
+	build.refresh_hud(_touch != null)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if mode != Mode.INTERACT or player == null or player_dead(player) or not build.tracks_pointer():
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and _touch == -1 and not touch_on_hud(event.position):
-			_touch = event.index
+		if event.pressed and _touch == null and not touch_on_hud(event.position):
+			_touch = event
 			_start = event.position
 			_end = _start
 			_refresh_build_preview()
-		elif not event.pressed and event.index == _touch:
+		elif not event.pressed and _touch != null and event.index == _touch.index:
 			_end = event.position
 			if not event.canceled:
 				_refresh_build_preview()
-				if build.tool != BuildPlacement.Tool.DEMOLISH or not _dragging:
+				if build.tool == BuildPlacement.Tool.WALL_UPGRADE and not build.reasons.is_empty():
+					cancel_build_touch()
+					get_viewport().set_input_as_handled()
+					return
+				if not build.targets_on_tap() or not _dragging:
 					build.finish_pointer()
 			_cancel()
 			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and event.index == _touch:
-		_end = event.position
-		_refresh_build_preview()
 
 
 func _refresh_build_preview() -> void:
-	if build.tool != BuildPlacement.Tool.DEMOLISH:
-		build.preview_drag(_end - _start if _touch != -1 else Vector2.ZERO, _end)
+	if not build.targets_on_tap():
+		var delta := _end - _start if _touch != null else Vector2.ZERO
+		var mouse := _touch != null and _touch.device == InputEvent.DEVICE_ID_EMULATION
+		build.preview_drag(delta, _end if mouse else Vector2.INF)
 		return
 	_dragging = _dragging or _start.distance_to(_end) > DEMOLISH_TAP_SLOP
 	if _dragging:
@@ -162,7 +158,7 @@ func touch_on_hud(pos: Vector2) -> bool:
 
 
 func cancel_build_touch() -> void:
-	_touch = -1
+	_touch = null
 	_dragging = false
 
 
@@ -174,10 +170,13 @@ func _cancel() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed and _touch != -1 and event.index != _touch:
+	if event is InputEventScreenTouch and event.pressed and _touch and event.index != _touch.index:
 		_cancel()  # A second finger can start a pinch or press the HUD.
 		if not touch_on_hud(event.position):
 			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and _touch != null and event.index == _touch.index:
+		_end = event.position
+		_refresh_build_preview()
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_stick.handle(self, event)
 
@@ -277,9 +276,39 @@ func _pick_flowers_in_sweep() -> void:
 func _pick_flowers_in_arc(direction: float, reach: float) -> void:
 	if player == null or mode != Mode.INTERACT:
 		return
-	world_map._object_removals.pick_flowers_in_arc(
-		player.global_position, direction, reach, CHOP_ARC
+	if multiplayer.is_server():
+		_host_pick_flowers(player, direction, reach)
+	elif multiplayer_on(multiplayer):
+		request_pick_flowers.rpc_id(1, direction, reach)
+
+
+func _host_pick_flowers(actor: Node2D, direction: float, reach: float) -> void:
+	if actor == null or player_dead(actor):
+		return
+	var picked: Array[Vector2i] = world_map._object_removals.pick_flowers_in_arc(
+		actor.global_position, direction, reach, CHOP_ARC
 	)
+	if not picked.is_empty() and multiplayer_on(multiplayer):
+		apply_flower_picks.rpc(picked)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func request_pick_flowers(direction: float, reach: float) -> void:
+	if (
+		not multiplayer.is_server()
+		or not is_finite(direction)
+		or not (reach > 0 and reach <= CHOP_REACH)
+	):
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	if cut_limit.allow(peer):
+		_host_pick_flowers(get_node_or_null("../" + str(peer)) as Node2D, direction, reach)
+
+
+@rpc("authority", "reliable", "call_remote")
+func apply_flower_picks(cells: Array[Vector2i]) -> void:
+	for cell in cells:
+		world_map.pick_decor(cell)
 
 
 func chopping() -> bool:
@@ -353,7 +382,7 @@ func request_cut(cell: Vector2i) -> void:
 	if type == null:
 		refuse_cut.rpc_id(peer, cell)
 		return
-	receive_yields.rpc_id(peer, cell, Tuning.chop_yields(type))
+	Inventory.issue_yields(self, peer, cell, Tuning.chop_yields(type))
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -399,61 +428,13 @@ func apply_sprout_cells(cells: Array[Vector2i]) -> void:
 
 
 func place_planks(cells: Array[Vector2i]) -> bool:
-	## Place a plank run for the local player. Alone it goes through
-	## ConstructionPlacer.place; a host with peers spends then broadcasts
-	## apply_bridge; a client asks the host and returns true when it asked
-	## (the bridge and the wood charge come back).
-	if cells.is_empty():
-		return false
-	if not multiplayer_on(multiplayer):
-		return _place_planks_local(cells)
-	if multiplayer.is_server():
-		return host_place_planks(cells, multiplayer.get_unique_id())
-	if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
-		return false
-	request_place_planks.rpc_id(1, cells)
-	return true
-
-
-func _place_planks_local(cells: Array[Vector2i]) -> bool:
-	var inventory := get_node_or_null(INVENTORY_PATH) as Inventory
-	if inventory == null:
-		return false
-	return ConstructionPlacer.new(world_map).place(BuildCosts.PLANK, cells, inventory)
+	var requests := get_node("../StructureRequests") as StructureRequests
+	return requests.place(BuildCosts.PLANK, cells)
 
 
 func host_place_planks(cells: Array[Vector2i], peer_id: int) -> bool:
-	## Host: place and publish the plank run, then charge its builder.
-	if (
-		not multiplayer.is_server()
-		or cells.is_empty()
-		or cells.size() > ConstructionPlacer.MAX_PLANK_RUN
-	):
-		return false
-	var placer_node := get_node_or_null("../" + str(peer_id)) as Node2D
-	if placer_node == null or player_dead(placer_node):
-		return false
-	if placer_node.global_position.distance_to(cell_center(cells[0])) > REACH + REACH_SLACK:
-		return false
-	var placer := ConstructionPlacer.new(world_map)
-	var local := peer_id == multiplayer.get_unique_id()
-	var inventory := get_node_or_null(INVENTORY_PATH) as Inventory if local else null
-	if local and inventory == null:
-		return false
-	var ends := placer.place_planks_for_peer(cells, inventory)
-	if ends.is_empty():
-		return false
-	if not local:
-		issue_charge(peer_id, Vector2i(cells.size(), 0))
-	apply_bridge.rpc(ends[0], ends[1])
-	return true
-
-
-@rpc("any_peer", "reliable", "call_remote")
-func request_place_planks(cells: Array[Vector2i]) -> void:
-	if not multiplayer.is_server():
-		return
-	host_place_planks(cells, multiplayer.get_remote_sender_id())
+	var requests := get_node("../StructureRequests") as StructureRequests
+	return requests.host_place(BuildCosts.PLANK, cells, peer_id)
 
 
 @rpc("authority", "reliable", "call_remote")

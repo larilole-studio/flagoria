@@ -29,9 +29,11 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 ## Features
 
 - [Headless verify](./headless-verify.md)
+- [Android test build update prompt](./android-update-prompt.md) — offer a newer APK at startup, with offline landscape and portrait evidence.
 - [Map characterization](./map-characterization.md)
 - [Map Settings panel](./map-settings-panel.md)
 - [Two-player Host/Join](./two-player-host-join.md)
+- [Player names](./player-names.md) — per-world host names and multiplayer usernames in Scores.
 - [Late-join world state](./late-join-state.md)
 - [Join failure returns to the main menu](./join-fail.md)
 - [Join requires a host address](./join-no-ip.md)
@@ -41,10 +43,12 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Match HUD](./hud-direction-c.md)
 - [Player health](./player-health.md)
 - [Combat and aiming](./combat-and-aiming.md)
+- [Client combat](./client-combat.md) — listen-host sword aim, mob damage, client death and respawn, and per-player inventory retention (#895).
 - [Bomb throw](./bomb-throw.md)
 - [Tool wheel](./tool-wheel.md)
 - [Shared radial menu](./radial-menu.md)
 - [Mobs](./mobs.md)
+- [Spitter](./mob-spitter.md) — a ranged grass mob, with wind-up and avoidable shots that hit cover.
 - [Mob home wandering](./mob-home-wander.md)
 - [Trader NPC](./trader.md)
 - [Mob band](./mob-band.md)
@@ -54,7 +58,9 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Characters in front of walls](./hero-wall-draw.md)
 - [Tileset and collision](./tileset-and-collision.md)
 - [Sky islands](./sky-islands.md)
+- [Home island](./home-island.md) — a compact starting island with room to build and water to bridge.
 - [Biomes](./biomes.md)
+- [Reed Marsh](./reed-marsh.md) — connected swamp shallows, mossy banks and sparse rushes.
 - [Day and night](./day-night.md)
 - [Night lights](./night-lights.md)
 - [Map save files](./map-save.md)
@@ -68,6 +74,8 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Cut sync (two-player)](./cut-sync.md)
 - [Regrowth sync messages](./regrow-sync.md)
 - [Tree sprouts](./tree-sprouts.md)
+- [Generated tree canopies](./tree-canopies.md) — pixel-grid canopy size and generated-tree comparison (#966).
+- [Tree ground casts](./tree-ground-casts.md) — shared southeast casts for live trunks and stumps on grass, sand and island edges.
 - [Dead player cuts nothing](./dead-player-cut.md)
 - [Cut request limit](./cut-rate-limit.md)
 - [Explored map](./explored-map.md)
@@ -75,14 +83,12 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build costs](./build-costs.md)
 - [Stone building costs](./stone-costs.md)
 - [Construction placement](./construction-placement.md)
-- [Building block pieces](./building-block-pieces.md)
-- [Generated building](./generated-building.md)
-- [Building merge](./building-merge.md)
 - [Build placement](./build-placement.md)
 - [Building exits](./building-exits.md)
 - [Build sync](./build-sync.md)
 - [Build tower](./build-tower.md)
 - [Build a stone ballista](./build-ballista.md)
+- [Team cloth badges](./team-cloth-badges.md) — a small ownership marker on production and defense buildings (#959).
 - [Upgrade a tower in place](./defense-upgrades.md)
 - [Build castle](./build-castle.md)
 - [Build guard post](./build-guard-post.md)
@@ -112,9 +118,12 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Gate passage](./gate-passage.md)
 - [Castle ring exits and gates](./castle-ring.md)
 - [Wall health](./wall-health.md)
+- [Wood-to-stone wall upgrades](./wall-upgrade.md) — spend four stone on an owned segment to increase its durability (#960).
 - [Castle siege](./castle-siege.md)
+- [Compact Gatehouse ground casts](./castle-ground-casts.md) — a shared plinth cast with a clear stair approach (#947).
 - [Building health](./building-health.md)
 - [Wall and tower junctions](./wall-junctions.md)
+- [Wall and enclosure ground casts](./wall-ground-cast.md) — four-pixel southeast casts, open approaches and clear courtyards (#944).
 - [Stone wall fronts](./stone-wall-fronts.md)
 - [Walls and bridges](./walls-and-bridges.md)
 - [Plank bridge corners and junctions](./bridge-junctions.md)
@@ -139,12 +148,18 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Customize HUD layout](./hud-customize.md)
 - [Gameplay tuning](./gameplay-tuning.md)
 - [Structures (data format)](./structures.md)
+- [Structure ground casts through the day/night cycle](./structure-ground-cast-fade.md) — fixed-camera phase and late-join captures.
 - [Structure placement](./structure-placement.md)
+- [Biome overlay](./biome-overlay.md) — F3 shows the biome, tile coordinates and distance to the edge where the world is bounded.
 - [Starting castle](./start-castle.md)
 - [Castle elevation](./castle-lineup.md)
 - [Cities](./cities.md)
 - [Tower capture](./tower-capture.md)
 - [Defense towers](./defense-towers.md)
+- [Bastion and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
+- [Mine and sawmill ground casts](./production-ground-casts.md) — shared cast footprints across plot rotations (#945).
+- [Stone Survey defense overlays](./stone-survey-defense.md) — stone range ticks and a silver-tipped bolt (#916).
+- [Defend a base against a raid wave](./wave-defense.md) — a displayed host, client and late-join defense check (#896).
 - [Flags held points](./flags-held-points.md)
 - [Land score](./land-score.md)
 - [Conquest sync](./conquest-sync.md)
@@ -153,3 +168,8 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Castle sync](./castle-sync.md)
 - [Hero sprites](./hero-sprites.md)
 - [App icon](./app-icon.md)
+
+## Placeholders (not verified here yet)
+
+- **#45 automated two-player smoke** — headless movement is `test_two_player_smoke`: a dedicated server and two headless clients, one walking with an input action, the server and the other client seeing the move (see Dedicated server and Two-player Host/Join). `./tools/verify.sh` runs that test. It does not click Host or Join. The two-launch drives `drives/two_player/two_player_host.gd` and `drives/two_player/two_player_client.gd` do click those buttons and are not in CI. Still missing: two GUI humans, a cut the other client sees, and a sword hit the other client sees. The Join-port drive is a separate one-client Join click (see Join an address with an optional port).
+- **#48 CLI map renders** — partly covered: `tools/render_biomes.gd` renders a wide biome map (see Biomes), and verify compares the `tools/cli.gd map render --seed 42` text map to `tests/golden/map_render_seed42.txt` (see Headless verify). Still missing: golden image (PNG) diffs.

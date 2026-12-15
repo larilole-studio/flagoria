@@ -26,8 +26,8 @@ func _run() -> void:
 	else:
 		await join_game(main)
 	var snapshot := _write.bind(main, mobs)
-	var deadline := Time.get_ticks_msec() + 60000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(60000)
+	while game_active(main, budget):
 		if mobs and host and not _ticked and _player_alive(main):
 			main.get_node("World/Mobs").run_ambient_tick()
 			_ticked = true

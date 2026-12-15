@@ -50,7 +50,7 @@ func run() -> void:
 		return
 	var panel: Node = current_scene.get_node(PANEL)
 	var simple: Control = current_scene.get_node(COMMON)
-	var raw: Control = current_scene.get_node(RAW)
+	var raw: ScrollContainer = current_scene.get_node(RAW)
 	layout_ok = _buttons_fit("common") and simple.visible and not raw.visible and layout_ok
 	for control_name in ["IslandSize", "BiomeSize", "SpawnBiome"]:
 		var option: OptionButton = panel.find_child(control_name, true, false)
@@ -76,7 +76,14 @@ func run() -> void:
 	await click(FORM + "/Chunks/Header")
 	layout_ok = _only_group_open("Chunks") and layout_ok
 	await _scroll_down(raw, 3.2)
-	layout_ok = raw.get_global_rect().encloses(chunks.get_global_rect()) and layout_ok
+	for _attempt in 4:
+		if chunks.get_global_rect().end.y <= raw.get_global_rect().end.y:
+			break
+		await _scroll_down(raw, 0.5)
+	var chunks_fit := raw.get_global_rect().encloses(chunks.get_global_rect())
+	if not chunks_fit:
+		printerr("Map Settings: could not scroll all three Chunks fields into view")
+	layout_ok = chunks_fit and layout_ok
 	await snapshot("map-settings-chunks")
 	step("collapse-chunks")
 	await click(FORM + "/Chunks/Header")
@@ -107,7 +114,49 @@ func run() -> void:
 		_fail("Host with these did not start the world")
 		return
 	await snapshot("spawn")
-	done(layout_ok)
+	var host_settings_ok := await _check_host_game_settings(raw)
+	done(layout_ok and host_settings_ok)
+
+
+func _check_host_game_settings(raw: ScrollContainer) -> bool:
+	step("open-host-game-settings")
+	await click(MENU_BUTTON)
+	await click(ADMIN_BUTTON)
+	await click(ADMIN_PAGE + "/MapSettings")
+	await click(ADVANCED)
+	await click(FORM + "/Seeds/Header")
+	var header: Control = current_scene.get_node(FORM + "/Game/Header")
+	for _attempt in 4:
+		if raw.get_global_rect().encloses(header.get_global_rect()):
+			break
+		await _page_down(raw)
+	if not raw.is_visible_in_tree() or not raw.get_global_rect().encloses(header.get_global_rect()):
+		printerr("Map Settings: could not scroll to the Game header")
+		return false
+	await click(FORM + "/Game/Header")
+	await _page_down(raw)
+	var game_rows: Control = current_scene.get_node(FORM + "/Game/Rows")
+	await snapshot("host-game-settings")
+	return (
+		_only_group_open("Game")
+		and game_rows.get_child_count() == 1
+		and raw.get_global_rect().encloses(game_rows.get_global_rect())
+	)
+
+
+func _page_down(scroll: ScrollContainer) -> void:
+	# In a match the wheel zooms the map. Click the scrollbar track instead.
+	var bar := scroll.get_v_scroll_bar()
+	var at := to_window(bar, Vector2(bar.size.x / 2.0, bar.size.y - 2.0))
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		Input.parse_input_event(event)
+		await process_frame
+		await process_frame
 
 
 func _only_group_open(open_group: String) -> bool:

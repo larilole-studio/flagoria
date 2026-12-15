@@ -118,12 +118,7 @@ func _test_structure_save_round_trip() -> int:
 		if (
 			not walls.all(func(c: Vector2i) -> bool: return world.has_wall(c))
 			or not _shows_flag(world, tower, anchor, TileCatalog.PROP_FLAG_MOBS)
-			or not _shows_flag(
-				world,
-				StartCastle.structure(),
-				front - StartCastle.GATE_FRONT,
-				TileCatalog.PROP_FLAG_BLUE
-			)
+			or world.predict_cell(front - StartCastle.GATE_FRONT)[1] != TileCatalog.WALL_GATE_H
 		):
 			printerr("FAIL structure_save_round_trip: walls or owner flags did not survive reload")
 			fail += 1
@@ -137,8 +132,8 @@ func _test_structure_save_round_trip() -> int:
 			printerr("FAIL structure_save_round_trip: gate state, owner or HP did not restore")
 			fail += 1
 		var west_exit := front - StartCastle.GATE_FRONT + Vector2i(-3, -1)
-		if not world.is_hero_exit(west_exit, 1) or world.is_hero_exit(west_exit, 2):
-			printerr("FAIL structure_save_round_trip: castle exit did not restore for its owner")
+		if world.is_hero_exit(west_exit, 1) or world.is_clear_ground(west_exit):
+			printerr("FAIL structure_save_round_trip: castle wall did not restore as solid")
 			fail += 1
 
 	world.apply_map_params(scene.world_params)

@@ -5,6 +5,8 @@ extends SceneTree
 ## hits the unanswered-join timeout and the client never connects.
 ## Printed by test_join_fail_host_quits.
 
+const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
+
 var _fail := 0
 
 
@@ -77,8 +79,8 @@ func _run() -> void:
 		return
 	await _frames(3)
 	var main = current_scene
-	var deadline := Time.get_ticks_msec() + 30000
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	var budget := WaitBudget.new(30000)
+	while budget.has_time() and OS.is_process_running(pid):
 		if _server_listening(log_path, port):
 			break
 		await process_frame
@@ -93,7 +95,7 @@ func _run() -> void:
 	main.add_player_joined(port)
 	var world: Node = main.get_node("World")
 	var client_id := 0
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	while budget.has_time() and OS.is_process_running(pid):
 		client_id = main.multiplayer.get_unique_id()
 		if main.world_params != null and world.has_node(str(client_id)):
 			break
@@ -105,8 +107,8 @@ func _run() -> void:
 		quit(1)
 		return
 	OS.kill(pid)
-	deadline = Time.get_ticks_msec() + 10000
-	while Time.get_ticks_msec() < deadline:
+	budget = WaitBudget.new(10000)
+	while budget.has_time():
 		await process_frame
 		main = current_scene
 		if main == null:

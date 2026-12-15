@@ -4,6 +4,7 @@ extends RefCounted
 ## Pieces on layer 1. Each stone side draws its own CAP_COLLAR_* on the next
 ## cap layer, in N, E, S, W order. Caps add no collision.
 
+const WallCasts := preload("res://Scripts/mechanics/walls/wall_casts.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 const CAP_LAYER := 3
@@ -14,13 +15,14 @@ const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
 ## Alternatives 2–5 lower a rear collar to wall height on cap layers 3–6.
 const FIRST_REAR_CAP_ALT := 2
 const MAX_HP := 3
+const STONE_HP := 6
 const ABUTMENT_RINGS := ["barracks", "guard_post"]
 const ABUTMENT_STONE := Color("#8e97a3")
 const ABUTMENT_LIGHT := Color("#c9cfd6")
 const ABUTMENT_MORTAR := Color("#5b6270")
 const NO_WALL := Vector2i(1 << 20, 0)
 
-## Free-form wall cells -> WallSolver entry ({"family": PALISADE, ...}).
+## Free-form wall cells -> WallSolver entry (family, owner and gate).
 var _wall_cells: Dictionary = {}
 ## Free-form cell -> remaining hit points (#35).
 var _hp: Dictionary = {}
@@ -34,6 +36,7 @@ var _map: _WorldMap
 var _abutments: Dictionary[Vector2i, int] = {}
 var _abutment_trim: Dictionary[Vector2i, Vector2i] = {}
 var _abutment_art: Node2D
+var _wall_casts: WallCasts
 
 
 func _init(map: _WorldMap) -> void:
@@ -52,7 +55,20 @@ func hp(cell: Vector2i) -> int:
 	## Remaining hits on a free-form wall, or -1 when `cell` is not one.
 	if not _wall_cells.has(cell):
 		return -1
-	return int(_hp.get(cell, MAX_HP))
+	return int(_hp.get(cell, _max_hp(cell)))
+
+
+func _max_hp(cell: Vector2i) -> int:
+	return STONE_HP if _wall_cells.get(cell, {}).get("family") == WallSolver.STONE else MAX_HP
+
+
+func upgrade(cell: Vector2i) -> bool:
+	if not has_wall(cell) or _max_hp(cell) == STONE_HP:
+		return false
+	_hp[cell] = hp(cell) + STONE_HP - MAX_HP
+	_wall_cells[cell]["family"] = WallSolver.STONE
+	resolve()
+	return true
 
 
 func piece(cell: Vector2i) -> Vector2i:
@@ -70,6 +86,8 @@ func cap_names(cell: Vector2i) -> Array:
 
 
 func clear() -> void:
+	if _wall_casts != null:
+		_wall_casts.clear()
 	_wall_cells.clear()
 	_pieces.clear()
 	_caps.clear()
@@ -100,7 +118,7 @@ func place_cells(cells: Array[Vector2i], owner := 0) -> bool:
 	if cells.is_empty():
 		return false
 	for cell in cells:
-		if _wall_cells.has(cell):
+		if _wall_cells.has(cell) or not WorldCellQueries.on_land(_map, cell):
 			return false
 	for cell in cells:
 		_wall_cells[cell] = _entry(owner, false)
@@ -118,14 +136,6 @@ func damage(cell: Vector2i) -> int:
 	_hp[cell] = left
 	_paint_free(cell)
 	return left
-
-
-func set_hp(cell: Vector2i, amount: int) -> void:
-	## Host sync: apply remaining hits after replace_from_host.
-	if not _wall_cells.has(cell):
-		return
-	_hp[cell] = clampi(amount, 0, MAX_HP)
-	_paint_free(cell)
 
 
 func nearest_in_arc(origin: Vector2, direction: float, reach: float, arc: float) -> Vector2i:
@@ -170,11 +180,23 @@ func toggle_gate(cell: Vector2i, owner: int) -> bool:
 	return true
 
 
+func _rebind_owner(from: int, to: int) -> bool:
+	var changed := false
+	for entry: Dictionary in _wall_cells.values():
+		if entry["owner"] == from:
+			entry["owner"] = to
+			changed = true
+	return changed
+
+
 func snapshot() -> Array:
 	var rows: Array = []
 	for cell: Vector2i in _wall_cells:
 		var entry: Dictionary = _wall_cells[cell]
-		rows.append([cell, entry["owner"], entry["gate"], hp(cell)])
+		var row := [cell, entry["owner"], entry["gate"], hp(cell)]
+		if entry["family"] == WallSolver.STONE:
+			row.append(true)
+		rows.append(row)
 	return rows
 
 
@@ -184,7 +206,7 @@ func replace_from_host(rows: Array) -> void:
 	for row in rows:
 		if row is Vector2i:
 			keep[row] = [row, 0, false, hp(row) if has_wall(row) else MAX_HP]
-		elif row is Array and row.size() == 4 and row[0] is Vector2i:
+		elif row is Array and row.size() in [4, 5] and row[0] is Vector2i:
 			keep[row[0]] = row
 	var changed := false
 	for cell: Vector2i in _wall_cells.keys():
@@ -195,7 +217,10 @@ func replace_from_host(rows: Array) -> void:
 	for cell: Vector2i in keep:
 		var row: Array = keep[cell]
 		var entry := _entry(int(row[1]), row[2] == true)
-		var left := clampi(int(row[3]), 0, MAX_HP)
+		var stone: bool = row.size() == 5 and row[4] == true
+		if stone:
+			entry["family"] = WallSolver.STONE
+		var left := clampi(int(row[3]), 0, STONE_HP if stone else MAX_HP)
 		if has_wall(cell) and hp(cell) != left:
 			repaints.append(cell)
 		_hp[cell] = left
@@ -223,9 +248,16 @@ func resolve() -> void:
 	## Repaint every cell whose piece or cap list changed, including a corner
 	## that flips when a loop closes far from the edited cell.
 	var all := _union()
-	var solved := WallSolver.solve(all)
+	var outside := WallSolver.outside(all)
+	var solved := WallSolver.solve(all, outside)
 	var capmap := WallSolver.caps(all)
-	_resolve_abutments(all)
+	var rings := _enclosure_walls()
+	_resolve_abutments(all, rings)
+	if _wall_casts == null and (not _wall_cells.is_empty() or not rings.is_empty()):
+		_wall_casts = WallCasts.new(_map)
+		_map.add_child(_wall_casts)
+	if _wall_casts != null:
+		_wall_casts.sync(all, solved, outside, rings)
 	_map._structures.sync_wall_art(all)
 	for cell: Vector2i in _wall_cells:
 		var name: String = solved.get(cell, "PALISADE_POST")
@@ -264,7 +296,7 @@ func stone_abutment_trim(cell: Vector2i, atlas: Vector2i) -> Vector2i:
 	return _abutment_trim.get(cell, atlas)
 
 
-func _resolve_abutments(walls: Dictionary) -> void:
+func _enclosure_walls() -> Dictionary[Vector2i, int]:
 	var eligible := {}
 	var plots: Dictionary = _map._structures.placements()
 	for id: int in plots:
@@ -275,6 +307,10 @@ func _resolve_abutments(walls: Dictionary) -> void:
 		var id: int = _map._structures.placement_at(cell)
 		if eligible.has(id):
 			rings[cell] = id
+	return rings
+
+
+func _resolve_abutments(walls: Dictionary, rings: Dictionary[Vector2i, int]) -> void:
 	var joins: Dictionary[Vector2i, int] = {}
 	_abutment_trim.clear()
 	for cell: Vector2i in rings:
@@ -390,13 +426,13 @@ func _display_atlas(cell: Vector2i) -> Vector2i:
 	## Solved piece in `_pieces`, with crack or chunk overlay when damaged (#35).
 	var base: Vector2i = _pieces[cell]
 	var amount: int = hp(cell)
-	if amount >= MAX_HP:
+	if amount >= _max_hp(cell):
 		return base
 	var name := atlas_wall_name(base)
 	if not (name.ends_with("_H") or name.ends_with("_V")):
 		return base
 	var dmg := name
-	if amount == 2:
+	if amount > 1:
 		dmg = name + "_DMG_CRACK"
 	elif amount == 1:
 		dmg = name + "_DMG_CHUNK" if name.ends_with("_H") else name + "_DMG_CRACK"

@@ -156,7 +156,7 @@ func _has_rock(map: TileMap, cell: Vector2i) -> bool:
 
 
 func _mine_wait(predicate: Callable) -> bool:
-	var deadline := Time.get_ticks_msec() + 3000
-	while not predicate.call() and Time.get_ticks_msec() < deadline:
+	var budget := WaitBudget.new(3000)
+	while not predicate.call() and budget.has_time():
 		await process_frame
 	return predicate.call()

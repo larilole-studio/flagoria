@@ -2,8 +2,8 @@ extends SceneTree
 ## In-game audio check: drives the real player scene through a timeline
 ## (idle, walking on each surface, swing, damage, kill), one mob of each
 ## type through its events, then UI presses, a menu opening and closing,
-## and a map save, records what the
-## mixer actually outputs, and fails if a sound is not heard.
+## a map save and a tower capture. It records the mixer output and fails
+## if a sound is not heard.
 ##
 ## Recording: an AudioEffectCapture on Master records the full mix after
 ## every bus volume, mute and effect (Master's own volume and mute are
@@ -169,6 +169,12 @@ const TIMELINE := [
 		"expect": {"menu_close": 1}
 	},
 	{"name": "ui_saved", "action": "ui_saved", "duration": 0.8, "expect": {"saved": 1}},
+	{
+		"name": "tower_capture",
+		"action": "tower_capture",
+		"duration": 0.6,
+		"expect": {"tower_capture": 1}
+	},
 ]
 ## Where the check places the mobs, from the walker (all in earshot).
 const MOB_OFFSETS := {"slime": Vector2(-40, 24), "crab": Vector2(0, 40), "piglet": Vector2(40, -30)}
@@ -317,7 +323,9 @@ func _add_probe(node: Node) -> void:
 	cap.buffer_length = 1.0
 	AudioServer.add_bus_effect(idx, cap)
 	node.bus = bus_name
-	_probes[str(node.get_path())] = {"cap": cap, "data": PackedFloat32Array(), "node": node}
+	var data := PackedFloat32Array()
+	data.resize(_master.size())
+	_probes[str(node.get_path())] = {"cap": cap, "data": data, "node": node}
 
 
 func _now() -> float:
@@ -421,6 +429,8 @@ func _begin_step(i: int, t: float) -> void:
 			_ui_menu.hide()
 		"ui_saved":
 			_save_map()
+		"tower_capture":
+			_capture_tower()
 	# Log starts in the same frame: Godot can stop a player at once when its
 	# bus is muted, before the next poll would see it playing.
 	_log_starts()
@@ -487,6 +497,19 @@ func _sword_hit() -> void:
 	_attacker.isAttacking = false
 
 
+func _capture_tower() -> void:
+	var capture: TowerCapture = _scene.get_node("World/TowerCapture")
+	capture.child_entered_tree.connect(_add_probe)
+	var cell := _world.local_to_map(_world.to_local(_walker.global_position)) + Vector2i(8, 0)
+	if _world.replace_structures([["guard_post", StructurePlacer.OWNER_NEUTRAL, cell]]) != 1:
+		_fail("tower_capture: could not set up a neutral tower")
+		return
+	var towers: Dictionary = _world._structures.towers()
+	var flag: Vector2i = towers.values()[0][0]
+	_place_still(_attacker, _world.to_global(_world.map_to_local(flag)))
+	capture.tick(TowerCapture.CAPTURE_TIME)
+
+
 func _save_map() -> void:
 	## A real map save with resolved seeds, removed again; the active params
 	## are left as they were.
@@ -530,6 +553,8 @@ func _log_starts() -> void:
 	## A sound player that starts (or restarts) playing is one logged sound.
 	for key in _probes:
 		var node = _probes[key]["node"]
+		if not is_instance_valid(node):
+			continue
 		var playing: bool = node.playing
 		var pos: float = node.get_playback_position() if playing else 0.0
 		var restarted: bool = (

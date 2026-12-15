@@ -22,10 +22,6 @@ func _run() -> void:
 
 
 func _host(main: Node) -> bool:
-	var grants := main.get_node("AdminResourceGrants")
-	var inventory: Inventory = grants.inventory
-	grants.set_script(GrantPolicy)
-	grants.inventory = inventory
 	var params := MapGenParams.make_defaults()
 	params.altitude_seed = 11
 	params.moisture_seed = 12
@@ -42,13 +38,33 @@ func _host(main: Node) -> bool:
 	):
 		return false
 	Tuning.set_value(CASTLE, 40)
-	if not await wait_for_state(func() -> bool: return grants.denied_peer != 0, TIMEOUT_MS):
+	return await _verify_admin_policy(main, client_out)
+
+
+func _verify_admin_policy(main: Node, client_out: String) -> bool:
+	if not await wait_for_state(
+		func() -> bool:
+			return HostListen.read_probe_result(client_out).get("requests_denied", false),
+		TIMEOUT_MS
+	):
 		return false
-	return (
-		grants.denied_peer in main.multiplayer.get_peers()
-		and BuildCosts.cost(BuildCosts.MINE) == 15
-		and BuildCosts.cost(BuildCosts.CASTLE) == 35
-	)
+	var peer_id: int = main.multiplayer.get_peers()[0]
+	var inventory: Inventory = main.get_node("Inventory")
+	if inventory.peer_balance(peer_id) != Vector2i.ZERO or BuildCosts.cost(BuildCosts.MINE) != 15:
+		return false
+	var sessions := main.get_node("PlayerSessions")
+	if not sessions.set_admin(peer_id, true):
+		return false
+	var saved := WorldSave.new()
+	sessions.capture_save(saved)
+	var restored := WorldSave.new()
+	if restored.world_from_dict(saved.world_to_dict()) != "" or restored.admin_profiles.size() != 1:
+		return false
+	if not await wait_for_state(
+		func() -> bool: return BuildCosts.cost(BuildCosts.CASTLE) == 35, TIMEOUT_MS
+	):
+		return false
+	return sessions.set_admin(peer_id, false)
 
 
 func _join(main: Node) -> bool:
@@ -80,11 +96,20 @@ func _join(main: Node) -> bool:
 
 
 func _request_edits(main: Node) -> bool:
-	var sync := main.get_node("TuningSync")
-	sync.set_value(MINE, 101)
-	if BuildCosts.cost(BuildCosts.MINE) != 15 or not await wait_for_round_trip(main):
+	var sync := main.get_node("TuningSync") as TuningSync
+	var grants := main.get_node("AdminResourceGrants") as AdminResourceGrants
+	if (
+		not await _check_denied(main, sync, grants)
+		or not await wait_for_state(sync.can_edit, TIMEOUT_MS)
+		or not grants.can_grant()
+	):
 		return false
-	if BuildCosts.cost(BuildCosts.MINE) != 100:
+	sync.set_value(MINE, 101)
+	if (
+		BuildCosts.cost(BuildCosts.MINE) != 15
+		or not await wait_for_round_trip(main)
+		or BuildCosts.cost(BuildCosts.MINE) != 100
+	):
 		return false
 	sync.reset(MINE)
 	if not await wait_for_round_trip(main) or BuildCosts.cost(BuildCosts.MINE) != 15:
@@ -92,21 +117,21 @@ func _request_edits(main: Node) -> bool:
 	sync.reset_all()
 	if not await wait_for_round_trip(main) or BuildCosts.cost(BuildCosts.CASTLE) != 35:
 		return false
-	sync.set_value(MINE, 16)
+	if not await wait_for_state(func() -> bool: return not sync.can_edit(), TIMEOUT_MS):
+		return false
+	sync.request_edit.rpc_id(1, TuningSync.Edit.SET, MINE, 16.0)
 	return await wait_for_round_trip(main) and BuildCosts.cost(BuildCosts.MINE) == 15
 
 
-class GrantPolicy:
-	extends AdminResourceGrants
-
-	var requests := 0
-	var denied_peer := 0
-
-	func is_admin(peer_id: int) -> bool:
-		if peer_id == 1:
-			return true
-		requests += 1
-		if requests <= 3:
-			return true
-		denied_peer = peer_id
+func _check_denied(main: Node, sync: TuningSync, grants: AdminResourceGrants) -> bool:
+	var wood := grants.inventory.count_of(Inventory.WOOD)
+	if sync.can_edit() or grants.can_grant():
 		return false
+	sync.request_edit.rpc_id(1, TuningSync.Edit.SET, MINE, 16.0)
+	grants.request_grant.rpc_id(1, false)
+	if not await wait_for_round_trip(main):
+		return false
+	if BuildCosts.cost(BuildCosts.MINE) != 15 or grants.inventory.count_of(Inventory.WOOD) != wood:
+		return false
+	write_result({"requests_denied": true})
+	return true

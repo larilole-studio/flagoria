@@ -13,6 +13,7 @@ const ACCEL = 120
 const FRICTION = 95
 
 var input = Vector2.ZERO
+var _last_land_position := Vector2.INF
 
 @onready var camera = $Camera2D
 @onready var joystick = get_node_or_null(^"/root/Flagoria/CanvasLayer1/player_joystick")  # none when the hero runs outside the game scene, as in tests
@@ -70,6 +71,7 @@ func _ready():
 		if is_multiplayer_authority()
 		else PHYSICS_INTERPOLATION_MODE_OFF
 	)
+	_last_land_position = position
 	reset_physics_interpolation()
 	health.damaged.connect(_on_damaged)
 	health.healed.connect(_on_healed)
@@ -278,12 +280,37 @@ func _on_synchronized():
 	# The owner keeps sending its pre-respawn position until the respawn
 	# reaches it; keep the copy at the spawn until an update the owner sent
 	# after it respawned (or the hold runs out), then follow again.
-	if _respawn_hold == Vector2.INF:
+	if _respawn_hold != Vector2.INF:
+		if owner_respawns >= health.respawn_count or Time.get_ticks_msec() > _respawn_hold_until:
+			_respawn_hold = Vector2.INF
+		else:
+			position = _respawn_hold
+	var map := get_node_or_null("../worldMap") as TileMap
+	if map == null:
 		return
-	if owner_respawns >= health.respawn_count or Time.get_ticks_msec() > _respawn_hold_until:
-		_respawn_hold = Vector2.INF
-	else:
-		position = _respawn_hold
+	if WorldCellQueries.position_on_land(map, global_position):
+		_last_land_position = position
+		return
+	var correction := _last_land_position
+	if not WorldCellQueries.position_on_land(map, get_parent().to_global(correction)):
+		correction = spawn_position()
+	if not correction.is_finite():
+		return
+	_apply_land_position(correction)
+	if multiplayer.is_server():
+		_receive_land_correction.rpc_id(get_multiplayer_authority(), correction)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _receive_land_correction(at: Vector2) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_apply_land_position(at)
+
+
+func _apply_land_position(at: Vector2) -> void:
+	position = at
+	velocity = Vector2.ZERO
+	reset_physics_interpolation()
 
 
 func _on_animation_player_animation_finished(anim_name):

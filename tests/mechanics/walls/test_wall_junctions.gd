@@ -47,9 +47,10 @@ func _test_wall_junctions() -> int:
 	var castle_id: int = castle.keys()[0]
 	var castle_anchor: Vector2i = castle[castle_id]["anchor"]
 	fail += _check_castle_attachment(world, castle_id, castle_anchor)
-	fail += _expect_prefix(
-		world, castle_anchor + Vector2i(-3, -4), "WALL_CORNER_OUT_", "castle corner"
-	)
+	var castle_corner := castle_anchor + Vector2i(-3, -4)
+	if world.predict_cell(castle_corner)[1] != TileCatalog.WALL_CORNER_OUT_NW:
+		printerr("FAIL wall_junctions: castle corner did not solve")
+		fail += 1
 	var post := StructurePlacer.load_named("guard_post")
 	# Fixed seed 11 fixtures leave room for the towers, joins and notch.
 	var post_at := Vector2i(-18, -25)
@@ -174,7 +175,6 @@ func _test_wall_junctions() -> int:
 	var saved_junctions := [
 		junctions[0],
 		[flag, "PROP_FLAG_BLUE", []],
-		[castle_anchor + Vector2i(-3, -4), "WALL_CORNER_OUT_NW", []],
 		[post_at + Vector2i(-2, -3), "WALL_CORNER_OUT_NW", []],
 	]
 	var changes := StructureSaves.to_changes(world)
@@ -201,13 +201,13 @@ func _check_castle_attachment(world: TileMap, id: int, gate: Vector2i) -> int:
 		printerr("FAIL wall_junctions: rear castle palisade refused")
 		return 1
 	var drew := world.has_node(attachment)
-	var gate_atlas := world.get_cell_atlas_coords(1, gate)
+	var gate_atlas: Vector2i = world.predict_cell(gate)[1]
 	world.erase_wall_cells(cells)
 	if not drew or world.has_node(attachment):
 		printerr("FAIL wall_junctions: castle attachment did not follow the rear wall")
 		return 1
-	if gate_atlas != TileCatalog.TILES["WALL_GATE_H_OPEN"]["atlas"]:
-		printerr("FAIL wall_junctions: rear castle join changed the open gate")
+	if gate_atlas != TileCatalog.WALL_GATE_H:
+		printerr("FAIL wall_junctions: rear castle join changed the closed gate")
 		return 1
 	return 0
 

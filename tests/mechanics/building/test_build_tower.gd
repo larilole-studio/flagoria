@@ -2,20 +2,21 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Interact-mode Tower picker, preview and place (#273).
 
 
-func _clear_tower_anchor(world) -> Variant:
+func _clear_tower_site(world) -> Dictionary:
 	var s: Structure = StructurePlacer.load_named("tower_wood")
 	if s == null:
-		return null
+		return {}
 	for seed_value in [11, 42, 99, 7, 1, 3, 5]:
-		world.apply_map_params(_spawn_params(seed_value, 0.0))
+		var params := _spawn_params(seed_value, 0.0)
+		world.apply_map_params(params)
 		world.generate_chunk(Vector2(0, 0))
 		for cell: Vector2i in world.get_used_cells(0):
 			var cells: Array = StructurePlacer.footprint(s, cell).keys()
 			if cells.all(
 				func(c): return world.get_cell_source_id(0, c) != -1 and world.predicted_clear(c)
 			):
-				return cell
-	return null
+				return {"anchor": cell, "params": params}
+	return {}
 
 
 func _boot_tower_scene() -> Dictionary:
@@ -26,7 +27,8 @@ func _boot_tower_scene() -> Dictionary:
 	menu.set_process_unhandled_input(false)
 	scene.get_node("CanvasLayer1").show()
 	var world = scene.get_node("World/worldMap")
-	var anchor: Variant = _clear_tower_anchor(world)
+	var site := _clear_tower_site(world)
+	var anchor: Variant = site.get("anchor")
 	await process_frame
 	var interaction: Interaction = scene.get_node("World/Interaction")
 	var inventory: Inventory = scene.get_node("Inventory")
@@ -45,6 +47,7 @@ func _boot_tower_scene() -> Dictionary:
 		"inventory": inventory,
 		"player": player,
 		"anchor": anchor,
+		"params": site.get("params"),
 	}
 
 
@@ -109,12 +112,24 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	inventory.add(Inventory.WOOD, 20)
 	inventory.add(Inventory.STONE, 20)
 	health.host_damage(id, 3, 2)
-	var correct := not upgrades.host_upgrade(id, 2) and upgrades.upgrade(id)
-	correct = not upgrades.upgrade(id) and correct
+	inventory.record_peer_credit(2, Vector2i(30, 24))
+	var correct := not upgrades.host_upgrade(id, 2, 1) and not upgrades.upgrade(id, 2)
+	correct = upgrades.upgrade(id, 1) and correct
+	correct = not upgrades.upgrade(id, 1) and not upgrades.upgrade(id, 2) and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(10, 12)
 	correct = correct and health.hp(id) == 57 and health.max_hp(id) == 60
 	correct = correct and guns.firing_range(DefenseStats.WOOD, 1) == 96.0
-	var params := _spawn_params(11, 0.0)
+	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.STONE, 4)
+	correct = upgrades.upgrade(id, 2) and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i.ZERO
+	inventory.add(Inventory.WOOD, 30)
+	inventory.add(Inventory.STONE, 24)
+	correct = not upgrades.upgrade(id, 3) and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i(30, 24)
+	correct = correct and health.hp(id) == 77 and health.max_hp(id) == 80
+	correct = correct and guns.firing_range(DefenseStats.WOOD, 2) == 112.0
+	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
 	var file := MapSave.save_world(snapshot, "tower_upgrade_round_trip")
@@ -125,12 +140,16 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 		StructureSaves.restore(loaded.structures, world)
 	await process_frame
 	var placement: Dictionary = world.structure_placement_at(anchor)
-	correct = correct and placement.get("upgrade_level") == 1 and placement.get("hp") == 57
-	correct = correct and ctx["scene"].find_child("UpgradeMarker", true, false) != null
+	var marker := world.find_child("LevelMarker", true, false) as Label
+	correct = correct and placement.get("upgrade_level") == 2 and placement.get("hp") == 77
+	correct = correct and health.max_hp(placement.get("id", 0)) == 80
+	correct = correct and marker != null and marker.text == "Lv 3"
 	ctx["scene"].queue_free()
 	await process_frame
 	if not correct:
-		printerr("FAIL tower_upgrade_purchase_and_save: cost, duplicate, range or saved level")
+		printerr(
+			"FAIL tower_upgrade_purchase_and_save: cost, refusal, range, health or saved level"
+		)
 	return 0 if correct else 1
 
 
@@ -152,7 +171,7 @@ func _test_ballista_buy_save_refund() -> int:
 	var correct := interaction.build.price == Vector2i(0, 14)
 	correct = interaction.build.commit() and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(0, 6)
-	var params := _spawn_params(11, 0.0)
+	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
 	var file := MapSave.save_world(snapshot, "ballista_round_trip")
@@ -413,7 +432,7 @@ func _test_construction_tower_cached() -> int:
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
 	world.set_process(false)
-	var anchor = _clear_tower_anchor(world)
+	var anchor: Variant = _clear_tower_site(world).get("anchor")
 	if anchor == null:
 		printerr("FAIL construction_tower_cached: no clear anchor")
 		scene.queue_free()

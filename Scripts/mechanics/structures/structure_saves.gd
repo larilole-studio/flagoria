@@ -10,6 +10,7 @@ extends RefCounted
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 const PALISADE := "palisade"
+const STONE_WALL := "stone"
 
 
 static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
@@ -53,23 +54,29 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 		_put(out, entry[2], cell_data)
 		order += 1
 	for row: Array in map.free_wall_cells(true):
-		var entry := {"wall": PALISADE}
+		var stone: bool = row.size() == 5 and row[4] == true
+		var entry := {"wall": STONE_WALL if stone else PALISADE}
 		if row[1] > 0:
 			entry["owner"] = row[1]
 		if row[2]:
 			entry["gate"] = true
-		if row[3] < WallBuilder.MAX_HP:
+		if row[3] < (WallBuilder.STONE_HP if stone else WallBuilder.MAX_HP):
 			entry["hp"] = row[3]
 		_put(out, row[0], entry)
 	return out
 
 
+static func _on_land(map: _WorldMap, structure: Structure, anchor: Vector2i, turns: int) -> bool:
+	return StructurePlacer.footprint(Structure.rotated(structure, turns), anchor).keys().all(
+		func(cell: Vector2i) -> bool: return WorldCellQueries.on_land(map, cell)
+	)
+
+
 static func restore(changes: Dictionary, map: _WorldMap) -> int:
 	## Put back the placements, then the free-form walls (so they join the
 	## structure walls), from to_changes entries. Call it after the params are
-	## applied, before any chunk is drawn. A placement naming no shipped
-	## structure, a wall on a cell that no longer generates land, and bad keys
-	## are dropped; other entries are left alone. Returns placements + walls.
+	## applied, before any chunk is drawn. Drop unknown structures, placements
+	## and walls on void, and bad keys. Return the count of restored placements and walls.
 	var cities := map.get_parent().get_node_or_null("Cities") as Cities
 	if cities != null and not changes.is_empty():
 		cities.on_world_cleared()
@@ -81,11 +88,12 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			var cell = WorldSave.parse_cell(str(key))
 			if cell == null or not entry is Dictionary:
 				continue
-			if (
-				entry.get("structure") is String
-				and StructurePlacer.load_named(entry["structure"]) != null
-			):
-				var turns := int(entry.get("rotation", 0))
+			var structure := StructurePlacer.load_named(str(entry.get("structure", "")))
+			var rotation: Variant = entry.get("rotation", 0)
+			var turns := int(rotation) if rotation is int or rotation is float else 0
+			var raw_upgrade: Variant = entry.get("upgrade_level")
+			var upgrade := int(raw_upgrade) if raw_upgrade is int or raw_upgrade is float else 0
+			if structure != null and _on_land(map, structure, cell, turns):
 				placed.append(
 					[
 						int(entry.get("order", 0)),
@@ -96,18 +104,21 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						entry.get("start_castle"),
 						entry.get("production_elapsed"),
 						entry.get("hp"),
-						entry.get("upgrade_level", 0)
+						upgrade
 					]
 				)
 			elif (
-				entry.get("wall") == PALISADE and map.ground_is_walkable(map.predict_cell(cell)[0])
+				entry.get("wall") in [PALISADE, STONE_WALL] and WorldCellQueries.on_land(map, cell)
 			):
+				var stone: bool = entry["wall"] == STONE_WALL
+				var maximum := WallBuilder.STONE_HP if stone else WallBuilder.MAX_HP
 				walls.append(
 					[
 						cell,
 						int(entry.get("owner", 0)),
 						entry.get("gate") == true,
-						int(entry.get("hp", WallBuilder.MAX_HP))
+						int(entry.get("hp", maximum)),
+						stone
 					]
 				)
 	placed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])

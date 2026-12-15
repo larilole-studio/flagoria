@@ -13,7 +13,7 @@ const FOOTPRINT_KIND := {
 }
 const TOOL_TIPS := {
 	BuildPlacement.Tool.CUT: "Cut",
-	BuildPlacement.Tool.PLANK: "Plank",
+	BuildPlacement.Tool.PLANK: "Bridge",
 	BuildPlacement.Tool.TOWER: "Tower",
 	BuildPlacement.Tool.BALLISTA: "Ballista",
 	BuildPlacement.Tool.CASTLE: "Castle",
@@ -23,6 +23,7 @@ const TOOL_TIPS := {
 	BuildPlacement.Tool.SAWMILL: "Sawmill",
 	BuildPlacement.Tool.WALL: "Wall",
 	BuildPlacement.Tool.DEMOLISH: "Demolish",
+	BuildPlacement.Tool.WALL_UPGRADE: "Stone wall",
 }
 const DESCRIPTIONS := {
 	BuildPlacement.Tool.PLANK: "Span water with a wooden crossing.",
@@ -34,6 +35,7 @@ const DESCRIPTIONS := {
 	BuildPlacement.Tool.BARRACKS: "Train soldiers at the gate.",
 	BuildPlacement.Tool.MINE: "Produces stone when placed next to a rock.",
 	BuildPlacement.Tool.SAWMILL: "Produces wood when placed next to a tree.",
+	BuildPlacement.Tool.WALL_UPGRADE: "Tap a wood wall you own to reinforce it with stone.",
 	BuildPlacement.Tool.DEMOLISH: "Remove a construction you own and recover part of its cost.",
 }
 
@@ -49,6 +51,7 @@ static func picker_tools() -> Array[BuildPlacement.Tool]:
 		BuildPlacement.Tool.MINE,
 		BuildPlacement.Tool.SAWMILL,
 		BuildPlacement.Tool.BALLISTA,
+		BuildPlacement.Tool.WALL_UPGRADE,
 		BuildPlacement.Tool.DEMOLISH,
 	]
 
@@ -65,21 +68,43 @@ static func is_footprint(tool: BuildPlacement.Tool) -> bool:
 	return FOOTPRINT_KIND.has(tool)
 
 
+static func can_rotate(tool: BuildPlacement.Tool) -> bool:
+	return (
+		is_footprint(tool) and FootprintOrientation.allowed_turns(footprint_kind(tool)).size() > 1
+	)
+
+
 static func tracks_pointer(tool: BuildPlacement.Tool) -> bool:
 	return tool != BuildPlacement.Tool.CUT
 
 
-static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
-	var title := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
-	var icon := "tower" if tool == BuildPlacement.Tool.BALLISTA else title.to_lower()
-	var art := RoundHudStyle.texture("pick_" + icon + "_normal")
-	var kind := footprint_kind(tool)
+static func placement_kind(tool: BuildPlacement.Tool) -> StringName:
 	match tool:
 		BuildPlacement.Tool.PLANK:
-			kind = BuildCosts.PLANK
+			return BuildCosts.PLANK
 		BuildPlacement.Tool.WALL:
-			kind = BuildCosts.WALL_BLOCK
+			return BuildCosts.WALL_BLOCK
+		BuildPlacement.Tool.DEMOLISH:
+			return &"demolish"
+		BuildPlacement.Tool.WALL_UPGRADE:
+			return BuildCosts.WALL_UPGRADE
+	return footprint_kind(tool)
+
+
+static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
+	var title := "Guard" if tool == BuildPlacement.Tool.GUARD else tip(tool)
+	var icon := title.to_lower()
+	if tool == BuildPlacement.Tool.BALLISTA:
+		icon = "tower"
+	elif tool == BuildPlacement.Tool.PLANK:
+		icon = "plank"  # the picker art keeps its pick_plank_* file names
+	elif tool == BuildPlacement.Tool.WALL_UPGRADE:
+		icon = "wall"
+	var art := RoundHudStyle.texture("pick_" + icon + "_normal")
+	var kind := placement_kind(tool)
 	var cost := BuildCosts.price(kind) if BuildCosts.has_price(kind) else Vector2i.ZERO
+	if tool == BuildPlacement.Tool.WALL_UPGRADE:
+		cost = BuildCosts.WALL_UPGRADE_PRICE
 	return RadialMenu.Entry.new(title, art, DESCRIPTIONS[tool], cost)
 
 
@@ -125,6 +150,7 @@ static func make_demolish_prompt(
 	row.add_child(hint)
 	var cancel := Button.new()
 	cancel.name = "Cancel"
+	cancel.add_to_group(&"precise_hud_hit")
 	cancel.text = "Cancel"
 	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.add_theme_font_size_override("font_size", 11)

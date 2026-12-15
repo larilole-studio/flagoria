@@ -71,7 +71,9 @@ func advance(seconds: float) -> void:
 		if total < cycle:
 			_elapsed[id] = total
 			continue
-		var amount := floori(total / cycle) * amount_per_cycle
+		var entry: Dictionary = _map._structures.placement_details(id)
+		var level := int(entry.get("upgrade_level", 0)) + 1
+		var amount := floori(total / cycle) * amount_per_cycle * level
 		_elapsed[id] = fmod(total, cycle)
 		_deliver(_map._structures.owner_of(id), amount)
 		completed_cycle = true
@@ -120,4 +122,9 @@ func _deliver(owner: int, amount: int) -> void:
 		if requests.inventory != null:
 			requests.inventory.add(_resource, amount)
 	else:
+		if requests.inventory != null:
+			var credit := (
+				Vector2i(amount, 0) if _resource == Inventory.WOOD else Vector2i(0, amount)
+			)
+			requests.inventory.record_peer_credit(owner, credit)
 		requests.rpc_id(owner, _peer_grant_rpc, amount)

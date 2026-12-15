@@ -27,8 +27,8 @@ func _test_dedicated_server_join() -> int:
 		fail += 1
 	else:
 		scene.add_player_joined(port)
-		var deadline := Time.get_ticks_msec() + timeout_ms
-		while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+		var budget := WaitBudget.new(timeout_ms)
+		while budget.has_time() and OS.is_process_running(pid):
 			client_id = scene.multiplayer.get_unique_id()
 			var params_ok: bool = (
 				scene.world_params != null and scene.world_params.altitude_seed != 0
@@ -125,8 +125,8 @@ func _test_dedicated_server_params_file() -> int:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	scene.add_player_joined(port)
-	var deadline := Time.get_ticks_msec() + 30000
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	var budget := WaitBudget.new(30000)
+	while budget.has_time() and OS.is_process_running(pid):
 		if scene.world_params != null and scene.world_params.altitude_seed != 0:
 			break
 		await process_frame

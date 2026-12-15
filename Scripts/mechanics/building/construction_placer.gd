@@ -20,11 +20,9 @@ const EMPTY_CELLS := "empty cells"
 const NOT_ENOUGH_WOOD := BuildCosts.NOT_ENOUGH_WOOD
 const MULTIPLAYER_ON := BuildCosts.MULTIPLAYER_ON
 const UNKNOWN_KIND := BuildCosts.UNKNOWN_KIND
+const BUILDING_LIMIT := "one per player"
 
 const TOWER_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.TOWER]
-const CASTLE_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.CASTLE]
-const GUARD_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.GUARD_POST]
-const BARRACKS_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.BARRACKS]
 
 const _REASON_ORDER := [
 	EMPTY_CELLS,
@@ -58,6 +56,11 @@ func can_place(
 	## every cell in `cells`.
 	var reasons := can_place_geometry(kind, cells, quarter_turns)
 	if not cells.is_empty() and _can_build(kind):
+		if (
+			inventory != null
+			and placement_limit_reached(kind, inventory.multiplayer.get_unique_id())
+		):
+			reasons.append(BUILDING_LIMIT)
 		var why := BuildCosts.refusal(inventory, kind, _units(kind, cells))
 		if why != "":
 			reasons.append(why)
@@ -79,7 +82,8 @@ func can_place_geometry(
 	elif kind == BuildCosts.WALL_BLOCK:
 		_check_wall(cells, found)
 	else:
-		_check_named(kind, cells, found, quarter_turns)
+		var turns := FootprintOrientation.placement_turn(kind, quarter_turns)
+		_check_named(kind, cells, found, turns)
 	return _ordered(found)
 
 
@@ -164,14 +168,27 @@ func apply_replica(
 			_map._structures.mark_start_castle(id)
 
 
+func placement_limit_reached(kind: StringName, owner: int) -> bool:
+	var name := named_structure_file(kind)
+	if not BuildingLevels.supports(name):
+		return false
+	for entry: Dictionary in _map.placed_structures().values():
+		if entry["owner"] == owner and entry["name"] == name:
+			return true
+	return false
+
+
 func _purchase(
 	kind: StringName,
 	cells: Array[Vector2i],
 	inventory: Inventory,
 	owner: int,
-	turns: int,
+	quarter_turns: int,
 	from_host: bool
 ) -> bool:
+	if placement_limit_reached(kind, owner):
+		return false
+	var turns := FootprintOrientation.placement_turn(kind, quarter_turns)
 	var write := func() -> bool:
 		if from_host and not can_place_geometry(kind, cells, turns).is_empty():
 			return false
@@ -212,6 +229,7 @@ func _load_named(kind: StringName) -> Structure:
 
 
 func flag_for(kind: StringName, anchor: Vector2i, turns: int) -> Variant:
+	turns = FootprintOrientation.placement_turn(kind, turns)
 	var key := [kind, turns]
 	if not _flag_offsets.has(key):
 		_flag_offsets[key] = _flag_offset(kind, turns)
@@ -238,7 +256,9 @@ func footprint_of(
 	var structure := _load_named(kind)
 	if structure == null:
 		return []
-	structure = Structure.rotated(structure, quarter_turns)
+	structure = Structure.rotated(
+		structure, FootprintOrientation.placement_turn(kind, quarter_turns)
+	)
 	var out: Array[Vector2i] = []
 	for cell: Vector2i in StructurePlacer.footprint(structure, anchor_cell):
 		out.append(cell)
@@ -247,14 +267,6 @@ func footprint_of(
 
 func tower_footprint(anchor_cell: Vector2i, quarter_turns: int = 0) -> Array[Vector2i]:
 	return footprint_of(BuildCosts.TOWER, anchor_cell, quarter_turns)
-
-
-func castle_footprint(anchor_cell: Vector2i, quarter_turns: int = 0) -> Array[Vector2i]:
-	return footprint_of(BuildCosts.CASTLE, anchor_cell, quarter_turns)
-
-
-func guard_footprint(anchor_cell: Vector2i, quarter_turns: int = 0) -> Array[Vector2i]:
-	return footprint_of(BuildCosts.GUARD_POST, anchor_cell, quarter_turns)
 
 
 func _units(kind: StringName, cells: Array) -> int:
@@ -278,7 +290,7 @@ func _check_wall(cells: Array[Vector2i], found: Dictionary) -> void:
 			found[OCCUPIED] = true
 			continue
 		var p: Array = _map.predict_cell(cell)
-		if not _map.ground_is_walkable(p[0]) or _map.has_bridge(cell):
+		if not WorldCellQueries.on_land(_map, cell):
 			found[WRONG_GROUND] = true
 			continue
 		if (
@@ -386,14 +398,9 @@ func _run_touches_support(cells: Array[Vector2i]) -> bool:
 	## 2026-11-02): no floating planks.
 	for cell in cells:
 		for n in _neighbours(cell):
-			if _map.has_bridge(n) or _is_land(n):
+			if WorldCellQueries.on_land(_map, n, true):
 				return true
 	return false
-
-
-func _is_land(cell: Vector2i) -> bool:
-	## Walkable generated ground that is not already a plank.
-	return not _map.has_bridge(cell) and _map.ground_is_walkable(_map.predict_cell(cell)[0])
 
 
 func _straight_ends(cells: Array[Vector2i]) -> Array[Vector2i]:

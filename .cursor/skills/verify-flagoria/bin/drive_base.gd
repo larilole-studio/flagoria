@@ -21,6 +21,8 @@ const MAIN := "res://flagoria_main.tscn"
 const MENU_ROOT := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer"
 const WORLDS_BUTTON := MENU_ROOT + "/WorldsButton"
 const WORLDS_VIEW := "CanvasLayer2/WorldsPanel/Margin/VBox"
+const GAMEPLAY_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/GameplaySettingsButton"
+const GAMEPLAY_SETTINGS := "CanvasLayer2/WorldsPanel/Margin/GameplaySettings"
 const HOST_BUTTON := WORLDS_VIEW + "/Body/Actions/HostButton"
 const MAP_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/MapSettingsButton"
 const MULTIPLAYER_BUTTON := MENU_ROOT + "/MultiplayerButton"
@@ -29,6 +31,8 @@ const JOIN_BUTTON := MULTIPLAYER_VIEW + "/Actions/JoinButton"
 const TOOL_BUTTON := "CanvasLayer1/ToolWheel/ToolButton"
 const MENU_BUTTON := "CanvasLayer1/InGameMenu/MenuButton"
 const MENU_PANEL := "CanvasLayer1/InGameMenu/Pause"
+const ADMIN_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/Admin"
+const ADMIN_PAGE := MENU_PANEL + "/Panel/Margin/Admin"
 const SAVE_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Save"
 const WORLD_MAP := "World/worldMap"
 ## Movement (Scripts/player/player.gd) and attack, as named in project.godot.
@@ -117,6 +121,16 @@ func menu_root_visible() -> bool:
 	return view != null and view.is_visible_in_tree()
 
 
+func _enter_text(path: String, username: String) -> void:
+	await click(path)
+	for character in username:
+		var input := InputEventKey.new()
+		input.pressed = true
+		input.unicode = character.unicode_at(0)
+		Input.parse_input_event(input)
+		await process_frame
+
+
 func host_from_menu() -> void:
 	await click(WORLDS_BUTTON)
 	await click(HOST_BUTTON)
@@ -181,10 +195,29 @@ func tap_cell(cell: Vector2i, while_pressed := Callable()) -> void:
 			await while_pressed.call()
 
 
+func _lower_mob_rate() -> void:
+	await click(GAMEPLAY_SETTINGS_BUTTON)
+	var rate: HSlider = current_scene.get_node(
+		GAMEPLAY_SETTINGS + "/GameplayScroll/Rows/MobRateRow/MobRate"
+	)
+	var at := to_window(rate, Vector2(1.0, rate.size.y * 0.5))
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		Input.parse_input_event(event)
+		await process_frame
+	await click(GAMEPLAY_SETTINGS + "/Back")
+
+
 func grant_resources(button := "MaxResources") -> void:
 	var rows := MENU_PANEL + "/Panel/Margin/VBox"
 	await click(MENU_BUTTON)
-	await click(rows + "/ResourceGrants/" + button)
+	await click(ADMIN_BUTTON)
+	await click(ADMIN_PAGE + "/" + button)
+	await click(ADMIN_PAGE + "/Back")
 	await click(rows + "/Resume")
 
 
@@ -288,6 +321,20 @@ func snapshot(label: String) -> String:
 	f.close()
 	print("drive: snapshot %s" % base.get_file())
 	return base + ".json"
+
+
+func _edge_control_is_clear(path: String, target: Vector2, bottom := true) -> bool:
+	var control := current_scene.get_node_or_null(path) as Control
+	if control == null or not control.is_visible_in_tree():
+		printerr("targeting HUD: missing or hidden ", path)
+		return false
+	var rect := control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)
+	var viewport := control.get_viewport_rect()
+	var inset := viewport.end.y - rect.end.y if bottom else rect.position.y - viewport.position.y
+	if not viewport.encloses(rect) or inset > 74.0 or rect.has_point(target):
+		printerr("targeting HUD: ", path, " is off the edge or covers target ", target, ": ", rect)
+		return false
+	return true
 
 
 ## The state snapshot() records, read from the nodes; never sets anything.

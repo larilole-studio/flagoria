@@ -30,13 +30,23 @@ static func capture(game: Node) -> Dictionary:
 	return out
 
 
-static func position_of(data: Dictionary) -> Variant:
+static func position_of(data: Dictionary, world: TileMap = null) -> Variant:
 	## The saved world position, or null when the section does not name one
 	## (the player then uses the map's spawn).
 	var raw = data.get("position", null)
 	if not raw is Array or raw.size() != 2 or not _is_number(raw[0]) or not _is_number(raw[1]):
 		return null
-	return Vector2(float(raw[0]), float(raw[1]))
+	var at := Vector2(float(raw[0]), float(raw[1]))
+	if not at.is_finite():
+		return null
+	return StartCastle.clear_saved_position(world, at) if world != null else at
+
+
+static func balance_of(data: Dictionary) -> Vector2i:
+	return Vector2i(
+		clampi(_whole(data.get("wood", 0), 0), 0, 2147483647),
+		clampi(_whole(data.get("stone", 0), 0), 0, 2147483647)
+	)
 
 
 static func apply(game: Node, body: Node, data: Dictionary) -> void:
@@ -49,8 +59,15 @@ static func apply(game: Node, body: Node, data: Dictionary) -> void:
 	_apply_score(game, who, data.get("score", 0))
 	_apply_found(game, data.get("discovered", {}))
 	if body is Node2D:
-		var at: Variant = position_of(data)
-		if at is Vector2:
+		var map := game.get_node_or_null("World/worldMap") as TileMap
+		var at: Variant = position_of(data, map)
+		if (
+			at is Vector2
+			and (
+				map == null
+				or WorldCellQueries.position_on_land(map, map.get_parent().to_global(at))
+			)
+		):
 			body.position = at
 			body.reset_physics_interpolation()
 		var health := body.get_node_or_null("Health")

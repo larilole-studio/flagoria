@@ -40,8 +40,8 @@ func _test_mobs_sync_to_peer() -> int:
 	var world = scene.get_node("World/worldMap")
 	scene.add_player_joined(port)
 	var plan: Array = []
-	var deadline := Time.get_ticks_msec() + timeout_ms
-	while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+	var budget := WaitBudget.new(timeout_ms)
+	while budget.has_time() and OS.is_process_running(pid):
 		var params: MapGenParams = scene.world_params
 		if plan.is_empty() and params != null and params.altitude_seed != 0:
 			plan = MobSpawner.plan(
@@ -76,8 +76,8 @@ func _test_mobs_sync_to_peer() -> int:
 			else:
 				start[m] = m.position
 		var moved := false
-		deadline = Time.get_ticks_msec() + 10000
-		while fail == 0 and not moved and Time.get_ticks_msec() < deadline:
+		budget = WaitBudget.new(10000)
+		while fail == 0 and not moved and budget.has_time():
 			await process_frame
 			for m in start:
 				if is_instance_valid(m) and m.position != start[m]:

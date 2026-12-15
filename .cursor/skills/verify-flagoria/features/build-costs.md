@@ -32,9 +32,9 @@ two-peer coverage. The starting castle is free and the host places it directly.
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`. Time cost: `test_build_cost_table` and `test_inventory_spend` under 0.05 s each in `tools/verify.sh`; `test_build_costs_buy` about 0.2 s (~1.9 s alone with `--only=`, against ~1.7 s for runner start-up). The spend check added to `test_resource_hud_in_scene` adds no measurable time.
+Time cost: `test_build_cost_table` and `test_inventory_spend` under 0.05 s each in `tools/verify.sh`; `test_build_costs_buy` about 0.2 s (~1.9 s alone with `--only=`, against ~1.7 s for runner start-up). The spend check added to `test_resource_hud_in_scene` adds no measurable time.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_cost_table,inventory_spend,build_costs_buy,resource_hud_in_scene`, or the full `tools/verify.sh`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=build_cost_table,inventory_spend,build_costs_buy,resource_hud_in_scene`.
 - **Proof.** Headers `-- test_build_cost_table`, `-- test_inventory_spend`, `-- test_build_costs_buy` and `-- test_resource_hud_in_scene` in `artifacts/verify.log` with no `FAIL` after them. Live spend is driven through the build picker; see [Build placement](./build-placement.md).
 
 ## Gotchas

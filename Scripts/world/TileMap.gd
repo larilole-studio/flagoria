@@ -11,7 +11,6 @@ signal trees_sprouted(cells: Array[Vector2i])  # one sprout pass (#361)
 
 var count = 0
 var moisture = FastNoiseLite.new()
-var temperature = FastNoiseLite.new()
 var altitude = FastNoiseLite.new()
 var items_chance = FastNoiseLite.new()
 var biome = FastNoiseLite.new()
@@ -30,6 +29,7 @@ var island_falloff: float = 1.0
 var use_archipelago_preset := false
 var archipelago_spacing: int = 0
 var archipelago_island_radius: int = 24
+var home_island_radius: int = 0
 var archipelago_jitter: float = 0.5
 var archipelago_seed: int = 0
 var archipelago_world_extent: int = 0
@@ -108,6 +108,8 @@ func _ready():
 		var foliage := get_node_or_null(NodePath(get_layer_name(1))) as TileMapLayer
 		if foliage:
 			foliage.physics_quadrant_size = 1
+	if DisplayServer.get_name() != "headless" and tile_set != null and get_layers_count() > 2:
+		add_child(TreeCasts.new(self))
 	apply_map_params(get_node("/root/MapGen").params)
 
 
@@ -117,6 +119,7 @@ func apply_map_params(p: MapGenParams) -> void:
 
 func invalidate_painted_cell(cell: Vector2i) -> void:
 	WORLD_CHUNKS.invalidate_painted_cell(self, cell)
+	TreeCasts.refresh_at(self, cell)
 
 
 func _process(delta):
@@ -161,8 +164,8 @@ func get_random_ground_vec(chance):
 	return WORLD_CHUNKS.get_random_ground_vec(self, chance)
 
 
-func set_tile_type_z1(pos_vec, alt, moist, _temp, chance, biome_id: int = BiomeCatalog.TEMPERATE):
-	WORLD_CHUNKS.set_tile_type_z1(self, pos_vec, alt, moist, _temp, chance, biome_id)
+func set_tile_type_z1(pos_vec, alt, moist, chance, biome_id: int = BiomeCatalog.TEMPERATE):
+	WORLD_CHUNKS.set_tile_type_z1(self, pos_vec, alt, moist, chance, biome_id)
 
 
 func plant_tile(
@@ -297,6 +300,7 @@ func set_bridge_cell(cell: Vector2i, atlas: Vector2i) -> void:
 func forget_cut(cell: Vector2i) -> void:
 	## Drop stump/sprout on `cell` without regrowing (structure or wall covers it).
 	_tree_cuts.forget(cell)
+	TreeCasts.refresh_at(self, cell)
 
 
 func has_cut(cell: Vector2i) -> bool:
@@ -323,6 +327,10 @@ func free_wall_cells(include_state := false) -> Array:
 	return _walls.snapshot() if include_state else _walls.free_cells()
 
 
+func upgrade_wall_cell(cell: Vector2i) -> bool:
+	return _walls.upgrade(cell)
+
+
 func wall_state(cell: Vector2i) -> Dictionary:
 	return _walls.state(cell)
 
@@ -341,10 +349,6 @@ func erase_wall_cells(cells: Array[Vector2i]) -> bool:
 
 func replace_wall_cells_from_host(cells: Array) -> void:
 	_walls.replace_from_host(cells)
-
-
-func set_wall_hp(cell: Vector2i, amount: int) -> void:
-	_walls.set_hp(cell, amount)
 
 
 func auto_structure_cells() -> Array:
@@ -441,6 +445,7 @@ func is_open_sea(cell: Vector2i) -> bool:
 
 func repaint_ground_cell(cell: Vector2i) -> void:
 	WORLD_CHUNKS.repaint_ground_cell(self, cell)
+	TreeCasts.refresh_at(self, cell, true)
 
 
 func sea_cells() -> Array:
@@ -449,6 +454,7 @@ func sea_cells() -> Array:
 
 func claim_ground(cell: Vector2i, atlas: Vector2i) -> void:
 	_sky.claim(self, cell, atlas)
+	TreeCasts.refresh_at(self, cell, true)
 
 
 func is_walkable_land(cell: Vector2i) -> bool:

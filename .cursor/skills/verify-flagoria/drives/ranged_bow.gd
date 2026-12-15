@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 ## Touch bomb aim, the clay pot HUD icon, cooldown, and a tap at a nearby enemy.
@@ -79,7 +80,9 @@ func _tap_enemy(bombs: BombThrows, center: Vector2) -> bool:
 	step("tap at a nearby enemy")
 	var target := bombs.nearest_enemy(hero(), hero().to_global(AttackAim.ORIGIN))
 	if target == null:
-		printerr("ranged_bow: no enemy in range for the tap")
+		target = _spawn_land_target()
+	if target == null:
+		printerr("ranged_bow: no clear land for an enemy within bomb range")
 		return false
 	print("ranged_bow: tap target at ", target.global_position)
 	_touch_at(center, true)
@@ -101,6 +104,27 @@ func _tap_enemy(bombs: BombThrows, center: Vector2) -> bool:
 	if not await wait_until(func() -> bool: return bombs.has_phase(BombThrows.Phase.BLAST), 2.0):
 		return false
 	return await wait_until(func() -> bool: return not bombs.has_phase(BombThrows.Phase.BLAST), 2.0)
+
+
+func _spawn_land_target() -> Mob:
+	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var mobs: MobSpawner = current_scene.get_node("World/Mobs")
+	var here := map.local_to_map(map.to_local(hero().global_position))
+	for distance: int in [4, 5, 3]:
+		for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP]:
+			var cell := here + direction * distance
+			if not WorldCellQueries.on_land(map, cell) or not map.predicted_clear(cell):
+				continue
+			var at := map.to_global(map.map_to_local(cell))
+			return mobs.spawn_on_land(
+				{
+					"name": "bomb_tap_target",
+					"type": MobCatalog.SLIME,
+					"pos": mobs.to_local(at),
+					"seed": 49
+				}
+			)
+	return null
 
 
 func _cooldown_throw(bombs: BombThrows, center: Vector2) -> bool:

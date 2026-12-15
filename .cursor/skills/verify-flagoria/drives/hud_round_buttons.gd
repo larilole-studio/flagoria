@@ -38,7 +38,7 @@ func run() -> void:
 
 	step("building-list")
 	await click(BUILDINGS)
-	ok = ok and radial.visible and radial.option_count() == 10
+	ok = ok and radial.visible and radial.option_count() == 11
 	await _choose_building(BuildPlacement.Tool.BARRACKS, 1)
 	var barracks := BuildToolRow.picker_tools().find(BuildPlacement.Tool.BARRACKS)
 	ok = ok and radial.highlighted == barracks and interaction.build.tool == BuildPlacement.Tool.CUT
@@ -65,9 +65,10 @@ func run() -> void:
 
 	step("interact")
 	var before := interaction.mode
-	await toggle_mode()
+	# Confirming Bridge already entered interact mode; the chop key keeps it there.
+	await tap_key(KEY_3)
 	var switched: bool = (
-		interaction.mode != before
+		before == Interaction.Mode.INTERACT
 		and interaction.mode == Interaction.Mode.INTERACT
 		and _disc_is(current_scene.get_node(TOOL_BUTTON), "wheel_chop_normal")
 		and interaction.build.tool == BuildPlacement.Tool.PLANK
@@ -75,7 +76,7 @@ func run() -> void:
 	await snapshot("interact")
 	await toggle_mode()
 	var back: bool = (
-		interaction.mode == before
+		interaction.mode == Interaction.Mode.COMBAT
 		and interaction.build.tool == BuildPlacement.Tool.CUT
 		and _disc_is(current_scene.get_node(TOOL_BUTTON), "wheel_sword_normal")
 	)

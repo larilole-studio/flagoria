@@ -2,11 +2,11 @@ extends "res://tests/helpers/probe_base.gd"
 ## One peer of a wall and city sync session (#498).
 ## Host: --host --save --port --out --mode. Client: --port --out --mode [--shot].
 
-const PLACE_REPLICATE_FRAMES := 12
 const PLACE_FRAMES := 480
 const PLACE_RESEND_EVERY := 15
 
 var _refused_wood := -1
+var _saved_upgrade := false
 var _place_error := ""
 var _shot := false
 var _gap := Vector2i(1 << 20, 0)
@@ -25,7 +25,7 @@ func _run() -> void:
 		quit(1)
 		return
 	main.get_node("CanvasLayer2/MainMenu").hide()
-	if mode == "wall":
+	if mode in ["wall", "upgrade"]:
 		install_round_trip(main)
 	if host:
 		var error := host_saved_game(main, save)
@@ -40,13 +40,13 @@ func _run() -> void:
 	var world = main.get_node("World/worldMap")
 	var phase := "idle"
 	var opened := false
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		if main.multiplayer == null:
 			break
 		var me: Node2D = local_player(main)
 		var ready := main.world_params != null and me != null
-		if not host and mode in ["wall", "city", "drive"] and phase == "idle" and ready:
+		if not host and mode in ["wall", "upgrade", "city", "drive"] and phase == "idle" and ready:
 			phase = "working"
 			_place_error = await _do_place(main, world, me, mode)
 			phase = "done"
@@ -76,6 +76,10 @@ func _run() -> void:
 				_shot = root.get_texture().get_image().save_png(shot) == OK
 			else:
 				_shot = true
+		if host and mode == "upgrade" and not _saved_upgrade and not has_option("--reload"):
+			_place_error = _stage_wall_upgrade_save(main, world, save)
+			if not _place_error.is_empty():
+				break
 		if snapshot_due(main):
 			_write(main, world, me)
 		await process_frame
@@ -92,8 +96,11 @@ func _do_place(main, world, me: Node2D, mode: String) -> String:
 	var inventory: Inventory = main.get_node("Inventory")
 	var requests = main.get_node("World/StructureRequests")
 	var interaction: Interaction = main.get_node("World/Interaction")
-	if mode == "wall":
-		return await _place_one_wall(main, world, me, inventory, requests, interaction)
+	if mode in ["wall", "upgrade"]:
+		var error := await _place_one_wall(main, world, me, inventory, requests, interaction)
+		if error.is_empty() and mode == "upgrade":
+			return await _upgrade_wall(main, world, inventory, requests)
+		return error
 	return await _place_city(main, world, me, inventory, requests, interaction, mode)
 
 
@@ -101,10 +108,11 @@ func _place_one_wall(
 	main, world, me: Node2D, inventory: Inventory, requests, interaction: Interaction
 ) -> String:
 	inventory.add(Inventory.WOOD, 4)
-	var water: Vector2i = _find_water(world)
-	if water.x == 1 << 20:
-		return "no water cell"
-	var error := await _wait_host_position(main, me, interaction.cell_center(water), 5000)
+	var shore := _find_shore(world)
+	if shore.is_empty():
+		return "no reachable water cell"
+	var water: Vector2i = shore[0]
+	var error := await _wait_host_position(main, me, interaction.cell_center(shore[1]), 5000)
 	if error != "":
 		return error
 	var before := inventory.count_of(Inventory.WOOD)
@@ -119,9 +127,10 @@ func _place_one_wall(
 	var spot: Vector2i = castle_touch(world)
 	if spot.x == 1 << 20:
 		return "no clear cell touching the castle"
-	error = await _wait_host_position(
-		main, me, interaction.cell_center(spot) + Vector2(0, 48), 5000
-	)
+	var stand := _stand_near(world, spot)
+	if stand == Vector2i.MAX:
+		return "no clear land near the wall"
+	error = await _wait_host_position(main, me, interaction.cell_center(stand), 5000)
 	if error != "":
 		return error
 	interaction.set_mode(Interaction.Mode.INTERACT)
@@ -134,14 +143,68 @@ func _place_one_wall(
 	wall.start_extension()
 	if wall.extending() or wall.can_extend():
 		return "Extend unlocked before the host reply"
-	var until := Time.get_ticks_msec() + 5000
-	while Time.get_ticks_msec() < until and not wall.can_extend():
+	var budget := WaitBudget.new(5000)
+	while budget.has_time() and not wall.can_extend():
 		await process_frame
 	if not wall.can_extend() or not world.has_wall(spot):
 		return "wall starter was not confirmed: %s" % wall.refusal
 	wall.start_extension()
 	if not wall.extending():
 		return "confirmed starter did not enable Extend"
+	return ""
+
+
+func _stage_wall_upgrade_save(main: Node, world: TileMap, save: String) -> String:
+	var walls: Array = world.free_wall_cells()
+	if walls.is_empty():
+		return ""
+	var target: Vector2i = walls[0]
+	if world.wall_hp(target) == 3:
+		var requests: StructureRequests = main.get_node("World/StructureRequests")
+		if not requests.host_damage_wall(target):
+			return "could not damage the wooden wall"
+	elif world.wall_hp(target) == 5:
+		main.save_name = save.get_file().get_basename()
+		var menu: Node = main.get_node("CanvasLayer1/InGameMenu")
+		var result: Dictionary = menu.save_world()
+		_saved_upgrade = result["error"] == ""
+		return result["error"]
+	return ""
+
+
+func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequests) -> String:
+	var target: Vector2i = world.free_wall_cells()[0]
+	if (
+		not requests.toggle_wall_gate(target)
+		or not await wait_for_state(
+			func() -> bool:
+				return world.wall_hp(target) == 2 and world.wall_state(target).get("gate", false),
+			5000
+		)
+	):
+		return "the host did not send the damaged wooden gate"
+	if (
+		not requests.place(BuildCosts.WALL_UPGRADE, [target])
+		or not await wait_for_round_trip(main)
+		or world.wall_hp(target) != 2
+		or inventory.count_of(Inventory.STONE) != 0
+	):
+		return "unaffordable upgrade did not preserve the damaged wall and stone"
+	inventory.add(Inventory.STONE, 4)
+	if (
+		not requests.place(BuildCosts.WALL_UPGRADE, [target])
+		or not await wait_for_state(
+			func() -> bool:
+				return world.wall_hp(target) == 5 and inventory.count_of(Inventory.STONE) == 0,
+			5000
+		)
+	):
+		return "the host did not upgrade and charge the wall"
+	inventory.add(Inventory.STONE, 4)
+	if not requests.place(BuildCosts.WALL_UPGRADE, [target]) or not await wait_for_round_trip(main):
+		return "could not send a repeat upgrade request"
+	if world.wall_hp(target) != 5 or inventory.count_of(Inventory.STONE) != 4:
+		return "repeat upgrade altered the wall or charged stone"
 	return ""
 
 
@@ -158,9 +221,7 @@ func _place_city(
 		return "no 5x5 clear ring"
 	var anchor: Vector2i = spot["anchor"]
 	_gap = spot["gap"]
-	var err := await _ready_to_build(
-		main, me, interaction.cell_center(anchor) + Vector2(0, 48), mode
-	)
+	var err := await _wait_host_position(main, me, interaction.cell_center(spot["stand"]), 5000)
 	if err != "":
 		return err
 	var tower_cell: Array[Vector2i] = [anchor]
@@ -169,7 +230,7 @@ func _place_city(
 	if not await wait_for_state(func() -> bool: return _tower_id(world) >= 0, 8000):
 		return "tower was not applied"
 	var flag: Vector2i = _tower_flag(world)
-	err = await _ready_to_build(main, me, interaction.cell_center(flag), mode)
+	err = await _wait_host_position(main, me, interaction.cell_center(flag), 5000)
 	if err != "":
 		return err
 	for side in spot["sides"]:
@@ -209,33 +270,13 @@ func _place_wall_side_until_applied(me: Node2D, requests, world, run: Array[Vect
 	return "wall side was not applied after %d physics frames" % frames
 
 
-func _ready_to_build(main, me: Node2D, where: Vector2, mode: String) -> String:
-	## Stress peers publish positions in the host probe's status file. The live
-	## drive hosts from the game itself, which does not write that file.
-	if mode == "drive":
-		# Drive hosts from the game itself and does not publish the host
-		# probe file, so wait on physics frames after the teleport instead
-		# of a wall-clock settle that starves under load.
-		await _drive_settle(me, where, PLACE_REPLICATE_FRAMES)
-		return ""
-	return await _wait_host_position(main, me, where, 5000)
-
-
-func _drive_settle(me: Node2D, where: Vector2, frames: int) -> void:
-	## Bounded settle for the screenshot drive only. Stress mode does not call this.
-	var tree := me.get_tree()
-	for _i in frames:
-		_pin(me, where)
-		await tree.physics_frame
-
-
 func _wait_host_position(main, me: Node2D, where: Vector2, ms: int) -> String:
 	var sync := me.get_node_or_null("MultiplayerSynchronizer")
 	if sync is MultiplayerSynchronizer:
 		(sync as MultiplayerSynchronizer).replication_interval = 0.0
 	var peer_id := str(main.multiplayer.get_unique_id())
-	var until := Time.get_ticks_msec() + ms
-	while Time.get_ticks_msec() < until:
+	var budget := WaitBudget.new(ms)
+	while budget.has_time():
 		_pin(me, where)
 		if host_sees_position(peer_id, where):
 			return ""
@@ -256,7 +297,7 @@ func _cells_walled(world, cells: Array) -> bool:
 	return true
 
 
-func _find_water(world) -> Vector2i:
+func _find_shore(world) -> Array[Vector2i]:
 	var spawn: Vector2i = world.resolve_player_spawn()
 	for r in range(0, 40):
 		for dy in range(-r, r + 1):
@@ -264,9 +305,21 @@ func _find_water(world) -> Vector2i:
 				if maxi(absi(dx), absi(dy)) != r:
 					continue
 				var cell := spawn + Vector2i(dx, dy)
-				if world.predict_cell(cell)[0] == TileCatalog.WATER and not world.has_bridge(cell):
-					return cell
-	return Vector2i(1 << 20, 0)
+				if not world.is_open_sea(cell):
+					continue
+				var stand := _stand_near(world, cell)
+				if stand != Vector2i.MAX:
+					return [cell, stand]
+	return []
+
+
+func _stand_near(world, target: Vector2i) -> Vector2i:
+	for distance: int in [3, 2, 1]:
+		for direction: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+			var cell := target + direction * distance
+			if world.predicted_clear(cell):
+				return cell
+	return Vector2i.MAX
 
 
 func _ring_spot(world) -> Dictionary:
@@ -300,6 +353,9 @@ func _ring_at(world, structure: Structure, cell: Vector2i) -> Dictionary:
 			return {}
 	return {
 		"anchor": anchor,
+		# The west side has clear ground for the builder's feet and body
+		# and stays outside the tower footprint while the host places it.
+		"stand": cell + Vector2i(0, 3),
 		"gap": cell + Vector2i(2, 0),
 		"ring": ring,
 		"sides":
@@ -313,6 +369,8 @@ func _ring_at(world, structure: Structure, cell: Vector2i) -> Dictionary:
 
 
 func _rect_clear(world, origin: Vector2i, size: int) -> bool:
+	if not WorldCellQueries.area_on_land(world, origin, Vector2i(size, size)):
+		return false
 	for y in size:
 		for x in size:
 			var c := origin + Vector2i(x, y)
@@ -400,7 +458,8 @@ func _write(main, world, me: Node2D) -> void:
 					cell.y,
 					WallBuilder._atlas_wall_name(world._walls.piece(cell)),
 					",".join(caps),
-					world.wall_state(cell).get("owner", 0)
+					world.wall_state(cell).get("owner", 0),
+					world.wall_hp(cell)
 				]
 			)
 		var auto_cells: Array = world._structures.auto_cells().keys()
@@ -428,6 +487,7 @@ func _write(main, world, me: Node2D) -> void:
 			"ready": main != null and main.world_params != null and me != null,
 			"wood": inventory.count_of(Inventory.WOOD) if inventory != null else -1,
 			"refused_wood": _refused_wood,
+			"saved_upgrade": _saved_upgrade,
 			"place_error": _place_error,
 			"shot": _shot,
 			"tower_id": tower,

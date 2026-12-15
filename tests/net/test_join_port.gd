@@ -55,8 +55,8 @@ func _test_join_port_button() -> int:
 
 	address.text = "127.0.0.1:1"
 	join.pressed.emit()
-	var deadline := Time.get_ticks_msec() + 8000
-	while not menu.visible and Time.get_ticks_msec() < deadline:
+	var budget := WaitBudget.new(8000)
+	while not menu.visible and budget.has_time():
 		await process_frame
 	if (
 		not menu.visible
@@ -225,10 +225,10 @@ func _button_join(
 			fail = 1
 
 	else:
-		var deadline := Time.get_ticks_msec() + 30000
+		var budget := WaitBudget.new(30000)
 		var client_id := 0
 		var world: Node = scene.get_node("World")
-		while Time.get_ticks_msec() < deadline and OS.is_process_running(pid):
+		while budget.has_time() and OS.is_process_running(pid):
 			client_id = scene.multiplayer.get_unique_id()
 			var params_ok: bool = (
 				scene.world_params != null and scene.world_params.altitude_seed != 0

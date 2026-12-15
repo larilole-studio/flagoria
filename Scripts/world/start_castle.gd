@@ -8,6 +8,7 @@ extends RefCounted
 ## (StructurePlacer, #278). Players still spawn beside the host's gate.
 
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
+const WORLD_CELL_QUERIES := preload("res://Scripts/world/world_cell_queries.gd")
 
 const PATH := "res://structures/castle.txt"
 ## The cell outside the gate, from the gate (the anchor).
@@ -55,6 +56,20 @@ static func place_for_peer(map: _WorldMap, owner: int) -> Variant:
 		return null
 	map._structures.mark_start_castle(id)
 	return anchor
+
+
+static func clear_saved_position(map: _WorldMap, at: Vector2) -> Vector2:
+	## Older saves may have actors standing inside the former courtyard.
+	var entry := map.structure_placement_at(map.local_to_map(at))
+	if entry.get("name") != "castle":
+		return at
+	var angle := FootprintOrientation.angle_rad(int(entry.get("rotation", 0)))
+	var outside := Vector2(GATE_FRONT).rotated(angle)
+	var gate: Vector2i = map._structures.towers()[entry["id"]][0]
+	var front := gate + Vector2i(outside.round())
+	if not map.predicted_clear(front):
+		front = map.resolve_player_spawn()
+	return WORLD_CELL_QUERIES.standing_position(map, front)
 
 
 static func find_anchor(map: _WorldMap, castle: Structure, origin: Vector2i, keep := -1) -> Variant:

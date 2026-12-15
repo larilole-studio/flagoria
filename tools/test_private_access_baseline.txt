@@ -13,7 +13,6 @@
 3 tests/mechanics/building/test_build_wall.gd
 5 tests/mechanics/building/test_construction_castle.gd
 2 tests/mechanics/building/test_construction_placer.gd
-3 tests/mechanics/building_blocks/test_generated_building.gd
 7 tests/mechanics/conquest/test_cities.gd
 3 tests/mechanics/conquest/test_flags_held_points.gd
 3 tests/mechanics/conquest/test_tower_capture.gd
@@ -51,7 +50,6 @@
 4 tests/ui/test_ingame_menu.gd
 1 tests/ui/test_number_pad.gd
 10 tests/ui/test_parchment_map.gd
-17 tests/ui/test_saved_worlds.gd
 2 tests/ui/test_worlds_list_scroll.gd
 6 tests/wall_sync_probe.gd
 2 tests/world/test_chunk_refresh_frames.gd

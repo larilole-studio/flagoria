@@ -89,7 +89,7 @@ func _build_gate() -> bool:
 
 	step("place a wall run, then convert its center to an owned gate")
 	await _pick(BuildPlacement.Tool.WALL)
-	await tap_cell(Fixture.WALLS.front())
+	await _drag_to(Fixture.WALLS.front())
 	await click(WALL_ACTION)
 	if not await wait_until(func() -> bool: return _map.has_wall(Fixture.WALLS.front()), 5.0):
 		return false

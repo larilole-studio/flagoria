@@ -31,8 +31,8 @@ func _run() -> void:
 		await join_game(main)
 	var world = main.get_node("World/worldMap")
 	var work := "idle"
-	var deadline := Time.get_ticks_msec() + 90000
-	while game_active(main, deadline):
+	var budget := WaitBudget.new(90000)
+	while game_active(main, budget):
 		if main.multiplayer == null:
 			break
 		var me: Node2D = local_player(main)

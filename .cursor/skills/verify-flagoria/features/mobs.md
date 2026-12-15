@@ -2,7 +2,7 @@
 
 Drive: not player-facing
 
-Slimes, crabs and piglets are placed from the world seed, wander near home, chase the nearest player, hurt on contact and die to sword hits. The host runs them and peers see the same mobs.
+Slimes, crabs, piglets and [spitters](./mob-spitter.md) are placed from the world seed, wander near home, chase the nearest player and die to sword hits. Spitters attack at range. The other mobs hurt on contact. The host runs them and peers see the same mobs.
 
 ## Sub-features
 
@@ -25,13 +25,11 @@ Slimes, crabs and piglets are placed from the world seed, wander near home, chas
 
 ## Driving it with verify-flagoria helpers
 
-Preconditions: `doctor.sh` exits `0`.
-
-- **Run.** Run `./.cursor/skills/verify-flagoria/bin/drive-verify.sh` (or `./tools/verify.sh`) and read `artifacts/verify.log`.
 - **Proof.** Each header `-- test_mob_predict_matches_chunks`, `-- test_mob_plan`, `-- test_mob_wander`, `-- test_mob_sheet_swap`, `-- test_mobs_sync_to_peer`, `-- test_mob_chase`, `-- test_mob_chase_two_players`, `-- test_mob_contact`, `-- test_mob_contact_two_players`, `-- test_mob_sword`, `-- test_mob_sword_two_players`, `-- test_mob_sword_two_attackers`, `-- test_mob_spawn_rate`, `-- test_mob_hidden_on_uncharted`, `-- test_mob_shown_when_ground_drawn`, `-- test_mob_sfx_clips`, `-- test_mob_sfx_events` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
 
 ## Gotchas
 
 - The `*_two_players` tests start a second headless Godot as a dedicated server on a free UDP port; a blocked loopback port fails them.
+- Run `python3 tools/stress_netcode.py -n 8 --only=mobs_sync_to_peer` to check mob sync in isolation. The client waits for the host's planned roster and then for a replicated position change. Both waits use the shared frame-capped budget (#182).
 - `test_mob_sword_two_players` hosts a pinned map (`MOB_SWORD_SEED`) and swings at its most isolated mob, so no second mob dies to the same swings (#328). A map or spawn change that moves mobs can fail its isolation check; pick another seed then.
 - Swapping mob art is a sheet file change; `test_mob_sheet_swap` fails if a texture is put in `Mobs/mob.tscn`. Sheet layout notes live in `art/mobs/README.md`.
