@@ -1,6 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/drives/build_ballista.gd"
 ## launch: --seed 11
-## Build a ballista through the picker and read its placed cloth texture.
+## Upgrade a tower to Ballista and read its placed cloth texture.
 
 
 func after_place(map: TileMap, anchor: Vector2i) -> bool:

@@ -10,13 +10,6 @@ legend:
   G = WALL_GATE_H auto team
   K = CASTLE_KEEP_SOLID
   T = WALL_POST auto
-  s = SAND
-ground:
-  .......
-  .sssss.
-  .sssss.
-  .sssss.
-  ...s...
 object:
   T#####T
   #KKKKK#

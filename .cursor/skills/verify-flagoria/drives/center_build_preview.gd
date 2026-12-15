@@ -25,6 +25,9 @@ func run() -> void:
 		printerr("center build preview: expected a Tower refusal at center cell %s" % [origin])
 		done(false)
 		return
+	if not _edge_control_is_clear("CanvasLayer1/BuildTargetStrip", center):
+		done(false)
+		return
 	await snapshot("centered-tower-warning")
 
 	step("drag from away from the preview")
@@ -59,8 +62,8 @@ func _place_plank_preview(interaction: Interaction, map: TileMap, center: Vector
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.PLANK)
 	var inventory := current_scene.get_node(INVENTORY) as Inventory
-	var popup: WorldTooltip = current_scene.get_node("CanvasLayer1/BuildPlacementPrompt")
 	var wood_before := inventory.count_of(Inventory.WOOD)
+	var strip: Control = current_scene.get_node("CanvasLayer1/BuildTargetStrip")
 	var from := root.get_final_transform() * center
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
 	var shoreward := origin + Vector2i(-6, 0)
@@ -81,8 +84,8 @@ func _place_plank_preview(interaction: Interaction, map: TileMap, center: Vector
 					green.append(build.cells[i])
 				else:
 					red.append(build.cells[i])
-			# The bridge tool hides its placement text card; only the cost is checked.
-			if build.cost != green.size() or popup.visible:
+			# The bridge tool hides its placement strip; only the cost is checked.
+			if build.cost != green.size() or strip.visible:
 				green.clear()
 			await snapshot("plank-preview")
 	)

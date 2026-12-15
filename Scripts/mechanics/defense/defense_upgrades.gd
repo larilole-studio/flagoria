@@ -65,14 +65,32 @@ static func _resource_row(rows: VBoxContainer, row_name: String) -> RichTextLabe
 	return row
 
 
+func _input(event: InputEvent) -> void:
+	if not _panel.is_visible_in_tree():
+		return
+	if not (
+		event is InputEventScreenTouch
+		or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
+	):
+		return
+	# Outside presses also dismiss when a HUD control consumes the event.
+	if (
+		event.pressed
+		and not Rect2(Vector2.ZERO, _panel.size).has_point(
+			_panel.get_global_transform_with_canvas().affine_inverse() * event.position
+		)
+	):
+		_land.clear_selection()
+
+
 func _process(_delta: float) -> void:
+	if _menu.is_open() or HudLayoutVisual.blocks_hud_actions():
+		_land.clear_selection()
 	var id := _land.selected_tower
 	var entry: Dictionary = _map._structures.placement_details(id)
 	var kind: String = entry.get("name", "")
 	if (
-		_menu.is_open()
-		or HudLayoutVisual.blocks_hud_actions()
-		or entry.get("owner") != multiplayer.get_unique_id()
+		entry.get("owner") != multiplayer.get_unique_id()
 		or not DefenseStats.TYPES.has(kind)
 		or _health.hp(id) <= 0
 	):
@@ -84,7 +102,7 @@ func _process(_delta: float) -> void:
 		_refusal.text = ""
 	_shown_id = id
 	_shown_upgrade = next
-	var tower := "Ballista" if kind == DefenseStats.BALLISTA else "Tower"
+	var tower := "Ballista" if current == DefenseStats.BALLISTA_LEVEL else "Tower"
 	_title.text = "%s  ·  Lv %d" % [tower, next]
 	_stats.text = (
 		"%d px range  ·  %d max HP" % [_guns.firing_range(kind, current), _health.max_hp(id)]
@@ -99,6 +117,7 @@ func _quote(kind: String, next: int) -> void:
 	var price := BuildingLevels.price(kind, next)
 	var available := price != Vector2i.ZERO
 	var short := (price - BuildCosts.balance(_inventory)).max(Vector2i.ZERO)
+	_button.text = "Upgrade to Ballista" if next == DefenseStats.BALLISTA_LEVEL else "Upgrade"
 	_price.visible = available
 	_button.visible = available
 	_button.disabled = short != Vector2i.ZERO

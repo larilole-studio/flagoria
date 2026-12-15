@@ -26,8 +26,8 @@ The drive grants wood through the in-game menu and captures the red preview
 with a stone icon and a numeric shortfall of 10. Release leaves the site empty.
 After Max resources, the green preview shows the log icon with 20 and the
 stone icon with 10. Release places the barracks and takes both resources.
-The drive checks Rotate stays inside the placement tooltip and viewport in
-both previews.
+The drive checks that the Rotate disc and the cost strip stay at the bottom
+edge and clear of the placement target in both previews.
 Switch to Demolish and hold a tap on the barracks to see the refund, with
 the log icon next to +10 and the stone icon next to +5.
 Release removes it and updates both counters. Time cost is about 15 seconds

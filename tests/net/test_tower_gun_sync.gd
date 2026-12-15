@@ -124,7 +124,7 @@ func _client_stood(read: Callable) -> bool:
 
 func _test_ballista_placement_two_players() -> int:
 	print("-- test_ballista_placement_two_players")
-	var session := _open()
+	var session := _open(true)
 	if session.is_empty():
 		return 1
 	var read: Callable = session["read"]
@@ -162,7 +162,7 @@ func _ballista_seen(read: Callable, count: int) -> bool:
 		if (
 			not peer.get("ready", false)
 			or peer.get("ballista_owner") != id
-			or peer.get("ballista_preview_range") != 136.0
+			or peer.get("preview_range") != 88.0
 			or peer.get("errors", []) != []
 			or not peer.get("place_error", "").is_empty()
 		):
@@ -174,6 +174,8 @@ func _upgrade_seen(read: Callable, count: int, upgrade: int) -> bool:
 	if not _ballista_seen(read, count):
 		return false
 	var client: Dictionary = read.call(1)
+	if upgrade == 2 and not client.get("client_tooltip_dismissed", false):
+		return false
 	var remaining := Vector2i(20, 16) if upgrade == 1 else Vector2i.ZERO
 	if Vector2i(int(client.get("wood", -1)), int(client.get("stone", -1))) != remaining:
 		return false
@@ -181,8 +183,9 @@ func _upgrade_seen(read: Callable, count: int, upgrade: int) -> bool:
 		var peer: Dictionary = read.call(i)
 		if (
 			peer.get("ballista_upgrade") != upgrade
-			or peer.get("ballista_hp") != (84 if upgrade == 1 else 104)
-			or peer.get("ballista_range") != (152.0 if upgrade == 1 else 168.0)
+			or peer.get("ballista_hp") != (60 if upgrade == 1 else 104)
+			or peer.get("ballista_range") != (104.0 if upgrade == 1 else 136.0)
+			or peer.get("ballista_look") != (upgrade == 2)
 		):
 			return false
 	return true
@@ -322,7 +325,7 @@ func _soldier_defeated(peer: Dictionary) -> bool:
 	return peer.get("soldier_hp") == -1 and peer.get("soldier_hurt") and peer.get("soldier_dying")
 
 
-func _open() -> Dictionary:
+func _open(tower_upgrade := false) -> Dictionary:
 	var port := _free_udp_port()
 	if port == 0:
 		printerr("FAIL tower gun found no free UDP port")
@@ -346,6 +349,8 @@ func _open() -> Dictionary:
 		var args: Array = ["--port=%d" % port, "--mode=" + peer_mode]
 		if as_host:
 			args.append("--host")
+			if tower_upgrade:
+				args.append("--tower-upgrade")
 			args.append("--save=" + ProjectSettings.globalize_path(saved["path"]))
 		var display := not ballista_shot_dir.is_empty() or not upgrade_shot_dir.is_empty()
 		if not ballista_shot_dir.is_empty():

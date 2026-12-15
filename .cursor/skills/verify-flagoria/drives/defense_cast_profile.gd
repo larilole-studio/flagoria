@@ -28,7 +28,7 @@ func run() -> void:
 	for y in rows:
 		for x in columns:
 			var cell := origin + Vector2i(x * 3 - 14, y * 3 - 6)
-			var kind := DefenseStats.WOOD if x % 2 == 0 else DefenseStats.BALLISTA
+			var kind := DefenseStats.WOOD if x % 2 == 0 else DefenseStats.LEGACY_BALLISTA
 			rows_to_restore.append([kind, 1 if x % 2 == 0 else 2, cell, x % 4])
 	var count: int = map.replace_structures(rows_to_restore)
 	print("DEFENSES ", count, " expected ", rows * columns, " viewport ", root.size)

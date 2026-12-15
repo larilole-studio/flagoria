@@ -27,9 +27,9 @@ var _arrow_saved := false
 var _late_arrow_seen := false
 var _late_impact_seen := false
 var _preview_range := 0.0
-var _ballista_preview_range := 0.0
 var _captured_ballista: Dictionary = {}
 var _upgrade_sent := 0
+var _client_tooltip_dismissed := false
 var _upgrade_funded := false
 var _soldier_staged := false
 var _soldier_moving := false
@@ -91,13 +91,12 @@ func _run() -> void:
 		if ready and _preview_range == 0.0:
 			var interaction: Interaction = main.get_node("World/Interaction")
 			_preview_range = _read_preview(interaction, BuildPlacement.Tool.TOWER)
-			_ballista_preview_range = _read_preview(interaction, BuildPlacement.Tool.BALLISTA)
 		if host:
 			_gate_late_join(main, guns, late_gate)
 			_park_mobs(main)
 			_stop_regen(main)
-			if not _upgrade_funded:
-				var ballista := _tower(world, DefenseStats.BALLISTA)
+			if has_option("--tower-upgrade") and not _upgrade_funded:
+				var ballista := _tower(world, DefenseStats.WOOD)
 				if int(ballista.get("owner", 0)) > 1:
 					var inventory: Inventory = main.get_node("Inventory")
 					inventory.record_peer_credit(ballista["owner"], Vector2i(30, 24))
@@ -125,9 +124,7 @@ func _run() -> void:
 					_soldier_moving = true
 			var info := _tower(world, "tower_wood")
 			if not guns.is_physics_processing():
-				guns.set_physics_process(
-					not info.is_empty() or not _tower(world, DefenseStats.BALLISTA).is_empty()
-				)
+				guns.set_physics_process(not info.is_empty())
 			if ready and not info.is_empty() and phase in ["in", "out"]:
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
@@ -151,7 +148,7 @@ func _run() -> void:
 					outside_health = -1
 					held = false
 		elif mode in ["place", "ballista"] and ready and _place_error == "":
-			var kind := BuildCosts.BALLISTA if mode == "ballista" else BuildCosts.TOWER
+			var kind := BuildCosts.TOWER
 			var name: String = BuildCosts.NAMED_STRUCTURES[kind]
 			if not _castles_seen(world, main.multiplayer.get_unique_id()):
 				pass
@@ -166,10 +163,7 @@ func _run() -> void:
 					_place_error = "no tower spot far from the castles"
 			elif not _placed and FileAccess.file_exists(probe_out + ".go"):
 				var inventory: Inventory = main.get_node("Inventory")
-				if mode == "ballista":
-					inventory.add(Inventory.STONE, 14)
-				else:
-					inventory.add(Inventory.WOOD, 10)
+				inventory.add(Inventory.WOOD, 10)
 				var one: Array[Vector2i] = [_anchor]
 				if not main.get_node("World/StructureRequests").place(kind, one):
 					_place_error = "place was not sent"
@@ -184,7 +178,15 @@ func _run() -> void:
 				var dir := _away(centre, _other_flags(world, info["flag"]))
 				_pin(me, centre + dir * 200.0)
 				if mode == "ballista" and _upgrade_sent < 2:
-					_try_ballista_upgrade(main, info["id"])
+					_try_ballista_upgrade(main, info["id"], info["flag"])
+				elif (
+					mode == "ballista"
+					and not _client_tooltip_dismissed
+					and world.structure_placement_at(info["flag"]).get("upgrade_level") == 2
+				):
+					_client_tooltip_dismissed = await _dismiss_upgraded_ballista(main, info["id"])
+					if not _client_tooltip_dismissed:
+						_place_error = "The upgraded ballista selection did not clear on touch"
 		if snapshot_due(main):
 			_write(main, world, me, held, dropped_outside)
 		_observe_arrows(guns)
@@ -209,7 +211,7 @@ func _read_preview(interaction: Interaction, tool: BuildPlacement.Tool) -> float
 	return radius
 
 
-func _try_ballista_upgrade(main: Node, id: int) -> void:
+func _try_ballista_upgrade(main: Node, id: int, flag: Vector2i) -> void:
 	var requested := int(FileAccess.get_file_as_string(probe_out + ".upgrade"))
 	if requested != _upgrade_sent + 1:
 		return
@@ -219,9 +221,38 @@ func _try_ballista_upgrade(main: Node, id: int) -> void:
 		inventory.add(Inventory.WOOD, 30)
 		inventory.add(Inventory.STONE, 24)
 		upgrades.upgrade(id, 2)  # A request to skip Lv 2 must be refused.
+	else:
+		var hud: CanvasLayer = main.get_node("CanvasLayer1")
+		hud.show()
+		var land: LandScore = main.get_node("World/LandScore")
+		land.select_cell(flag)
 	upgrades.upgrade(id, requested)
 	upgrades.upgrade(id, requested)
 	_upgrade_sent = requested
+
+
+func _dismiss_upgraded_ballista(main: Node, id: int) -> bool:
+	var land: LandScore = main.get_node("World/LandScore")
+	var popup: WorldTooltip = main.get_node("CanvasLayer1/TowerUpgrade")
+	if land.selected_tower != id:
+		printerr("ballista dismissal: expected selection %d, got %d" % [id, land.selected_tower])
+		return false
+	if not await wait_for_state(popup.is_visible_in_tree, 1000):
+		printerr("ballista dismissal: max-level popup did not show")
+		return false
+	var viewport := root.get_visible_rect()
+	var point := viewport.get_center()
+	# Use the end of the viewport opposite the anchored card.
+	point.x = viewport.end.x - 1.0 if popup.position.x < point.x else viewport.position.x + 1.0
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = pressed
+		touch.position = root.get_final_transform() * point
+		Input.parse_input_event(touch)
+		Input.flush_buffered_events()
+	return await wait_for_state(
+		func() -> bool: return land.selected_tower == -1 and not popup.is_visible_in_tree(), 1000
+	)
 
 
 func _stage_raider(world: TileMap, me: Node2D) -> void:
@@ -535,16 +566,20 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			if node is CharacterBody2D and str(node.name).is_valid_int():
 				players[str(node.name)] = [node.global_position.x, node.global_position.y]
 	var info := _tower(world, "tower_wood") if world != null else {}
-	var ballista := _tower(world, DefenseStats.BALLISTA) if world != null else {}
+	var ballista := info
 	var level := 0
 	var ballista_hp := 0
 	var upgrade_range := 0.0
+	var ballista_look := false
 	if me != null and not ballista.is_empty():
 		_capture_ballista("--ballista-shot")
 		var placement: Dictionary = world.structure_placement_at(ballista["flag"])
 		level = placement.get("upgrade_level", 0)
 		ballista_hp = main.get_node("World/BuildingHealth").hp(ballista["id"])
-		upgrade_range = main.get_node("World/TowerGuns").firing_range(DefenseStats.BALLISTA, level)
+		upgrade_range = main.get_node("World/TowerGuns").firing_range(DefenseStats.WOOD, level)
+		var marker := world.find_child("LevelMarker", true, false) as Label
+		if marker != null:
+			ballista_look = marker.get_parent().self_modulate == Color(0.64, 0.83, 1.0)
 		if level == 2:
 			_capture_ballista("--upgrade-shot")
 	write_result(
@@ -572,11 +607,12 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 			"late_arrow_seen": _late_arrow_seen,
 			"late_impact_seen": _late_impact_seen,
 			"preview_range": _preview_range,
-			"ballista_preview_range": _ballista_preview_range,
 			"ballista_owner": int(ballista.get("owner", -1)),
 			"ballista_upgrade": level,
+			"client_tooltip_dismissed": _client_tooltip_dismissed,
 			"ballista_hp": ballista_hp,
 			"ballista_range": upgrade_range,
+			"ballista_look": ballista_look,
 			"stone": main.get_node("Inventory").count_of(Inventory.STONE) if main != null else -1,
 			"wood": main.get_node("Inventory").count_of(Inventory.WOOD) if main != null else -1,
 			"soldier_hp": soldier_hp,

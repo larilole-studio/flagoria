@@ -20,8 +20,6 @@ extends Node2D
 ## Points.MOB_KILL_POINTS for its type, once per mob id (no share for earlier
 ## hits). A second award message for that id adds nothing.
 ## Sounds: MobSfx (the Sfx child), driven by `state` and `attacks` changes.
-## Uncharted: on each peer, a mob standing on ground this peer has not generated
-## yet is hidden (visuals only; behaviour, collision and sync are untouched).
 ## Raid: the host's RaidDirector sets a raid cell. Until it is cleared, this
 ## mob walks toward that cell without the home-ground leash, stops to damage a
 ## free-form wall in reach, and stays pinned so the ambient band keeps it. A
@@ -156,6 +154,10 @@ func _process(delta: float) -> void:
 
 
 func _set_sprite_art() -> void:
+	if mob_type == MobCatalog.TRADER:
+		sprite.hframes = 1
+		sprite.vframes = 1
+		sprite.position.y = -11.0
 	sprite.texture = MobCatalog.sheet(mob_type)
 
 
@@ -167,7 +169,8 @@ func _standing_body_rect() -> Rect2:
 
 
 func _set_sprite_frame() -> void:
-	sprite.frame_coords = MobCatalog.frame(anim_name(), facing, anim_time)
+	if mob_type != MobCatalog.TRADER:
+		sprite.frame_coords = MobCatalog.frame(anim_name(), facing, anim_time)
 
 
 func update_chart_visibility() -> void:

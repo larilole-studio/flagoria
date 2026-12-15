@@ -10,6 +10,7 @@ extends RefCounted
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 const PALISADE := "palisade"
+const STONE_WALL := "stone"
 
 
 static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
@@ -53,12 +54,13 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 		_put(out, entry[2], cell_data)
 		order += 1
 	for row: Array in map.free_wall_cells(true):
-		var entry := {"wall": PALISADE}
+		var stone: bool = row.size() == 5 and row[4] == true
+		var entry := {"wall": STONE_WALL if stone else PALISADE}
 		if row[1] > 0:
 			entry["owner"] = row[1]
 		if row[2]:
 			entry["gate"] = true
-		if row[3] < WallBuilder.MAX_HP:
+		if row[3] < (WallBuilder.STONE_HP if stone else WallBuilder.MAX_HP):
 			entry["hp"] = row[3]
 		_put(out, row[0], entry)
 	return out
@@ -68,6 +70,23 @@ static func _on_land(map: _WorldMap, structure: Structure, anchor: Vector2i, tur
 	return StructurePlacer.footprint(Structure.rotated(structure, turns), anchor).keys().all(
 		func(cell: Vector2i) -> bool: return WorldCellQueries.on_land(map, cell)
 	)
+
+
+static func normalize_tower_row(entry: Array) -> Array:
+	if entry[0] != DefenseStats.LEGACY_BALLISTA:
+		return entry
+	var current := entry.duplicate()
+	if current.size() < 8:
+		current.resize(8)
+	if entry.size() < 5:
+		current[4] = 0
+	var old_level: Variant = current[7]
+	var bonus := 20 * clampi(int(old_level), 0, 2) if old_level is int or old_level is float else 0
+	if not (current[6] is int or current[6] is float) or int(current[6]) <= 0:
+		current[6] = DefenseStats.LEGACY_BALLISTA_HP + bonus
+	current[0] = DefenseStats.WOOD
+	current[7] = DefenseStats.BALLISTA_LEVEL
+	return current
 
 
 static func restore(changes: Dictionary, map: _WorldMap) -> int:
@@ -86,7 +105,9 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			var cell = WorldSave.parse_cell(str(key))
 			if cell == null or not entry is Dictionary:
 				continue
-			var structure := StructurePlacer.load_named(str(entry.get("structure", "")))
+			var name := str(entry.get("structure", ""))
+			var blueprint := DefenseStats.WOOD if name == DefenseStats.LEGACY_BALLISTA else name
+			var structure := StructurePlacer.load_named(blueprint)
 			var rotation: Variant = entry.get("rotation", 0)
 			var turns := int(rotation) if rotation is int or rotation is float else 0
 			var raw_upgrade: Variant = entry.get("upgrade_level")
@@ -105,13 +126,18 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						upgrade
 					]
 				)
-			elif entry.get("wall") == PALISADE and WorldCellQueries.on_land(map, cell):
+			elif (
+				entry.get("wall") in [PALISADE, STONE_WALL] and WorldCellQueries.on_land(map, cell)
+			):
+				var stone: bool = entry["wall"] == STONE_WALL
+				var maximum := WallBuilder.STONE_HP if stone else WallBuilder.MAX_HP
 				walls.append(
 					[
 						cell,
 						int(entry.get("owner", 0)),
 						entry.get("gate") == true,
-						int(entry.get("hp", WallBuilder.MAX_HP))
+						int(entry.get("hp", maximum)),
+						stone
 					]
 				)
 	placed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])

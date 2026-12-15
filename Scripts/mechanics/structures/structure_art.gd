@@ -74,10 +74,9 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 	match kind:
 		"castle":
 			_attach_castle(id, top_left, owner, turns)
-		TOWER, DefenseStats.BALLISTA:
+		TOWER:
 			_attach_tower(id, top_left)
 			update_owner(id, owner, kind)
-			_sprites[id].self_modulate = tower_tint(kind)
 			set_tower_level(id, 0)
 		"mine", "sawmill":
 			_remember_production(id, kind == "mine", top_left, turns)
@@ -128,7 +127,10 @@ func has_sprite(id: int) -> bool:
 
 
 func set_tower_level(id: int, level: int) -> void:
-	set_level_marker(_sprites.get(id), level, Vector2(32, 2))
+	var sprite: Sprite2D = _sprites.get(id)
+	if sprite != null:
+		sprite.self_modulate = tower_tint(level)
+		set_level_marker(sprite, level, Vector2(32, 2))
 
 
 func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -> void:
@@ -142,10 +144,10 @@ func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -
 		label.position = offset
 		label.rotation = -sprite.rotation
 		label.z_index = 2
-		label.modulate = sprite.self_modulate
 		label.add_theme_font_size_override("font_size", 10)
 		label.add_theme_constant_override("outline_size", 3)
 		sprite.add_child(label)
+	label.modulate = sprite.self_modulate
 	label.text = "Lv %d" % (level + 1)
 
 
@@ -160,7 +162,7 @@ func _update_badge(id: int, kind: String, owner: int, production: AnimatedSprite
 	if production != null:
 		sprite = production
 		mount = production.offset + (MINE_BADGE if kind == "mine" else MILL_BADGE)
-	elif kind == TOWER or kind == DefenseStats.BALLISTA:
+	elif kind == TOWER:
 		sprite = _sprites.get(id)
 		mount = TOWER_BADGE
 	else:
@@ -232,8 +234,8 @@ static func tower_texture(owner: int) -> Texture2D:
 			return TOWER_RED
 
 
-static func tower_tint(kind: String) -> Color:
-	return Color(0.64, 0.83, 1.0) if kind == DefenseStats.BALLISTA else Color.WHITE
+static func tower_tint(level: int) -> Color:
+	return Color(0.64, 0.83, 1.0) if level == DefenseStats.BALLISTA_LEVEL else Color.WHITE
 
 
 static func tower_position(map: TileMap, top_left: Vector2i) -> Vector2:

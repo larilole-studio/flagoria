@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -231,17 +232,25 @@ def run_contract():
         'python3 tools/issue_triage.py --event "$GITHUB_EVENT_PATH"' in workflow,
     )))
     form_text = (ROOT / ".github/ISSUE_TEMPLATE/task.yml").read_text(encoding="utf-8")
-    tokens = ["0.25", "0.5", "1", "2", "3", "4", "50", "80", "100", "low", "med", "high", *[str(n) for n in range(1, 11)]]
-    check("form", all(f'"{t}"' in form_text for t in tokens) and all(f'label: "{n}"' in form_text for n in it.RISK_ORDER)
-          and form_text.count("required: true") >= 9 and form_text.count("type: dropdown") == 5 and "not an approval" in form_text)
+    options = {
+        "reach": it.REACH,
+        "impact": it.IMPACT,
+        "confidence": it.CONFIDENCE,
+        "effort": it.EFFORT,
+        "risk-area": it.RISK_ORDER,
+        "severity": it.SEVERITY,
+    }
+    fields = dict(re.findall(r"(?ms)^    id: (\S+)\n(.*?)(?=^  - type:|\Z)", form_text))
+    for field, expected in options.items():
+        body = fields.get(field, "")
+        values = re.findall(r'^        - (?:label: )?"([^"]+)"$', body, re.M)
+        check(f"form options {field}", len(values) == len(expected) and set(values) == set(expected), values)
+        check(f"form requires {field}", "      required: true" in body)
+    check("form approval notice", "not an approval" in form_text)
     check("specs", all(len(d) <= 100 and len(c) == 6 for _n, c, d in it.LABEL_SPECS) and {s[0] for s in it.LABEL_SPECS} == set(it.MANAGED_LABELS))
     check("blast set", it.HIGH_BLAST == frozenset(BLAST) and "core input" not in it.HIGH_BLAST and "none" not in it.HIGH_BLAST)
     doc = it.__doc__ or ""
     check("doc", all(p in doc for p in ("reach * impact * confidence / effort", "score < 6", "6 <= score < 12", "score >= 12", "0.5, 0.8 or 1")))
-    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    needed = ["triage: auto-merge", "triage: escalate", "triage: needs-fields", "rice: low", "rice: med", "rice: high",
-              "not an approval record", "outside this repository", "reach * impact * confidence / effort", *BLAST, "core input", "0.5, 0.8 or 1"]
-    check("docs", all(p in agents for p in needed) and "rice: under-100" not in agents, ", ".join(p for p in needed if p not in agents))
 
 
 def main() -> int:

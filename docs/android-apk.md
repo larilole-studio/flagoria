@@ -4,9 +4,13 @@ A manual run of the `android-apk` workflow on `main` exports a debug-signed Andr
 
 These are test builds, debug-exported and signed with the project's stable test key. The key is stored as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` repository secrets; a manual run fails if any of them is missing. Each build gets a higher Android version code (the workflow run number plus one), so a newer build installs over an older one. The workflow logs the APK's signing certificate SHA-256 and fails if it does not match the configured key.
 
+Closing a GitHub milestone also publishes the next Android test pre-release from `main`. Closing milestones requires triage or write access to the repository.
+
 Builds use the Godot 4.7.2 prebuilt Android template (target SDK 36, Android 16) and run on Android 7.0 (API 24) and newer.
 
 ## Install on a phone
+
+Published Android test builds check for updates at launch. When the game finds a newer test APK, choose **Update** to open its download or **Later** to dismiss the prompt. Download and open the APK, then confirm the install in Android. Updating in place requires the same signing key and a higher Android version code.
 
 1. On the phone, open the repository's **Releases** page and pick the newest pre-release.
 2. Under **Assets**, tap `flagoria-<tag>-<sha>.apk` (for example `flagoria-v1.4.0-test.3-f3ea9bd.apk`; the short SHA also appears in the release notes) to download it.

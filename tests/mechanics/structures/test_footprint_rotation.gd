@@ -235,7 +235,7 @@ func _check_requested_turns(host: Node, joiner: Node, peer_id: int) -> bool:
 
 func _test_structure_rotation_allowed_turns() -> int:
 	print("-- test_structure_rotation_allowed_turns")
-	for kind: StringName in [&"castle", &"mine", &"sawmill", &"tower", &"ballista", &"barracks"]:
+	for kind: StringName in [&"castle", &"mine", &"sawmill", &"tower", &"barracks"]:
 		var expected := [0] if kind in [&"castle", &"mine", &"sawmill"] else [0, 1, 2, 3]
 		if FootprintOrientation.allowed_turns(kind) != expected:
 			printerr("FAIL structure_rotation_allowed_turns: %s wanted %s" % [kind, expected])

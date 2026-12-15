@@ -21,11 +21,11 @@ held by another peer, mobs, or nobody are protected.
 
 1. Stand near a construction and open Buildings. Tap the compact Demolish
    button to the right of the radial once. The X icon sits beside the label.
-   The radial closes and the armed tooltip with Cancel appears at the hero,
+   The radial closes and a bottom-center hint with Cancel appears,
    including when you start from Sword.
 2. Press the base of a reachable construction you own. The footprint is
-   highlighted in red and the tooltip follows the target, showing its refund
-   with resource icons or the reason it cannot be removed.
+   highlighted in red. The bottom strip shows the icon-first refund or the
+   reason the construction cannot be removed.
 3. Lift to remove the highlighted construction and collect the refund. Drag
    away before lifting to abort the press. The tool stays armed for another
    target. Tap Cancel to disarm.
@@ -36,8 +36,8 @@ held by another peer, mobs, or nobody are protected.
   The drive uses the in-game wood grant, walks out of the starting castle, and
   places a tower using the Buildings picker. It returns to Sword, arms Demolish
   with one tap, checks Cancel and drag-to-abort, then removes the tower with a
-  touch and verifies the five-wood refund. `WorldTooltipBounds.check` checks
-  Cancel in the armed and refund states.
+  touch and verifies the five-wood refund. The drive checks that the hint, Cancel and refund strip stay at the bottom
+  edge and clear of the target.
 - **Proof.** `demolish-control` shows the compact button beside the open
   Buildings radial. `demolish-armed` shows the hint and Cancel, `demolish-targeted`
   shows the highlighted footprint and the refund icon with +5, and `demolish-gone` shows

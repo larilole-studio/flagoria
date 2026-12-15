@@ -9,12 +9,13 @@ func _test_mob_sfx_clips() -> int:
 	print("-- test_mob_sfx_clips")
 	var fail := 0
 	for t in MobCatalog.names():
-		if not MobSfx.SOUNDS.has(t) or not MobSfx.MOB_VOLUME_DB.has(t):
+		var bank: String = MobCatalog.SLIME if t == MobCatalog.SPITTER else t
+		if not MobSfx.SOUNDS.has(bank) or not MobSfx.MOB_VOLUME_DB.has(bank):
 			printerr("FAIL mob_sfx_clips: %s has no sounds or no volume offset" % t)
 			fail += 1
 			continue
 		for event in MobSfx.EVENTS:
-			var clips: Array = MobSfx.SOUNDS[t].get(event, [])
+			var clips: Array = MobSfx.SOUNDS[bank].get(event, [])
 			if clips.is_empty():
 				printerr("FAIL mob_sfx_clips: %s has no %s clips" % [t, event])
 				fail += 1
@@ -29,7 +30,7 @@ func _test_mob_sfx_clips() -> int:
 						"FAIL mob_sfx_clips: %s %s clip %s missing or empty" % [t, event, clip]
 					)
 					fail += 1
-				elif not wav.resource_path.get_file().begins_with("%s_%s_" % [t, event]):
+				elif not wav.resource_path.get_file().begins_with("%s_%s_" % [bank, event]):
 					printerr("FAIL mob_sfx_clips: %s %s maps to %s" % [t, event, wav.resource_path])
 					fail += 1
 	# The crab clips are 1-3.6 dB quieter than the others; its offset makes up some of it.
@@ -62,7 +63,8 @@ func _test_mob_sfx_clips() -> int:
 		root.add_child(mob)
 		for event in MobSfx.EVENTS:
 			var p: AudioStreamPlayer2D = mob.sfx.get_node(event)
-			var want: float = MobSfx.VOLUME_DB[event] + MobSfx.MOB_VOLUME_DB[t]
+			var bank: String = MobCatalog.SLIME if t == MobCatalog.SPITTER else t
+			var want: float = MobSfx.VOLUME_DB[event] + MobSfx.MOB_VOLUME_DB[bank]
 			if (
 				p.bus != &"SFX"
 				or not is_equal_approx(p.volume_db, want)

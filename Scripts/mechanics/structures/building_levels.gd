@@ -18,7 +18,6 @@ const PROFILES := {
 		"output": &"sawmill.wood_per_cycle",
 	},
 	DefenseStats.WOOD: {"costs": TOWER_COSTS},
-	DefenseStats.BALLISTA: {"costs": TOWER_COSTS},
 }
 
 

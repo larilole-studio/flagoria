@@ -4,7 +4,6 @@ extends RefCounted
 
 const FOOTPRINT_KIND := {
 	BuildPlacement.Tool.TOWER: BuildCosts.TOWER,
-	BuildPlacement.Tool.BALLISTA: BuildCosts.BALLISTA,
 	BuildPlacement.Tool.CASTLE: BuildCosts.CASTLE,
 	BuildPlacement.Tool.BARRACKS: BuildCosts.BARRACKS,
 	BuildPlacement.Tool.MINE: BuildCosts.MINE,
@@ -14,23 +13,23 @@ const TOOL_TIPS := {
 	BuildPlacement.Tool.CUT: "Cut",
 	BuildPlacement.Tool.PLANK: "Bridge",
 	BuildPlacement.Tool.TOWER: "Tower",
-	BuildPlacement.Tool.BALLISTA: "Ballista",
 	BuildPlacement.Tool.CASTLE: "Castle",
 	BuildPlacement.Tool.BARRACKS: "Barracks",
 	BuildPlacement.Tool.MINE: "Mine",
 	BuildPlacement.Tool.SAWMILL: "Sawmill",
 	BuildPlacement.Tool.WALL: "Wall",
 	BuildPlacement.Tool.DEMOLISH: "Demolish",
+	BuildPlacement.Tool.WALL_UPGRADE: "Stone wall",
 }
 const DESCRIPTIONS := {
 	BuildPlacement.Tool.PLANK: "Span water with a wooden crossing.",
 	BuildPlacement.Tool.WALL: "Place a starter, then extend the wall from its tip.",
 	BuildPlacement.Tool.TOWER: "Fires at enemies within range.",
-	BuildPlacement.Tool.BALLISTA: "A stone tower with longer range and heavier shots.",
 	BuildPlacement.Tool.CASTLE: "Claim and defend nearby land.",
 	BuildPlacement.Tool.BARRACKS: "Train soldiers at the gate.",
 	BuildPlacement.Tool.MINE: "Produces stone when placed next to a rock.",
 	BuildPlacement.Tool.SAWMILL: "Produces wood when placed next to a tree.",
+	BuildPlacement.Tool.WALL_UPGRADE: "Tap a wood wall you own to reinforce it with stone.",
 	BuildPlacement.Tool.DEMOLISH: "Remove a construction you own and recover part of its cost.",
 }
 
@@ -44,7 +43,7 @@ static func picker_tools() -> Array[BuildPlacement.Tool]:
 		BuildPlacement.Tool.BARRACKS,
 		BuildPlacement.Tool.MINE,
 		BuildPlacement.Tool.SAWMILL,
-		BuildPlacement.Tool.BALLISTA,
+		BuildPlacement.Tool.WALL_UPGRADE,
 		BuildPlacement.Tool.DEMOLISH,
 	]
 
@@ -79,19 +78,23 @@ static func placement_kind(tool: BuildPlacement.Tool) -> StringName:
 			return BuildCosts.WALL_BLOCK
 		BuildPlacement.Tool.DEMOLISH:
 			return &"demolish"
+		BuildPlacement.Tool.WALL_UPGRADE:
+			return BuildCosts.WALL_UPGRADE
 	return footprint_kind(tool)
 
 
 static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
 	var title := tip(tool)
 	var icon := title.to_lower()
-	if tool == BuildPlacement.Tool.BALLISTA:
-		icon = "tower"
-	elif tool == BuildPlacement.Tool.PLANK:
+	if tool == BuildPlacement.Tool.PLANK:
 		icon = "plank"  # the picker art keeps its pick_plank_* file names
+	elif tool == BuildPlacement.Tool.WALL_UPGRADE:
+		icon = "wall"
 	var art := RoundHudStyle.texture("pick_" + icon + "_normal")
 	var kind := placement_kind(tool)
 	var cost := BuildCosts.price(kind) if BuildCosts.has_price(kind) else Vector2i.ZERO
+	if tool == BuildPlacement.Tool.WALL_UPGRADE:
+		cost = BuildCosts.WALL_UPGRADE_PRICE
 	return RadialMenu.Entry.new(title, art, DESCRIPTIONS[tool], cost)
 
 
@@ -108,6 +111,43 @@ static func open_picker(picker: RadialMenu, inventory: Inventory) -> void:
 		radial_entry(BuildPlacement.Tool.DEMOLISH),
 		inventory
 	)
+
+
+static func make_demolish_prompt(
+	hud: CanvasLayer, theme: Theme, on_cancel: Callable
+) -> PanelContainer:
+	var prompt := PanelContainer.new()
+	prompt.name = "DemolishPrompt"
+	prompt.theme = theme
+	prompt.theme_type_variation = &"KeyboardPanel"
+	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt.hide()
+	hud.add_child(prompt)
+	prompt.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 4
+	)
+	prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+	var row := HBoxContainer.new()
+	row.name = "Actions"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt.add_child(row)
+	var hint := Label.new()
+	hint.text = "Tap an owned building to demolish"
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(hint)
+	var cancel := Button.new()
+	cancel.name = "Cancel"
+	cancel.add_to_group(&"precise_hud_hit")
+	cancel.text = "Cancel"
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.add_theme_font_size_override("font_size", 11)
+	cancel.custom_minimum_size.y = 24
+	cancel.pressed.connect(on_cancel)
+	row.add_child(cancel)
+	return prompt
 
 
 static func snap_run(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:

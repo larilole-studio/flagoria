@@ -19,11 +19,13 @@ func run() -> void:
 		return
 	var cell := map.local_to_map(map.to_local(merchant.global_position))
 
-	step("walk to the trader and open the offer in Interact mode")
+	step("walk to the striped merchant wagon")
 	var actor := hero() as CharacterBody2D
 	if not await _approach(map, cell, actor, merchant):
 		_fail("could not reach the trader")
 		return
+	await snapshot("trader-wagon")
+	step("open the offer in Interact mode")
 	await toggle_mode()
 	await tap_cell(cell)
 	await _trade(cell)

@@ -5,6 +5,7 @@
 | `mob_slime_sheet.png` | slime (grass) |
 | `mob_crab_sheet.png` | beach crab (sand) |
 | `mob_piglet_sheet.png` | boar piglet (grass) |
+| `trader_wagon.png` | stationary merchant wagon (32x24) |
 | `fx_puff.png` | shared death puff, 4 frames of 16x16 (64x16) |
 
 ## Sheet layout
@@ -20,10 +21,11 @@ down, left, right, up.
 | 8-11 | idle | 0-1 | 2.5 |
 | 12-15 | hurt | 0-1 (white flash, recoil) | 10 |
 
-The frame layout is the same for every mob and lives in
-`Scripts/mechanics/mobs/mob_catalog.gd`. Each mob type names exactly one sheet path there, so a
+The frame layout is shared by animated mobs and lives in
+`Scripts/mechanics/mobs/mob_catalog.gd`. Each animated mob type names one sheet path there, so a
 recoloured sheet (for example a different crab shell colour) is a file swap:
-replace the PNG with the same name, or change that one path.
+replace the PNG with the same name, or change that one path. The stationary
+trader uses a single image anchored at the wheels.
 
 ## Provenance and licence
 

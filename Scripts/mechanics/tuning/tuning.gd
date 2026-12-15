@@ -32,17 +32,8 @@ static func _static_init() -> void:
 	_add(
 		&"building.tower_wood",
 		BUILDING,
-		"Wooden tower wood",
+		"Defense tower wood",
 		DefenseStats.TYPES[DefenseStats.WOOD]["cost"].x,
-		0,
-		100,
-		1
-	)
-	_add(
-		&"building.ballista_stone",
-		BUILDING,
-		"Stone ballista stone",
-		DefenseStats.TYPES[DefenseStats.BALLISTA]["cost"].y,
 		0,
 		100,
 		1
@@ -59,17 +50,8 @@ static func _static_init() -> void:
 	_add(
 		&"building_hp.tower_wood",
 		BUILDINGS,
-		"Wooden tower health",
+		"Defense tower health",
 		DefenseStats.TYPES[DefenseStats.WOOD]["health"],
-		1,
-		300,
-		1
-	)
-	_add(
-		&"building_hp.tower_ballista",
-		BUILDINGS,
-		"Stone ballista health",
-		DefenseStats.TYPES[DefenseStats.BALLISTA]["health"],
 		1,
 		300,
 		1
