@@ -30,14 +30,7 @@ func _ready() -> void:
 func present(price: Vector2i, feedback: Array = []) -> void:
 	quoted = price
 	_exchange.accessibility_name = "Trade, %d wood for %d stone" % [price.x, price.y]
-	ResourceAmounts.set_resource_line(
-		_quote,
-		(
-			ResourceAmounts.resource_amount("log", str(price.x))
-			+ [" → "]
-			+ ResourceAmounts.resource_amount("stone", str(price.y))
-		)
-	)
+	ResourceAmounts.set_resource_line(_quote, ResourceAmounts.trade_offer(price))
 	_feedback.visible = not feedback.is_empty()
 	if _feedback.visible:
 		ResourceAmounts.set_resource_line(_feedback, feedback)

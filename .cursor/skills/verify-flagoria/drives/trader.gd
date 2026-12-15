@@ -19,14 +19,18 @@ func run() -> void:
 		return
 	var cell := map.local_to_map(map.to_local(merchant.global_position))
 
-	step("walk to the striped merchant wagon")
+	step("walk to the striped merchant wagon with Sword equipped")
 	var actor := hero() as CharacterBody2D
 	if not await _approach(map, cell, actor, merchant):
 		_fail("could not reach the trader")
 		return
-	await snapshot("trader-wagon")
-	step("open the offer in Interact mode")
-	await toggle_mode()
+	var interaction := current_scene.get_node("World/Interaction") as Interaction
+	if interaction.mode != Interaction.Mode.COMBAT:
+		_fail("the trader drive did not start in Sword mode")
+		return
+	await snapshot("in-reach-offer-hint")
+
+	step("tap the trader with Sword equipped")
 	await tap_cell(cell)
 	await _trade(cell)
 
@@ -59,13 +63,20 @@ func _trade(cell: Vector2i) -> void:
 	):
 		_fail("the unaffordable trade changed the balance")
 		return
-	await snapshot("insufficient-wood")
+	await snapshot("sword-mode-offer")
 
-	step("fund the trade and reopen the offer")
+	step("fund the trade and reopen it with a desktop click in Sword mode")
 	await click(CLOSE)
 	await grant_resources("AddWood")
-	await tap_cell(cell)
-	if exchange.disabled or shortage.is_visible_in_tree() or not Bounds.check(self, panel, 2):
+	if not await _click_trader(cell):
+		_fail("clicking the trader started an attack aim")
+		return
+	if (
+		not panel.visible
+		or exchange.disabled
+		or shortage.is_visible_in_tree()
+		or not Bounds.check(self, panel, 2)
+	):
 		_fail("the funded offer did not enable trade")
 		return
 	await snapshot("wood-for-stone-offer")
@@ -84,6 +95,23 @@ func _trade(cell: Vector2i) -> void:
 	await snapshot("trade-complete")
 	await click(CLOSE)
 	done(not panel.visible)
+
+
+func _click_trader(cell: Vector2i) -> bool:
+	var map := current_scene.get_node(WORLD_MAP) as TileMap
+	var at := to_window(map, map.map_to_local(cell))
+	var aim := hero().get_node("AttackAim") as AttackAim
+	var aimed := false
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		Input.parse_input_event(event)
+		await process_frame
+		aimed = aimed or aim.aiming
+	return not aimed
 
 
 static func _visible_text(line: RichTextLabel) -> String:

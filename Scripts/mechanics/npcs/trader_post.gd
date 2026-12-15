@@ -140,20 +140,25 @@ func _show_result(refusal: String, stone: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not _panel.visible:
-		return
 	var merchant := trader()
-	if not _in_reach(_interaction.player, merchant):
+	var in_reach := _can_reach_visible_trader(merchant)
+	if merchant != null:
+		var hint := merchant.get_node("OfferHint") as RichTextLabel
+		hint.visible = in_reach and not _panel.visible
+		if hint.visible:
+			var price := offer()
+			if hint.get_meta(&"price", Vector2i(-1, -1)) != price:
+				ResourceAmounts.set_resource_line(hint, ResourceAmounts.trade_offer(price))
+				hint.set_meta(&"price", price)
+	if not in_reach:
 		_panel.hide()
+	if not _panel.visible:
 		return
 	_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
 	_panel.place_at(merchant.get_global_transform_with_canvas() * TOOLTIP_ANCHOR)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _interaction.mode != Interaction.Mode.INTERACT:
-		_finger = -1
-		return
 	if event is InputEventScreenDrag and event.index == _finger:
 		if event.position.distance_to(_start) > Interaction.DRAG_START:
 			_finger = -1
@@ -161,15 +166,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.pressed:
 		_finger = -1
-		if _can_open_at(event.position):
+		if claims_pointer_at(event.position):
 			_finger = event.index
 			_start = event.position
+			get_viewport().set_input_as_handled()
 	elif event.index == _finger:
 		_finger = -1
 		if (
 			not event.canceled
 			and event.position.distance_to(_start) <= Interaction.DRAG_START
-			and _can_open_at(event.position)
+			and claims_pointer_at(event.position)
 		):
 			_panel.present(offer())
 			_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
@@ -177,14 +183,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-func _can_open_at(point: Vector2) -> bool:
+func claims_pointer_at(point: Vector2) -> bool:
 	var merchant := trader()
 	return (
-		_in_reach(_interaction.player, merchant)
-		and merchant.visible
+		_can_reach_visible_trader(merchant)
 		and not _interaction.build.tracks_pointer()
 		and not _interaction.touch_on_hud(point)
 		and PICK_BOX.has_point(merchant.to_local(_interaction.to_world(point)))
+	)
+
+
+func _can_reach_visible_trader(merchant: Mob) -> bool:
+	return (
+		is_instance_valid(_interaction.player)
+		and _in_reach(_interaction.player, merchant)
+		and merchant.visible
 	)
 
 
@@ -217,4 +230,16 @@ func _make_trader(at: Vector2) -> Node:
 	label.add_theme_color_override("font_outline_color", Color("#141b1b"))
 	label.add_theme_constant_override("outline_size", 3)
 	merchant.add_child(label)
+
+	var hint := ResourceAmounts.resource_line(8)
+	hint.name = "OfferHint"
+	hint.position = Vector2(-32, -40)
+	hint.size.x = 64
+	hint.z_as_relative = false
+	hint.z_index = label.z_index
+	hint.theme = label.theme
+	hint.add_theme_color_override("font_outline_color", Color("#141b1b"))
+	hint.add_theme_constant_override("outline_size", 3)
+	hint.hide()
+	merchant.add_child(hint)
 	return merchant
