@@ -163,15 +163,6 @@ func receive_cities(entries: Array) -> void:
 	queue_redraw()
 
 
-func wall_cells() -> Dictionary:
-	## Every city wall cell -> owning tower id (for the minimap).
-	var out := {}
-	for id: int in cities:
-		for cell: Vector2i in cities[id]["walls"]:
-			out[cell] = id
-	return out
-
-
 func _city_from_tower(flags: Array) -> Dictionary:
 	## Flood from the tower's flag cells. Empty when the region escapes to
 	## water or past the map edge, or when no wall barrier bounds it.
