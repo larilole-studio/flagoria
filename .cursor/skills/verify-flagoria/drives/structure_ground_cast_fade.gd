@@ -138,7 +138,7 @@ func _join_settlement() -> bool:
 
 func _peer_matches(map: TileMap, center: Vector2i) -> bool:
 	for plot: Array in PLOTS:
-		var placement := map.structure_placement_at(center + plot[1])
+		var placement: Dictionary = map.structure_placement_at(center + plot[1])
 		if plot[0] == DefenseStats.LEGACY_BALLISTA:
 			if (
 				placement.get("name") != DefenseStats.WOOD
