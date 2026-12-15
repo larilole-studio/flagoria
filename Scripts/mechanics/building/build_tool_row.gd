@@ -23,6 +23,7 @@ const TOOL_TIPS := {
 	BuildPlacement.Tool.SAWMILL: "Sawmill",
 	BuildPlacement.Tool.WALL: "Wall",
 	BuildPlacement.Tool.DEMOLISH: "Demolish",
+	BuildPlacement.Tool.WALL_UPGRADE: "Stone wall",
 }
 const DESCRIPTIONS := {
 	BuildPlacement.Tool.PLANK: "Span water with a wooden crossing.",
@@ -34,6 +35,7 @@ const DESCRIPTIONS := {
 	BuildPlacement.Tool.BARRACKS: "Train soldiers at the gate.",
 	BuildPlacement.Tool.MINE: "Produces stone when placed next to a rock.",
 	BuildPlacement.Tool.SAWMILL: "Produces wood when placed next to a tree.",
+	BuildPlacement.Tool.WALL_UPGRADE: "Tap a wood wall you own to reinforce it with stone.",
 	BuildPlacement.Tool.DEMOLISH: "Remove a construction you own and recover part of its cost.",
 }
 
@@ -49,6 +51,7 @@ static func picker_tools() -> Array[BuildPlacement.Tool]:
 		BuildPlacement.Tool.MINE,
 		BuildPlacement.Tool.SAWMILL,
 		BuildPlacement.Tool.BALLISTA,
+		BuildPlacement.Tool.WALL_UPGRADE,
 		BuildPlacement.Tool.DEMOLISH,
 	]
 
@@ -83,6 +86,8 @@ static func placement_kind(tool: BuildPlacement.Tool) -> StringName:
 			return BuildCosts.WALL_BLOCK
 		BuildPlacement.Tool.DEMOLISH:
 			return &"demolish"
+		BuildPlacement.Tool.WALL_UPGRADE:
+			return BuildCosts.WALL_UPGRADE
 	return footprint_kind(tool)
 
 
@@ -93,9 +98,13 @@ static func radial_entry(tool: BuildPlacement.Tool) -> RadialMenu.Entry:
 		icon = "tower"
 	elif tool == BuildPlacement.Tool.PLANK:
 		icon = "plank"  # the picker art keeps its pick_plank_* file names
+	elif tool == BuildPlacement.Tool.WALL_UPGRADE:
+		icon = "wall"
 	var art := RoundHudStyle.texture("pick_" + icon + "_normal")
 	var kind := placement_kind(tool)
 	var cost := BuildCosts.price(kind) if BuildCosts.has_price(kind) else Vector2i.ZERO
+	if tool == BuildPlacement.Tool.WALL_UPGRADE:
+		cost = BuildCosts.WALL_UPGRADE_PRICE
 	return RadialMenu.Entry.new(title, art, DESCRIPTIONS[tool], cost)
 
 

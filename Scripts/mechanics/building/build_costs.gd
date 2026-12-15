@@ -4,6 +4,8 @@ extends RefCounted
 
 const PLANK := &"plank"
 const WALL_BLOCK := &"wall_block"
+const WALL_UPGRADE := &"wall_upgrade"
+const WALL_UPGRADE_PRICE := Vector2i(0, 4)
 const TOWER := &"tower"
 const BALLISTA := &"ballista"
 const CASTLE := &"castle"
@@ -96,6 +98,16 @@ static func refund(kind: StringName, units := 1) -> Vector2i:
 	var amount := price(kind, units)
 	var share := Tuning.value(&"building.refund_share")
 	return Vector2i(floori(amount.x * share), floori(amount.y * share))
+
+
+static func wall_upgrade_refusal(state: Dictionary, peer_id: int, balance: Vector2i) -> String:
+	if state.is_empty():
+		return "select a wood wall"
+	if state.get("owner") != peer_id:
+		return "wall belongs to another player"
+	if state["family"] != WallSolver.PALISADE:
+		return "already stone"
+	return shortage(balance, WALL_UPGRADE_PRICE)
 
 
 static func balance(inventory: Inventory) -> Vector2i:

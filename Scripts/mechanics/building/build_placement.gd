@@ -2,7 +2,20 @@ class_name BuildPlacement
 extends RefCounted
 ## Tracks Buildings tools, placement previews, wall tips, and demolition taps.
 
-enum Tool { CUT, PLANK, TOWER, CASTLE, GUARD, WALL, BARRACKS, DEMOLISH, MINE, SAWMILL, BALLISTA }
+enum Tool {
+	CUT,
+	PLANK,
+	TOWER,
+	CASTLE,
+	GUARD,
+	WALL,
+	BARRACKS,
+	DEMOLISH,
+	MINE,
+	SAWMILL,
+	BALLISTA,
+	WALL_UPGRADE
+}
 
 const RADIAL_PATH := "BuildingRadial"
 
@@ -70,6 +83,10 @@ func tracks_pointer() -> bool:
 	return BuildToolRow.tracks_pointer(tool)
 
 
+func targets_on_tap() -> bool:
+	return tool in [Tool.DEMOLISH, Tool.WALL_UPGRADE]
+
+
 func set_tool(value: Tool) -> void:
 	wall.reset()
 	tool = value
@@ -133,7 +150,7 @@ func _start_centered_preview() -> void:
 	if _interaction == null or _interaction.mode != Interaction.Mode.INTERACT:
 		return
 	var player := _interaction.player
-	if tool in [Tool.CUT, Tool.DEMOLISH] or player == null or Interaction.player_dead(player):
+	if tool == Tool.CUT or targets_on_tap() or player == null or Interaction.player_dead(player):
 		return
 	if tool == Tool.WALL:
 		wall.start_positioning()
@@ -157,8 +174,8 @@ func _update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
 		clear_preview()
 		return
 	set_cost_cell(cell_at(end_viewport))
-	if tool == Tool.DEMOLISH:
-		_update_demolish_preview(end_viewport)
+	if targets_on_tap():
+		BuildPreview.update_tap_target(_interaction, inventory, _remover, cell_at(end_viewport))
 		return
 	if BuildToolRow.is_footprint(tool):
 		_update_footprint_preview(end_viewport, inventory, BuildToolRow.footprint_kind(tool))
@@ -205,6 +222,9 @@ func commit() -> bool:
 	if tool == Tool.DEMOLISH and (reasons.is_empty() or not _interaction.multiplayer.is_server()):
 		var requests := _interaction.get_node_or_null("../StructureRequests") as StructureRequests
 		ok = requests != null and requests.demolish(cell_at(cost_viewport))
+	elif tool == Tool.WALL_UPGRADE and reasons.is_empty():
+		var requests := _interaction.get_node_or_null("../StructureRequests") as StructureRequests
+		ok = requests != null and requests.place(BuildCosts.WALL_UPGRADE, cells)
 	elif BuildToolRow.is_footprint(tool):
 		ok = _commit_footprint(inventory, BuildToolRow.footprint_kind(tool))
 	elif tool == Tool.PLANK:
@@ -225,9 +245,7 @@ func finish_pointer() -> void:
 func draw_preview(ci: Node2D) -> void:
 	if cells.is_empty() and reasons.is_empty():
 		return
-	BuildPreview.draw_cells(
-		ci, _interaction, cells, cell_ok, tool == Tool.WALL or tool == Tool.DEMOLISH
-	)
+	BuildPreview.draw_cells(ci, _interaction, cells, cell_ok, tool == Tool.WALL or targets_on_tap())
 	if is_footprint_tool(tool) and _snap_valid and cells.size() > 0:
 		BuildPreview.draw_footprint(
 			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns, _placer
@@ -249,24 +267,9 @@ func refresh_hud(pointer_down: bool) -> void:
 	var has_target := not cells.is_empty() or not reasons.is_empty()
 	var rotates := BuildToolRow.can_rotate(tool)
 	var demolish := tool == Tool.DEMOLISH
-	var wall_tool := tool == Tool.WALL
 	_rotate.set_visible(can_show and rotates and has_target)
 	_demolish_prompt.visible = can_show and demolish
-
-	var shows_quote := can_show and tool != Tool.PLANK and (has_target or wall_tool)
-	var parts := BuildPreview.label_parts(self) if shows_quote else []
-	_target_strip.strip.visible = not parts.is_empty()
-	if parts.is_empty():
-		return
-	var refused := not reasons.is_empty() or (wall_tool and not wall.refusal.is_empty())
-	var target := _interaction.get_canvas_transform() * _interaction.cell_center(cost_cell)
-	if demolish:
-		_target_strip.present("Can't demolish" if refused else "Refund", parts, 38, refused, target)
-	elif wall_tool:
-		_target_strip.present("Wall", parts, 74, refused, target)
-	else:
-		var title := ("Can't place " if refused else "Place ") + BuildToolRow.tip(tool).to_lower()
-		_target_strip.present(title, parts, 42 if rotates else 4, refused, target)
+	_target_strip.refresh(self, can_show, has_target, _interaction)
 
 
 func on_mode_changed(mode: Interaction.Mode) -> void:
@@ -283,22 +286,6 @@ func on_multiplayer_changed(mp_on: bool) -> void:
 	_mp_was_on = mp_on
 	if not mp_on:
 		wall.host_disconnected()
-
-
-func _update_demolish_preview(viewport_pos: Vector2) -> void:
-	var cell := cell_at(viewport_pos)
-	var target := _remover.target_at(cell, _interaction.multiplayer.get_unique_id())
-	cells = target["cells"]
-	cell_ok.clear()
-	cell_ok.resize(cells.size())
-	cell_ok.fill(false)
-	reasons.clear()
-	var why: String = target["reason"]
-	if why == "" and not _interaction.in_reach(cell):
-		why = "out of reach"
-	if why != "":
-		reasons.append(why)
-	price = target["refund"] if why == "" else Vector2i.ZERO
 
 
 func _update_plank_preview(
@@ -442,7 +429,10 @@ func _ensure_picker() -> void:
 
 func _pick_tool(value: Tool) -> void:
 	if (
-		(is_footprint_tool(value) or value in [Tool.PLANK, Tool.WALL, Tool.DEMOLISH])
+		(
+			is_footprint_tool(value)
+			or value in [Tool.PLANK, Tool.WALL, Tool.DEMOLISH, Tool.WALL_UPGRADE]
+		)
 		and _interaction.mode != Interaction.Mode.INTERACT
 	):
 		_interaction.set_mode(Interaction.Mode.INTERACT)
