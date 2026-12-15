@@ -23,6 +23,14 @@ biome. See [Map Settings](./map-settings-panel.md).
   spawn on seeds 11, 42, and 99.
 - `test_legacy_island_preset_saves` loads Small, Medium, and Big saves
   without a home radius and checks generated tiles against the old map.
+- `test_boundary_falloff` applies a 64-tile band to seed 42, compares host
+  and client tile predictions after the parameters survive JSON, and checks
+  the water edge, land thinning, unchanged interior altitude and biome IDs,
+  and the zero default when the width is absent.
+- Render the [inner edge band](../../../../docs/biomes.md#inner-edge-band-prototype)
+  on seeds 11, 42, and 99. In the terrain panel, expect open water at the
+  yellow outer guide and islands thinning between the white and yellow guides.
+  The legend reports coverage across the full sampled square.
 - Run `bin/launch.sh drives/home_island.gd --display`. It hosts on seed 11
   with minimum mob density, captures the castle, walks to the home shore, buys and lays planks with
   the build picker, and walks onto the neighbouring island.

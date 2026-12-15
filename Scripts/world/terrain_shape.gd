@@ -21,16 +21,22 @@ func _init(map: _WorldMap) -> void:
 func cell_altitude(cell: Vector2i, biome_id: int) -> float:
 	## Final altitude at a cell: noise, biome bias (biomes on), island and
 	## archipelago shaping. generate_chunk and tools/render_biomes.gd share it.
+	var width := _map.boundary_falloff_tiles
+	var edge_distance := _map.archipelago_world_extent - maxi(absi(cell.x), absi(cell.y))
+	var sea_alt := _map.water_max_alt - 1.0
+	if _map.use_archipelago_preset or width > 0:
+		if edge_distance < 0 or (width > 0 and edge_distance == 0):
+			return sea_alt
 	var alt := _map.altitude.get_noise_2d(cell.x, cell.y)
 	if _map.biome_frequency > 0.0:
 		alt += _map.biome_altitude_bias[biome_id]
-	if _map.use_archipelago_preset:
-		# Size presets shape independent islands within a bounded world.
-		var extent := _map.archipelago_world_extent
-		if maxi(absi(cell.x), absi(cell.y)) > extent:
-			return _map.water_max_alt - 1.0
-		return archipelago_altitude(cell, alt)
-	return archipelago_altitude(cell, island_altitude(cell, alt))
+	if not _map.use_archipelago_preset:
+		alt = island_altitude(cell, alt)
+	alt = archipelago_altitude(cell, alt)
+	if width > 0 and edge_distance < width:
+		var weight := smoothstep(0.0, float(width), float(edge_distance))
+		alt = minf(alt, lerpf(sea_alt, alt, weight))
+	return alt
 
 
 func island_altitude(cell: Vector2i, alt: float) -> float:

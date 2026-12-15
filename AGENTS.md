@@ -52,10 +52,11 @@ Core principles, each with a leaf under `.agents/skills/`, and the existing repo
 - **Fix root causes.** Trace each symptom to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.
 - **Smallest change, never a framework.** Bias toward deletion and the smallest script or edit that solves the problem. Stay within the 1,000-line pull request cap. This is the laziness-protocol leaf.
 
-## Deep-work sessions
+## Workflow entry points
 
-Follow the [deep-work playbook](.cursor/skills/deep-work/SKILL.md).
-Only an explicitly marked lead may spawn workers. Workers and unmarked sessions work without spawning agents.
+- For milestone assignments and handoffs, follow [Deep work](.cursor/skills/deep-work/SKILL.md). Only an explicitly marked lead may spawn workers. Workers and unmarked sessions work without spawning agents.
+- Before committing or opening a PR, read [Bug classification](.cursor/skills/bug-classification/SKILL.md).
+- For gameplay, UI, netcode, or pre-PR checks, start with [Verify Flagoria](.cursor/skills/verify-flagoria/SKILL.md).
 
 ## New issue format
 
@@ -102,7 +103,6 @@ The routing labels from `tools/issue_triage.py` do not grant approval.
 - Run `tools/verify.sh` before opening a pull request.
 - CI time is weighed, not capped. Each new test, verify step or CI job states its expected time cost in the pull request (template line "Time cost").
 - Where code goes: [docs/architecture.md](docs/architecture.md) maps every script to its module and its target folder, and says where new scripts, data, tests and tools go.
-- For scripted verification recipes (launch, doctor, drive, evidence), use `.cursor/skills/verify-flagoria/` when that skill is present. The feature map under that skill is the index of what to open and drive.
 - Agent context budget (deterministic): start from `.cursor/skills/verify-flagoria/brief.template.md`, fill only its fields, and keep the brief under the caps enforced by `python3 tools/agent_budget.py check-brief FILE`. Before Ready, write a receipt and run `python3 tools/agent_budget.py check-receipt FILE --brief BRIEF`. PR bodies must keep the `Verify: once` and `Drive: …` lines; `tools/pr_hygiene.py` fails without them. Never `find`/`curl` Godot mid-task; run `./tools/ensure_godot.sh` once if doctor says it is missing.
 - Every new player-facing mechanic (a new choppable, a tower, a wall type, a city rule) adds its feature file `.cursor/skills/verify-flagoria/features/<feature>.md` and its index line in `features/README.md` in the same pull request. It also adds a drive under `.cursor/skills/verify-flagoria/drives/` when a player can reach the feature in a running game. Before each checkpoint in #253's gate, a verification maintenance pass checks the skill against the game. The rule and the pass are described in [docs/architecture.md](docs/architecture.md#rules).
 - Before a pull request is Ready: run that feature's drive locally under xvfb (`./.cursor/skills/verify-flagoria/bin/launch.sh drives/<name>.gd --display`, using the feature file's `Drive:` line), compare the screenshots to the screens the feature file promises, fix mismatches, and attach the screenshots on the pull request (or point at the CI `drive-screenshots` artifact). Pull requests that are not player-facing skip the drive and say so under Feature file. Record the one-pass Verify/Drive receipt lines in the PR body.

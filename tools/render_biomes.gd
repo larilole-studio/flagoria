@@ -14,6 +14,7 @@ extends SceneTree
 ## Usage:
 ##   godot --headless --path . --script res://tools/render_biomes.gd -- \
 ##     [--seed=42] [--preset=sample|home|medium] [--freq=0.003] \
+##     [--boundary-falloff=0] \
 ##     [--size=4096] [--step=8] [--out=res://artifacts/out/biomes]
 
 const BIOME_NAMES := {
@@ -42,6 +43,8 @@ const BIRCH := Color("1a5c28")
 const BUSH := Color("d9a521")
 const FLOWER := Color("ff4fd8")
 const STONES := Color("6e6a80")
+const OUTER_BOUND := Color.YELLOW
+const INNER_BOUND := Color.WHITE
 const LEGEND_W := 24
 ## Side, in tiles, of each per-biome close-up (drawn at 1 tile per pixel).
 const CLOSE_UP := 256
@@ -56,6 +59,7 @@ func _args() -> Dictionary:
 	var a := {
 		"seed": "42",
 		"preset": "sample",
+		"boundary-falloff": "0",
 		"size": "4096",
 		"step": "8",
 		"out": "res://artifacts/out/biomes"
@@ -90,6 +94,16 @@ func _run() -> void:
 	var size := int(a["size"])
 	var step := maxi(1, int(a["step"]))
 	var out_prefix: String = a["out"]
+	var width_arg: String = a["boundary-falloff"]
+	if not width_arg.is_valid_int() or int(width_arg) < 0:
+		printerr("error: --boundary-falloff must be a non-negative integer in tiles")
+		quit(2)
+		return
+	p.boundary_falloff_tiles = int(width_arg)
+	if p.boundary_falloff_tiles > 0 and p.archipelago_world_extent == 0:
+		printerr("error: --boundary-falloff requires --preset=home or --preset=medium")
+		quit(2)
+		return
 	if freq <= 0.0:
 		printerr("error: --freq must be > 0 (biome_frequency 0 turns biomes off)")
 		quit(2)
@@ -205,6 +219,13 @@ func _run() -> void:
 	var combo := Image.create(
 		maxi(n * 3 + PAD * 3 + LEGEND_W, row_w), top_h + PAD + CLOSE_UP, false, Image.FORMAT_RGB8
 	)
+	# Annotate after coverage, terrain counts and close-up selection have sampled the map.
+	var band_width: int = world.boundary_falloff_tiles
+	if band_width > 0:
+		_mark_bound(
+			terrain_img, p.archipelago_world_extent - band_width, size / 2, step, INNER_BOUND
+		)
+		_mark_bound(terrain_img, p.archipelago_world_extent, size / 2, step, OUTER_BOUND)
 	combo.fill(Color.BLACK)
 	combo.blit_rect(biome_img, Rect2i(0, 0, n, n), Vector2i(0, 0))
 	combo.blit_rect(terrain_img, Rect2i(0, 0, n, n), Vector2i(n + PAD, 0))
@@ -227,6 +248,11 @@ func _run() -> void:
 		"seed=%d preset=%s biome_frequency=%s area=%dx%d tiles step=%d\n"
 		% [seed_v, a["preset"], str(freq), size, size, step]
 	)
+	if band_width > 0:
+		legend += (
+			"boundary falloff: %d tiles; terrain guides: yellow outer edge, white inner edge\n"
+			% band_width
+		)
 	legend += (
 		"left to right: biome map, terrain (water/sand/swamp/grass/hills), plants (tree #%s, bushy tree #%s, pine #%s, bush #%s, flower #%s, stones #%s, bare land #%s), swatches top to bottom\n"
 		% [
@@ -313,6 +339,23 @@ func _run() -> void:
 		return
 	print("BIOME_COVERAGE_OK")
 	quit(0)
+
+
+func _mark_bound(image: Image, extent: int, half_size: int, step: int, color: Color) -> void:
+	var lo := roundi(float(half_size - extent) / step)
+	var hi := roundi(float(half_size + extent) / step)
+	var span := hi - lo + 1
+	var frame := Rect2i(Vector2i.ZERO, image.get_size())
+	var edges := [
+		Rect2i(lo, lo, span, 1),
+		Rect2i(lo, hi, span, 1),
+		Rect2i(lo, lo, 1, span),
+		Rect2i(hi, lo, 1, span)
+	]
+	for edge: Rect2i in edges:
+		var visible := edge.intersection(frame)
+		if visible.has_area():
+			image.fill_rect(visible, color)
 
 
 func _terrain_color(world, p: MapGenParams, cell: Vector2i, b: int) -> Color:
