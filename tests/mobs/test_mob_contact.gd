@@ -13,7 +13,7 @@ func _test_mob_contact() -> int:
 	scene.world_params = _spawn_params(42, 0.003)
 	world.apply_map_params(scene.world_params)
 	scene.spawn_mobs()
-	var mobs: Array = scene.get_node("World/Mobs").mobs()
+	var mobs := _contact_mobs(scene.get_node("World/Mobs"))
 	var player := _contact_player(scene.get_node("World"))
 	var health: PlayerHealth = player.get_node("Health")
 	var dt := 1.0 / 45.0
@@ -110,12 +110,12 @@ func _test_mob_contact_two_players() -> int:
 	var budget := WaitBudget.new(30000)
 	while budget.has_time() and OS.is_process_running(pid):
 		player = scene.get_node("World").get_node_or_null(str(scene.multiplayer.get_unique_id()))
-		if player and scene.world_params and not mobs_node.mobs().is_empty():
+		if player and scene.world_params and not _contact_mobs(mobs_node).is_empty():
 			break
 		await process_frame
 	var mob: Mob = null
-	if player and scene.world_params and not mobs_node.mobs().is_empty():
-		mob = mobs_node.mobs()[0]
+	if player and scene.world_params and not _contact_mobs(mobs_node).is_empty():
+		mob = _contact_mobs(mobs_node)[0]
 	if mob == null:
 		printerr("FAIL mob_contact_two_players no player or mobs on the client")
 		fail += 1
@@ -142,3 +142,7 @@ func _test_mob_contact_two_players() -> int:
 	if fail == 0:
 		print("PASS test_mob_contact_two_players (%s)" % mob.name)
 	return fail
+
+
+func _contact_mobs(spawner: MobSpawner) -> Array:
+	return spawner.mobs().filter(func(mob: Mob) -> bool: return not mob is Spitter)

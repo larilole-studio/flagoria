@@ -105,9 +105,12 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/mobs/mob.gd`
 - `Scripts/mechanics/mobs/mob_catalog.gd`
+- `Scripts/mechanics/mobs/mob_projectiles.gd`
 - `Scripts/mechanics/mobs/mob_spawner.gd`
+- `Scripts/mechanics/mobs/mob_spit_projectile.gd`
 - `Scripts/mechanics/mobs/raid_director.gd`
 - `Scripts/mechanics/mobs/raid_step.gd`
+- `Scripts/mechanics/mobs/spitter.gd`
 
 #### `npcs/`
 
