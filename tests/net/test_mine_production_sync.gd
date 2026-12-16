@@ -161,7 +161,7 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 
 	var late_requests: StructureRequests = late.get_node("World/StructureRequests")
 	var replicas := [host_requests, requests, late_requests]
-	if not _chain_balances(replicas, 0):
+	if not _chain_balances(replicas, Vector2i.ZERO):
 		printerr("production chains: starting balances differ after placement")
 		return false
 	WorldChunks.refresh(map, 24.0)
@@ -171,7 +171,7 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 	if (
 		not await _join_production_world(host, late, port)
 		or not await wait_until(_chain_phase.bind(replicas, sites, 24.0), 5000)
-		or not _chain_balances(replicas, 0)
+		or not _chain_balances(replicas, Vector2i.ZERO)
 	):
 		printerr("production chains: late replica must join at 24 seconds with no output")
 		return false
@@ -183,19 +183,20 @@ func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
 	var map: TileMap = replicas[0].map
 	for replica: StructureRequests in replicas.slice(1):
 		WorldChunks.refresh(replica.map, 120.0)
-	if not _chain_phase(replicas, sites, 24.0) or not _chain_balances(replicas, 0):
+	if not _chain_phase(replicas, sites, 24.0) or not _chain_balances(replicas, Vector2i.ZERO):
 		printerr("production chains: client clocks changed phase or granted output")
 		return false
 	WorldChunks.refresh(map, 5.5)
 	if (
-		not await wait_until(_chain_phase.bind(replicas, sites, 59.5), 5000)
-		or not _chain_balances(replicas, 0)
+		not await wait_until(_chain_phase.bind(replicas, sites, 29.5), 5000)
+		or not _chain_balances(replicas, Vector2i.ZERO)
 	):
 		printerr("production chains: output arrived before the cycle completed or phase stalled")
 		return false
 	WorldChunks.refresh(map, 0.5)
 	var paid := await wait_until(
-		func() -> bool: return _chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, 4),
+		func() -> bool:
+			return _chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, Vector2i(6, 4)),
 		5000
 	)
 	if not paid:
@@ -214,7 +215,7 @@ func _place_client_chains(
 	map.generate_chunk(map.map_to_local(saw_site))
 	map.set_cell(1, saw_site + Vector2i.DOWN, TileCatalog.SOURCE_ID, TileCatalog.TREE)
 	requests.inventory.add(Inventory.WOOD, 15)
-	requests.inventory.add(Inventory.STONE, 15)
+	requests.inventory.add(Inventory.STONE, 8)
 	for i in sites.size():
 		var site := sites[i]
 		var kind: StringName = [BuildCosts.MINE, BuildCosts.SAWMILL][i]
@@ -261,13 +262,13 @@ func _chain_phase(peers: Array, sites: Array[Vector2i], elapsed: float) -> bool:
 	return true
 
 
-func _chain_balances(peers: Array, owner_output: int) -> bool:
+func _chain_balances(peers: Array, owner_output: Vector2i) -> bool:
 	for i in peers.size():
 		var inventory: Inventory = peers[i].inventory
-		var expected := owner_output if i == 1 else 0
+		var expected := owner_output if i == 1 else Vector2i.ZERO
 		if (
-			inventory.count_of(Inventory.STONE) != expected
-			or inventory.count_of(Inventory.WOOD) != expected
+			inventory.count_of(Inventory.WOOD) != expected.x
+			or inventory.count_of(Inventory.STONE) != expected.y
 		):
 			return false
 	return true

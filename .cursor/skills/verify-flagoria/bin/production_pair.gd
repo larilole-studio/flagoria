@@ -127,6 +127,7 @@ func play_joiner() -> bool:
 		inventory.add(Inventory.STONE, 999)
 	var input := Inventory.WOOD if is_mine() else Inventory.STONE
 	var starting_input := inventory.count_of(input)
+	var price := 15 if is_mine() else 8
 	var output := inventory.count_of(output_resource())
 	await click(BUILDINGS)
 	await snapshot("client-picker")
@@ -136,7 +137,7 @@ func play_joiner() -> bool:
 		func() -> bool:
 			return (
 				placement(map).get("owner") == get_multiplayer().get_unique_id()
-				and inventory.count_of(input) == starting_input - 15
+				and inventory.count_of(input) == starting_input - price
 			),
 		5.0
 	):
@@ -164,11 +165,12 @@ func collect_output(sprite: AnimatedSprite2D, inventory: Inventory, output: int)
 	if inventory.count_of(output_resource()) != output or label.text != str(output):
 		return false
 	await snapshot("client-before-payout")
+	var paid_balance := output + (4 if is_mine() else 6)
 	if not await wait_until(
 		func() -> bool:
 			return (
-				inventory.count_of(output_resource()) == output + 1
-				and label.text == str(output + 1)
+				inventory.count_of(output_resource()) == paid_balance
+				and label.text == str(paid_balance)
 			),
 		120.0
 	):

@@ -89,7 +89,7 @@ func _server_step(command: String) -> void:
 				_interaction, peer, _plant, {Inventory.WOOD: 250, Inventory.STONE: 250}
 			)
 		"produce":
-			_world.mine_production.advance(60.0)
+			_world.mine_production.advance(30.0)
 		_:
 			_error = command
 

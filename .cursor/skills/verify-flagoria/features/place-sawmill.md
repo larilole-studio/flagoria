@@ -36,6 +36,6 @@ default price. The price can be changed under Building costs in Tuning.
   before placement and after placement, reload and demolition (under 1 s).
 
 - The paired `drives/sawmill_anim.gd` shows the client picker and preview,
-  then waits for the host-confirmed placement and verifies the client pays 15.
+  then waits for the host-confirmed placement and verifies the client pays 8 stone.
 
 Each player can place one sawmill. The drive shows the refusal at a valid site on different ground and verifies that the second attempt costs nothing.
