@@ -45,6 +45,8 @@ func run() -> void:
 		return
 
 	step("paint")
+	# The grove replaces the castle footprint, so clear the structure and its art first.
+	map.replace_structures([])
 	var layout: Dictionary = _paint_fixed(map)
 	print(
 		(
@@ -59,6 +61,10 @@ func run() -> void:
 		)
 	)
 	await snapshot("before")
+	if not map.placed_structures().is_empty():
+		printerr("chop: the fixed grove still has a structure over its erased tiles")
+		done(false)
+		return
 
 	step("north-long")
 	if not await _play_aim(
