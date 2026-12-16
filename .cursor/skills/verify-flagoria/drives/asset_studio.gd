@@ -72,28 +72,29 @@ func _check_mob(studio: AssetStudio) -> bool:
 	if studio.preview_title.text != "Spitter" or not is_equal_approx(slider.max_value, 1.8):
 		return false
 	await snapshot("spitter-preview-wind-up")
-	var at := to_window(slider, slider.size * Vector2(0.75, 0.5))
-	for pressed in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = at
-		event.global_position = at
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await process_frame
+	await _click_at(to_window(slider, slider.size * Vector2(0.75, 0.5)))
 	if studio.mob_controls.phase.text != "Recovery":
 		return false
 	await snapshot("spitter-preview-recovery")
 	step("edit the draft wind-up")
 	var field := studio.mob_controls.windup as SpinBox
-	await click(str(current_scene.get_path_to(field.get_line_edit())))
-	await _key(KEY_A, 0, true)
-	await _key(KEY_1, 49)
-	await _key(KEY_ENTER)
-	if not is_equal_approx(slider.max_value, 2.1):
+	await _click_at(to_window(field, Vector2(field.size.x - 5.0, field.size.y * 0.25)))
+	if not is_equal_approx(slider.max_value, 1.81):
+		printerr("asset studio: expected a 1.81 s draft, got ", slider.max_value)
 		return false
 	await snapshot("spitter-preview-edited")
 	return true
+
+
+func _click_at(position: Vector2) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = position
+		event.global_position = position
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
 
 
 func _filter_for(value: String) -> void:
