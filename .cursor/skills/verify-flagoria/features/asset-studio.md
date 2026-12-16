@@ -1,6 +1,8 @@
 Drive: drives/asset_studio.gd
 Source: Scripts/shell/ingame_menu.gd
 Source: Scripts/ui/asset_studio.gd
+Source: Scripts/ui/studio_hero_preview.gd
+Source: Scripts/ui/studio_timeline.gd
 
 # Asset and animation studio
 
@@ -11,3 +13,7 @@ sprite. Back returns to Admin.
 The seed 11 input drive captures `hero-asset`, `mob-asset` and `projectile-asset`
 after checking the preview and ends by checking that Back returns to Admin.
 Time cost ~10 s per drive.
+
+Choose a direction for the hero sword and use Play, Loop, Step or the playhead.
+The outline follows the shipped sword hit shape during the active swing. The
+drive captures `sword-hit-window` and `sword-finished` after stepping to both states.

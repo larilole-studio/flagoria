@@ -1,6 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Scripts/ui/asset_studio.gd" id="1_studio"]
+
+[ext_resource type="PackedScene" path="res://Scripts/ui/studio_hero_preview.tscn" id="2_hero"]
+[ext_resource type="PackedScene" path="res://Scripts/ui/studio_timeline.tscn" id="3_timeline"]
 
 [sub_resource type="StyleBoxFlat" id="StudioBackground"]
 bg_color = Color(0.078, 0.102, 0.106, 1)
@@ -75,6 +78,20 @@ size_flags_horizontal = 3
 layout_mode = 2
 horizontal_alignment = 1
 
+[node name="Direction" type="OptionButton" parent="Margin/Rows/Body/Preview"]
+layout_mode = 2
+accessibility_name = "Sword direction"
+selected = 0
+item_count = 4
+popup/item_0/text = "Down"
+popup/item_0/id = 0
+popup/item_1/text = "Left"
+popup/item_1/id = 1
+popup/item_2/text = "Right"
+popup/item_2/id = 2
+popup/item_3/text = "Up"
+popup/item_3/id = 3
+
 [node name="Stage" type="Panel" parent="Margin/Rows/Body/Preview"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -97,3 +114,8 @@ grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
+
+[node name="Hero" parent="Margin/Rows/Body/Preview/Stage" instance=ExtResource("2_hero")]
+
+[node name="Timeline" parent="Margin/Rows" instance=ExtResource("3_timeline")]
+layout_mode = 2

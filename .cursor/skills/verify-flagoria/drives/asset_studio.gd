@@ -17,6 +17,9 @@ func run() -> void:
 		done(false)
 		return
 	await snapshot("hero-asset")
+	if not await _check_sword(studio):
+		done(false)
+		return
 	step("filter for a mob")
 	await click(BROWSER + "/Filter")
 	await _type("crab")
@@ -35,6 +38,30 @@ func run() -> void:
 	await click(STUDIO + "/Margin/Rows/Header/Back")
 	var admin := current_scene.get_node(ADMIN_PAGE) as Control
 	done(admin.is_visible_in_tree() and not studio.is_visible_in_tree())
+
+
+func _check_sword(studio: AssetStudio) -> bool:
+	step("preview sword directions")
+	var direction_path := STUDIO + "/Margin/Rows/Body/Preview/Direction"
+	for direction in ["Left", "Right", "Up"]:
+		await click(direction_path)
+		await tap_key(KEY_DOWN)
+		await tap_key(KEY_ENTER)
+		if studio.hero.player.current_animation != "attack" + direction:
+			printerr("asset studio: expected sword direction ", direction)
+			return false
+	step("step through a sword swing")
+	var slider := studio.timeline.position_slider as HSlider
+	await click(STUDIO + "/Margin/Rows/Timeline/Step")
+	if slider.value <= 0.0 or not studio.hero.weapon.visible:
+		return false
+	await snapshot("sword-hit-window")
+	for index in 12:
+		await click(STUDIO + "/Margin/Rows/Timeline/Step")
+	if not is_equal_approx(slider.value, 0.2) or studio.hero.weapon.visible:
+		return false
+	await snapshot("sword-finished")
+	return true
 
 
 func _type(value: String) -> void:

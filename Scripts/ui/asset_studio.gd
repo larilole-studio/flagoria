@@ -21,9 +21,16 @@ var _assets: Array[Dictionary] = []
 @onready var preview_title: Label = $Margin/Rows/Body/Preview/Name
 @onready var preview: TextureRect = $Margin/Rows/Body/Preview/Stage/Sprite
 
+@onready var stage: Panel = $Margin/Rows/Body/Preview/Stage
+@onready var hero = $Margin/Rows/Body/Preview/Stage/Hero
+@onready var direction: OptionButton = $Margin/Rows/Body/Preview/Direction
+@onready var timeline = $Margin/Rows/Timeline
+
 
 func _ready() -> void:
-	_assets.append({"label": "Hero sword", "image": _frame(HERO_SHEET, Vector2i.ZERO)})
+	_assets.append(
+		{"label": "Hero sword", "image": _frame(HERO_SHEET, Vector2i.ZERO), "sword": true}
+	)
 	for mob: String in MOB_LABELS:
 		var sheet := MobCatalog.sheet(mob)
 		var image := (
@@ -36,6 +43,10 @@ func _ready() -> void:
 	filter.text_changed.connect(_populate)
 	assets.item_selected.connect(_select)
 	$Margin/Rows/Header/Back.pressed.connect(func() -> void: close_requested.emit())
+
+	stage.resized.connect(func() -> void: hero.position = stage.size * 0.5)
+	direction.item_selected.connect(_preview_direction)
+	timeline.scrubbed.connect(hero.scrub)
 	_populate("")
 
 
@@ -51,10 +62,11 @@ func _populate(query: String) -> void:
 		if not search.is_empty() and not label.containsn(search):
 			continue
 		var index := assets.add_item(label, asset.image)
-		assets.set_item_metadata(index, asset.image)
+		assets.set_item_metadata(index, asset)
 	if assets.item_count == 0:
 		preview_title.text = "No matching assets"
 		preview.texture = null
+		_show_sword(false)
 		return
 	assets.select(0)
 	_select(0)
@@ -62,7 +74,22 @@ func _populate(query: String) -> void:
 
 func _select(index: int) -> void:
 	preview_title.text = assets.get_item_text(index)
-	preview.texture = assets.get_item_metadata(index)
+	var asset: Dictionary = assets.get_item_metadata(index)
+	preview.texture = asset.image
+	_show_sword(asset.get("sword", false))
+
+
+func _show_sword(enabled: bool) -> void:
+	hero.visible = enabled
+	direction.visible = enabled
+	timeline.visible = enabled
+	preview.visible = not enabled
+	if enabled:
+		_preview_direction(direction.selected)
+
+
+func _preview_direction(index: int) -> void:
+	timeline.configure(hero.select_direction(index))
 
 
 func _frame(sheet: Texture2D, cell: Vector2i) -> AtlasTexture:
