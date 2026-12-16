@@ -90,7 +90,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Ballista upgrade](./build-ballista.md)
 - [Team cloth badges](./team-cloth-badges.md) — a small ownership marker on production and defense buildings (#959).
 - [Upgrade a tower in place](./defense-upgrades.md)
-- [Build castle](./build-castle.md)
+- [Build castle](./build-castle.md) — home defense, soldiers, and expansion.
 - [Demolish construction](./demolish-construction.md)
 - [Build barracks](./build-barracks.md)
 - [Place a mine](./place-mine.md)

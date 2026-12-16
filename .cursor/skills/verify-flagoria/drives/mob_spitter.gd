@@ -146,16 +146,10 @@ func _build_cover() -> Vector2i:
 			continue
 		await click(HUD + "BuildingsButton")
 		await _choose_building(BuildPlacement.Tool.WALL)
-		await tap_cell(wall)
-		var button := current_scene.get_node(HUD + "WallAction") as Button
-		var at := to_window(button, button.size / 2.0)
-		for pressed: bool in [true, false]:
-			var event := InputEventScreenTouch.new()
-			event.position = at
-			event.pressed = pressed
-			Input.parse_input_event(event)
-			await process_frame
-			await process_frame
+		var origin := to_window(_map, _map.map_to_local(interaction.build.cost_cell))
+		var target := to_window(_map, _map.map_to_local(wall))
+		await BuildDrag.drag_touch(self, origin, target)
+		await click(HUD + "WallAction")
 		if _map.has_wall(wall):
 			await tap_key(KEY_1)
 			return wall

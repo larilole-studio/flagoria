@@ -4,6 +4,8 @@ Drive: drives/mob_spitter.gd
 Source: Scripts/mechanics/mobs/spitter.gd
 Source: Scripts/mechanics/mobs/mob_projectiles.gd
 Source: Scripts/mechanics/mobs/mob_catalog.gd
+Source: Scripts/mechanics/mobs/mob_animation_cadence.gd
+Source: Scripts/mechanics/mobs/mob_timing.gd
 Source: Scripts/mechanics/mobs/mob_spawner.gd
 Source: Scripts/mechanics/mobs/mob_spit_projectile.gd
 
@@ -26,9 +28,12 @@ and impact. Sword and bomb kills award eight points.
 ## Proof
 
 - **Gameplay test.** `test_mob_spitter_shots` covers out-of-range behavior,
-  wind-up, damage and a blocked shot using the host's real projectiles.
+  the 0.7 s wind-up and 1.1 s cooldown boundaries, damage and a blocked
+  shot using the host's real projectiles. Both timings are exposed through
+  `MobCatalog.TIMING`.
 - **Net.** `test_mob_spitter_late_join` verifies that a joining peer sees
   the same spitter wind-up and the projectile already in flight, then sees
   the projectile move and expire.
-- **Drive.** Walk to a naturally spawned spitter, take a hit, build a
-  palisade in the line of fire and defeat the spitter with a bomb.
+- **Drive.** Walk to a naturally spawned spitter, take a hit, drag the
+  palisade preview into the line of fire and place it, then defeat the
+  spitter with a bomb.

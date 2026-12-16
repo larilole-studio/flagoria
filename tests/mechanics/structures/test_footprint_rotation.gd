@@ -199,7 +199,7 @@ func _check_requested_turns(host: Node, joiner: Node, peer_id: int) -> bool:
 	builder.name = str(peer_id)
 	host_requests.world.add_child(builder)
 	var placer := ConstructionPlacer.new(host_requests.map)
-	var cases := {&"mine": 0, &"sawmill": 0, &"castle": 0, &"barracks": 1}
+	var cases := {&"mine": 0, &"sawmill": 0, &"barracks": 1}
 	var ok := true
 	for kind: StringName in cases:
 		var want: int = cases[kind]

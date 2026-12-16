@@ -1,7 +1,9 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
+const CastleFixture := preload("res://.cursor/skills/verify-flagoria/bin/castle_fixture.gd")
 const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const GRASS := [TileCatalog.GRASS_A, TileCatalog.GRASS_B, TileCatalog.GRASS_C, TileCatalog.GRASS_D]
 const DARK := [TileCatalog.SWAMP, TileCatalog.SWAMP_SPECIAL]
@@ -17,6 +19,13 @@ func run() -> void:
 	var feet := player.get_node("CollisionShape2D") as CollisionShape2D
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	var castle := StructurePlacer.load_named("castle")
+	if (
+		not CastleFixture.stage_tower(map, current_scene.get_node("World/DefenseUpgrades"))
+		or not CastleFixture.stage_squad(map, current_scene.get_node("World/Soldiers"))
+	):
+		printerr("castle native ground: could not stage the tower and squad")
+		done(false)
+		return
 	if interaction.mode != Interaction.Mode.INTERACT:
 		await toggle_mode()
 	for label: StringName in [&"castle-on-grass", &"castle-on-dark-ground", SHORE]:
@@ -31,6 +40,7 @@ func run() -> void:
 			if not await WalkCells.walk(self, map, player, cell):
 				done(false)
 				return
+		await grant_resources()
 		if not await _place_and_capture(map, interaction, castle, site.anchor, label):
 			done(false)
 			return

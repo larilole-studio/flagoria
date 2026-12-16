@@ -27,6 +27,9 @@ Slimes, crabs, piglets and [spitters](./mob-spitter.md) are placed from the worl
 
 - **Proof.** Each header `-- test_mob_predict_matches_chunks`, `-- test_mob_plan`, `-- test_mob_wander`, `-- test_mob_sheet_swap`, `-- test_mobs_sync_to_peer`, `-- test_mob_chase`, `-- test_mob_chase_two_players`, `-- test_mob_contact`, `-- test_mob_contact_two_players`, `-- test_mob_sword`, `-- test_mob_sword_two_players`, `-- test_mob_sword_two_attackers`, `-- test_mob_spawn_rate`, `-- test_mob_hidden_on_uncharted`, `-- test_mob_shown_when_ground_drawn`, `-- test_mob_sfx_clips`, `-- test_mob_sfx_events` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
 
+- **Timing.** The gameplay test `test_mob_contact` checks that chase resumes across the 0.6 s contact pause. The catalog test `test_mob_frame_cadence` checks the first frame advance and loop boundary of each animation block.
+- `MobCatalog.TIMING` loads `data/mobs/mob_timing.tres`. A preview can read the typed animation blocks (first row, frame count and FPS) and contact pause from the same resource gameplay uses.
+
 ## Gotchas
 
 - The `*_two_players` tests start a second headless Godot as a dedicated server on a free UDP port; a blocked loopback port fails them.

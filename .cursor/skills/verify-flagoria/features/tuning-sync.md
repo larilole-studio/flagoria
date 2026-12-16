@@ -10,10 +10,10 @@ on either peer can open **Menu → Tuning**. Client steppers send requests to
 the host and display the value the host returns.
 
 Start the paired host drive, then start the client drive once the host has
-opened Tuning and stepped Castle wood to 40. The client captures Building costs
-with Castle wood at 40, taps **+** on Mine wood, and captures the returned value
+opened Tuning and stepped Castle wood to 100. The client captures Building costs
+with Castle wood at 100, taps **+** on Mine wood, and captures the returned value
 of 16. The host drive checks that its Mine wood cost also reached 16. The client
-then captures its Castle preview at 40 wood and 15 stone and returns to the
+then captures its Castle preview at 100 wood and 70 stone and returns to the
 main menu.
 
 ```sh
