@@ -113,6 +113,7 @@ button_group = SubResource("SwordDirections")
 text = "Up"
 
 [node name="Stage" type="Panel" parent="Margin/Rows/Body/Preview"]
+clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("PreviewBackground")

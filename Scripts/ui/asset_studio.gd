@@ -5,6 +5,7 @@ signal close_requested
 
 const HERO_SHEET := preload("res://art/hero/sheets/flagbearer_sheet.png")
 const BOMB_POT := preload("res://art/items/bomb/pot_idle.png")
+const SWORD_PREVIEW_DIAMETER := 68.0
 const MOB_LABELS := {
 	MobCatalog.SLIME: "Slime",
 	MobCatalog.CRAB: "Crab",
@@ -45,7 +46,7 @@ func _ready() -> void:
 	assets.item_selected.connect(_select)
 	$Margin/Rows/Header/Back.pressed.connect(func() -> void: close_requested.emit())
 
-	stage.resized.connect(func() -> void: hero.position = stage.size * 0.5)
+	stage.resized.connect(_fit_sword_preview)
 	for index in directions.get_child_count():
 		var button := directions.get_child(index) as Button
 		button.pressed.connect(_preview_direction.bind(index))
@@ -94,6 +95,12 @@ func _show_sword(enabled: bool) -> void:
 func _preview_direction(index: int) -> void:
 	_direction = index
 	timeline.configure(hero.select_direction(index))
+
+
+func _fit_sword_preview() -> void:
+	hero.position = stage.size * 0.5
+	var available := minf(stage.size.x, stage.size.y)
+	hero.scale = Vector2.ONE * minf(4.0, available / SWORD_PREVIEW_DIAMETER)
 
 
 func _frame(sheet: Texture2D, cell: Vector2i) -> AtlasTexture:
