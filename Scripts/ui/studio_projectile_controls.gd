@@ -7,24 +7,24 @@ const DEFAULT_DISTANCE := {Stage.Shot.BOMB: 120.0, Stage.Shot.SPIT: 64.0, Stage.
 const FIELDS := {
 	Stage.Shot.BOMB:
 	{
-		&"speed": ["Flight speed", 1.0, 1000.0, 1.0],
-		&"max_range": ["Range", 40.0, 400.0, 1.0],
-		&"arc_height": ["Arc height", 1.0, 96.0, 1.0],
-		&"fuse_seconds": ["Fuse", 0.2, 5.0, 0.05],
-		&"blast_seconds": ["Blast effect", 0.01, 3.0, 0.01],
-		&"cooldown_seconds": ["Cooldown", 0.2, 10.0, 0.05],
+		&"speed": ["Flight speed", 1.0, 1000.0, 1.0, "px/s"],
+		&"max_range": ["Range", 40.0, 400.0, 1.0, "px"],
+		&"arc_height": ["Arc height", 1.0, 96.0, 1.0, "px"],
+		&"fuse_seconds": ["Fuse", 0.2, 5.0, 0.05, "s"],
+		&"blast_seconds": ["Blast effect", 0.01, 3.0, 0.01, "s"],
+		&"cooldown_seconds": ["Cooldown", 0.2, 10.0, 0.05, "s"],
 	},
 	Stage.Shot.SPIT:
 	{
-		&"speed": ["Flight speed", 1.0, 500.0, 1.0],
-		&"flight_range": ["Range", 1.0, 450.0, 1.0],
-		&"impact_seconds": ["Impact effect", 0.01, 3.0, 0.01],
+		&"speed": ["Flight speed", 1.0, 500.0, 1.0, "px/s"],
+		&"flight_range": ["Range", 1.0, 450.0, 1.0, "px"],
+		&"impact_seconds": ["Impact effect", 0.01, 3.0, 0.01, "s"],
 	},
 	Stage.Shot.BOLT:
 	{
-		&"speed": ["Flight speed", 1.0, 1000.0, 1.0],
-		&"max_flight_seconds": ["Flight limit", 0.01, 10.0, 0.01],
-		&"impact_seconds": ["Impact effect", 0.01, 3.0, 0.01],
+		&"speed": ["Flight speed", 1.0, 1000.0, 1.0, "px/s"],
+		&"max_flight_seconds": ["Flight limit", 0.01, 10.0, 0.01, "s"],
+		&"impact_seconds": ["Impact effect", 0.01, 3.0, 0.01, "s"],
 	},
 }
 
@@ -56,15 +56,17 @@ func show_shot(type: Stage.Shot) -> void:
 		child.queue_free()
 	for property: StringName in FIELDS[type]:
 		var definition: Array = FIELDS[type][property]
+		var label := Label.new()
+		label.text = definition[0]
+		fields.add_child(label)
 		var field := SpinBox.new()
 		field.name = property
-		field.prefix = definition[0]
 		field.accessibility_name = definition[0]
 		field.min_value = definition[1]
 		field.max_value = definition[2]
 		field.step = definition[3]
+		field.suffix = definition[4]
 		field.value = draft.get(property)
-		field.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		fields.add_child(field)
 		field.value_changed.connect(_change_property.bind(property))
 	_refresh()
