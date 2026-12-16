@@ -13,14 +13,13 @@ The Buildings button opens the shared radial. It lists Plank, Wall, Tower,
 Castle, Guard, Barracks, Mine, Sawmill and Stone wall. Demolish is a single-tap
 side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
 Selecting Tower, Castle,
-Guard post or Barracks enters interact mode and immediately previews the
+or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
 travel. An edge strip shows icon-first costs and refusals. It opens at the bottom
-and moves below the top HUD when it would cover the target. Tower,
-guard post and barracks previews show a separate Rotate disc at the bottom edge.
+and moves below the top HUD when it would cover the target. Tower and barracks previews show a separate Rotate disc at the bottom edge.
 Castle, mine and sawmill previews stay upright. See [Build tower](./build-tower.md),
 [Build castle](./build-castle.md),
-[Build guard post](./build-guard-post.md) and [Build barracks](./build-barracks.md).
+[Build barracks](./build-barracks.md).
 Plank runs start at the snapped center and extend by the drag delta along the
 dominant axis. Position and Place a Wall starter, then use Extend to drag runs
 from its tip. On touch, Wall Position starts at the snapped screen center and
@@ -44,7 +43,7 @@ Selecting Bridge (Plank) from the Buildings radial also enters interact mode, so
 
 ## Sub-features
 
-- `build-picker` Plank, Tower, Castle, Guard post, Barracks and Wall sit in the
+- `build-picker` Plank, Tower, Castle, Barracks and Wall sit in the
   build picker; the picker is hidden until Buildings is open, including in
   combat, and switches `BuildPlacement.tool`. Nothing is hidden in multiplayer.
   Leaving interact resets the tool to Cut.
