@@ -119,7 +119,7 @@ func _arm(main) -> void:
 		_hp = int(_walls(main).get(key, -1))
 		_assigned = _assigned or (mob.state != Mob.State.CHASE and mob.pinned())
 		if (
-			(_raids and _hp == 2 and _assigned)
+			(_raids and _hp == 5 and _assigned)
 			or (not _raids and Engine.get_physics_frames() >= off_done)
 		):
 			settings.set_raids_enabled(false, false)
