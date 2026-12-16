@@ -47,10 +47,10 @@ func _play_construction(session: Dictionary, read: Callable) -> bool:
 		[1, "client crosses", _at_cell.bind(client, Fixture.FAR_SHORE)],
 		[1, "place tower", func(peer: Dictionary) -> bool: return peer.get("tower", false)],
 		[0, "host crosses", _at_cell.bind("1", Fixture.FAR_SHORE)],
-		[1, "place wall", _wall_matches.bind(client, false, 3)],
-		[1, "toggle gate", _wall_matches.bind(client, true, 3)],
+		[1, "place wall", _wall_matches.bind(client, false, 6)],
+		[1, "toggle gate", _wall_matches.bind(client, true, 6)],
 		[1, "cross gate", _at_cell.bind(client, Fixture.NORTH)],
-		[0, "damage wall", _wall_matches.bind(client, true, 2)],
+		[0, "damage wall", _wall_matches.bind(client, true, 5)],
 		[0, "break wall", _wall_matches.bind(client, true, -1)],
 	]:
 		if not await _construction_step(session["probes"], read, row[0], row[1], row[2]):
@@ -135,8 +135,8 @@ func _wall_matches(peer: Dictionary, owner: String, gated: bool, hp: int) -> boo
 	if walls.size() != 3:
 		return false
 	return (
-		_wall_state_is(walls[0], int(owner), false, 3)
-		and _wall_state_is(walls[1], int(owner), gated, 3)
+		_wall_state_is(walls[0], int(owner), false, 6)
+		and _wall_state_is(walls[1], int(owner), gated, 6)
 		and _wall_state_is(walls[2], int(owner) if hp > 0 else 0, false, hp)
 	)
 

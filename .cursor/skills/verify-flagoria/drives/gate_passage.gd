@@ -160,7 +160,7 @@ func _enemy_soldier_stops() -> bool:
 	if soldier == null:
 		return false
 	step("the enemy soldier strikes the gate without passing through")
-	var attacked := await wait_until(func() -> bool: return _map.wall_hp(_gate) == 2, 4.0)
+	var attacked := await wait_until(func() -> bool: return _map.wall_hp(_gate) == 5, 4.0)
 	var blocked := attacked and soldier.global_position.y > _map.map_to_local(_gate).y
 	await snapshot("enemy-soldier-blocked")
 	return blocked

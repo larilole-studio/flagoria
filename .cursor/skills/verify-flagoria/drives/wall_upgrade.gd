@@ -25,7 +25,7 @@ func run() -> void:
 	var target := to_window(map, map.map_to_local(cell))
 	await BuildDrag.drag_touch(self, origin, target)
 	await click(WALL_ACTION)
-	if map.wall_hp(cell) != 3:
+	if map.wall_hp(cell) != 6:
 		_fail("could not place the wood wall")
 		return
 	await snapshot("wood-wall")
@@ -37,7 +37,7 @@ func run() -> void:
 	await snapshot("stone-wall-price")
 	await _choose_building(BuildPlacement.Tool.WALL_UPGRADE, 1)
 	await tap_cell(cell)
-	if interaction.build.reasons != [BuildCosts.NOT_ENOUGH_STONE] or map.wall_hp(cell) != 3:
+	if interaction.build.reasons != [BuildCosts.NOT_ENOUGH_STONE] or map.wall_hp(cell) != 6:
 		_fail("the underfunded upgrade was not refused")
 		return
 	await snapshot("not-enough-stone")
@@ -48,7 +48,7 @@ func run() -> void:
 	await tap_cell(cell)
 	if (
 		map.wall_state(cell).get("family") != WallSolver.STONE
-		or map.wall_hp(cell) != 6
+		or map.wall_hp(cell) != 9
 		or inventory.count_of(Inventory.STONE) != stone - 4
 	):
 		_fail("the upgrade did not convert and charge the wall")
@@ -58,7 +58,7 @@ func run() -> void:
 	step("strike three times and check that stone still stands")
 	await toggle_mode()
 	var at := to_window(map, map.map_to_local(cell))
-	for remaining in [5, 4, 3]:
+	for remaining in [8, 7, 6]:
 		for pressed in [true, false]:
 			var aim := InputEventMouseButton.new()
 			aim.button_index = MOUSE_BUTTON_LEFT

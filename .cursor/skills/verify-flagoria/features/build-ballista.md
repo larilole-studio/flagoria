@@ -6,7 +6,7 @@ Source: Scripts/mechanics/defense/defense_stats.gd
 Source: Scripts/mechanics/defense/defense_upgrades.gd
 Source: Scripts/mechanics/structures/structure_art.gd
 
-Buildings offers one defense tower. Place it for 10 wood and select its flag.
+Buildings offers one defense tower. Place it for 24 wood and select its flag.
 The first upgrade costs 10 wood and 8 stone. The final upgrade costs 20 wood
 and 16 stone and gives the tower the Ballista tint and a default 128 px range.
 

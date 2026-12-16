@@ -1,6 +1,6 @@
 ## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
-## launch: --seed 11
+## launch: --seed 4
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
@@ -156,33 +156,60 @@ func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:
 		return false
 	await snapshot("level-3-build-menu")
 	var menu_closed := _selection_closed(popup)
-	var barracks := BuildToolRow.picker_tools().find(BuildPlacement.Tool.BARRACKS)
-	var barracks_at := root.get_final_transform() * picker.option_position(barracks)
-	await _touch_at(barracks_at)
-	await _touch_at(barracks_at)
-	var centre := root.get_visible_rect().get_center()
-	var preview := interaction.build.cost_viewport
-	var origin := map.local_to_map(map.to_local(interaction.to_world(preview)))
-	var build_cell := _building_anchor(map, interaction, origin, BuildCosts.BARRACKS)
-	if build_cell == origin:
-		printerr("tower upgrade: no clear barracks site in reach")
-		return false
-	var drag_end := root.get_final_transform() * (centre + Vector2(-130, 8))
-	var offset := (
-		to_window(map, map.map_to_local(build_cell)) - to_window(map, map.map_to_local(origin))
-	)
-	await BuildDrag.drag_touch(self, drag_end - offset, drag_end)
+	var tower := BuildToolRow.picker_tools().find(BuildPlacement.Tool.TOWER)
+	var tower_at := root.get_final_transform() * picker.option_position(tower)
+	await _touch_at(tower_at)
+	await _touch_at(tower_at)
 	if not await wait_until(
 		func() -> bool:
-			return map.placed_structures().values().any(
-				func(entry: Dictionary) -> bool: return entry.get("name") == BuildCosts.BARRACKS
-			),
-		3.0
+			return not picker.visible and interaction.build.tool == BuildPlacement.Tool.TOWER,
+		2.0
 	):
-		printerr("tower upgrade: could not place a barracks after dismissal")
+		printerr("tower upgrade: the picker did not select a second wooden tower")
 		return false
-	await snapshot("level-3-after-building")
-	return _selection_closed(popup) and menu_closed
+	var centre := root.get_visible_rect().get_center()
+	var origin := map.local_to_map(map.to_local(interaction.to_world(centre)))
+	if interaction.build.has_pointer_origin():
+		origin = interaction.build.cost_cell
+	var build_cell := _building_anchor(map, interaction, origin, false)
+	if build_cell == origin:
+		printerr("tower upgrade: no second tower site in reach")
+		return false
+	var inventory: Inventory = current_scene.get_node(INVENTORY)
+	var before := BuildCosts.balance(inventory)
+	for release: Vector2 in [Vector2(-40, 0), Vector2(40, -30)]:
+		# The layout probes resize the window during touch input. End any old contacts
+		# before starting a new gesture on the map.
+		for finger in 2:
+			var cancel := InputEventScreenTouch.new()
+			cancel.index = finger
+			cancel.canceled = true
+			Input.parse_input_event(cancel)
+		await process_frame
+		var from_cell := map.local_to_map(map.to_local(interaction.to_world(centre)))
+		if interaction.build.has_pointer_origin():
+			from_cell = interaction.build.cost_cell
+		var drag_end := root.get_final_transform() * (centre + release)
+		var offset := (
+			to_window(map, map.map_to_local(build_cell))
+			- to_window(map, map.map_to_local(from_cell))
+		)
+		await BuildDrag.drag_touch(self, drag_end - offset, drag_end)
+		if await wait_until(
+			func() -> bool:
+				return map.structure_placement_at(build_cell).get("name") == DefenseStats.WOOD,
+			2.0
+		):
+			await snapshot("level-3-after-building")
+			return (
+				BuildCosts.balance(inventory) == before - Vector2i(24, 0)
+				and _selection_closed(popup)
+				and menu_closed
+			)
+		if BuildCosts.balance(inventory) != before:
+			break
+	printerr("tower upgrade: a second tower was not placed and charged after dismissal")
+	return false
 
 
 func _touch_control(control: Control) -> void:
@@ -295,7 +322,7 @@ func _long_shot(guns: TowerGuns, raider: Mob, centre: Vector2) -> bool:
 
 
 func _building_anchor(
-	map: TileMap, interaction: Interaction, origin: Vector2i, kind := BuildCosts.TOWER
+	map: TileMap, interaction: Interaction, origin: Vector2i, needs_raid_approach := true
 ) -> Vector2i:
 	var placer := ConstructionPlacer.new(map)
 	for dx in [3, 4, 5, 2, 1, 0, -1, -2, -3, -4, -5]:
@@ -304,9 +331,9 @@ func _building_anchor(
 			if (
 				cell != origin
 				and interaction.in_reach(cell)
-				and placer.can_place_geometry(kind, [cell]).is_empty()
+				and placer.can_place_geometry(BuildCosts.TOWER, [cell]).is_empty()
 			):
-				if kind != BuildCosts.TOWER:
+				if not needs_raid_approach:
 					return cell
 				_raid_direction = _open_approach(map, cell + Vector2i.UP)
 				if _raid_direction != Vector2i.ZERO:

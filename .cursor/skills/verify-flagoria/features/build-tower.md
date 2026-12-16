@@ -4,8 +4,8 @@ Drive: drives/build_tower.gd
 Source: Scripts/mechanics/building/build_preview.gd
 Source: Scripts/mechanics/building/build_placement.gd
 
-The roofed bastion costs 10 wood (#273, #827). Tower sits in the inner Buildings ring and uses a pointed-roof pictogram. The tool previews the 3×3 `tower_wood` footprint and a translucent bastion at
-the snapped screen center: all green and "10 wood" when `commit` will place, all red with a
+The roofed bastion costs 24 wood (#273, #827). Tower sits in the inner Buildings ring and uses a pointed-roof pictogram. The tool previews the 3×3 `tower_wood` footprint and a translucent bastion at
+the snapped screen center: all green and "24 wood" when `commit` will place, all red with a
 refusal reason otherwise. On release, placement goes through
 `ConstructionPlacer` (`BuildCosts.TOWER` → `StructurePlacer` writing
 `structures/tower_wood.txt`). The tower reserves all nine cells and preserves
@@ -32,14 +32,14 @@ owner's color.
   reuses its read-only `Structure` for footprint, checks and placement across
   cell changes (#386). No per-cell file read, parse or name-regex compile;
   a new placer reads the file again. Other named structures are unchanged.
-- `build-tower-place` release spends 10 wood and writes `tower_wood` owned by
+- `build-tower-place` release spends 24 wood and writes `tower_wood` owned by
   the local peer; ConstructionPlacer refuses water and overlaps. A client requests placement from the host.
 
 ## How to get to it (user POV)
 
-1. Start a local game (Host alone or offline) with at least 10 wood.
+1. Start a local game (Host alone or offline) with at least 24 wood.
 2. Open Buildings to show the picker.
-3. Tap Tower, then drag from open playfield to move the preview to clear land; the 3×3 footprint greens with "10 wood".
+3. Tap Tower, then drag from open playfield to move the preview to clear land; the 3×3 footprint greens with "24 wood".
    Lift to place. The tower's banner takes the builder's colour.
 
 ## Driving it with verify-flagoria helpers
@@ -77,9 +77,9 @@ Staged screenshot harness about 3 s under xvfb.
   bastion over a green plot with the cost and a dithered stone range ring. `tower-placed.png` shows the solid
   blue bastion and the remaining wood.
 - **Visual (staged).** Run
-  `bin/drive-build-tower-screenshot.sh`: it sets up clear land and 10 wood,
+  `bin/drive-build-tower-screenshot.sh`: it sets up clear land and 24 wood,
   captures `docs/screenshots/build_tower_preview.png` (green footprint,
-  "10 wood"), then moves the player beyond reach and captures
+  "24 wood"), then moves the player beyond reach and captures
   `docs/screenshots/build_tower_out_of_reach.png` (red footprint,
   "out of reach").
 

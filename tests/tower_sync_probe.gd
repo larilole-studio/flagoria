@@ -139,7 +139,7 @@ func _do_place(main, world, me: Node2D, mode: String) -> String:
 	)
 	if land == null:
 		return "no clear tower anchor"
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	if mode == "place":
 		var water: Variant = _search(
 			world,
@@ -205,7 +205,7 @@ func _place_host_tower(main, world, me: Node2D) -> String:
 		return "no reachable host tower anchor"
 	me.global_position = near
 	var inventory: Inventory = main.get_node("Inventory")
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	return "" if requests.host_place(BuildCosts.TOWER, [anchor], 1) else "host tower refused"
 
 
@@ -243,8 +243,8 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 			me.global_position = interaction.cell_center(land + Vector2i.DOWN * 2)
 			_demolition_stage = "far"
 		["far", "build"]:
-			inventory.add(Inventory.WOOD, 22)
-			inventory.add(Inventory.STONE, 10)
+			inventory.add(Inventory.WOOD, 45)
+			inventory.add(Inventory.STONE, 24)
 			requests.demolish(towers[peer])
 			# Same reliable channel: applying the barracks proves the earlier
 			# out-of-range request was handled before we read the balances.

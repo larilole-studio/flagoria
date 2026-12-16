@@ -41,21 +41,21 @@ func run() -> void:
 			refused[0] = (
 				interaction.build.reasons == [BuildCosts.NOT_ENOUGH_STONE]
 				and interaction.build.cells.has(anchor)
-				and interaction.build.price == Vector2i(20, 10)
+				and interaction.build.price == Vector2i(42, 24)
 				and _edge_control_is_clear(PLACEMENT, interaction.build.cost_viewport)
 				and _edge_control_is_clear(ROTATE, interaction.build.cost_viewport)
 				and (
 					BuildPreview.label_parts(interaction.build)
 					== [
 						RoundHudStyle.texture("log"),
-						" 20",
+						" 42",
 						" + ",
 						RoundHudStyle.texture("stone"),
-						" 10",
+						" 24",
 						" — ",
 						"Short ",
 						RoundHudStyle.texture("stone"),
-						" 10"
+						" 24"
 					]
 				)
 			)
@@ -90,17 +90,17 @@ func run() -> void:
 		func() -> void:
 			valid[0] = (
 				interaction.build.reasons.is_empty()
-				and (interaction.build.price == Vector2i(20, 10))
+				and (interaction.build.price == Vector2i(42, 24))
 				and _edge_control_is_clear(PLACEMENT, interaction.build.cost_viewport)
 				and _edge_control_is_clear(ROTATE, interaction.build.cost_viewport)
 				and (
 					BuildPreview.label_parts(interaction.build)
 					== [
 						RoundHudStyle.texture("log"),
-						" 20",
+						" 42",
 						" + ",
 						RoundHudStyle.texture("stone"),
-						" 10"
+						" 24"
 					]
 				)
 			)
@@ -109,7 +109,7 @@ func run() -> void:
 	if (
 		not valid[0]
 		or map.structure_placement_at(anchor).get("name") != "barracks"
-		or (BuildCosts.balance(inventory) != funded - Vector2i(20, 10))
+		or (BuildCosts.balance(inventory) != funded - Vector2i(42, 24))
 	):
 		printerr("stone costs: funded preview, placement or charge mismatch")
 		done(false)
@@ -140,15 +140,15 @@ func _refund_barracks(
 		func() -> void:
 			refundable[0] = (
 				interaction.build.reasons.is_empty()
-				and (interaction.build.price == Vector2i(10, 5))
+				and (interaction.build.price == Vector2i(21, 12))
 				and (
 					BuildPreview.label_parts(interaction.build)
 					== [
 						RoundHudStyle.texture("log"),
-						" +10",
+						" +21",
 						" + ",
 						RoundHudStyle.texture("stone"),
-						" +5"
+						" +12"
 					]
 				)
 			)
@@ -159,7 +159,7 @@ func _refund_barracks(
 		(
 			refundable[0]
 			and map.structure_placement_at(anchor).is_empty()
-			and (BuildCosts.balance(inventory) == funded - Vector2i(10, 5))
+			and (BuildCosts.balance(inventory) == funded - Vector2i(21, 12))
 		)
 	)
 
@@ -174,7 +174,7 @@ func _review_prices(radial: RadialMenu) -> bool:
 	var prices := [
 		[
 			BuildPlacement.Tool.BARRACKS,
-			[_cost_item(wood, 20, enough), _cost_item(stone, 10, short)],
+			[_cost_item(wood, 42, enough), _cost_item(stone, 24, short)],
 			"buildings-picker"
 		],
 		[BuildPlacement.Tool.PLANK, [_cost_item(wood, 1, enough)], "wood-only"],

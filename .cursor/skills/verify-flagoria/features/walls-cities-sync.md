@@ -17,7 +17,7 @@ and cities.
 
 - `wall-shown` the Wall tool stays visible while a peer is connected.
 - `wall-request` the client sends `request_place` for `wall_block`. The host
-  writes with `write_wall` and the client spends 2 wood per cell only after
+  writes with `write_wall` and the client spends 3 wood per cell only after
   `receive_charge`. A water cell is refused and the client's wood stays put.
 - `wall-pieces` the placed cell's palisade piece and collar caps match on the
   host, the client and a late joiner, and so do the auto junction tile names.

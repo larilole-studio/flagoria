@@ -26,8 +26,9 @@ func run() -> void:
 	var requests: SoldierRequests = current_scene.get_node("World/Soldiers")
 	var peer := get_multiplayer().get_unique_id()
 	# The barracks consumes all the starting stone, leaving training disabled.
-	inventory.add(Inventory.WOOD, 40)
-	inventory.add(Inventory.STONE, 10)
+	var price := BuildCosts.price(BuildCosts.BARRACKS)
+	inventory.add(Inventory.WOOD, price.x + 20)
+	inventory.add(Inventory.STONE, price.y)
 	var anchor: Vector2i = await _reachable_site(map, interaction)
 	if anchor == Vector2i.MAX:
 		printerr("train_soldier: no nearby buildable barracks")

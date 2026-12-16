@@ -23,7 +23,7 @@ func _wall_line(world) -> Array[Vector2i]:
 
 
 func _test_wall_health_damage_and_save() -> int:
-	## Non-walls and castle auto-walls reject damage; three hits remove listing
+	## Non-walls and castle auto-walls reject damage; six hits remove listing
 	## at 0 hp; a damaged segment keeps collision; saves keep hp under max.
 	## Time cost: ~0.8 s in verify.
 	print("-- test_wall_health_damage_and_save")
@@ -34,7 +34,7 @@ func _test_wall_health_damage_and_save() -> int:
 	params.ensure_seeds()
 	s.scene.world_params = params
 	s.scene._apply_params_to_world(params)
-	if world._walls.damage(Vector2i(0, 0)) != -1:
+	if world.damage_wall_cell(Vector2i(0, 0)) != -1:
 		printerr("FAIL wall_health: damage on empty cell")
 		fail += 1
 	elif not world.place_start_castle(1):
@@ -45,7 +45,7 @@ func _test_wall_health_damage_and_save() -> int:
 		for cell: Vector2i in world._structures.auto_cells():
 			if world._walls.has_wall(cell):
 				continue
-			if world._walls.damage(cell) != -1:
+			if world.damage_wall_cell(cell) != -1:
 				printerr("FAIL wall_health: damage on structure auto-wall")
 				fail += 1
 			auto_hit = true
@@ -62,9 +62,9 @@ func _test_wall_health_damage_and_save() -> int:
 		fail += 1
 	elif fail == 0:
 		var target := line[1]
-		var left: int = world._walls.damage(target)
-		if left != 2:
-			printerr("FAIL wall_health: first hit want 2, got %d" % left)
+		var left: int = world.damage_wall_cell(target)
+		if left != 5:
+			printerr("FAIL wall_health: first hit want 5, got %d" % left)
 			fail += 1
 		else:
 			var snap := StructureSaves.to_changes(world)
@@ -77,34 +77,31 @@ func _test_wall_health_damage_and_save() -> int:
 					)
 				)
 				fail += 1
-			elif world._walls.hp(target) != 2:
-				printerr("FAIL wall_health: reloaded hp want 2, got %d" % world._walls.hp(target))
+			elif world.wall_hp(target) != 5:
+				printerr("FAIL wall_health: reloaded hp want 5, got %d" % world.wall_hp(target))
 				fail += 1
-		if fail == 0 and world._walls.damage(target) != 1:
-			printerr("FAIL wall_health: second hit want 1")
-			fail += 1
-		elif fail == 0 and world._walls.damage(target) != 0:
-			printerr("FAIL wall_health: third hit want 0")
-			fail += 1
-		elif fail == 0 and world._walls.hp(target) != 0:
-			printerr("FAIL wall_health: third hit did not reach 0 hp")
-			fail += 1
 		if fail == 0:
-			world._walls.damage(line[0])
-			world._walls.damage(line[0])
+			for remaining in [4, 3, 2, 1, 0]:
+				var actual: int = world.damage_wall_cell(target)
+				if actual != remaining:
+					printerr("FAIL wall_health: hit left %d HP, expected %d" % [actual, remaining])
+					fail += 1
+					break
+			if world.wall_hp(target) != 0:
+				printerr("FAIL wall_health: wall still had health after six hits")
+				fail += 1
+		if fail == 0:
+			for _hit in 5:
+				world.damage_wall_cell(line[0])
 			var atlas: Vector2i = world.get_cell_atlas_coords(1, line[0])
 			var piece_name := WallBuilder._atlas_wall_name(atlas)
 			var src := world.tile_set.get_source(TileCatalog.SOURCE_ID) as TileSetAtlasSource
 			var td := src.get_tile_data(atlas, 0) if src != null and src.has_tile(atlas) else null
-			if (
-				world._walls.hp(line[0]) != 1
-				or td == null
-				or td.get_collision_polygons_count(0) == 0
-			):
+			if world.wall_hp(line[0]) != 1 or td == null or td.get_collision_polygons_count(0) == 0:
 				printerr(
 					(
 						"FAIL wall_health: damaged piece %s hp %d should block"
-						% [piece_name, world._walls.hp(line[0])]
+						% [piece_name, world.wall_hp(line[0])]
 					)
 				)
 				fail += 1

@@ -28,7 +28,7 @@ static var _overrides: Dictionary[StringName, float] = {}
 
 static func _static_init() -> void:
 	_add(&"building.plank_wood", BUILDING, "Bridge wood", 1, 0, 100, 1)
-	_add(&"building.wall_block_wood", BUILDING, "Palisade wall block wood", 2, 0, 100, 1)
+	_add(&"building.wall_block_wood", BUILDING, "Palisade wall block wood", 3, 0, 100, 1)
 	_add(
 		&"building.tower_wood",
 		BUILDING,
@@ -39,10 +39,10 @@ static func _static_init() -> void:
 		1
 	)
 	_add(&"building.castle_wood", BUILDING, "Castle wood", 95, 0, 100, 1)
-	_add(&"building.barracks_wood", BUILDING, "Barracks wood", 20, 0, 100, 1)
+	_add(&"building.barracks_wood", BUILDING, "Barracks wood", 42, 0, 100, 1)
 	_add(&"building.mine_wood", BUILDING, "Mine wood", 15, 0, 100, 1)
 	_add(&"building.castle_stone", BUILDING, "Castle stone", 70, 0, 100, 1)
-	_add(&"building.barracks_stone", BUILDING, "Barracks stone", 10, 0, 100, 1)
+	_add(&"building.barracks_stone", BUILDING, "Barracks stone", 24, 0, 100, 1)
 	_add(&"building.sawmill_stone", BUILDING, "Sawmill stone", 8, 0, 100, 1)
 	_add(&"building.refund_share", BUILDING, "Demolish refund share", 0.5, 0, 1, 0.05, false)
 	_add(&"building_hp.castle", BUILDINGS, "Castle health", 60, 1, 300, 1)

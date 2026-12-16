@@ -25,7 +25,7 @@
 6 tests/mechanics/trees/test_tree_chop.gd
 24 tests/mechanics/trees/test_tree_frames.gd
 1 tests/mechanics/trees/test_tree_sounds.gd
-19 tests/mechanics/walls/test_wall_health.gd
+7 tests/mechanics/walls/test_wall_health.gd
 2 tests/mobs/test_mob_contact.gd
 9 tests/mobs/test_mob_sfx.gd
 1 tests/mobs/test_mob_spawn.gd

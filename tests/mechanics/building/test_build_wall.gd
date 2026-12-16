@@ -130,7 +130,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 	var interaction: Interaction = ctx["interaction"]
 	var inventory: Inventory = ctx["inventory"]
 	var world = ctx["world"]
-	inventory.add(Inventory.WOOD, 20)
+	inventory.add(Inventory.WOOD, 30)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.WALL)
 	var vp0 := _cell_vp(interaction, world, run[0])
@@ -138,7 +138,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 	if (
 		interaction.build.cells != [run[0]]
 		or not interaction.build.cell_ok.all(func(ok: bool) -> bool: return ok)
-		or interaction.build.cost != 2
+		or interaction.build.cost != 3
 		or not interaction.build.reasons.is_empty()
 	):
 		printerr(
@@ -157,7 +157,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 	if not interaction.build.wall.place_starter():
 		printerr("FAIL build_wall_preview_matches_commit: first commit false")
 		fail += 1
-	if not world.has_wall(run[0]) or inventory.count_of(Inventory.WOOD) != wood_before - 2:
+	if not world.has_wall(run[0]) or inventory.count_of(Inventory.WOOD) != wood_before - 3:
 		printerr(
 			(
 				"FAIL build_wall_preview_matches_commit: after first wall %s wood %d"
@@ -183,7 +183,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 	viewport.push_input(drag, true)
 	if (
 		interaction.build.cells.size() != 3
-		or interaction.build.cost != 6
+		or interaction.build.cost != 9
 		or not interaction.build.cell_ok.all(func(ok: bool) -> bool: return ok)
 	):
 		printerr(
@@ -199,7 +199,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 	viewport.push_input(release, true)
 	if (
 		not [run[1], run[2], run[3]].all(func(c: Vector2i) -> bool: return world.has_wall(c))
-		or inventory.count_of(Inventory.WOOD) != wood_before - 6
+		or inventory.count_of(Inventory.WOOD) != wood_before - 9
 	):
 		printerr(
 			(
@@ -257,7 +257,7 @@ func _test_build_wall_first_must_touch_structure() -> int:
 	var interaction: Interaction = ctx["interaction"]
 	var inventory: Inventory = ctx["inventory"]
 	var run: Array[Vector2i] = ctx["run"]
-	inventory.add(Inventory.WOOD, 20)
+	inventory.add(Inventory.WOOD, 30)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.WALL)
 	# Floating cell: leave Wall tip clear, tap a clear cell that does not
@@ -325,11 +325,11 @@ func _test_build_wall_first_must_touch_structure() -> int:
 		interaction.build.update_preview(vp0, vp0)
 		if (
 			interaction.build.cells != [run[0]]
-			or interaction.build.cost != 2
+			or interaction.build.cost != 3
 			or not interaction.build.reasons.is_empty()
 			or not interaction.build.wall.place_starter()
 			or not world.has_wall(run[0])
-			or inventory.count_of(Inventory.WOOD) != wood_before - 2
+			or inventory.count_of(Inventory.WOOD) != wood_before - 3
 		):
 			printerr(
 				(

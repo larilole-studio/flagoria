@@ -8,7 +8,7 @@ Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/mechanics/interact/interaction.gd
 
-Free-form wooden palisades cost 2 wood per block. On touch, Position opens
+Free-form wooden palisades cost 3 wood per block. On touch, Position opens
 with a one-tile preview at the snapped screen center. Drag from open playfield
 to move it by the finger's travel. Lifting holds the new aim for another drag.
 With a mouse, Position follows the pointer while held. A bottom strip shows the icon-first quote and refusals. The disc below it shows
@@ -33,7 +33,7 @@ adds collars ([Wall and tower junctions](./wall-junctions.md)).
 - `build-wall-preview` Green shows valid placements and the wood quote.
   Red cells show a refusal or an unreachable part of the run.
 - `construction-wall` a clear land cell or straight H/V run places palisade
-  pieces for 2 wood each through ConstructionPlacer; water, occupied, bent
+  pieces for 3 wood each through ConstructionPlacer; water, occupied, bent
   and short wood are refused and spend nothing. A connecting client does not
   get `multiplayer on` (#498). Redraw keeps collision.
 - `construction-wall-atomic` spend-fail stub leaves no wall; writer refusal
