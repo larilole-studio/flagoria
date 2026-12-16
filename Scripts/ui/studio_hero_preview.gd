@@ -3,6 +3,8 @@ extends Node2D
 const LIBRARY := preload("res://data/animations/hero_sword.tres")
 const DIRECTIONS := ["Down", "Left", "Right", "Up"]
 
+var _duration := 0.0
+
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var weapon: Node2D = $weapon
 @onready var player: AnimationPlayer = $AnimationPlayer
@@ -20,13 +22,13 @@ func select_direction(index: int) -> float:
 	var animation := StringName("attack" + DIRECTIONS[index])
 	player.play(animation)
 	player.advance(0.0)
-	return LIBRARY.get_animation(animation).length
+	_duration = LIBRARY.get_animation(animation).length
+	return _duration
 
 
 func scrub(seconds: float) -> void:
-	player.seek(seconds, true)
-	var active := seconds < player.get_animation(player.current_animation).length
-	weapon.visible = active
+	player.seek(minf(seconds, maxf(0.0, _duration - 0.000001)), true)
+	weapon.visible = seconds < _duration
 	outline.queue_redraw()
 
 
