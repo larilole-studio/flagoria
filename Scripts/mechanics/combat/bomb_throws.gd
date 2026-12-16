@@ -193,8 +193,8 @@ func _draw() -> void:
 				draw_warning(self, point, pot.radius)
 				draw_pot(self, point, true)
 			Phase.BLAST:
-				_draw_burst(
-					point, pot.radius, clampf(age / BombShot.TIMING.blast_seconds, 0.0, 1.0)
+				draw_burst(
+					self, point, pot.radius, clampf(age / BombShot.TIMING.blast_seconds, 0.0, 1.0)
 				)
 
 
