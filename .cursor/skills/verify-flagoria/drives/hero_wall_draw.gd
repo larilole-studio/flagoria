@@ -1,7 +1,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 ## The hero at the castle gate stands in front of the wall, head included.
-## Default landscape and 854x480, then walk away from the wall.
+## Default landscape and 854x480, then walk past the gate and away from the wall.
 
 const MAP := "World/worldMap"
 
@@ -24,6 +24,14 @@ func run() -> void:
 		done(false)
 		return
 	await snapshot("in-front-constrained")
+	step("walk past gate")
+	var gate_front := hero().global_position
+	await hold("ui_right", 36)
+	if hero().global_position.x < gate_front.x + 12.0 or not _in_front():
+		printerr("hero_wall: expected to walk past the gate in front of the castle")
+		done(false)
+		return
+	await snapshot("past-gate")
 	step("clear of wall")
 	var start := hero().global_position
 	await hold("ui_down", 24)
@@ -40,10 +48,7 @@ func _in_front() -> bool:
 	var map: TileMap = current_scene.get_node(MAP)
 	var front: int = map.get_layer_z_index(6) + 1
 	print(
-		(
-			"hero_wall: z %s want %s cover %.2f window %s"
-			% [body.z_index, front, body._wall_cover(map), DisplayServer.window_get_size()]
-		)
+		"hero_wall: z %s want %s window %s" % [body.z_index, front, DisplayServer.window_get_size()]
 	)
 	if body.z_index != front:
 		printerr(
