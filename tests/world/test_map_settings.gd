@@ -119,7 +119,14 @@ func _test_map_settings_covers_params() -> int:
 			not (prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE)
 			or (
 				prop["name"]
-				in ["island_preset", "starter_grove", "starter_wood", "swamp_trees", "cay_trees"]
+				in [
+					"island_preset",
+					"starter_grove",
+					"starter_rock",
+					"starter_wood",
+					"swamp_trees",
+					"cay_trees"
+				]
 			)
 		):
 			continue

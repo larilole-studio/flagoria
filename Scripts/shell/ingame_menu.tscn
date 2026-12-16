@@ -183,6 +183,10 @@ text = "Map Settings"
 layout_mode = 2
 text = "Tuning"
 
+[node name="AssetStudio" type="Button" parent="Pause/Panel/Margin/Admin"]
+layout_mode = 2
+text = "Asset studio"
+
 [node name="Back" type="Button" parent="Pause/Panel/Margin/Admin" groups=["ui_back"]]
 layout_mode = 2
 text = "Back"

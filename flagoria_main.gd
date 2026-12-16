@@ -3,6 +3,7 @@ extends Node2D
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
 const JoinDial = preload("res://Scripts/net/join_dial.gd")
 const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
+const StarterSupply = preload("res://Scripts/world/starter_supply.gd")
 const PORT = 9786
 ## Most cuts in one join message (#354); see _sync_map_params_to_peer.
 const JOIN_CUTS_PER_MESSAGE := 500
@@ -166,14 +167,9 @@ func setup_server(params: MapGenParams, port: int = PORT, with_castle := true) -
 	if with_castle and not StructureSaves.adopt_start_castle(get_node("World/worldMap"), 1):
 		get_node("World/worldMap").place_start_castle(1)  # the host is peer 1
 
-	if (
-		world_params.starter_wood
-		and world_params.starter_grove.is_empty()
-		and not _saved_player_ready
-	):
-		var world = get_node("World/worldMap")
-		world_params.starter_grove = world.ensure_starter_wood(world.resolve_player_spawn())
-		get_node("/root/MapGen").params.starter_grove = world_params.starter_grove.duplicate()
+	if not _saved_player_ready:
+		StarterSupply.populate(get_node("World/worldMap"), world_params)
+		get_node("/root/MapGen").params = world_params.duplicate_params()
 
 	var err: Error = $PlayerSessions.listen(enet_peer, port)
 	multiplayer.multiplayer_peer = enet_peer

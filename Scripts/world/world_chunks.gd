@@ -91,6 +91,8 @@ static func set_tile_type_z1(
 	)
 	if map.starter_grove.has(pos_vec):
 		tile = TileCatalog.TREE
+	elif pos_vec == map.starter_rock:
+		tile = TileCatalog.STONES
 	if tile == map.NO_PLANT:
 		tile = map._tree_cuts.sprouts.tile_or(pos_vec, map.structure_tile(chance, biome_id))
 	if tile != map.NO_PLANT and BirchTrees.is_tree_tile(tile):
@@ -133,6 +135,8 @@ static func predict_cell(map, cell: Vector2i) -> Array:
 		)
 		if map.starter_grove.has(cell):
 			top = TileCatalog.TREE
+		elif cell == map.starter_rock:
+			top = TileCatalog.STONES
 		if top == map.NO_PLANT:
 			top = map._tree_cuts.sprouts.tile_or(cell, map.structure_tile(chance, b))
 		if map._tree_cuts.has_cut(cell):
