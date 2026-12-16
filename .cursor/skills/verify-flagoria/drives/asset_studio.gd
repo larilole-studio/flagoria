@@ -42,11 +42,9 @@ func run() -> void:
 
 func _check_sword(studio: AssetStudio) -> bool:
 	step("preview sword directions")
-	var direction_path := STUDIO + "/Margin/Rows/Body/Preview/Direction"
-	for direction in ["Left", "Right", "Up"]:
-		await click(direction_path)
-		await tap_key(KEY_DOWN)
-		await tap_key(KEY_ENTER)
+	var direction_path := STUDIO + "/Margin/Rows/Body/Preview/Directions/"
+	for direction in ["Down", "Left", "Right", "Up"]:
+		await click(direction_path + direction)
 		if studio.hero.player.current_animation != "attack" + direction:
 			printerr("asset studio: expected sword direction ", direction)
 			return false

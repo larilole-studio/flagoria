@@ -25,6 +25,8 @@ collision_layer = 0
 monitoring = false
 monitorable = false
 
+[node name="HitOutline" type="Node2D" parent="."]
+
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {
 "": ExtResource("4_animations")

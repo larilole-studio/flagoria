@@ -5,16 +5,14 @@ const DIRECTIONS := ["Down", "Left", "Right", "Up"]
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var weapon: Node2D = $weapon
-@onready var sword: Area2D = $weapon/sword
 @onready var player: AnimationPlayer = $AnimationPlayer
 @onready var shape: CollisionShape2D = $weapon/sword/CollisionShape2D
+@onready var outline: Node2D = $HitOutline
 
 
 func _ready() -> void:
-	sword.collision_layer = 0
-	sword.monitorable = false
-	sword.monitoring = false
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	outline.draw.connect(_draw_hit_outline)
 
 
 func select_direction(index: int) -> float:
@@ -29,11 +27,11 @@ func scrub(seconds: float) -> void:
 	player.seek(seconds, true)
 	var active := seconds < player.get_animation(player.current_animation).length
 	weapon.visible = active
-	queue_redraw()
+	outline.queue_redraw()
 
 
-func _draw() -> void:
-	if not is_node_ready() or not weapon.visible:
+func _draw_hit_outline() -> void:
+	if not weapon.visible:
 		return
 	var half_size := (shape.shape as RectangleShape2D).size * 0.5
 	var corners := PackedVector2Array()
@@ -44,5 +42,5 @@ func _draw() -> void:
 		Vector2(-half_size.x, half_size.y),
 		Vector2(-half_size.x, -half_size.y),
 	]:
-		corners.append(to_local(shape.to_global(corner)))
-	draw_polyline(corners, Color(1.0, 0.72, 0.36), 0.35, true)
+		corners.append(outline.to_local(shape.to_global(corner)))
+	outline.draw_polyline(corners, Color(1.0, 0.72, 0.36), 0.35, true)

@@ -15,6 +15,7 @@ const MOB_LABELS := {
 }
 
 var _assets: Array[Dictionary] = []
+var _direction := 0
 
 @onready var filter: LineEdit = $Margin/Rows/Body/Browser/Filter
 @onready var assets: ItemList = $Margin/Rows/Body/Browser/Assets
@@ -23,7 +24,7 @@ var _assets: Array[Dictionary] = []
 
 @onready var stage: Panel = $Margin/Rows/Body/Preview/Stage
 @onready var hero = $Margin/Rows/Body/Preview/Stage/Hero
-@onready var direction: OptionButton = $Margin/Rows/Body/Preview/Direction
+@onready var directions: HBoxContainer = $Margin/Rows/Body/Preview/Directions
 @onready var timeline = $Margin/Rows/Timeline
 
 
@@ -45,7 +46,9 @@ func _ready() -> void:
 	$Margin/Rows/Header/Back.pressed.connect(func() -> void: close_requested.emit())
 
 	stage.resized.connect(func() -> void: hero.position = stage.size * 0.5)
-	direction.item_selected.connect(_preview_direction)
+	for index in directions.get_child_count():
+		var button := directions.get_child(index) as Button
+		button.pressed.connect(_preview_direction.bind(index))
 	timeline.scrubbed.connect(hero.scrub)
 	_populate("")
 
@@ -81,14 +84,15 @@ func _select(index: int) -> void:
 
 func _show_sword(enabled: bool) -> void:
 	hero.visible = enabled
-	direction.visible = enabled
+	directions.visible = enabled
 	timeline.visible = enabled
 	preview.visible = not enabled
 	if enabled:
-		_preview_direction(direction.selected)
+		_preview_direction(_direction)
 
 
 func _preview_direction(index: int) -> void:
+	_direction = index
 	timeline.configure(hero.select_direction(index))
 
 

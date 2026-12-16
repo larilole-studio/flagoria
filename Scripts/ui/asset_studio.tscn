@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://Scripts/ui/asset_studio.gd" id="1_studio"]
 
@@ -14,6 +14,8 @@ corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_left = 5
 corner_radius_bottom_right = 5
+
+[sub_resource type="ButtonGroup" id="SwordDirections"]
 
 [node name="AssetStudio" type="PanelContainer" groups=["ui_menu"]]
 layout_mode = 3
@@ -78,19 +80,37 @@ size_flags_horizontal = 3
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="Direction" type="OptionButton" parent="Margin/Rows/Body/Preview"]
+[node name="Directions" type="HBoxContainer" parent="Margin/Rows/Body/Preview"]
 layout_mode = 2
-accessibility_name = "Sword direction"
-selected = 0
-item_count = 4
-popup/item_0/text = "Down"
-popup/item_0/id = 0
-popup/item_1/text = "Left"
-popup/item_1/id = 1
-popup/item_2/text = "Right"
-popup/item_2/id = 2
-popup/item_3/text = "Up"
-popup/item_3/id = 3
+
+[node name="Down" type="Button" parent="Margin/Rows/Body/Preview/Directions"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("SwordDirections")
+text = "Down"
+
+[node name="Left" type="Button" parent="Margin/Rows/Body/Preview/Directions"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("SwordDirections")
+text = "Left"
+
+[node name="Right" type="Button" parent="Margin/Rows/Body/Preview/Directions"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("SwordDirections")
+text = "Right"
+
+[node name="Up" type="Button" parent="Margin/Rows/Body/Preview/Directions"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("SwordDirections")
+text = "Up"
 
 [node name="Stage" type="Panel" parent="Margin/Rows/Body/Preview"]
 layout_mode = 2
