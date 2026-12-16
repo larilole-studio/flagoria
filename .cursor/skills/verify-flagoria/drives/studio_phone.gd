@@ -31,7 +31,7 @@ func run() -> void:
 
 	step("select a mob, then the hero sword from the browser")
 	await select_asset(studio.assets, 2)
-	if studio.preview_title.text != "Crab" or studio.timeline.visible:
+	if studio.preview_title.text != "Crab" or not studio.timeline.visible:
 		done(false)
 		return
 	await select_asset(studio.assets, 0)
