@@ -3,6 +3,8 @@ extends PanelContainer
 
 signal close_requested
 
+const ProjectileStage := preload("res://Scripts/ui/studio_projectile_stage.gd")
+
 const HERO_SHEET := preload("res://art/hero/sheets/flagbearer_sheet.png")
 const BOMB_POT := preload("res://art/items/bomb/pot_idle.png")
 const SWORD_PREVIEW_DIAMETER := 68.0
@@ -29,6 +31,8 @@ var _mob_frame := AtlasTexture.new()
 @onready var directions: HBoxContainer = $Margin/Rows/Body/Preview/Directions
 @onready var timeline = $Margin/Rows/Timeline
 @onready var mob_controls = $Margin/Rows/Body/MobControls
+@onready var projectile_stage: ProjectileStage = $Margin/Rows/Body/Preview/Stage/Projectile
+@onready var projectile_controls = $Margin/Rows/Body/ProjectileControls
 
 
 func _ready() -> void:
@@ -43,7 +47,28 @@ func _ready() -> void:
 			else _frame(sheet, MobCatalog.frame("idle", MobCatalog.DOWN, 0.0))
 		)
 		_assets.append({"label": MOB_LABELS[mob], "image": image, "mob": mob})
-	_assets.append({"label": "Bomb throw", "image": BOMB_POT})
+	_assets.append({"label": "Bomb throw", "image": BOMB_POT, "shot": ProjectileStage.Shot.BOMB})
+	(
+		_assets
+		. append(
+			{
+				"label": "Spitter shot",
+				"image":
+				_frame(MobCatalog.sheet(MobCatalog.SPITTER), MobCatalog.frame("attack", 0, 0.0)),
+				"shot": ProjectileStage.Shot.SPIT,
+			}
+		)
+	)
+	(
+		_assets
+		. append(
+			{
+				"label": "Tower bolt",
+				"image": ImageTexture.create_from_image(DefenseSurveyArt.bolt_image(0)),
+				"shot": ProjectileStage.Shot.BOLT,
+			}
+		)
+	)
 	filter.text_changed.connect(_populate)
 	assets.item_selected.connect(_select)
 	$Margin/Rows/Header/Back.pressed.connect(func() -> void: close_requested.emit())
@@ -55,6 +80,8 @@ func _ready() -> void:
 	timeline.scrubbed.connect(_scrub)
 	mob_controls.duration_changed.connect(timeline.configure)
 	mob_controls.pose_changed.connect(_set_mob_frame)
+	projectile_controls.stage = projectile_stage
+	projectile_controls.duration_changed.connect(timeline.configure)
 	_populate("")
 
 
@@ -84,16 +111,19 @@ func _select(index: int) -> void:
 	preview_title.text = assets.get_item_text(index)
 	var asset: Dictionary = assets.get_item_metadata(index)
 	preview.texture = asset.image
-	_show_preview(asset.get("sword", false), asset.get("mob", ""))
+	_show_preview(asset.get("sword", false), asset.get("mob", ""), asset.get("shot", -1))
 
 
-func _show_preview(sword: bool, mob: String) -> void:
+func _show_preview(sword: bool, mob: String, shot := -1) -> void:
 	var animated_mob := not mob.is_empty() and mob != MobCatalog.TRADER
 	hero.visible = sword
 	directions.visible = sword
 	mob_controls.visible = animated_mob
-	timeline.visible = sword or animated_mob
-	preview.visible = not sword
+	var projectile := shot >= 0
+	projectile_stage.visible = projectile
+	projectile_controls.visible = projectile
+	timeline.visible = sword or animated_mob or projectile
+	preview.visible = not sword and not projectile
 	preview.modulate = Color.WHITE
 	if sword:
 		_preview_direction(_direction)
@@ -101,6 +131,8 @@ func _show_preview(sword: bool, mob: String) -> void:
 		_mob_frame.atlas = MobCatalog.sheet(mob)
 		preview.texture = _mob_frame
 		mob_controls.show_mob(mob)
+	elif projectile:
+		projectile_controls.show_shot(shot)
 
 
 func _scrub(seconds: float) -> void:
@@ -108,6 +140,8 @@ func _scrub(seconds: float) -> void:
 		hero.scrub(seconds)
 	elif mob_controls.visible:
 		mob_controls.scrub(seconds)
+	elif projectile_stage.visible:
+		projectile_stage.scrub(seconds)
 
 
 func _set_mob_frame(cell: Vector2i, tint: Color) -> void:

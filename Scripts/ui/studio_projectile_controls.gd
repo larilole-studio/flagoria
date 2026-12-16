@@ -1,0 +1,93 @@
+extends VBoxContainer
+
+signal duration_changed(seconds: float)
+
+const Stage := preload("res://Scripts/ui/studio_projectile_stage.gd")
+const DEFAULT_DISTANCE := {Stage.Shot.BOMB: 120.0, Stage.Shot.SPIT: 64.0, Stage.Shot.BOLT: 90.0}
+const FIELDS := {
+	Stage.Shot.BOMB:
+	{
+		&"speed": ["Flight speed", 1.0, 1000.0, 1.0],
+		&"max_range": ["Range", 40.0, 400.0, 1.0],
+		&"arc_height": ["Arc height", 1.0, 96.0, 1.0],
+		&"fuse_seconds": ["Fuse", 0.2, 5.0, 0.05],
+		&"blast_seconds": ["Blast effect", 0.01, 3.0, 0.01],
+		&"cooldown_seconds": ["Cooldown", 0.2, 10.0, 0.05],
+	},
+	Stage.Shot.SPIT:
+	{
+		&"speed": ["Flight speed", 1.0, 500.0, 1.0],
+		&"flight_range": ["Range", 1.0, 450.0, 1.0],
+		&"impact_seconds": ["Impact effect", 0.01, 3.0, 0.01],
+	},
+	Stage.Shot.BOLT:
+	{
+		&"speed": ["Flight speed", 1.0, 1000.0, 1.0],
+		&"max_flight_seconds": ["Flight limit", 0.01, 10.0, 0.01],
+		&"impact_seconds": ["Impact effect", 0.01, 3.0, 0.01],
+	},
+}
+
+var stage: Stage
+var draft: Resource
+var _shot := Stage.Shot.BOMB
+
+@onready var distance: SpinBox = $Distance
+@onready var phases: Label = $Phases
+@onready var fields: VBoxContainer = $Scroll/Fields
+
+
+func _ready() -> void:
+	distance.value_changed.connect(func(_value: float) -> void: _refresh())
+
+
+func show_shot(type: Stage.Shot) -> void:
+	_shot = type
+	match type:
+		Stage.Shot.BOMB:
+			draft = stage.bomb
+		Stage.Shot.SPIT:
+			draft = stage.spit
+		Stage.Shot.BOLT:
+			draft = stage.bolt
+	distance.set_value_no_signal(DEFAULT_DISTANCE[type])
+	for child in fields.get_children():
+		fields.remove_child(child)
+		child.queue_free()
+	for property: StringName in FIELDS[type]:
+		var definition: Array = FIELDS[type][property]
+		var field := SpinBox.new()
+		field.name = property
+		field.prefix = definition[0]
+		field.accessibility_name = definition[0]
+		field.min_value = definition[1]
+		field.max_value = definition[2]
+		field.step = definition[3]
+		field.value = draft.get(property)
+		field.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fields.add_child(field)
+		field.value_changed.connect(_change_property.bind(property))
+	_refresh()
+
+
+func _change_property(value: float, property: StringName) -> void:
+	draft.set(property, value)
+	_refresh()
+
+
+func _refresh() -> void:
+	var duration := stage.configure(_shot, distance.value)
+	var arrival := stage.travel_seconds
+	var lines := PackedStringArray(["Release 0.00 s"])
+	match _shot:
+		Stage.Shot.BOMB:
+			lines.append("Land %.2f s" % arrival)
+			lines.append("Blast %.2f s" % (arrival + stage.fuse_seconds))
+		Stage.Shot.SPIT:
+			lines.append(("Collision %.2f s" if stage.hit else "Range limit %.2f s") % arrival)
+		Stage.Shot.BOLT:
+			lines.append(("Arrival %.2f s" if stage.hit else "Flight limit %.2f s") % arrival)
+	if stage.impact_seconds > 0.0:
+		lines.append("Effect ends %.2f s" % duration)
+	phases.text = "\n".join(lines)
+	duration_changed.emit(duration)

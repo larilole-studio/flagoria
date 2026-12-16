@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://Scripts/ui/asset_studio.gd" id="1_studio"]
 
@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" path="res://Scripts/ui/studio_timeline.tscn" id="3_timeline"]
 
 [ext_resource type="PackedScene" path="res://Scripts/ui/studio_mob_preview.tscn" id="4_mobs"]
+
+[ext_resource type="Script" path="res://Scripts/ui/studio_projectile_stage.gd" id="5_stage"]
+[ext_resource type="PackedScene" path="res://Scripts/ui/studio_projectile_controls.tscn" id="6_projectiles"]
 
 [sub_resource type="StyleBoxFlat" id="StudioBackground"]
 bg_color = Color(0.078, 0.102, 0.106, 1)
@@ -140,7 +143,14 @@ stretch_mode = 5
 
 [node name="Hero" parent="Margin/Rows/Body/Preview/Stage" instance=ExtResource("2_hero")]
 
+[node name="Projectile" type="Node2D" parent="Margin/Rows/Body/Preview/Stage"]
+texture_filter = 1
+script = ExtResource("5_stage")
+
 [node name="MobControls" parent="Margin/Rows/Body" instance=ExtResource("4_mobs")]
+layout_mode = 2
+
+[node name="ProjectileControls" parent="Margin/Rows/Body" instance=ExtResource("6_projectiles")]
 layout_mode = 2
 
 [node name="Timeline" parent="Margin/Rows" instance=ExtResource("3_timeline")]

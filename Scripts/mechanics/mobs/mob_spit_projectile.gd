@@ -47,11 +47,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if impacted:
-		draw_rect(Rect2(-1, -4, 2, 8), COLOR)
-		draw_rect(Rect2(-4, -1, 8, 2), COLOR)
-		draw_rect(Rect2(-1, -1, 2, 2), Color("#fff0c8"))
+	draw_shot(self, Vector2.ZERO, impacted)
+
+
+static func draw_shot(canvas: Node2D, center: Vector2, impact: bool) -> void:
+	if impact:
+		canvas.draw_rect(Rect2(center + Vector2(-1, -4), Vector2(2, 8)), COLOR)
+		canvas.draw_rect(Rect2(center + Vector2(-4, -1), Vector2(8, 2)), COLOR)
+		canvas.draw_rect(Rect2(center + Vector2(-1, -1), Vector2(2, 2)), Color("#fff0c8"))
 		return
-	draw_rect(Rect2(-3, -2, 6, 4), Color("#593d58"))
-	draw_rect(Rect2(-2, -1, 4, 2), COLOR)
-	draw_rect(Rect2(0, -1, 1, 1), Color("#fff0c8"))
+	canvas.draw_rect(Rect2(center + Vector2(-3, -2), Vector2(6, 4)), Color("#593d58"))
+	canvas.draw_rect(Rect2(center + Vector2(-2, -1), Vector2(4, 2)), COLOR)
+	canvas.draw_rect(Rect2(center + Vector2(0, -1), Vector2(1, 1)), Color("#fff0c8"))

@@ -1,0 +1,31 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/ui/studio_projectile_controls.gd" id="1_controls"]
+
+[node name="ProjectileControls" type="VBoxContainer"]
+custom_minimum_size = Vector2(108, 0)
+script = ExtResource("1_controls")
+
+[node name="DistanceLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Target distance"
+
+[node name="Distance" type="SpinBox" parent="."]
+layout_mode = 2
+min_value = 1.0
+max_value = 500.0
+step = 1.0
+suffix = "px"
+accessibility_name = "Target distance"
+
+[node name="Phases" type="Label" parent="."]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Fields" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3

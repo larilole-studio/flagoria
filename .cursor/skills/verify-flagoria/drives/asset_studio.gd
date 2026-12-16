@@ -30,15 +30,10 @@ func run() -> void:
 	if not await _check_mob(studio):
 		done(false)
 		return
-	step("filter for the bomb")
-	await _filter_for("bomb")
-	if studio.assets.item_count != 1 or studio.preview_title.text != "Bomb throw":
-		done(false)
-		return
-	await snapshot("projectile-asset")
+	var projectile_ok := await _check_projectiles(studio)
 	await click(STUDIO + "/Margin/Rows/Header/Back")
 	var admin := current_scene.get_node(ADMIN_PAGE) as Control
-	done(admin.is_visible_in_tree() and not studio.is_visible_in_tree())
+	done(projectile_ok and admin.is_visible_in_tree() and not studio.is_visible_in_tree())
 
 
 func _check_sword(studio: AssetStudio) -> bool:
@@ -84,6 +79,39 @@ func _check_mob(studio: AssetStudio) -> bool:
 		return false
 	await snapshot("spitter-preview-edited")
 	return true
+
+
+func _check_projectiles(studio: AssetStudio) -> bool:
+	var slider := studio.timeline.position_slider as HSlider
+	step("scrub bomb flight, fuse and blast")
+	await _filter_for("bomb")
+	if studio.preview_title.text != "Bomb throw" or not is_equal_approx(slider.max_value, 1.58):
+		return false
+	var field := studio.projectile_controls.distance as SpinBox
+	var increment := to_window(field, Vector2(field.size.x - 5.0, field.size.y * 0.25))
+	for count in 12:
+		await _click_at(increment)
+	if not is_equal_approx(studio.projectile_stage.travel_seconds, 0.33):
+		printerr("asset studio: expected 0.33 s bomb travel")
+		return false
+	await _seek_projectile(slider, 0.12, "projectile-asset")
+	await _seek_projectile(slider, 0.58, "projectile-fuse")
+	await _seek_projectile(slider, 0.9, "projectile-blast")
+	step("scrub a spitter shot and tower bolt")
+	await _filter_for("spitter shot")
+	if studio.preview_title.text != "Spitter shot" or absf(slider.max_value - 1.34) > 0.005:
+		return false
+	await _seek_projectile(slider, 0.93, "projectile-spit-impact")
+	await _filter_for("tower")
+	if studio.preview_title.text != "Tower bolt" or not is_equal_approx(slider.max_value, 0.76):
+		return false
+	await _seek_projectile(slider, 0.93, "projectile-bolt-impact")
+	return true
+
+
+func _seek_projectile(slider: HSlider, fraction: float, label: String) -> void:
+	await _click_at(to_window(slider, slider.size * Vector2(fraction, 0.5)))
+	await snapshot(label)
 
 
 func _click_at(position: Vector2) -> void:
