@@ -6,7 +6,7 @@ extends Node
 ## place a player's land count is set, including when it falls. All three act
 ## only on the server (peer 1, which is also the only peer offline) and tell
 ## every peer through a reliable call_local RPC, so all peers agree. A peer
-## that connects later gets every total, and the mob ids already paid, after
+## that connects later gets every total and the credited kills and castles after
 ## the map for that join is queued. Totals are keyed by peer id and stay
 ## after a player leaves.
 ##
@@ -21,7 +21,7 @@ signal totals_received
 
 const SERVER_ID := 1
 
-## Point values, tuned here and nowhere else.
+## Fixed point values. Castle conquest uses gameplay tuning.
 const DISCOVERY_POINTS := 1  ## first player to stand in a map chunk (DiscoveryPoints)
 const FLAGS_HELD_POINTS := 1  ## per owned flag tower each FlagsHeldPoints tick (#275)
 ## Paid to the player whose sword hit kills a mob, by mob type (Mob.take_hit).
@@ -34,6 +34,7 @@ const MOB_KILL_POINTS := {
 }
 
 var _totals := {}  ## peer id -> points, land included
+var _conquests := {}  ## peer id -> set of castle anchor keys
 var _land := {}  ## peer id -> land cells currently included in that total
 var _kill_sent := {}  ## mob id -> true once the server has awarded that kill
 var _kill_applied := {}  ## mob id -> true once this peer added its points
@@ -82,6 +83,38 @@ func award(peer_id: int, amount: int, reason: String) -> bool:
 		return false
 	_apply_award.rpc(peer_id, total_of(peer_id) + amount, amount, reason)
 	return true
+
+
+func award_conquest(peer_id: int, anchor: Vector2i) -> bool:
+	var amount := int(Tuning.value(&"points.castle_conquest"))
+	if not multiplayer.is_server() or peer_id <= 0 or amount <= 0:
+		return false
+	var sites: Dictionary = _conquests.get(peer_id, {})
+	var key := WorldSave.cell_key(anchor)
+	if sites.has(key):
+		return false
+	_apply_award.rpc(peer_id, total_of(peer_id) + amount, amount, "castle_conquest", key)
+	return true
+
+
+func conquest_sites(peer_id: int) -> Array:
+	var sites: Dictionary = _conquests.get(peer_id, {})
+	var keys := sites.keys()
+	keys.sort()
+	return keys
+
+
+func restore_conquests(peer_id: int, data: Variant) -> void:
+	if not multiplayer.is_server() or peer_id <= 0:
+		return
+	var sites := {}
+	if data is Array:
+		for key in data:
+			if key is String:
+				var anchor: Variant = WorldSave.parse_cell(key)
+				if anchor != null:
+					sites[WorldSave.cell_key(anchor)] = true
+	_conquests[peer_id] = sites
 
 
 func award_kill(peer_id: int, mob_id: String, amount: int) -> bool:
@@ -134,7 +167,7 @@ func _send_join_snapshot(peer_id: int) -> void:
 	## message does not add points on top of this snapshot.
 	if not multiplayer.is_server() or not multiplayer.get_peers().has(peer_id):
 		return
-	_receive_totals.rpc_id(peer_id, _totals.duplicate(), _kill_ids())
+	_receive_totals.rpc_id(peer_id, _totals.duplicate(), _kill_ids(), _conquests)
 
 
 func _kill_ids() -> PackedStringArray:
@@ -145,7 +178,12 @@ func _kill_ids() -> PackedStringArray:
 
 
 @rpc("authority", "call_local", "reliable")
-func _apply_award(peer_id: int, total: int, amount: int, reason: String) -> void:
+func _apply_award(
+	peer_id: int, total: int, amount: int, reason: String, conquest_site := ""
+) -> void:
+	if not conquest_site.is_empty():
+		var sites: Dictionary = _conquests.get_or_add(peer_id, {})
+		sites[conquest_site] = true
 	_totals[peer_id] = total
 	total_changed.emit(peer_id, total, amount, reason)
 
@@ -169,8 +207,9 @@ func _clear_kill_credits() -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _receive_totals(totals: Dictionary, kills: PackedStringArray) -> void:
+func _receive_totals(totals: Dictionary, kills: PackedStringArray, conquests: Dictionary) -> void:
 	_totals = totals.duplicate()
+	_conquests = conquests.duplicate(true)
 	_kill_applied.clear()
 	for mob_id in kills:
 		_kill_applied[str(mob_id)] = true

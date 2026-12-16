@@ -333,7 +333,7 @@ func sync_to_peer(peer_id: int) -> void:
 	if record.is_empty():
 		return
 	_receive_inventory.rpc_id(peer_id, _inventory.peer_balance(peer_id))
-	PlayerSave.apply_score(get_parent(), peer_id, record.get("score", 0))
+	PlayerSave.apply_points(get_parent(), peer_id, record)
 	var charted: Variant = record.get("charted")
 	if charted is Dictionary and not charted.is_empty():
 		var chart := ExploredMap.new()
@@ -429,12 +429,13 @@ func _forget_peer(peer_id: int) -> void:
 
 func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 	var balance := _inventory.peer_balance(peer_id)
-	return {
+	var record := {
 		"identity": identity_for(peer_id),
 		"position": [body.position.x, body.position.y],
 		"wood": balance.x,
 		"stone": balance.y,
-		"score": PlayerSave.score_of(get_parent(), peer_id),
 		"charted": PlayerSave.encode_chart(_peer_charts.get(peer_id)),
 		"owner": _owners[peer_id]
 	}
+	record.merge(PlayerSave.capture_points(get_parent(), peer_id))
+	return record

@@ -228,11 +228,11 @@ func _client_siege(session: Dictionary) -> bool:
 		):
 			printerr("castle siege failed at the ", stage[0], " stage")
 			return false
-	if not await wait_until(_siege_scores.bind(read, attacker, 0, 30), 4000):
+	if not await wait_until(_siege_scores.bind(read, attacker, 0, 30, 25), 4000):
 		return false
 	if (
 		not publish_probe_command(host_command, "pay")
-		or not await wait_until(_siege_scores.bind(read, attacker, 0, 30, 2), 4000)
+		or not await wait_until(_siege_scores.bind(read, attacker, 0, 30, 27), 4000)
 	):
 		return false
 	session["launch"].call(["--watch"])
@@ -240,7 +240,7 @@ func _client_siege(session: Dictionary) -> bool:
 		func() -> bool:
 			return (
 				_siege_state(read, attacker, 60, true, 3)
-				and _siege_scores(read, attacker, 0, 30, 2, 3)
+				and _siege_scores(read, attacker, 0, 30, 27, 3)
 			),
 		12000
 	)
@@ -265,9 +265,14 @@ func _siege_state(read: Callable, owner: int, hp: int, owner_alert: bool, count 
 
 
 func _siege_scores(
-	read: Callable, attacker: int, host_land: int, attacker_land: int, held := 0, count := 2
+	read: Callable,
+	attacker: int,
+	host_land: int,
+	attacker_land: int,
+	attacker_earned := 0,
+	count := 2
 ) -> bool:
-	var totals := {1: host_land, attacker: attacker_land + held}
+	var totals := {1: host_land, attacker: attacker_land + attacker_earned}
 	var land := {1: host_land, attacker: attacker_land}
 	if count == 3:
 		var late := int(read.call(2).get("peer", 0))
@@ -284,6 +289,8 @@ func _siege_scores(
 		for row: Array in board:
 			board_totals[int(row[0])] = int(row[1])
 		if board_totals != totals:
+			return false
+		if attacker_earned > 0 and state.get("conquest_sites") != ["18,24"]:
 			return false
 		for peer: int in land:
 			if int(state.get("land", {}).get(str(peer), 0)) != land[peer]:

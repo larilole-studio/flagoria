@@ -82,13 +82,16 @@ func _write(main: Node, buildings: BuildingHealth, map: WorldMap, present: bool)
 	var placement := map.structure_placement_at(FLAG)
 	var id: int = placement.get("id", 0)
 	var land: LandScore = main.get_node("World/LandScore")
+	var points: Points = main.get_node("Points")
+	var owner: int = placement.get("owner", 0)
 	var board: ScoreboardPanel = main.get_node("CanvasLayer1/ScoreboardPanel")
 	var gate := map.get_cell_atlas_coords(1, FLAG)
 	write_result(
 		{
 			"ready": present and id == 1 and map.is_drawn(FLAG),
 			"peer": main.multiplayer.get_unique_id(),
-			"owner": placement.get("owner", 0),
+			"owner": owner,
+			"conquest_sites": points.conquest_sites(owner),
 			"hp": buildings.hp(id),
 			"gate": [gate.x, gate.y],
 			"alert": _saw_alert,
