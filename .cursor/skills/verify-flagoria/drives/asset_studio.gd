@@ -27,10 +27,11 @@ func run() -> void:
 		done(false)
 		return
 	await snapshot("mob-asset")
+	if not await _check_mob(studio):
+		done(false)
+		return
 	step("filter for the bomb")
-	for character in "crab":
-		await _key(KEY_BACKSPACE)
-	await _type("bomb")
+	await _filter_for("bomb")
 	if studio.assets.item_count != 1 or studio.preview_title.text != "Bomb throw":
 		done(false)
 		return
@@ -62,16 +63,56 @@ func _check_sword(studio: AssetStudio) -> bool:
 	return true
 
 
+func _check_mob(studio: AssetStudio) -> bool:
+	var slider := studio.timeline.position_slider as HSlider
+	if not is_equal_approx(slider.max_value, 0.6):
+		return false
+	step("preview a spitter release and recovery")
+	await _filter_for("spitter")
+	if studio.preview_title.text != "Spitter" or not is_equal_approx(slider.max_value, 1.8):
+		return false
+	await snapshot("spitter-preview-wind-up")
+	var at := to_window(slider, slider.size * Vector2(0.75, 0.5))
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.global_position = at
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
+	if studio.mob_controls.phase.text != "Recovery":
+		return false
+	await snapshot("spitter-preview-recovery")
+	step("edit the draft wind-up")
+	var field := studio.mob_controls.windup as SpinBox
+	await click(str(current_scene.get_path_to(field.get_line_edit())))
+	await _key(KEY_A, 0, true)
+	await _key(KEY_1, 49)
+	await _key(KEY_ENTER)
+	if not is_equal_approx(slider.max_value, 2.1):
+		return false
+	await snapshot("spitter-preview-edited")
+	return true
+
+
+func _filter_for(value: String) -> void:
+	await click(BROWSER + "/Filter")
+	await _key(KEY_A, 0, true)
+	await _type(value)
+
+
 func _type(value: String) -> void:
 	for index in value.length():
 		var code := value.unicode_at(index)
 		await _key(code - 32, code)
 
 
-func _key(code: Key, unicode := 0) -> void:
+func _key(code: Key, unicode := 0, ctrl := false) -> void:
 	var key := InputEventKey.new()
 	key.keycode = code
 	key.unicode = unicode
+	key.ctrl_pressed = ctrl
 	key.pressed = true
 	Input.parse_input_event(key)
 	await process_frame

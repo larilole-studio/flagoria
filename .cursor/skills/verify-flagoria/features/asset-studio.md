@@ -3,6 +3,7 @@ Source: Scripts/shell/ingame_menu.gd
 Source: Scripts/ui/asset_studio.gd
 Source: Scripts/ui/studio_hero_preview.gd
 Source: Scripts/ui/studio_timeline.gd
+Source: Scripts/ui/studio_mob_preview.gd
 
 # Asset and animation studio
 
@@ -17,3 +18,9 @@ Time cost ~10 s per drive.
 Choose a direction for the hero sword and use Play, Loop, Step or the playhead.
 The outline follows the shipped sword hit shape during the active swing. The
 drive captures `sword-hit-window` and `sword-finished` after stepping to both states.
+
+Select an animated mob to preview attack, idle, walk or hurt. The draft frame
+rate and attack timings update playback immediately. Contact mobs show the
+contact and recovery interval. Spitters show wind-up, release and recovery.
+The drive captures `spitter-preview-wind-up`, `spitter-preview-recovery` and
+`spitter-preview-edited` after changing the local draft.
