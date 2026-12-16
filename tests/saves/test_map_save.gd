@@ -18,6 +18,7 @@ func _test_map_save_round_trip() -> int:
 		elif typeof(defaults[key]) == TYPE_FLOAT:
 			params.set(key, defaults[key] + 1.0 / 3.0)
 	params.starter_grove.assign([12, -8, 13, -9])
+	params.starter_rock.assign([14, -9])
 	var saved = MapSave.save_map(params, "test_round_trip")
 	var loaded = MapSave.load_map(saved["path"])
 	if saved["error"] != "" or loaded["error"] != "":

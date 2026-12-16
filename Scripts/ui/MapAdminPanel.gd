@@ -294,9 +294,12 @@ func apply_to_params(p: MapGenParams) -> void:
 	var inputs := _draft.to_dict()
 	var previous := p.to_dict()
 	inputs.erase("starter_grove")
+	inputs.erase("starter_rock")
 	previous.erase("starter_grove")
+	previous.erase("starter_rock")
 	if inputs != previous:
 		_draft.starter_grove.clear()
+		_draft.starter_rock.clear()
 	p.from_dict(_draft.to_dict())
 
 
