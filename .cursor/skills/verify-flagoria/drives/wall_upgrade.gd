@@ -58,7 +58,7 @@ func run() -> void:
 	step("strike three times and check that stone still stands")
 	await toggle_mode()
 	var at := to_window(map, map.map_to_local(cell))
-	for remaining in [5, 4, 3]:
+	for remaining in [8, 7, 6]:
 		for pressed in [true, false]:
 			var aim := InputEventMouseButton.new()
 			aim.button_index = MOUSE_BUTTON_LEFT
