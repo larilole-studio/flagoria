@@ -43,14 +43,14 @@ func run() -> void:
 		return
 	var unsupported := run_cells[0] + (run_cells[1] - run_cells[0]) * 4
 	if (
-		not await _check_follow_on(interaction, unsupported, wood - 6)
+		not await _check_follow_on(interaction, unsupported, wood - 9)
 		or not await _check_mouse_aim(interaction)
 	):
 		done(false)
 		return
 	step("cancel wall placement by leaving interact mode")
 	await toggle_mode()
-	done(interaction.build.cells.is_empty() and inventory.count_of(Inventory.WOOD) == wood - 6)
+	done(interaction.build.cells.is_empty() and inventory.count_of(Inventory.WOOD) == wood - 9)
 
 
 func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: int) -> bool:
@@ -86,7 +86,7 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 	await _touch_wall_action()
 	if (
 		not map.has_wall(starter)
-		or inventory.count_of(Inventory.WOOD) != wood - 2
+		or inventory.count_of(Inventory.WOOD) != wood - 3
 		or not _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 	):
 		return false
@@ -113,7 +113,7 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 	)
 	return (
 		extending[0]
-		and inventory.count_of(Inventory.WOOD) == wood - 6
+		and inventory.count_of(Inventory.WOOD) == wood - 9
 		and run_cells.all(func(cell: Vector2i) -> bool: return map.has_wall(cell))
 	)
 

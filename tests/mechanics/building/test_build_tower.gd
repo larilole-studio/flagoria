@@ -214,7 +214,7 @@ func _test_build_tower_preview_matches_commit() -> int:
 	var interaction: Interaction = ctx["interaction"]
 	var inventory: Inventory = ctx["inventory"]
 	var world = ctx["world"]
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
 	var vp := _cell_vp(interaction, world, anchor)
@@ -298,7 +298,7 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 	var inventory: Inventory = ctx["inventory"]
 	var world = ctx["world"]
 	var scene = ctx["scene"]
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
 	var viewport: Viewport = scene.get_viewport()
@@ -317,7 +317,7 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 		if (
 			canceled
 			and (
-				not world.placed_structures().is_empty() or inventory.count_of(Inventory.WOOD) != 10
+				not world.placed_structures().is_empty() or inventory.count_of(Inventory.WOOD) != 24
 			)
 		):
 			printerr("FAIL tower drag: cancel placed a tower or spent wood")
@@ -383,7 +383,7 @@ func _test_build_tower_out_of_reach() -> int:
 	var player = ctx["player"]
 	var anchor: Vector2i = ctx["anchor"]
 	var near: Vector2 = player.position
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
 	# Keep terrain and inventory valid: only the anchor's reach changes.
@@ -405,7 +405,7 @@ func _test_build_tower_out_of_reach() -> int:
 		fail += 1
 	if (
 		interaction.build.commit()
-		or inventory.count_of(Inventory.WOOD) != 10
+		or inventory.count_of(Inventory.WOOD) != 24
 		or not world.placed_structures().is_empty()
 	):
 		printerr("FAIL build_tower_out_of_reach: refused tower placed or spent wood")
@@ -461,7 +461,7 @@ func _test_construction_tower_cached() -> int:
 				printerr("FAIL construction_tower_cached: anchor change replaced the cached tower")
 				fail += 1
 		var inventory: Inventory = scene.get_node("Inventory")
-		inventory.add(Inventory.WOOD, 10)
+		inventory.add(Inventory.WOOD, 24)
 		var one: Array[Vector2i] = [anchor]
 		if (
 			not placer.place(BuildCosts.TOWER, one, inventory)

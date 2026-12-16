@@ -9,7 +9,7 @@ const BALLISTA_LEVEL := 2
 const LEGACY_BALLISTA_HP := 64
 
 const TYPES := {
-	WOOD: {"reach": 0.0, "damage": 0, "cooldown": 0.0, "health": 40, "cost": Vector2i(10, 0)},
+	WOOD: {"reach": 0.0, "damage": 0, "cooldown": 0.0, "health": 40, "cost": Vector2i(24, 0)},
 }
 # Cumulative bonuses by stored upgrade count, independent of match settings.
 const LEVEL_BONUSES := [

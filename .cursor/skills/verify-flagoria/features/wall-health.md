@@ -4,14 +4,14 @@ Drive: drives/wall_health.gd
 Source: Scripts/mechanics/walls/wall_builder.gd
 Source: Scripts/player/player_combat.gd
 
-Free-form palisade cells take three sword hits on the host (#35). Damage
+Free-form palisade cells take six sword hits on the host (#35). Damage
 syncs to every peer and to late joiners. Named placements have their own
 [building health](./building-health.md) across the footprint.
 
 ## Sub-features
 
-- `wall-damage` three host-decided hits crack then remove a free-form cell.
-- `wall-save` saves store optional `hp` under 3 in `world.structures`.
+- `wall-damage` six host-decided hits crack then remove a free-form cell.
+- `wall-save` saves store optional `hp` under 6 in `world.structures`.
 - `wall-break-sync` two peers and a late joiner agree on hp and removal.
 
 ## How to get to it (user POV)

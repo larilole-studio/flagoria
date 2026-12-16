@@ -32,7 +32,7 @@ wrong ground, occupancy, straightness, adjacency and insufficient resources.
 - `construction-plank-occupied` a plank cell under a player, a mob, a wall or
   a structure is `occupied`: nothing is written, no wood is spent, and the
   host's `place_for_peer` for a peer's request refuses it too (#380 item 2).
-- `construction-tower` a clear land anchor places `tower_wood` for 10 wood,
+- `construction-tower` a clear land anchor places `tower_wood` for 24 wood,
   owned by the local peer; water, an overlapping structure/player/mob and short
   wood are refused and spend nothing (#273). A connecting client does not
   write or spend; the host places it (#497).

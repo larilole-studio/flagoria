@@ -94,8 +94,8 @@ func run() -> void:
 	var placed: bool = (
 		map.placed_structures().size() == placements + 1
 		and not map.structure_placement_at(anchor).is_empty()
-		and inventory.count_of(Inventory.WOOD) == 90
-		and hud.label.text == "90"
+		and inventory.count_of(Inventory.WOOD) == 76
+		and hud.label.text == "76"
 		and showed_range[0]
 		and BuildPreview.firing_range(interaction) == 0.0
 	)

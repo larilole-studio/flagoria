@@ -81,9 +81,9 @@ func _act(action: String, main: Node, map: TileMap, me: CharacterBody2D) -> Stri
 		"cross gate":
 			ok = await GatePassage.cross_gate(self, map, me, Fixture.GATE)
 		"damage wall":
-			ok = await _strike_wall(main, map, me, [2])
+			ok = await _strike_wall(main, map, me, [5])
 		"break wall":
-			ok = await _strike_wall(main, map, me, [1, -1])
+			ok = await _strike_wall(main, map, me, [4, 3, 2, 1, -1])
 	return "" if ok else "could not " + action
 
 

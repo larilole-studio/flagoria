@@ -8,7 +8,7 @@ Source: Scripts/mechanics/walls/wall_builder.gd
 Source: Scripts/mechanics/structures/structure_saves.gd
 
 Open **Buildings → Stone wall** and tap an owned wooden segment within reach.
-The upgrade costs four stone. The owner and gate state carry over, and corners
+The upgrade costs four stone and adds three HP, raising a full wall to nine HP. The owner and gate state carry over, and corners
 and junctions use the existing stone pieces. Existing damage carries over
 when maximum health rises from three to six.
 An insufficient balance, an unowned segment or an existing stone wall refuses

@@ -174,7 +174,7 @@ func _review_prices(radial: RadialMenu) -> bool:
 	var prices := [
 		[
 			BuildPlacement.Tool.BARRACKS,
-			[_cost_item(wood, 20, enough), _cost_item(stone, 10, short)],
+			[_cost_item(wood, 42, enough), _cost_item(stone, 24, short)],
 			"buildings-picker"
 		],
 		[BuildPlacement.Tool.PLANK, [_cost_item(wood, 1, enough)], "wood-only"],

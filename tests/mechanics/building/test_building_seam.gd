@@ -7,10 +7,10 @@ const _CASTLE := Vector2i(4, -46)
 const _BLOCKED_TOWER := Vector2i(-32, -35)
 const _WALL_SUPPORT := Vector2i(-20, -28)
 const _NAMED := [
-	[&"tower", "tower_wood", _TOWER, 1, 10, Vector2i(2, -1), 0],
+	[&"tower", "tower_wood", _TOWER, 1, 24, Vector2i(2, -1), 0],
 	[&"castle", "castle", _CASTLE, 1, 35, Vector2i(3, -4), 15],
 	[&"guard_post", "guard_post", Vector2i(16, -33), 2, 14, Vector2i(2, 3), 6],
-	[&"barracks", "barracks", Vector2i(-3, -34), 3, 20, Vector2i(-3, 2), 10],
+	[&"barracks", "barracks", Vector2i(-3, -34), 3, 42, Vector2i(-3, 2), 24],
 ]
 const _SPEND_FAIL := preload("res://tests/mechanics/building/spend_fail_inventory.gd")
 
@@ -25,11 +25,11 @@ func _test_building_seam_placement() -> int:
 	var inventory := scene.get_node("Inventory") as Inventory
 	var placer := ConstructionPlacer.new(world)
 	var fail := 0
-	inventory.add(Inventory.WOOD, 60)
+	inventory.add(Inventory.WOOD, 74)
 	fail += await _actor_refusals(scene, world, placer, inventory)
 	inventory.spend(Inventory.WOOD, 50)
 	fail += _refused(placer, world, inventory, &"tower", [_BLOCKED_TOWER], 1, "occupied")
-	inventory.spend(Inventory.WOOD, 10)
+	inventory.spend(Inventory.WOOD, 24)
 	for row in _NAMED:
 		var kind: StringName = row[0]
 		var cell: Vector2i = row[2]
@@ -163,28 +163,28 @@ func _test_building_seam_refund() -> int:
 		printerr("FAIL building seam: could not seed rollback wall support")
 		scene.queue_free()
 		return 1
-	stub.add(Inventory.WOOD, 10)
+	stub.add(Inventory.WOOD, 24)
 	for row in [[&"plank", _SHORE], [&"wall_block", wall], [&"tower", _TOWER]]:
 		if (
 			placer.place(row[0], [row[1]], stub, 1)
-			or stub.count_of(Inventory.WOOD) != 10
+			or stub.count_of(Inventory.WOOD) != 24
 			or world.has_bridge(_SHORE)
 			or world.has_wall(wall)
 			or not world.placed_structures().is_empty()
 		):
 			printerr("FAIL %s: failed charge changed the world or wood" % row[0])
 			fail += 1
-	inventory.add(Inventory.WOOD, 13)
+	inventory.add(Inventory.WOOD, 27)
 	var charged: Array[int] = []
 	inventory.changed.connect(func(_resource: StringName, wood: int) -> void: charged.append(wood))
 	if (
 		placer.place_for_peer(&"tower", [_BLOCKED_TOWER], 1, inventory, 1)
-		or charged != [3, 13]
-		or inventory.count_of(Inventory.WOOD) != 13
+		or charged != [3, 27]
+		or inventory.count_of(Inventory.WOOD) != 27
 		or not world.placed_structures().is_empty()
 	):
 		printerr(
-			"FAIL building seam: refused tower should refund 10 wood, balances were %s" % [charged]
+			"FAIL building seam: refused tower should refund 24 wood, balances were %s" % [charged]
 		)
 		fail += 1
 	scene.queue_free()

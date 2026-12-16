@@ -86,7 +86,7 @@ func _run_wall_upgrade(session: Dictionary) -> bool:
 func _stone_wall(data: Dictionary) -> bool:
 	var walls: Array = data.get("walls", [])
 	return (
-		walls.size() == 1 and str(walls[0][2]).begins_with("WALL_GATE_") and int(walls[0][5]) == 5
+		walls.size() == 1 and str(walls[0][2]).begins_with("WALL_GATE_") and int(walls[0][5]) == 8
 	)
 
 
@@ -195,7 +195,7 @@ func _wall_placed(read: Callable) -> bool:
 	var client: Dictionary = read.call(1)
 	if not client.get("ready", false):
 		return false
-	if int(client.get("refused_wood", -1)) != 4 or int(client.get("wood", -1)) != 2:
+	if int(client.get("refused_wood", -1)) != 4 or int(client.get("wood", -1)) != 1:
 		return false
 	if int(host.get("wood", -1)) != 0:
 		return false

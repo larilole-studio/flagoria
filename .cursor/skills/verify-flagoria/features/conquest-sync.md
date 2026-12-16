@@ -37,7 +37,7 @@ kind on it (#498).
 
 1. Host a game and join from a second peer.
 2. On the joiner, open Buildings. Tower is shown; Wall is not.
-3. With 10 wood, place a tower on clear land. Both peers see it in the
+3. With 24 wood, place a tower on clear land. Both peers see it in the
    builder's colour. The builder's wood drops by 10. A bad footprint does not.
 4. The other player stands on the flag alone. The bar fills on both peers and
    the flag changes hands after 5 s. The score on both peers counts the flags

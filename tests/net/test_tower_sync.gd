@@ -203,7 +203,7 @@ func _demolished(read: Callable) -> bool:
 func _placed(read: Callable) -> bool:
 	var host: Dictionary = read.call(0)
 	var client: Dictionary = read.call(1)
-	if int(client.get("refused_wood", -1)) != 10 or int(client.get("wood", -1)) != 0:
+	if int(client.get("refused_wood", -1)) != 24 or int(client.get("wood", -1)) != 0:
 		return false
 	if int(host.get("wood", -1)) != 0:
 		return false

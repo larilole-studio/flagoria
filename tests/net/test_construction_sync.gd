@@ -5,7 +5,7 @@ extends "res://tests/helpers/test_helpers.gd"
 const PROBE := "res://tests/construction_sync_probe.gd"
 const ROWS := {
 	"castle": {"seed": 7, "wood": 35, "stone": 15, "min_owned": 2, "min_total": 3},
-	"barracks": {"seed": 11, "wood": 20, "stone": 10, "min_owned": 1, "min_total": 0},
+	"barracks": {"seed": 11, "wood": 42, "stone": 24, "min_owned": 1, "min_total": 0},
 	"guard_post": {"seed": 11, "wood": 14, "stone": 6, "min_owned": 1, "min_total": 0},
 }
 

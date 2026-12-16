@@ -139,7 +139,7 @@ func _do_place(main, world, me: Node2D, mode: String) -> String:
 	)
 	if land == null:
 		return "no clear tower anchor"
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	if mode == "place":
 		var water: Variant = _search(
 			world,
@@ -205,7 +205,7 @@ func _place_host_tower(main, world, me: Node2D) -> String:
 		return "no reachable host tower anchor"
 	me.global_position = near
 	var inventory: Inventory = main.get_node("Inventory")
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	return "" if requests.host_place(BuildCosts.TOWER, [anchor], 1) else "host tower refused"
 
 

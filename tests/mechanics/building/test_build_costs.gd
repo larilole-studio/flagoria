@@ -4,7 +4,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 
 func _test_build_cost_table() -> int:
-	## A plank costs 1 wood, a wall block 2, a tower 10 and the starting castle
+	## A plank costs 1 wood, a wall block 3, a tower 24 and the starting castle
 	## 0; costs scale with units. A removal gives back half the total cost,
 	## rounded down. An unknown kind has no cost and no refund.
 	print("-- test_build_cost_table")
@@ -12,12 +12,12 @@ func _test_build_cost_table() -> int:
 	var want := {
 		[BuildCosts.PLANK, 1]: [Vector2i(1, 0), Vector2i(0, 0)],
 		[BuildCosts.PLANK, 4]: [Vector2i(4, 0), Vector2i(2, 0)],
-		[BuildCosts.WALL_BLOCK, 1]: [Vector2i(2, 0), Vector2i(1, 0)],
-		[BuildCosts.WALL_BLOCK, 3]: [Vector2i(6, 0), Vector2i(3, 0)],
-		[BuildCosts.TOWER, 1]: [Vector2i(10, 0), Vector2i(5, 0)],
+		[BuildCosts.WALL_BLOCK, 1]: [Vector2i(3, 0), Vector2i(1, 0)],
+		[BuildCosts.WALL_BLOCK, 3]: [Vector2i(9, 0), Vector2i(4, 0)],
+		[BuildCosts.TOWER, 1]: [Vector2i(24, 0), Vector2i(12, 0)],
 		[BuildCosts.CASTLE, 1]: [Vector2i(35, 15), Vector2i(17, 7)],
 		[BuildCosts.GUARD_POST, 1]: [Vector2i(14, 6), Vector2i(7, 3)],
-		[BuildCosts.BARRACKS, 1]: [Vector2i(20, 10), Vector2i(10, 5)],
+		[BuildCosts.BARRACKS, 1]: [Vector2i(42, 24), Vector2i(21, 12)],
 		[BuildCosts.SAWMILL, 1]: [Vector2i(0, 15), Vector2i(0, 7)],
 		[BuildCosts.START_CASTLE, 1]: [Vector2i(0, 0), Vector2i(0, 0)],
 		[&"moat", 1]: [Vector2i(-1, 0), Vector2i(0, 0)],
@@ -194,7 +194,7 @@ func _test_build_costs_buy() -> int:
 				called[0] = true
 				return true
 		)
-		if why != "" or not called[0] or inventory.count_of(Inventory.WOOD) != 8:
+		if why != "" or not called[0] or inventory.count_of(Inventory.WOOD) != 7:
 			printerr(
 				(
 					"FAIL build_costs_buy: wall multiplayer on gave '%s', placed %s, %d wood"

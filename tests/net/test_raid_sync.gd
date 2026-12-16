@@ -6,14 +6,14 @@ const SEED := 11
 
 
 func _test_raid_two_players() -> int:
-	## Host strikes once. Both peers and a late joiner see that wall at 2 hp.
+	## Host strikes once. Both peers and a late joiner see that wall at 5 hp.
 	## Seed 11. State waits only.
 	print("-- test_raid_two_players")
 	return await _raid_case(true)
 
 
 func _test_raid_off_two_players() -> int:
-	## The same city with raids off keeps hp at 3 on both peers.
+	## The same city with raids off keeps hp at 6 on both peers.
 	## Seed 11. State waits only.
 	print("-- test_raid_off_two_players")
 	return await _raid_case(false)
@@ -58,7 +58,7 @@ func _settled(read: Callable, raids_on: bool) -> bool:
 	var client: Dictionary = read.call(1)
 	if int(host.get("phase", 0)) != 1 or str(host.get("note", "")) != "":
 		return false
-	var hp := 2 if raids_on else 3
+	var hp := 5 if raids_on else 6
 	return (
 		int(host.get("hp", -1)) == hp
 		and bool(host.get("assigned", false)) == raids_on
@@ -69,7 +69,7 @@ func _settled(read: Callable, raids_on: bool) -> bool:
 func _joiner_sees(read: Callable) -> bool:
 	var host: Dictionary = read.call(0)
 	var joiner: Dictionary = read.call(2)
-	return bool(joiner.get("ready", false)) and _peer_hp(joiner, host["cell"]) == 2
+	return bool(joiner.get("ready", false)) and _peer_hp(joiner, host["cell"]) == 5
 
 
 func _peer_hp(data: Dictionary, cell: String) -> int:
