@@ -7,11 +7,11 @@ func _test_tuning_defaults_and_live_price() -> int:
 		&"building.plank_wood": 1.0,
 		&"building.wall_block_wood": 3.0,
 		&"building.tower_wood": 24.0,
-		&"building.castle_wood": 35.0,
+		&"building.castle_wood": 95.0,
 		&"building.barracks_wood": 42.0,
 		&"building.mine_wood": 15.0,
 		&"building.sawmill_stone": 15.0,
-		&"building.castle_stone": 15.0,
+		&"building.castle_stone": 70.0,
 		&"building.barracks_stone": 24.0,
 		&"building.refund_share": 0.5,
 		&"building_hp.castle": 60.0,
@@ -68,7 +68,7 @@ func _test_tuning_defaults_and_live_price() -> int:
 	var changed_price := BuildCosts.price(BuildCosts.CASTLE)
 	Tuning.reset_all()
 	var restored_price := BuildCosts.price(BuildCosts.CASTLE)
-	if changed_price != Vector2i(41, 15) or restored_price != Vector2i(35, 15):
+	if changed_price != Vector2i(41, 70) or restored_price != Vector2i(95, 70):
 		printerr(
 			"FAIL tuning castle price: changed %s, restored %s" % [changed_price, restored_price]
 		)

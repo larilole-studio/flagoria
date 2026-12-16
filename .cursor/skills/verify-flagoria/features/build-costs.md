@@ -10,7 +10,7 @@ before calling the placement writer. A writer refusal restores the full price.
 | `plank` | 1 | 0 |
 | `wall_block` | 3 | 0 |
 | `tower` | 24 | 0 |
-| `castle` | 35 | 15 |
+| `castle` | 95 | 70 |
 | `barracks` | 42 | 24 |
 | `mine` | 15 | 0 |
 | `start_castle` | 0 | 0 |

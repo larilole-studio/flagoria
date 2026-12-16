@@ -111,9 +111,10 @@ func set_building_hp(id: int, remaining: int) -> void:
 		health_display_changed.emit()
 
 
-func mark_start_castle(id: int) -> void:
+func mark_start_castle(id: int, home_owner := 0) -> void:
 	if _placed.has(id):
 		_placed[id]["start_castle"] = true
+		_placed[id]["home_owner"] = home_owner if home_owner > 0 else _placed[id]["owner"]
 
 
 func remove(id: int) -> bool:
@@ -310,10 +311,7 @@ func place_from_host(
 	quarter_turns: int = 0,
 	placement_id: int = 0
 ) -> int:
-	## The host already decided this placement (#497, #278, #493). Same footprint
-	## rules as can_place, without the multiplayer refuse a client still gets
-	## from can_place. `quarter_turns` 0 omits rotation from the sync row.
-	## Returns the new id, or -1 when the footprint is refused.
+	## Apply a host-approved footprint without the local multiplayer gate.
 	if not can_place(structure, anchor_cell, quarter_turns, true).is_empty():
 		return -1
 	return _write(structure, anchor_cell, owner, quarter_turns, placement_id)
@@ -342,11 +340,15 @@ func replace_from_host(list: Array) -> int:
 			var id := int(entry[4]) if entry.size() >= 5 else 0
 			var placed_id := _write(structure, entry[2], entry[1], turns, id)
 			if entry.size() >= 6 and entry[5] == true:
-				mark_start_castle(placed_id)
+				mark_start_castle(placed_id, int(entry[8]) if entry.size() >= 9 else 0)
 			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
 				var hp := int(entry[6])
 				if hp > 0 or (hp == 0 and _placed[placed_id].get("start_castle", false)):
-					if entry.size() < 8 or not set_upgrade_level(placed_id, int(entry[7]), hp):
+					if (
+						entry.size() < 8
+						or entry[7] == null
+						or not set_upgrade_level(placed_id, int(entry[7]), hp)
+					):
 						set_building_hp(placed_id, hp)
 	return _placed.size()
 
@@ -462,8 +464,6 @@ func towers() -> Dictionary:
 
 
 func owner_of(id: int) -> int:
-	## Placement `id`'s owner peer (or OWNER_NEUTRAL / OWNER_MOBS), or 0 when
-	## there is no such placement. Read-only; no copy of the placements dict.
 	return _placed[id]["owner"] if _placed.has(id) else 0
 
 

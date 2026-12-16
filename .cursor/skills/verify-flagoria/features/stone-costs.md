@@ -15,7 +15,7 @@ Source: Scripts/ui/hud_tool_row.gd
 
 | Building | Price | Demolish refund |
 |---|---|---|
-| Castle | 35 wood + 15 stone | 17 wood + 7 stone |
+| Castle | 95 wood + 70 stone | 47 wood + 35 stone |
 | Barracks | 42 wood + 24 stone | 21 wood + 12 stone |
 
 Open Buildings and single-tap Barracks, Plank and Sawmill to see a split,

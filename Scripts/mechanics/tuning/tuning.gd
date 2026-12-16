@@ -38,10 +38,10 @@ static func _static_init() -> void:
 		100,
 		1
 	)
-	_add(&"building.castle_wood", BUILDING, "Castle wood", 35, 0, 100, 1)
+	_add(&"building.castle_wood", BUILDING, "Castle wood", 95, 0, 100, 1)
 	_add(&"building.barracks_wood", BUILDING, "Barracks wood", 42, 0, 100, 1)
 	_add(&"building.mine_wood", BUILDING, "Mine wood", 15, 0, 100, 1)
-	_add(&"building.castle_stone", BUILDING, "Castle stone", 15, 0, 100, 1)
+	_add(&"building.castle_stone", BUILDING, "Castle stone", 70, 0, 100, 1)
 	_add(&"building.barracks_stone", BUILDING, "Barracks stone", 24, 0, 100, 1)
 	_add(&"building.sawmill_stone", BUILDING, "Sawmill stone", 15, 0, 100, 1)
 	_add(&"building.refund_share", BUILDING, "Demolish refund share", 0.5, 0, 1, 0.05, false)
