@@ -4,7 +4,7 @@ extends Node
 ## raid_interval_s a group of idle mobs is sent at one target: the nearest
 ## player-owned city inside the radius, or else the nearest owned tower.
 ## The origin is the cell of the living mob with the lowest name. The seed
-## and the tick pick who joins; they do not pick the target. Raids start off.
+## and the tick pick who joins; they do not pick the target.
 ## Turning them off clears every raid cell and the accumulator.
 ## Clients do not run this. The host moves the bodies, and wall hp and
 ## capture already replicate.
