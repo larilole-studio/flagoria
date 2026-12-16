@@ -18,7 +18,7 @@ them (#1078). Soldier training is #553.
 ## Sub-features
 
 - `build-barracks-picker` Barracks button appears in the build picker with
-  Plank, Tower, Castle, Guard and Wall, stays visible while multiplayer is on,
+  Plank, Tower, Castle and Wall, stays visible while multiplayer is on,
   and switches `BuildPlacement.tool` to Barracks.
 - `build-barracks-place` release spends 42 wood and 24 stone and writes `barracks` owned by
   the local peer; water, overlap, and resource shortages leave balances intact.
