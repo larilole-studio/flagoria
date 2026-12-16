@@ -4,6 +4,7 @@ signal scrubbed(seconds: float)
 
 const FRAME := 1.0 / 60.0
 var _playing := false
+var _scrub_finger := -1
 
 @onready var play: Button = $Play
 @onready var loop: CheckButton = $Loop
@@ -15,6 +16,7 @@ func _ready() -> void:
 	play.pressed.connect(func() -> void: _set_playing(not _playing))
 	$Step.pressed.connect(_step)
 	position_slider.value_changed.connect(_scrub)
+	position_slider.gui_input.connect(_scrub_touch)
 	visibility_changed.connect(_on_visibility_changed)
 	set_process(false)
 
@@ -53,6 +55,37 @@ func _scrub(seconds: float) -> void:
 	scrubbed.emit(seconds)
 
 
+func _scrub_touch(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		if event is InputEventMouse:
+			position_slider.accept_event()
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and _scrub_finger == -1:
+			_scrub_finger = event.index
+			_set_playing(false)
+			_scrub_at(event.position.x)
+		elif not event.pressed and event.index == _scrub_finger:
+			_scrub_finger = -1
+		else:
+			return
+	elif event is InputEventScreenDrag and event.index == _scrub_finger:
+		_scrub_at(event.position.x)
+	else:
+		return
+	position_slider.accept_event()
+
+
+func _scrub_at(x: float) -> void:
+	var grabber_width := 0.0
+	if position_slider.get_theme_constant("center_grabber") == 0:
+		grabber_width = position_slider.get_theme_icon("grabber").get_width()
+	var travel := position_slider.size.x - grabber_width
+	var fraction := clampf((x - grabber_width * 0.5) / maxf(travel, 1.0), 0.0, 1.0)
+	position_slider.ratio = 1.0 - fraction if position_slider.is_layout_rtl() else fraction
+
+
 func _on_visibility_changed() -> void:
 	if not is_visible_in_tree() and is_node_ready():
+		_scrub_finger = -1
 		_set_playing(false)
