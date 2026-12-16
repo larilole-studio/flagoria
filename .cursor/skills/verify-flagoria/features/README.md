@@ -140,6 +140,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Multiplayer tuning](./tuning-sync.md)
 - [Interact mode](./interact-mode.md)
 - [Points](./points.md)
+- [Castle conquest points](./castle-conquest-points.md)
 - [Points scoreboard](./points-scoreboard.md)
 - [Touch controls](./touch-controls.md)
 - [Run control](./run-control.md)

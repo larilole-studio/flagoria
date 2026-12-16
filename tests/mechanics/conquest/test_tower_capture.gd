@@ -96,8 +96,10 @@ func _test_tower_capture_completes() -> int:
 		)
 		fail += 1
 	_ticks(t, 1)
+	var points: Points = t["scene"].get_node("Points")
 	if (
-		_owner(t) != 2
+		points.earned_of(2) != 0
+		or _owner(t) != 2
 		or _flag_drawn(t) != TileCatalog.PROP_FLAG_RED
 		or t["capture"].progress.has(t["id"])
 	):
@@ -430,4 +432,37 @@ func _test_start_castle_requires_breach() -> int:
 		print("PASS test_start_castle_requires_breach")
 	else:
 		printerr("FAIL start_castle_requires_breach: progress, ownership or restored HP mismatch")
+	return 0 if ok else 1
+
+
+func _test_castle_conquest_host_alone() -> int:
+	print("-- test_castle_conquest_host_alone")
+	var scene := mount_main_scene()
+	var world: TileMap = scene.get_node("World/worldMap")
+	var capture: TowerCapture = scene.get_node("World/TowerCapture")
+	var points: Points = scene.get_node("Points")
+	var anchor := Vector2i(18, 24)
+	world.apply_map_params(_spawn_params(11, 0.0))
+	world.generate_chunk(world.map_to_local(anchor))
+	world.replace_structures([["castle", 0, anchor, 0, 1]])
+	var host := _contact_player(scene.get_node("World"))
+	host.name = "1"
+	host.position = world.map_to_local(anchor + Vector2i.DOWN)
+
+	capture.tick(4.0)
+	var ok := points.earned_of(1) == 0
+	capture.tick(1.0)
+	ok = ok and world.structure_placement_at(anchor).get("owner") == 1
+	ok = ok and points.earned_of(1) == 25
+	# Simulate losing the site before the host retakes it.
+	world.replace_structures([["castle", -1, anchor, 0, 2]])
+	capture.tick(5.0)
+	ok = ok and world.structure_placement_at(anchor).get("owner") == 1
+	ok = ok and points.earned_of(1) == 25
+	scene.queue_free()
+	await process_frame
+	if ok:
+		print("PASS test_castle_conquest_host_alone")
+	else:
+		printerr("FAIL castle_conquest_host_alone: first capture or repeat score mismatch")
 	return 0 if ok else 1

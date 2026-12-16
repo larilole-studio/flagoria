@@ -8,12 +8,14 @@ Starting castle flags resist capture while the castle has any HP. A breach
 shows the dropped flag at the gate and opens the normal five-second capture window. Taking the
 flag restores full castle health and raises the new owner's colours.
 
+A successful capture can also award [castle conquest points](./castle-conquest-points.md).
+
 ## Screens
 
 - `castle-under-siege` — soldiers wear down the enemy castle.
 - `castle-blue` and `castle-red` — the matching gatehouses with their flags and team colours.
 - `castle-flag-dropped` — the empty HP bar and lowered flag remain on the map.
-- `castle-captured` — the hero took the flag and the castle recovered its HP.
+- `castle-captured` — the hero took the flag, the castle recovered its HP, and the score is 25 higher than in `castle-flag-dropped`.
 
 ## Proof
 
@@ -24,7 +26,7 @@ client. The host and client see 60 → 50 → 0 HP, then 60 HP when the red flag
 raised for the attacker. Only the defending host sees the building alert. The
 capture transfers 15 land points and the next flags-held award pays the attacker
 for both castles. A late joiner sees the restored castle, new owner, flag and
-the same scoreboard rows. The building health save proof checks saved zero HP.
+the same scoreboard rows, including the conquest award. The building health save proof checks saved zero HP.
 
 ## Client capture and scoreboard drive
 

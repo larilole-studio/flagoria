@@ -60,6 +60,7 @@ static func _static_init() -> void:
 	_add(&"building_hp.sawmill", BUILDINGS, "Sawmill health", 25, 1, 300, 1)
 	_add(&"building_hp.default", BUILDINGS, "Other buildings health", 25, 1, 300, 1)
 	_add(&"building_damage.sword", BUILDINGS, "Sword damage", 1, 1, 10, 1)
+	_add(&"points.castle_conquest", "Points", "Castle conquest", 25, 0, 1000, 1)
 	_add(&"mine.cycle_seconds", MINE, "Production cycle (s)", 60, 1, 600, 0.5, false)
 	_add(&"mine.stone_per_cycle", MINE, "Stone per cycle", 1, 1, 100, 1)
 	_add(&"sawmill.cycle_seconds", SAWMILL, "Production cycle (s)", 60, 1, 600, 0.5, false)
