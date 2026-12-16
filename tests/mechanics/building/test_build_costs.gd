@@ -17,7 +17,7 @@ func _test_build_cost_table() -> int:
 		[BuildCosts.TOWER, 1]: [Vector2i(24, 0), Vector2i(12, 0)],
 		[BuildCosts.CASTLE, 1]: [Vector2i(95, 70), Vector2i(47, 35)],
 		[BuildCosts.BARRACKS, 1]: [Vector2i(42, 24), Vector2i(21, 12)],
-		[BuildCosts.SAWMILL, 1]: [Vector2i(0, 15), Vector2i(0, 7)],
+		[BuildCosts.SAWMILL, 1]: [Vector2i(0, 8), Vector2i(0, 4)],
 		[BuildCosts.START_CASTLE, 1]: [Vector2i(0, 0), Vector2i(0, 0)],
 		[&"moat", 1]: [Vector2i(-1, 0), Vector2i(0, 0)],
 	}

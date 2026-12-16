@@ -47,8 +47,9 @@ func restore_elapsed(id: int, saved: Variant) -> void:
 	# A fresh placement already starts at zero, including legacy saves.
 	if _elapsed.has(id) and (saved is int or saved is float):
 		var seconds := float(saved)
-		if seconds >= 0.0 and seconds < Tuning.value(_cycle_key):
-			_elapsed[id] = seconds
+		if seconds >= 0.0 and is_finite(seconds):
+			# Keep the phase when opening a save made with a longer cycle.
+			_elapsed[id] = fmod(seconds, Tuning.value(_cycle_key))
 
 
 func is_producing(id: int) -> bool:

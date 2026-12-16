@@ -132,7 +132,7 @@ func _reset_prices() -> bool:
 	await _touch(MINE_WOOD + "/Increase")
 	await _choose_category("Economy", ECONOMY + "Mine")
 	await _touch(ROWS + "/mine_cycle_seconds/Increase")
-	if not _shows_value(ROWS + "/mine_cycle_seconds", "60.5"):
+	if not _shows_value(ROWS + "/mine_cycle_seconds", "30.5"):
 		return _fail("Mine cycle did not change before Reset all")
 	await _choose_category("Economy", ECONOMY + "Buildingcosts")
 	return await _confirm_reset_all()
@@ -170,7 +170,7 @@ func _confirm_reset_all() -> bool:
 	await snapshot("reset-all-result")
 	await _choose_category("Economy", ECONOMY + "Mine")
 	return (
-		_shows_value(ROWS + "/mine_cycle_seconds", "60")
+		_shows_value(ROWS + "/mine_cycle_seconds", "30")
 		or _fail("Reset all did not restore the Mine tab")
 	)
 
