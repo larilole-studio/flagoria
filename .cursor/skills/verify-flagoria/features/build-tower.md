@@ -1,6 +1,6 @@
 # Build tower
 
-Drive: drives/admin_grant_resources.gd
+Drive: drives/build_tower.gd
 Source: Scripts/mechanics/building/build_preview.gd
 Source: Scripts/mechanics/building/build_placement.gd
 
@@ -8,7 +8,9 @@ The roofed bastion costs 10 wood (#273, #827). Tower sits in the inner Buildings
 the snapped screen center: all green and "10 wood" when `commit` will place, all red with a
 refusal reason otherwise. On release, placement goes through
 `ConstructionPlacer` (`BuildCosts.TOWER` → `StructurePlacer` writing
-`structures/tower_wood.txt`). The builder owns the tower and its team flag so
+`structures/tower_wood.txt`). The tower reserves all nine cells and preserves
+the terrain underneath through placement and reload (#1079). The builder owns
+the tower and its team flag so
 `TowerCapture` can take it (#274). Land only; no overlap with structures,
 players or mobs; unlimited count. The Tower icon stays visible in multiplayer;
 a client asks the host ([Conquest sync](./conquest-sync.md), #497). The solved
@@ -62,7 +64,14 @@ Staged screenshot harness about 3 s under xvfb.
   on refusal, then moving into reach restores the green preview. The cache
   test checks identity across anchors and that placement leaves the definition
   unchanged.
-- **Drive (live).** Run `bin/launch.sh drives/admin_grant_resources.gd --display`.
+- **Blueprint regression.** Run `godot --headless --path . --script res://tests/run_tests.gd -- --only=tower_keeps_native_ground`.
+  `PASS test_tower_keeps_native_ground` covers the 3×3 footprint, south anchor,
+  and absence of ground paint.
+- **Drive (live).** Run `bin/launch.sh drives/build_tower.gd --display`.
+  Compare `tower-grass-before.png`, `tower-placed.png`, and `tower-loaded.png`.
+  The same grass should reach the tower walls after placement and reload.
+  The drive checks the drawn terrain, occupied cells, and owner exits in both states.
+- **Resource preview.** Run `bin/launch.sh drives/admin_grant_resources.gd --display`.
   `tower-preview-refused.png` shows the bastion over the red plot and the wood
   refusal. After granting wood from the Menu, `tower-preview.png` shows the
   bastion over a green plot with the cost and a dithered stone range ring. `tower-placed.png` shows the solid

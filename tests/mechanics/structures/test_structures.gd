@@ -80,6 +80,25 @@ func _test_barracks_keeps_native_ground() -> int:
 	return 0
 
 
+func _test_tower_keeps_native_ground() -> int:
+	print("-- test_tower_keeps_native_ground")
+	var tower := StructurePlacer.load_named("tower_wood")
+	if tower == null or tower.size != Vector2i(3, 3) or tower.anchor != Vector2i(1, 2):
+		printerr("FAIL tower_keeps_native_ground: footprint or anchor changed")
+		return 1
+	var footprint := StructurePlacer.footprint(tower, Vector2i.ZERO)
+	if footprint.size() != 9:
+		printerr("FAIL tower_keeps_native_ground: expected all nine cells to be reserved")
+		return 1
+	for cell: Vector2i in footprint:
+		var ground: Dictionary = footprint[cell][0]
+		if not ground.is_empty():
+			printerr("FAIL tower_keeps_native_ground: %s paints %s" % [cell, ground["tile"]])
+			return 1
+	print("PASS test_tower_keeps_native_ground")
+	return 0
+
+
 func _test_structure_lenient_paste() -> int:
 	## CRLF, ``` fences, tab indentation and blank lines parse to the same structure.
 	print("-- test_structure_lenient_paste")
