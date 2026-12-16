@@ -1,8 +1,6 @@
 # Existing player-path shortcuts, by drive and rule. Shrink counts as shortcuts are removed.
 # Paths are relative to drives/. Columns are tab-separated: drive, rule, count.
 castle_sync.gd	global_position write	2
-chop_trees.gd	global_position write	1
-chop_trees.gd	set_cell	2
 cities.gd	global_position write	1
 cities.gd	inventory write	1
 combat_hud.gd	global_position write	2
