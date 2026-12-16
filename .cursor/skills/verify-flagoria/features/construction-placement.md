@@ -37,7 +37,7 @@ wrong ground, occupancy, straightness, adjacency and insufficient resources.
   wood are refused and spend nothing (#273). A connecting client does not
   write or spend; the host places it (#497).
 - `construction-wall` a clear land cell or straight H/V run that 4-touches an
-  existing wall, tower or castle places palisade pieces for 2 wood each; water,
+  existing wall, tower or castle places palisade pieces for 3 wood each; water,
   occupied (structure/wall/player/mob/tree/bush), bent, floating (not adjacent),
   and short wood are refused and spend nothing. A connecting client does not
   get `multiplayer on`; the host places the run (#498).

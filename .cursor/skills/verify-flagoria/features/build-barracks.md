@@ -43,6 +43,8 @@ about 8–12 s per stress run. Drive about 25–45 s under xvfb.
 - **Proof.** `PASS test_building_seam_placement`, `PASS test_barracks_not_a_tower`, `PASS test_build_picker_buttons`, `PASS test_barracks_save_round_trip`, and `PASS test_barracks_build_two_players` with no `FAIL` after them.
 - **Blueprint regression.** `PASS test_barracks_keeps_native_ground` covers the 5×4 footprint, gate anchor, four hero exits, and absence of ground paint.
 - **Drive (live).** `bin/launch.sh drives/build_barracks.gd --seed 11 --display`.
+  `barracks-preview` shows the placeable footprint and the wood and stone icons
+  with 42 and 24.
   Compare `barracks-grass-before`, `barracks-placed`, and `barracks-loaded`. The
   same grass should reach the walls after placement and reload. The drive checks
   the drawn terrain, occupied cells, and owner entry behavior in both states.

@@ -33,7 +33,7 @@ adds collars ([Wall and tower junctions](./wall-junctions.md)).
 - `build-wall-preview` Green shows valid placements and the wood quote.
   Red cells show a refusal or an unreachable part of the run.
 - `construction-wall` a clear land cell or straight H/V run places palisade
-  pieces for 2 wood each through ConstructionPlacer; water, occupied, bent
+  pieces for 3 wood each through ConstructionPlacer; water, occupied, bent
   and short wood are refused and spend nothing. A connecting client does not
   get `multiplayer on` (#498). Redraw keeps collision.
 - `construction-wall-atomic` spend-fail stub leaves no wall; writer refusal

@@ -28,7 +28,7 @@ alone; stress runs it at the job's tier.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=wall_health_damage_and_save,wall_break_two_players`.
 - **Proof.** `PASS test_wall_health_damage_and_save` and `PASS test_wall_break_two_players` with no following `FAIL`.
-- **Drive (live).** `bin/launch.sh drives/wall_health.gd --seed 11 --display`. Snapshots `wall-line`, `wall-cracked`, and `wall-broken`.
+- **Drive (display fixture).** `bin/launch.sh drives/wall_health.gd --seed 11 --display`. Snapshots `wall-line`, `wall-cracked`, and `wall-broken`.
 
 ## Gotchas
 
@@ -36,4 +36,4 @@ alone; stress runs it at the job's tier.
 - Damage overlays apply to plain `PALISADE_H` and `PALISADE_V` only; corners and posts keep their solved piece until removal.
 - Breaking the last cell of a city loop must use `host_erase_wall`, not a local erase.
 
-The [construction passage scenario](./build-sync.md) reverses the roles. The host damages a client-built wall with sword swings. Both peers see 2 HP and then removal, and a late joiner sees the remaining wall run and gate.
+The [construction passage scenario](./build-sync.md) reverses the roles. The host damages a client-built wall with sword swings. Both peers see 5 HP and then removal, and a late joiner sees the remaining wall run and gate.

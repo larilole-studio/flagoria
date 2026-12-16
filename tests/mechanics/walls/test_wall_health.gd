@@ -87,8 +87,8 @@ func _test_wall_health_damage_and_save() -> int:
 					printerr("FAIL wall_health: hit left %d HP, expected %d" % [actual, remaining])
 					fail += 1
 					break
-			if world.has_wall(target):
-				printerr("FAIL wall_health: wall survived six hits")
+			if world.wall_hp(target) != 0:
+				printerr("FAIL wall_health: wall still had health after six hits")
 				fail += 1
 		if fail == 0:
 			for _hit in 5:

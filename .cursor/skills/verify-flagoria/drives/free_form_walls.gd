@@ -71,7 +71,7 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 		func() -> void:
 			positioning[0] = (
 				interaction.build.cells == [starter]
-				and interaction.build.cost == 2
+				and interaction.build.cost == 3
 				and _edge_control_is_clear(STRIP, interaction.build.cost_viewport)
 				and _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 			)
@@ -106,7 +106,7 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 		func() -> void:
 			extending[0] = (
 				interaction.build.cells == run_cells.slice(1)
-				and interaction.build.cost == 4
+				and interaction.build.cost == 6
 				and _edge_control_is_clear(WALL_ACTION, interaction.build.cost_viewport)
 			)
 			await snapshot("extend-drag")

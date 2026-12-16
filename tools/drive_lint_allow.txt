@@ -19,6 +19,5 @@ sky_islands.gd	global_position write	1
 soldier_fight.gd	global_position write	3
 tower_capture.gd	global_position write	2
 wall_collar_sides.gd	global_position write	1
-wall_health.gd	global_position write	2
 wall_junctions.gd	global_position write	1
 walls_cities.gd	global_position write	1
