@@ -20,7 +20,13 @@ const MOB_LABELS := {
 var _assets: Array[Dictionary] = []
 var _direction := 0
 var _mob_frame := AtlasTexture.new()
+var _source := ""
+var _draft: Resource
+var _source_digests: Dictionary[String, String] = {}
 
+@onready var save: Button = $Margin/Rows/Header/Save
+@onready var save_status: Label = $Margin/Rows/SaveStatus
+@onready var swing_duration: SpinBox = $Margin/Rows/Body/Preview/SwingDuration
 @onready var filter: LineEdit = $Margin/Rows/Body/Browser/Filter
 @onready var assets: ItemList = $Margin/Rows/Body/Browser/Assets
 @onready var preview_title: Label = $Margin/Rows/Body/Preview/Name
@@ -33,6 +39,12 @@ var _mob_frame := AtlasTexture.new()
 @onready var mob_controls = $Margin/Rows/Body/MobControls
 @onready var projectile_stage: ProjectileStage = $Margin/Rows/Body/Preview/Stage/Projectile
 @onready var projectile_controls = $Margin/Rows/Body/ProjectileControls
+
+
+func _enter_tree() -> void:
+	if StudioSourceSave.available():
+		for path: String in StudioSourceSave.SOURCES:
+			_source_digests[path] = FileAccess.get_sha256(path)
 
 
 func _ready() -> void:
@@ -82,6 +94,8 @@ func _ready() -> void:
 	mob_controls.pose_changed.connect(_set_mob_frame)
 	projectile_controls.stage = projectile_stage
 	projectile_controls.duration_changed.connect(timeline.configure)
+	save.pressed.connect(_save_draft)
+	swing_duration.value_changed.connect(_resize_swing)
 	_populate("")
 
 
@@ -125,12 +139,16 @@ func _show_preview(sword: bool, mob: String, shot := -1) -> void:
 	timeline.visible = sword or animated_mob or projectile
 	preview.visible = not sword and not projectile
 	preview.modulate = Color.WHITE
+	swing_duration.visible = sword
+	_set_source("", null)
 	if sword:
 		_preview_direction(_direction)
+		_set_source(hero.source_path(), hero.draft)
 	elif animated_mob:
 		_mob_frame.atlas = MobCatalog.sheet(mob)
 		preview.texture = _mob_frame
 		mob_controls.show_mob(mob)
+		_set_source(MobCatalog.TIMING.resource_path, mob_controls.draft)
 	elif projectile:
 		projectile_controls.show_shot(shot)
 
@@ -152,7 +170,43 @@ func _set_mob_frame(cell: Vector2i, tint: Color) -> void:
 
 func _preview_direction(index: int) -> void:
 	_direction = index
-	timeline.configure(hero.select_direction(index))
+	var duration: float = hero.select_direction(index)
+	swing_duration.set_value_no_signal(duration)
+	timeline.configure(duration)
+
+
+func _resize_swing(duration: float) -> void:
+	hero.resize_swing(duration)
+	_preview_direction(_direction)
+
+
+func _set_source(path: String, draft: Resource) -> void:
+	_source = path
+	_draft = draft
+	save.visible = draft != null and StudioSourceSave.available()
+	save_status.hide()
+
+
+func _save_draft() -> void:
+	var error := StudioSourceSave.save(_source, _draft, _source_digests[_source])
+	if not error.is_empty():
+		save_status.text = error
+		save_status.show()
+		return
+	var restored := ResourceLoader.load(_source, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if restored == null:
+		save_status.text = "Source saved. Reload failed."
+		save_status.show()
+		return
+	_draft = restored
+	_source_digests[_source] = FileAccess.get_sha256(_source)
+	if restored is AnimationLibrary:
+		hero.reload_draft(restored)
+		_preview_direction(_direction)
+	else:
+		mob_controls.reload_draft(restored as MobTiming)
+	save_status.text = "Saved and reloaded " + _source.get_file()
+	save_status.show()
 
 
 func _fit_sword_preview() -> void:
