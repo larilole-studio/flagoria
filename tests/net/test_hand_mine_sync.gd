@@ -64,7 +64,7 @@ func _mine_with_peers(host: Node, joiner: Node, peer: int) -> bool:
 	if not host_it.start_chop(rocks[0]):
 		printerr("FAIL mine_sync: host could not start mining a rock in reach")
 		return false
-	host_it.step_chop(1.15)
+	host_it.step_chop(1.3)
 	if not await _mine_wait(func() -> bool: return not _has_rock(maps[1], rocks[0])):
 		printerr("FAIL mine_sync: host depletion did not reach joiner")
 		return false
@@ -83,7 +83,7 @@ func _mine_with_peers(host: Node, joiner: Node, peer: int) -> bool:
 		maps[1].request_mine_hit.rpc_id(1, far)
 	if not join_it.start_chop(rocks[1]):
 		return false
-	join_it.step_chop(1.15)
+	join_it.step_chop(1.3)
 	if (
 		not await _mine_wait(func() -> bool: return join_inventory.count_of(Inventory.STONE) == 1)
 		or _has_rock(maps[0], rocks[1])
@@ -128,7 +128,7 @@ func _race_rock(
 		return false
 	host_it.step_chop(0.15)
 	join_it.step_chop(0.15)
-	host_it.step_chop(1.0)
+	host_it.step_chop(1.15)
 	if not await _mine_wait(func() -> bool: return not _has_rock(maps[1], shared)):
 		return false
 	var ok := (

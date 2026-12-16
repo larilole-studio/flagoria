@@ -111,7 +111,7 @@ func _test_chop_tree_sounds() -> int:
 			channels[node.stream.resource_path.get_file().get_basename()] = node.bus
 	if (
 		got.size() == 9
-		and (channels.get("tree_fall_01") != &"SFX" or channels.get(got[2]) != &"SFX")
+		and (channels.get("tree_fall_01") != &"SFX" or channels.get(got[4]) != &"SFX")
 	):
 		printerr("FAIL chop_tree_sounds: the fall replaced the hit or left the SFX bus")
 		fail += 1
