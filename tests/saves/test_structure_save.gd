@@ -319,7 +319,7 @@ func _test_sawmill_save_and_demolish() -> int:
 	var params := _spawn_params(11, 0.003)
 	scene.world_params = params
 	world.apply_map_params(params)
-	inventory.add(Inventory.STONE, 15)
+	inventory.add(Inventory.STONE, 8)
 	inventory.add(Inventory.WOOD, 4)
 	var anchor := Vector2i(19, -59)
 	var tree_cell := anchor + Vector2i.DOWN
@@ -353,7 +353,7 @@ func _test_sawmill_save_and_demolish() -> int:
 			and BuildCosts.balance(inventory) == Vector2i(4, 0)
 			and not remover.remove(anchor, 1, inventory).is_empty()
 			and world.structure_placement_at(anchor).is_empty()
-			and BuildCosts.balance(inventory) == Vector2i(4, 7)
+			and BuildCosts.balance(inventory) == Vector2i(4, 4)
 		)
 		if (
 			ground_after_place != ground_before

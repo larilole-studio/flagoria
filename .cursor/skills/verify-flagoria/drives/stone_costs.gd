@@ -178,7 +178,7 @@ func _review_prices(radial: RadialMenu) -> bool:
 			"buildings-picker"
 		],
 		[BuildPlacement.Tool.PLANK, [_cost_item(wood, 1, enough)], "wood-only"],
-		[BuildPlacement.Tool.SAWMILL, [_cost_item(stone, 15, short)], "stone-only"],
+		[BuildPlacement.Tool.SAWMILL, [_cost_item(stone, 8, short)], "stone-only"],
 	]
 	for price in prices:
 		await _choose_building(price[0], 1)

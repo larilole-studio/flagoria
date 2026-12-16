@@ -66,7 +66,7 @@ func _check_owner_delivery(
 	_add_body(host_requests, joiner_id, JOINER_SITE)
 	if not host_requests.host_place(BuildCosts.MINE, [JOINER_SITE], joiner_id, 0, Vector2i(15, 0)):
 		return false
-	WorldChunks.refresh(host_map, 30.0)
+	WorldChunks.refresh(host_map, 15.0)
 	if (
 		not host_requests.host_place(BuildCosts.MINE, [HOST_SITE], 1)
 		or not await wait_until(
@@ -77,26 +77,26 @@ func _check_owner_delivery(
 
 	WorldChunks.refresh(joiner_map, 120.0)
 	var client_stone := joiner_inventory.count_of(Inventory.STONE)
-	WorldChunks.refresh(host_map, 30.0)
+	WorldChunks.refresh(host_map, 15.0)
 	if (
 		client_stone != 0
 		or not await wait_until(
-			func() -> bool: return joiner_inventory.count_of(Inventory.STONE) == 1, 5000
+			func() -> bool: return joiner_inventory.count_of(Inventory.STONE) == 4, 5000
 		)
 		or host_inventory.count_of(Inventory.STONE) != 0
 	):
 		return false
-	WorldChunks.refresh(host_map, 30.0)
-	if host_inventory.count_of(Inventory.STONE) != 1:
+	WorldChunks.refresh(host_map, 15.0)
+	if host_inventory.count_of(Inventory.STONE) != 4:
 		return false
 
 	client_peer.disconnect_peer(1)
 	if not await wait_until(func() -> bool: return server.get_peers().is_empty(), 5000):
 		return false
-	WorldChunks.refresh(host_map, 30.0)
+	WorldChunks.refresh(host_map, 15.0)
 	return (
-		host_inventory.count_of(Inventory.STONE) == 1
-		and joiner_inventory.count_of(Inventory.STONE) == 1
+		host_inventory.count_of(Inventory.STONE) == 4
+		and joiner_inventory.count_of(Inventory.STONE) == 4
 	)
 
 
@@ -186,7 +186,7 @@ func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
 	if not _chain_phase(replicas, sites, 24.0) or not _chain_balances(replicas, 0):
 		printerr("production chains: client clocks changed phase or granted output")
 		return false
-	WorldChunks.refresh(map, 35.5)
+	WorldChunks.refresh(map, 5.5)
 	if (
 		not await wait_until(_chain_phase.bind(replicas, sites, 59.5), 5000)
 		or not _chain_balances(replicas, 0)
@@ -195,7 +195,7 @@ func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
 		return false
 	WorldChunks.refresh(map, 0.5)
 	var paid := await wait_until(
-		func() -> bool: return _chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, 1),
+		func() -> bool: return _chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, 4),
 		5000
 	)
 	if not paid:
