@@ -155,7 +155,7 @@ func _both_cut(
 			printerr("FAIL cut_sync_two_players: could not publish cut command for peer %d" % i)
 			return 1
 	keys.sort()
-	var wood := 4
+	var wood := 3
 	var fail := 0
 	if not await wait_until(
 		func() -> bool:
@@ -223,7 +223,7 @@ func _refused_cut(read: Callable, out: String) -> int:
 		return 1
 	var fail := 0
 	var client: Dictionary = read.call(1)
-	var wood := 3
+	var wood := 2
 	var far := str(client.get("far", ""))
 	var near := str(client.get("near", ""))
 	var far_cell: Dictionary = client.get("cells", {}).get(far, {})
