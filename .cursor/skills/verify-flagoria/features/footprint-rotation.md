@@ -35,8 +35,9 @@ The headless tests in `tools/verify.sh` cover:
 
 - `test_structure_rotation_allowed_turns` for the allowed turns by kind.
 - `test_structure_rotation_peer_request` for a client requesting turn 1 and the
-  host and client agreeing on the placed turn for all three locked kinds, plus
-  guard post and barracks.
+  host and client agreeing on the placed turn for mine, sawmill, guard post and
+  barracks. `test_castle_build_two_players` checks the same turn clamp for castles
+  after the buyer meets the progression requirements.
 - `test_structure_rotation_legacy_save_and_join` for the saved and synchronized
   turns of all three locked kinds.
 - `test_structure_rotation_four_turns`, `test_structure_rotation_blocked` and

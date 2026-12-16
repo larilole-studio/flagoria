@@ -21,7 +21,6 @@ const NOT_ENOUGH_WOOD := BuildCosts.NOT_ENOUGH_WOOD
 const MULTIPLAYER_ON := BuildCosts.MULTIPLAYER_ON
 const UNKNOWN_KIND := BuildCosts.UNKNOWN_KIND
 const BUILDING_LIMIT := "one per player"
-
 const TOWER_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.TOWER]
 
 const _REASON_ORDER := [
@@ -56,11 +55,8 @@ func can_place(
 	## every cell in `cells`.
 	var reasons := can_place_geometry(kind, cells, quarter_turns)
 	if not cells.is_empty() and _can_build(kind):
-		if (
-			inventory != null
-			and placement_limit_reached(kind, inventory.multiplayer.get_unique_id())
-		):
-			reasons.append(BUILDING_LIMIT)
+		if inventory != null:
+			reasons.append_array(prerequisite_refusals(kind, inventory.multiplayer.get_unique_id()))
 		var why := BuildCosts.refusal(inventory, kind, _units(kind, cells))
 		if why != "":
 			reasons.append(why)
@@ -168,7 +164,16 @@ func apply_replica(
 			_map._structures.mark_start_castle(id)
 
 
-func placement_limit_reached(kind: StringName, owner: int) -> bool:
+func prerequisite_refusals(kind: StringName, owner: int) -> Array[String]:
+	if kind == BuildCosts.CASTLE:
+		return CastleProgression.refusals(_map, owner)
+	var reasons: Array[String] = []
+	if _placement_limit_reached(kind, owner):
+		reasons.append(BUILDING_LIMIT)
+	return reasons
+
+
+func _placement_limit_reached(kind: StringName, owner: int) -> bool:
 	var name := named_structure_file(kind)
 	if not BuildingLevels.supports(name):
 		return false
@@ -186,7 +191,7 @@ func _purchase(
 	quarter_turns: int,
 	from_host: bool
 ) -> bool:
-	if placement_limit_reached(kind, owner):
+	if not prerequisite_refusals(kind, owner).is_empty():
 		return false
 	var turns := FootprintOrientation.placement_turn(kind, quarter_turns)
 	var write := func() -> bool:

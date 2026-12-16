@@ -154,8 +154,8 @@ func _host_place(
 		peer_id, cells.slice(0, 1) if kind == BuildCosts.PLANK else cells
 	)
 	var placer := ConstructionPlacer.new(map)
-	if refusal.is_empty() and placer.placement_limit_reached(kind, peer_id):
-		refusal = ConstructionPlacer.BUILDING_LIMIT
+	if refusal.is_empty():
+		refusal = ", ".join(placer.prerequisite_refusals(kind, peer_id))
 	if not refusal.is_empty():
 		return refusal
 	var local := peer_id == multiplayer.get_unique_id()

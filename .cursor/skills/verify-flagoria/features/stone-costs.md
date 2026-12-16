@@ -15,7 +15,7 @@ Source: Scripts/ui/hud_tool_row.gd
 
 | Building | Price | Demolish refund |
 |---|---|---|
-| Castle | 35 wood + 15 stone | 17 wood + 7 stone |
+| Castle | 95 wood + 70 stone | 47 wood + 35 stone |
 | Guard post | 14 wood + 6 stone | 7 wood + 3 stone |
 | Barracks | 20 wood + 10 stone | 10 wood + 5 stone |
 
