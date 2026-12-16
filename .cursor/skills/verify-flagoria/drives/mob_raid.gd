@@ -29,17 +29,6 @@ func run() -> void:
 		printerr("mob raid: no raider")
 		done(false)
 		return
-	var settings = root.get_node("GameSettings")
-	settings.set_raids_enabled(true, false)
-	settings.set_raid_group(8, false)
-	settings.set_raid_radius_cells(96, false)
-	settings.raid_interval_s = 0.25
-	mob._raid_cool = 30.0
-	if not await wait_until(func() -> bool: return mob.pinned(), 5.0):
-		printerr("mob raid: director did not assign %s" % mob.name)
-		done(false)
-		return
-	settings.set_raid_interval_s(180, false)
 	await _look(map, city["wall"])
 	for _i in 8:
 		await process_frame
@@ -49,7 +38,16 @@ func run() -> void:
 		return
 	await snapshot("raid-city-intact")
 	step("raid-wall-cracked")
-	mob._raid_cool = 0.0
+	var settings = root.get_node("GameSettings")
+	settings.set_raids_enabled(true, false)
+	settings.set_raid_group(8, false)
+	settings.set_raid_radius_cells(96, false)
+	settings.raid_interval_s = 0.25
+	if not await wait_until(func() -> bool: return mob.pinned(), 5.0):
+		printerr("mob raid: director did not assign %s" % mob.name)
+		done(false)
+		return
+	settings.set_raid_interval_s(180, false)
 	var cracked := await wait_until(
 		func() -> bool: return map._walls.hp(city["wall"]) == WallBuilder.MAX_HP - 1, 5.0
 	)
