@@ -64,8 +64,8 @@ static func _static_init() -> void:
 	_add(&"mine.stone_per_cycle", MINE, "Stone per cycle", 4, 1, 100, 1)
 	_add(&"sawmill.cycle_seconds", SAWMILL, "Production cycle (s)", 30, 1, 600, 0.5, false)
 	_add(&"sawmill.wood_per_cycle", SAWMILL, "Wood per cycle", 6, 1, 100, 1)
-	_add(&"hand_mining.rock_hits", HAND_MINING, "Hits per rock", 2, 1, 10, 1)
-	_add(&"hand_mining.rock_stone", HAND_MINING, "Stone per rock", 2, 1, 100, 1)
+	_add(&"hand_mining.rock_hits", HAND_MINING, "Hits per rock", 4, 1, 10, 1)
+	_add(&"hand_mining.rock_stone", HAND_MINING, "Stone per rock", 1, 1, 100, 1)
 	for id in ["tree", "pine", "bush"]:
 		var plant := InteractableCatalog.by_id(id)
 		var name := plant.id.capitalize()

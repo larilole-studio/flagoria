@@ -8,13 +8,21 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const SETTLE_FRAMES := 10  ## physics frames the hero must keep still
 const TAPS := 3  ## taps tried before the drive fails
 const START_S := 0.5  ## s a tap has to start a chop
-const FALL_S := 2.0  ## s a started chop has to leave a stump (fell_at(2) is 0.56)
+const FALL_S := 2.0  ## s a started chop has to leave a stump (the tree falls after 0.88 s)
 ## Viewport px of a one-tree drag. Past the 6 px threshold, and short enough
 ## that the box still holds only the tree under the finger.
 const ONE_DRAG_PX := 7.0
 ## The chop's sounds in order, with the clip number dropped (#265).
 const SOUNDS := [
-	"tree_chop", "leaf_rustle", "tree_chop", "leaf_rustle", "tree_crack", "tree_fall", "wood_pickup"
+	"tree_chop",
+	"leaf_rustle",
+	"tree_chop",
+	"leaf_rustle",
+	"tree_chop",
+	"leaf_rustle",
+	"tree_crack",
+	"tree_fall",
+	"wood_pickup"
 ]
 
 var _hits: Array[Vector2i] = []
@@ -169,7 +177,7 @@ func _wait_sweep(
 		if standing or map.get_cell_atlas_coords(map.GROUND_DECOR_LAYER, cell) != TileCatalog.STUMP:
 			printerr("chop: %s target %s was not felled" % [label, cell])
 			return false
-		wood += 3
+		wood += 2
 	for cell in spared:
 		if map.choppable(cell) == null:
 			printerr("chop: %s spared %s was cut" % [label, cell])
@@ -190,10 +198,10 @@ func _recover_cancel(it: Node, map: TileMap, pair: Array) -> bool:
 		return false
 	var deadline := Time.get_ticks_msec() + 2000
 	while Time.get_ticks_msec() < deadline:
-		if it.chopping() and it.chop_time >= 0.57 and it.chop_time < 0.64:
+		if it.chopping() and it.chop_time >= 0.89 and it.chop_time < 0.96:
 			break
 		await process_frame
-	if not it.chopping() or it.chop_time < 0.57:
+	if not it.chopping() or it.chop_time < 0.89:
 		printerr(
 			"chop: did not catch recovery, chopping %s time %s" % [it.chopping(), it.chop_time]
 		)
@@ -380,7 +388,7 @@ func one_drag(it: Node, map: TileMap, impact_label: String, cut_label: String) -
 	it.chop_hit.disconnect(on_hit)
 	await snapshot(cut_label)
 	var own := not hits.any(func(c: Vector2i) -> bool: return c != cell)
-	if not saw_impact or not stumped or hits.size() != 2 or not own:
+	if not saw_impact or not stumped or hits.size() != 3 or not own:
 		printerr("chop: one-drag result swing %s stump %s hits %s" % [saw_impact, stumped, hits])
 		return false
 	print("chop: one-drag stump at %s after %d hit(s)" % [cell, hits.size()])

@@ -52,7 +52,7 @@ text = "Asset & animation studio"
 layout_mode = 2
 text = "Back"
 
-[node name="Body" type="HBoxContainer" parent="Margin/Rows"]
+[node name="Body" type="BoxContainer" parent="Margin/Rows"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8

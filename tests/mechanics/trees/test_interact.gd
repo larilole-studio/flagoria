@@ -141,7 +141,7 @@ func _test_interact_cut_trees() -> int:
 	var tree_wood := InteractableCatalog.by_id("tree").amount_of(Inventory.WOOD)
 	var want_cut := [8, 9, 10, 11]
 	for _step in 8:
-		interaction.step_chop(0.70)
+		interaction.step_chop(1.02)
 	var want_wood := (
 		want_cut.size() * tree_wood + InteractableCatalog.by_id("bush").amount_of(Inventory.WOOD)
 	)
@@ -212,7 +212,7 @@ func _test_interact_cut_trees() -> int:
 		if kind != null:
 			tap_wood += kind.amount_of(Inventory.WOOD)
 	for _i in tapped.size():
-		interaction.step_chop(0.70)
+		interaction.step_chop(1.02)
 	if (
 		interaction.chopping()
 		or not interaction.sweep_cells().is_empty()

@@ -13,6 +13,7 @@ enum Page { CLOSED, ROOT, SETTINGS, ADMIN, TUNING, MAP_SETTINGS, STUDIO }
 
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const Studio := preload("res://Scripts/ui/asset_studio.tscn")
+const StudioPhoneLayout := preload("res://Scripts/ui/studio_phone_layout.gd")
 
 ## The HUD menu button is an 18 px square (48 screen px at 1280x720): big
 ## enough to tap, small enough to keep the corner clear.
@@ -152,9 +153,11 @@ func _open_studio() -> void:
 	if not is_instance_valid(_studio):
 		_studio = Studio.instantiate()
 		add_child(_studio)
+		_studio.add_child(StudioPhoneLayout.new())
 		_studio.close_requested.connect(_close_studio)
 	_show_page(Page.STUDIO)
-	_studio.focus_filter()
+	if _studio.get_viewport_rect().size.aspect() >= 1.0:
+		_studio.focus_filter()
 
 
 func _close_studio() -> void:
