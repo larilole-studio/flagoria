@@ -42,10 +42,10 @@ func run() -> void:
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.CASTLE)
 	if not await _show_preview(
-		BuildCosts.CASTLE, Vector2i(40, 15), "castle-build-preview", ["", "ui_down", "ui_down"]
+		BuildCosts.CASTLE, Vector2i(100, 70), "castle-build-preview", ["", "ui_down", "ui_down"]
 	):
 		await snapshot("preview-diagnostic")
-		_fail("no reachable castle preview showing 40 wood and 15 stone")
+		_fail("no reachable castle preview showing 100 wood and 70 stone")
 		return
 
 	step("leave through the in-game menu")

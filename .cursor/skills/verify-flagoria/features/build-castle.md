@@ -1,58 +1,45 @@
 # Build castle
 
-Drive: drives/castle_native_ground.gd
-Also driven by: drives/build_castle.gd
+Drive: drives/build_castle.gd
+Also driven by: drives/castle_native_ground.gd
 Source: Scripts/mechanics/building/build_placement.gd
+Source: Scripts/mechanics/building/castle_progression.gd
+Source: Scripts/mechanics/building/construction_placer.gd
+Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 
-Interact-mode Castle tool places an extra `structures/castle.txt` footprint for
-35 wood and 15 stone (#527). The preview shows the upright Compact Gatehouse and greens the full footprint when it can be placed. On release, placement goes through
-`ConstructionPlacer` (`BuildCosts.CASTLE` → `StructurePlacer`). The builder
-owns the castle and its team flag. Land only; no overlap with structures,
-players or water. New castles use turn 0 and the preview hides Rotate. In multiplayer the host validates and
-syncs through `StructureRequests` (#527), including late joiners and world saves.
+An extra castle costs 95 wood and 70 stone at default tuning (#1104).
+The builder needs a living owned wooden tower at level 2 or higher within
+12 cardinal land steps of their assigned starter castle, plus five living
+owned soldier members. The original castle site remains the home anchor
+after a capture. Players without an assigned castle use the spawn cell.
+Water and bridges interrupt the land route. Formations contribute their
+surviving members and training jobs count once the recruits spawn.
 
-## Sub-features
+## How to get to it
 
-- `build-castle-picker` Castle button appears in the build picker with
-  Plank, Tower and Wall, stays visible while multiplayer is on, and switches
-  `BuildPlacement.tool` to Castle.
-- `build-castle-place` release spends 35 wood and 15 stone and writes `castle` owned by the
-  local peer; water, overlap, and resource shortages leave balances intact.
-- `build-castle-sync` a client request syncs owner, anchor and rotation to the
-  host, connected peers and a late joiner.
-- `build-castle-save` a placed castle survives save and reload. Legacy turned castles retain their recorded footprint.
-- `build-castle-land-score` a placed castle's team flag is a LandScore tower like
-  the start castle and adds covered land (#279).
-- `castle-native-ground` castle plots keep the generated terrain under the keep,
-  around the walls and at the gate (#1071).
+1. Upgrade a wooden tower near home and recruit five soldiers at a barracks.
+2. Open Buildings, choose Castle, and drag the centered preview to clear land.
+3. Check the screen-edge strip for the price or missing requirements.
+4. Release on a legal footprint to place the upright castle with your team flag.
 
-## How to get to it (user POV)
+## Proof
 
-1. Host alone or two-player with at least 35 wood and 15 stone.
-2. Open Buildings, tap Castle, then drag the centered preview to clear land.
-3. Lift to place; the flag uses the builder's colour.
+- **Construction seam.** `test_building_seam_placement` checks the lock
+  with no tower and with five pending jobs, then places with a live squad.
+- **Two-peer scenario.** `test_castle_build_two_players` checks the host's
+  explicit refusal and the buyer's unchanged balance. After replication of
+  a qualifying tower and squad, the buyer pays 95 wood and 70 stone and both
+  peers and a late joiner agree on the placed castle.
+- **Drive.** `bin/launch.sh drives/build_castle.gd --display` uses seed 11.
+  `castle-locked` shows both requirements on the screen edge, and
+  `castle-needs-soldiers` shows the remaining requirement after staging a
+  qualifying tower. `castle-ready` shows a green footprint and price icons.
+  `extra-castle-placed` shows the castle after the placement debit.
+- **Terrain, score, and saves.** `test_castle_keeps_native_ground` checks the castle definition. `drives/castle_native_ground.gd` compares
+  native grass, dark ground and shoreline before and after placement.
+  `test_build_castle_land_score_flag` checks land scoring and
+  `test_build_castle_save_round_trip` checks saves, including legacy rotation.
 
-## Driving it with verify-flagoria helpers
-
-Placement and charge use the shared
-[construction seam](./construction-placement.md). Time cost: `test_build_castle_land_score_flag` about 0.5 s.
-`test_build_castle_save_round_trip` about 1.2 s;
-`test_castle_build_two_players` about 6–12 s per stress run. Drive about 25–45 s
-under xvfb.
-
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=castle_keeps_native_ground,building_seam_placement,build_castle_land_score_flag,build_castle_save_round_trip,castle_build_two_players`.
-- **Proof.** `PASS test_castle_keeps_native_ground`, `PASS test_building_seam_placement`, `PASS test_build_castle_land_score_flag`, `PASS test_build_castle_save_round_trip`, and `PASS test_castle_build_two_players`.
-- **Drive (live).** `bin/launch.sh drives/castle_native_ground.gd --display`.
-  `castle-on-grass`, `castle-on-dark-ground`, and `castle-beside-water` show
-  where the native terrain reaches the walls and gate. The drive compares the
-  ground tiles in every plot before and after placement.
-- **Preview, save and reload.** `bin/launch.sh drives/build_castle.gd --seed 11 --display`.
-
-## Gotchas
-
-- Placement must go through `ConstructionPlacer`; do not call `place_structure`
-  from the UI layer.
-- `BuildCosts.START_CASTLE` is only the free spawn castle via `place_start_castle`,
-  not the build-picker Castle kind (`BuildCosts.CASTLE`).
-- Peer sync uses `apply_structure` with structure name `castle`, same as joins (#278).
+The free starting castle uses its own grant path. Player purchases use the
+same prerequisites in the preview and the authoritative construction transaction.

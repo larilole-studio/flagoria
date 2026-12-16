@@ -8,7 +8,6 @@ const WALL_UPGRADE := &"wall_upgrade"
 const WALL_UPGRADE_PRICE := Vector2i(0, 4)
 const TOWER := &"tower"
 const CASTLE := &"castle"
-const GUARD_POST := &"guard_post"
 const BARRACKS := &"barracks"
 const MINE := &"mine"
 const SAWMILL := &"sawmill"
@@ -18,7 +17,6 @@ const START_CASTLE := &"start_castle"
 const NAMED_STRUCTURES := {
 	TOWER: DefenseStats.WOOD,
 	CASTLE: "castle",
-	GUARD_POST: "guard_post",
 	BARRACKS: "barracks",
 	MINE: "mine",
 	SAWMILL: "sawmill",
@@ -26,7 +24,6 @@ const NAMED_STRUCTURES := {
 
 const CITY_KINDS := {
 	CASTLE: true,
-	GUARD_POST: true,
 }
 
 const _WOOD_KEYS := {
@@ -34,13 +31,11 @@ const _WOOD_KEYS := {
 	WALL_BLOCK: &"building.wall_block_wood",
 	TOWER: &"building.tower_wood",
 	CASTLE: &"building.castle_wood",
-	GUARD_POST: &"building.guard_post_wood",
 	BARRACKS: &"building.barracks_wood",
 	MINE: &"building.mine_wood",
 }
 const _STONE_KEYS := {
 	CASTLE: &"building.castle_stone",
-	GUARD_POST: &"building.guard_post_stone",
 	BARRACKS: &"building.barracks_stone",
 	SAWMILL: &"building.sawmill_stone",
 }

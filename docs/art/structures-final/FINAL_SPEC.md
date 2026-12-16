@@ -36,7 +36,7 @@ These 8 structures were picked for final art: archer post, neutral outpost, barr
 - **Footprint:** 5x4 tiles.
 - **Anchor:** [2, 3] (offset from the top-left cell; for buildings it is the door or front cell, like the gate anchor in `castle.txt`).
 - **Cost:** world-gen only (suggestion, IDEAS.md).
-- **Placement:** guard_post layout (T###T / #...# / #.F.# / ##G##) placed by world gen, one per island. After the wall solver, map each WALL_<shape> to WALL_MOSS_<shape> (all solved shapes of this layout exist). Optionally one N/S straight cell becomes WALL_MOSS_H_BREACH and one W/E straight cell WALL_MOSS_V_DMG_CRACK (seeded). The flag is PROP_FLAG_GREY (team); on capture it swaps to PROP_FLAG_BLUE/RED like any flag tower. Moss stays after capture. STONES on a cell next to the breach.
+- **Placement:** retired outpost layout (T###T / #...# / #.F.# / ##G##) placed by world gen, one per island. After the wall solver, map each WALL_<shape> to WALL_MOSS_<shape> (all solved shapes of this layout exist). Optionally one N/S straight cell becomes WALL_MOSS_H_BREACH and one W/E straight cell WALL_MOSS_V_DMG_CRACK (seeded). The flag is PROP_FLAG_GREY (team); on capture it swaps to PROP_FLAG_BLUE/RED like any flag tower. Moss stays after capture. STONES on a cell next to the breach.
 
 | Cell name | Atlas | Offset | Layer | Collision (tile-local) | Team | Replaces |
 |-|-|-|-|-|-|-|

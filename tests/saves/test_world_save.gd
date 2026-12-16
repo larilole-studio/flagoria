@@ -19,7 +19,7 @@ func _test_world_save_round_trip() -> int:
 	var world := WorldSave.new(params)
 	world.tile_edits["0,0"] = {"3,4": "SAND"}
 	world.object_changes["-1,2"] = {"-20,70": {"removed": true}}
-	world.structures["1,1"] = {"40,40": {"name": "guard_post"}}
+	world.structures["1,1"] = {"40,40": {"name": "barracks"}}
 	world.player = {"position": [12.5, -3.25]}  # container stores the object as given; PlayerSave reads the keys
 	var saved := MapSave.save_world(world, "test_world_round_trip")
 	var loaded := MapSave.load_world(saved["path"])
@@ -113,7 +113,7 @@ func _test_world_save_section_round_trips() -> int:
 	var samples := {
 		"tile_edits": {"0,0": {"3,4": {"tile": "SAND"}}},
 		"object_changes": {"-1,2": {"-20,70": {"removed": true}}},
-		"structures": {"1,1": {"40,40": {"name": "guard_post"}}},
+		"structures": {"1,1": {"40,40": {"name": "barracks"}}},
 		"player": {"note": "keep"},
 	}
 	for section in ["tile_edits", "object_changes", "structures", "player"]:

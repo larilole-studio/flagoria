@@ -23,10 +23,15 @@ static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
 		var row := [placement["name"], placement["owner"], placement["anchor"]]
 		if include_identity:
 			row.append_array([turns, id, placement.get("start_castle", false)])
-			if placement.has("hp"):
-				row.append(placement["hp"])
-			if placement.has("upgrade_level"):
-				row.append(placement["upgrade_level"])
+			if placement.has("home_owner"):
+				row.append_array(
+					[placement.get("hp"), placement.get("upgrade_level"), placement["home_owner"]]
+				)
+			else:
+				if placement.has("hp"):
+					row.append(placement["hp"])
+				if placement.has("upgrade_level"):
+					row.append(placement["upgrade_level"])
 		elif turns != 0:
 			row.append(turns)
 		out.append(row)
@@ -41,12 +46,14 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 		var cell_data := {"structure": entry[0], "owner": entry[1], "order": order}
 		if entry.size() >= 4 and int(entry[3]) != 0:
 			cell_data["rotation"] = int(entry[3])
-		if entry.size() >= 7:
+		if entry.size() >= 7 and entry[6] != null:
 			cell_data["hp"] = entry[6]
-		if entry.size() >= 8:
+		if entry.size() >= 8 and entry[7] != null:
 			cell_data["upgrade_level"] = entry[7]
 		if entry[0] == BuildCosts.NAMED_STRUCTURES[BuildCosts.CASTLE]:
 			cell_data["start_castle"] = entry[5]
+			if entry.size() >= 9:
+				cell_data["home_owner"] = entry[8]
 		if entry[0] == MineProduction.STRUCTURE_NAME:
 			cell_data["production_elapsed"] = map.mine_production.elapsed(entry[4])
 		elif entry[0] == SawmillProduction.STRUCTURE_NAME:
@@ -123,7 +130,8 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						entry.get("start_castle"),
 						entry.get("production_elapsed"),
 						entry.get("hp"),
-						upgrade
+						upgrade,
+						int(entry.get("home_owner", 0))
 					]
 				)
 			elif (
@@ -149,7 +157,7 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			# Older saves recorded the starting castle as the owner's first castle.
 			starting = bool(p[5]) if p[5] != null else not castle_owners.has(p[2])
 			castle_owners[p[2]] = true
-		list.append([p[1], p[2], p[3], p[4], 0, starting, p[7], p[8]])
+		list.append([p[1], p[2], p[3], p[4], 0, starting, p[7], p[8], p[9]])
 	var count: int = map.replace_structures(list) if not list.is_empty() else 0
 	for p: Array in placed:
 		if p[1] == MineProduction.STRUCTURE_NAME:

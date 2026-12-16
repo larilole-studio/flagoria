@@ -156,16 +156,16 @@ func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:
 		return false
 	await snapshot("level-3-build-menu")
 	var menu_closed := _selection_closed(popup)
-	var guard := BuildToolRow.picker_tools().find(BuildPlacement.Tool.GUARD)
-	var guard_at := root.get_final_transform() * picker.option_position(guard)
-	await _touch_at(guard_at)
-	await _touch_at(guard_at)
+	var barracks := BuildToolRow.picker_tools().find(BuildPlacement.Tool.BARRACKS)
+	var barracks_at := root.get_final_transform() * picker.option_position(barracks)
+	await _touch_at(barracks_at)
+	await _touch_at(barracks_at)
 	var centre := root.get_visible_rect().get_center()
 	var preview := interaction.build.cost_viewport
 	var origin := map.local_to_map(map.to_local(interaction.to_world(preview)))
-	var build_cell := _building_anchor(map, interaction, origin, BuildCosts.GUARD_POST)
+	var build_cell := _building_anchor(map, interaction, origin, BuildCosts.BARRACKS)
 	if build_cell == origin:
-		printerr("tower upgrade: no clear guard post site in reach")
+		printerr("tower upgrade: no clear barracks site in reach")
 		return false
 	var drag_end := root.get_final_transform() * (centre + Vector2(-130, 8))
 	var offset := (
@@ -175,11 +175,11 @@ func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:
 	if not await wait_until(
 		func() -> bool:
 			return map.placed_structures().values().any(
-				func(entry: Dictionary) -> bool: return entry.get("name") == BuildCosts.GUARD_POST
+				func(entry: Dictionary) -> bool: return entry.get("name") == BuildCosts.BARRACKS
 			),
 		3.0
 	):
-		printerr("tower upgrade: could not place a guard post after dismissal")
+		printerr("tower upgrade: could not place a barracks after dismissal")
 		return false
 	await snapshot("level-3-after-building")
 	return _selection_closed(popup) and menu_closed

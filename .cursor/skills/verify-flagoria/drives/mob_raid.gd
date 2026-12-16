@@ -1,5 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
+## fixture: stage a city and raider before exercising the host raid clock.
 ## A palisade city, then one raid strike that cracks a straight wall (#529).
 
 const HERO_GAP := 12
@@ -28,18 +29,6 @@ func run() -> void:
 		printerr("mob raid: no raider")
 		done(false)
 		return
-	var settings = root.get_node("GameSettings")
-	settings.set_raids_enabled(true, false)
-	settings.set_raid_group(8, false)
-	settings.set_raid_radius_cells(96, false)
-	settings.set_raid_interval_s(45, false)
-	var director: RaidDirector = current_scene.get_node("World/RaidDirector")
-	director.advance(settings.raid_interval_s)
-	if mob._raid_cell == Mob.RAID_NONE:
-		printerr("mob raid: director did not assign %s" % mob.name)
-		done(false)
-		return
-	mob._raid_cool = 30.0
 	await _look(map, city["wall"])
 	for _i in 8:
 		await process_frame
@@ -49,7 +38,16 @@ func run() -> void:
 		return
 	await snapshot("raid-city-intact")
 	step("raid-wall-cracked")
-	mob._raid_cool = 0.0
+	var settings = root.get_node("GameSettings")
+	settings.set_raids_enabled(true, false)
+	settings.set_raid_group(8, false)
+	settings.set_raid_radius_cells(96, false)
+	settings.raid_interval_s = 0.25
+	if not await wait_until(func() -> bool: return mob.pinned(), 5.0):
+		printerr("mob raid: director did not assign %s" % mob.name)
+		done(false)
+		return
+	settings.set_raid_interval_s(180, false)
 	var cracked := await wait_until(
 		func() -> bool: return map._walls.hp(city["wall"]) == WallBuilder.MAX_HP - 1, 5.0
 	)

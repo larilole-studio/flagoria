@@ -9,9 +9,10 @@ extends Control
 ## one line high, and the panel stays open. Main menu leaves the match:
 ## Flagoria closes the network session and reloads the main scene.
 
-enum Page { CLOSED, ROOT, SETTINGS, ADMIN, TUNING, MAP_SETTINGS }
+enum Page { CLOSED, ROOT, SETTINGS, ADMIN, TUNING, MAP_SETTINGS, STUDIO }
 
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
+const Studio := preload("res://Scripts/ui/asset_studio.tscn")
 
 ## The HUD menu button is an 18 px square (48 screen px at 1280x720): big
 ## enough to tap, small enough to keep the corner clear.
@@ -20,6 +21,7 @@ const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 @export var tuning_sync: TuningSync
 
 var _page := Page.CLOSED
+var _studio: AssetStudio
 
 @onready var menu_button: Button = $MenuButton
 @onready var panel: Control = $Pause
@@ -37,6 +39,7 @@ var _page := Page.CLOSED
 @onready var add_wood_button: Button = admin_page.get_node("AddWood")
 @onready var max_resources_button: Button = admin_page.get_node("MaxResources")
 @onready var tuning_button: Button = admin_page.get_node("Tuning")
+@onready var studio_button: Button = admin_page.get_node("AssetStudio")
 @onready var tuning_panel: TuningPanel = $TuningPanel
 @onready var main_menu_button: Button = root_page.get_node("MainMenu")
 @onready var music_volume: HSlider = settings_page.get_node("MusicVolumeRow/MusicVolume")
@@ -68,6 +71,7 @@ func _ready() -> void:
 		max_resources_button.pressed.connect(resource_grants.grant.bind(true))
 	tuning_panel.tuning_sync = tuning_sync
 	tuning_button.pressed.connect(_open_tuning)
+	studio_button.pressed.connect(_open_studio)
 	tuning_panel.close_requested.connect(close_tuning)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
 	MenuVolume.bind_controls(self)
@@ -90,6 +94,8 @@ func _show_page(page: Page) -> void:
 	settings_page.visible = page == Page.SETTINGS
 	admin_page.visible = page == Page.ADMIN
 	tuning_panel.visible = page == Page.TUNING
+	if is_instance_valid(_studio):
+		_studio.visible = page == Page.STUDIO
 	menu_button.visible = page == Page.CLOSED
 
 
@@ -112,6 +118,7 @@ func _refresh_admin_actions() -> void:
 	tuning_button.visible = tuning_sync != null and tuning_sync.can_edit()
 	map_settings_button.visible = multiplayer.is_server()
 	admin_button.visible = can_grant or tuning_button.visible or map_settings_button.visible
+	studio_button.visible = admin_button.visible
 
 
 func _open_admin() -> void:
@@ -138,6 +145,24 @@ func close_tuning() -> bool:
 	return true
 
 
+func _open_studio() -> void:
+	_refresh_admin_actions()
+	if not studio_button.is_visible_in_tree():
+		return
+	if not is_instance_valid(_studio):
+		_studio = Studio.instantiate()
+		add_child(_studio)
+		_studio.close_requested.connect(_close_studio)
+	_show_page(Page.STUDIO)
+	_studio.focus_filter()
+
+
+func _close_studio() -> void:
+	_open_admin()
+	if studio_button.is_visible_in_tree():
+		studio_button.grab_focus()
+
+
 func return_from_map_settings() -> void:
 	if _page == Page.MAP_SETTINGS:
 		_open_admin()
@@ -153,6 +178,8 @@ func navigate_back() -> bool:
 			_return_to_root(admin_button)
 		Page.TUNING:
 			close_tuning()
+		Page.STUDIO:
+			_close_studio()
 		Page.ROOT:
 			close()
 		_:

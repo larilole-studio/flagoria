@@ -38,12 +38,10 @@ static func _static_init() -> void:
 		100,
 		1
 	)
-	_add(&"building.castle_wood", BUILDING, "Castle wood", 35, 0, 100, 1)
-	_add(&"building.guard_post_wood", BUILDING, "Guard post wood", 14, 0, 100, 1)
+	_add(&"building.castle_wood", BUILDING, "Castle wood", 95, 0, 100, 1)
 	_add(&"building.barracks_wood", BUILDING, "Barracks wood", 20, 0, 100, 1)
 	_add(&"building.mine_wood", BUILDING, "Mine wood", 15, 0, 100, 1)
-	_add(&"building.castle_stone", BUILDING, "Castle stone", 15, 0, 100, 1)
-	_add(&"building.guard_post_stone", BUILDING, "Guard post stone", 6, 0, 100, 1)
+	_add(&"building.castle_stone", BUILDING, "Castle stone", 70, 0, 100, 1)
 	_add(&"building.barracks_stone", BUILDING, "Barracks stone", 10, 0, 100, 1)
 	_add(&"building.sawmill_stone", BUILDING, "Sawmill stone", 8, 0, 100, 1)
 	_add(&"building.refund_share", BUILDING, "Demolish refund share", 0.5, 0, 1, 0.05, false)
@@ -58,7 +56,6 @@ static func _static_init() -> void:
 		300,
 		1
 	)
-	_add(&"building_hp.guard_post", BUILDINGS, "Guard post health", 40, 1, 300, 1)
 	_add(&"building_hp.mine", BUILDINGS, "Mine health", 25, 1, 300, 1)
 	_add(&"building_hp.sawmill", BUILDINGS, "Sawmill health", 25, 1, 300, 1)
 	_add(&"building_hp.default", BUILDINGS, "Other buildings health", 25, 1, 300, 1)

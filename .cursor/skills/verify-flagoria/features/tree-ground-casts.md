@@ -20,7 +20,7 @@ every 0.25 seconds. The headless `test_ground_cast_opacity` covers the curve,
 the cycle-off switch and unchanged opacity. Compare the tree at the sand edge's
 cast with trees on uninterrupted ground. In `after-cut`, the bushy tree in the
 left half of the first sand row leaves a short stump cast. In
-`after-stump-removal`, a guard post covers that cell. The real chop input
+`after-stump-removal`, a barracks covers that cell. The real chop input
 and hit frames are covered by [Chop trees](./chop-trees.md). The existing
 [cut sync](./cut-sync.md) and [tree sprout](./tree-sprouts.md) checks cover the
 shared game state that drives each peer's visuals.

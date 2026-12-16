@@ -19,20 +19,20 @@ func run() -> void:
 		done(false)
 		return
 	await toggle_mode()
-	var site := await guard_site(map, interaction)
+	var site := await barracks_site(map, interaction)
 	if site.is_empty():
-		printerr("stone costs: no reachable guard post site")
+		printerr("stone costs: no reachable barracks site")
 		done(false)
 		return
 	await click(BUILDINGS)
-	await _choose_building(BuildPlacement.Tool.GUARD)
-	if radial.visible or interaction.build.tool != BuildPlacement.Tool.GUARD:
-		printerr("stone costs: Guard Post was not selected")
+	await _choose_building(BuildPlacement.Tool.BARRACKS)
+	if radial.visible or interaction.build.tool != BuildPlacement.Tool.BARRACKS:
+		printerr("stone costs: Barracks was not selected")
 		done(false)
 		return
 	var anchor := site[1]
 	var refused := [false]
-	step("refuse a guard post with no stone")
+	step("refuse a barracks with no stone")
 	await drag_preview(
 		map,
 		interaction,
@@ -41,21 +41,21 @@ func run() -> void:
 			refused[0] = (
 				interaction.build.reasons == [BuildCosts.NOT_ENOUGH_STONE]
 				and interaction.build.cells.has(anchor)
-				and interaction.build.price == Vector2i(14, 6)
+				and interaction.build.price == Vector2i(20, 10)
 				and _edge_control_is_clear(PLACEMENT, interaction.build.cost_viewport)
 				and _edge_control_is_clear(ROTATE, interaction.build.cost_viewport)
 				and (
 					BuildPreview.label_parts(interaction.build)
 					== [
 						RoundHudStyle.texture("log"),
-						" 14",
+						" 20",
 						" + ",
 						RoundHudStyle.texture("stone"),
-						" 6",
+						" 10",
 						" — ",
 						"Short ",
 						RoundHudStyle.texture("stone"),
-						" 6"
+						" 10"
 					]
 				)
 			)
@@ -81,7 +81,7 @@ func run() -> void:
 
 	await grant_resources()
 	var funded := BuildCosts.balance(inventory)
-	step("preview and place the funded guard post")
+	step("preview and place the funded barracks")
 	var valid := [false]
 	await drag_preview(
 		map,
@@ -90,17 +90,17 @@ func run() -> void:
 		func() -> void:
 			valid[0] = (
 				interaction.build.reasons.is_empty()
-				and (interaction.build.price == Vector2i(14, 6))
+				and (interaction.build.price == Vector2i(20, 10))
 				and _edge_control_is_clear(PLACEMENT, interaction.build.cost_viewport)
 				and _edge_control_is_clear(ROTATE, interaction.build.cost_viewport)
 				and (
 					BuildPreview.label_parts(interaction.build)
 					== [
 						RoundHudStyle.texture("log"),
-						" 14",
+						" 20",
 						" + ",
 						RoundHudStyle.texture("stone"),
-						" 6"
+						" 10"
 					]
 				)
 			)
@@ -108,18 +108,18 @@ func run() -> void:
 	)
 	if (
 		not valid[0]
-		or map.structure_placement_at(anchor).get("name") != "guard_post"
-		or (BuildCosts.balance(inventory) != funded - Vector2i(14, 6))
+		or map.structure_placement_at(anchor).get("name") != "barracks"
+		or (BuildCosts.balance(inventory) != funded - Vector2i(20, 10))
 	):
 		printerr("stone costs: funded preview, placement or charge mismatch")
 		done(false)
 		return
-	await snapshot("guard-post-placed")
+	await snapshot("barracks-placed")
 
-	await _refund_guard_post(radial, interaction, map, inventory, anchor, funded)
+	await _refund_barracks(radial, interaction, map, inventory, anchor, funded)
 
 
-func _refund_guard_post(
+func _refund_barracks(
 	radial: RadialMenu,
 	interaction: Interaction,
 	map: TileMap,
@@ -127,7 +127,7 @@ func _refund_guard_post(
 	anchor: Vector2i,
 	funded: Vector2i
 ) -> void:
-	step("demolish the guard post and refund both resources")
+	step("demolish the barracks and refund both resources")
 	await click(BUILDINGS)
 	await _choose_building(BuildPlacement.Tool.DEMOLISH)
 	if radial.visible or interaction.build.tool != BuildPlacement.Tool.DEMOLISH:
@@ -140,26 +140,26 @@ func _refund_guard_post(
 		func() -> void:
 			refundable[0] = (
 				interaction.build.reasons.is_empty()
-				and (interaction.build.price == Vector2i(7, 3))
+				and (interaction.build.price == Vector2i(10, 5))
 				and (
 					BuildPreview.label_parts(interaction.build)
 					== [
 						RoundHudStyle.texture("log"),
-						" +7",
+						" +10",
 						" + ",
 						RoundHudStyle.texture("stone"),
-						" +3"
+						" +5"
 					]
 				)
 			)
 			await snapshot("demolish-preview")
 	)
-	await snapshot("guard-post-refunded")
+	await snapshot("barracks-refunded")
 	done(
 		(
 			refundable[0]
 			and map.structure_placement_at(anchor).is_empty()
-			and (BuildCosts.balance(inventory) == funded - Vector2i(7, 3))
+			and (BuildCosts.balance(inventory) == funded - Vector2i(10, 5))
 		)
 	)
 
@@ -198,7 +198,7 @@ func _cost_item(icon: Texture2D, amount: int, color: Color) -> Dictionary:
 	return {"icon": icon, "amount": amount, "color": color}
 
 
-func guard_site(map: TileMap, interaction: Interaction) -> Array[Vector2i]:
+func barracks_site(map: TileMap, interaction: Interaction) -> Array[Vector2i]:
 	var placer := ConstructionPlacer.new(map)
 	for action in ["", "ui_up", "ui_right", "ui_up", "ui_right", "ui_up", "ui_left"]:
 		if not action.is_empty():
@@ -210,7 +210,7 @@ func guard_site(map: TileMap, interaction: Interaction) -> Array[Vector2i]:
 				var cell := origin + Vector2i(dx, dy)
 				if (
 					interaction.in_reach(cell)
-					and (placer.can_place_geometry(BuildCosts.GUARD_POST, [cell]).is_empty())
+					and (placer.can_place_geometry(BuildCosts.BARRACKS, [cell]).is_empty())
 				):
 					return [origin, cell]
 	return []

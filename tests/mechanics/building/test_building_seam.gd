@@ -8,8 +8,7 @@ const _BLOCKED_TOWER := Vector2i(-32, -35)
 const _WALL_SUPPORT := Vector2i(-20, -28)
 const _NAMED := [
 	[&"tower", "tower_wood", _TOWER, 1, 10, Vector2i(2, -1), 0],
-	[&"castle", "castle", _CASTLE, 1, 35, Vector2i(3, -4), 15],
-	[&"guard_post", "guard_post", Vector2i(16, -33), 2, 14, Vector2i(2, 3), 6],
+	[&"castle", "castle", _CASTLE, 1, 95, Vector2i(3, -4), 70],
 	[&"barracks", "barracks", Vector2i(-3, -34), 3, 20, Vector2i(-3, 2), 10],
 ]
 const _SPEND_FAIL := preload("res://tests/mechanics/building/spend_fail_inventory.gd")
@@ -30,6 +29,7 @@ func _test_building_seam_placement() -> int:
 	inventory.spend(Inventory.WOOD, 50)
 	fail += _refused(placer, world, inventory, &"tower", [_BLOCKED_TOWER], 1, "occupied")
 	inventory.spend(Inventory.WOOD, 10)
+	fail += _stage_castle_progress(scene, world, placer, inventory)
 	for row in _NAMED:
 		var kind: StringName = row[0]
 		var cell: Vector2i = row[2]
@@ -64,9 +64,7 @@ func _test_building_seam_placement() -> int:
 		inventory.add(Inventory.WOOD, price)
 		inventory.add(Inventory.STONE, stone)
 		if row[1] != "barracks":
-			var flag_offset: Vector2i = {
-				&"tower": Vector2i.RIGHT, &"castle": Vector2i.ZERO, &"guard_post": Vector2i.DOWN
-			}[kind]
+			var flag_offset: Vector2i = {&"tower": Vector2i.RIGHT, &"castle": Vector2i.ZERO}[kind]
 			var want := (
 				TileCatalog.WALL_GATE_H if kind == BuildCosts.CASTLE else TileCatalog.PROP_FLAG_BLUE
 			)
@@ -88,6 +86,49 @@ func _test_building_seam_placement() -> int:
 	await process_frame
 	if fail == 0:
 		print("PASS ", test_name)
+	return fail
+
+
+func _stage_castle_progress(
+	scene: Node, world: _WorldMap, placer: ConstructionPlacer, inventory: Inventory
+) -> int:
+	var home := world.resolve_player_spawn()
+	var soldiers := scene.get_node("World/Soldiers") as SoldierRequests
+	inventory.restore_balance(Vector2i(95, 70))
+	var fail := _refused(
+		placer,
+		world,
+		inventory,
+		BuildCosts.CASTLE,
+		[_CASTLE],
+		0,
+		"Needs a level 2+ wooden tower within 12 cells of home"
+	)
+	world.replace_structures([["tower_wood", 1, home, 0, 0, false, 15, 1]])
+	var jobs := []
+	for recruit in 5:
+		jobs.append([1, home.x, home.y, 10.0, 8, 4])
+	soldiers.restore_training(jobs)
+	fail += _refused(
+		placer, world, inventory, BuildCosts.CASTLE, [_CASTLE], 0, "Needs 5 living soldiers"
+	)
+	soldiers.restore_training([])
+	var squad := (
+		soldiers
+		. spawn_saved(
+			{
+				"pos": world.map_to_local(home),
+				"owner": 1,
+				"order": "hold",
+				"members": [home, home, home, home, home],
+				"hp": 20,
+			}
+		)
+	)
+	if squad == null:
+		printerr("FAIL building seam: could not stage the castle squad")
+		fail += 1
+	inventory.restore_balance(Vector2i.ZERO)
 	return fail
 
 
@@ -261,7 +302,7 @@ func _actor_refusals(
 	scene.get_node("World/Mobs").add_child(mob)
 	var fail := 0
 	for row in [
-		[&"tower", _TOWER, 1], [&"guard_post", Vector2i(16, -33), 2], [&"wall_block", wall, 0]
+		[&"tower", _TOWER, 1], [&"barracks", Vector2i(-3, -34), 3], [&"wall_block", wall, 0]
 	]:
 		var cell: Vector2i = row[1]
 		var pos := world.to_global(world.map_to_local(cell))
