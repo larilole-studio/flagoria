@@ -79,8 +79,8 @@ const TIMELINE := [
 		"action": "chop_tree",
 		"duration": 1.0,
 		"expect":
-		{"tree_chop": 2, "leaf_rustle": 2, "tree_crack": 1, "tree_fall": 1, "wood_pickup": 1}
-		# This peer's own player chops a two-hit tree through Interaction (#265).
+		{"tree_chop": 3, "leaf_rustle": 3, "tree_crack": 1, "tree_fall": 1, "wood_pickup": 1}
+		# This peer's own player chops a three-hit tree through Interaction (#265).
 	},
 	# SFX slider at 0: the swing still starts, but nothing reaches Master.
 	{

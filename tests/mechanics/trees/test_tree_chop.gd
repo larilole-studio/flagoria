@@ -1,15 +1,15 @@
 extends "res://tests/helpers/test_helpers.gd"
-## Chopping a tree with two hits.
+## Chopping a tree with three hits.
 
 
-func _test_chop_tree_two_hits() -> int:
+func _test_chop_tree_three_hits() -> int:
 	## A tap chops one tree (#237): the hero faces it and swings twice, each
 	## impact (140 ms and 460 ms) is a hit, and one hit does not fell it. At
-	## 560 ms the tree becomes a stump under the puff and gives its wood, once.
+	## 880 ms the tree becomes a stump under the puff and gives its wood, once.
 	## Moving away or leaving interact mode mid-chop leaves the tree and gives
 	## nothing; a tap mid-chop starts no second chop. Interact mode is off in
 	## multiplayer, and a peer joining forces combat mode, which cancels too.
-	print("-- test_chop_tree_two_hits")
+	print("-- test_chop_tree_three_hits")
 	var fail := 0
 	var scene = mount_main_scene()
 	var menu: Node = scene.get_node("CanvasLayer2/MainMenu")
@@ -46,18 +46,21 @@ func _test_chop_tree_two_hits() -> int:
 		interaction.step_chop(t - maxf(interaction.chop_time, 0.0))
 	var chop_sprite: Sprite2D = player.get_node("ChopSprite")
 	var walk_sprite: Sprite2D = player.get_node("Sprite2D")
-	var tree_wood := InteractableCatalog.by_id("tree").amount_of(Inventory.WOOD)
+	var tree_wood := 2
 
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	tap.call(Vector2(10.5, 8.5))
 	if not interaction.chopping() or interaction.chop_cell != tree or not world.has_tree(tree):
 		printerr(
-			"FAIL chop_tree_two_hits: the tap did not start chopping %s (or cut it at once)" % tree
+			(
+				"FAIL chop_tree_three_hits: the tap did not start chopping %s (or cut it at once)"
+				% tree
+			)
 		)
 		fail += 1
 	run_to.call(0.13)
 	if not hits.is_empty():
-		printerr("FAIL chop_tree_two_hits: a hit before the first impact: %s" % [hits])
+		printerr("FAIL chop_tree_three_hits: a hit before the first impact: %s" % [hits])
 		fail += 1
 	run_to.call(0.15)
 	# Up at the tree, on the impact column of the chop sheet.
@@ -71,7 +74,7 @@ func _test_chop_tree_two_hits() -> int:
 	):
 		printerr(
 			(
-				"FAIL chop_tree_two_hits: after one hit: hits %s, tree %s, wood %s, chop pose %s %s"
+				"FAIL chop_tree_three_hits: after one hit: hits %s, tree %s, wood %s, chop pose %s %s"
 				% [
 					hits,
 					world.has_tree(tree),
@@ -87,16 +90,20 @@ func _test_chop_tree_two_hits() -> int:
 	if hits != [[tree, 1], [tree, 2]] or interaction.chop_cell != tree:
 		printerr(
 			(
-				"FAIL chop_tree_two_hits: second impact hits %s, chopping %s"
+				"FAIL chop_tree_three_hits: second impact hits %s, chopping %s"
 				% [hits, interaction.chop_cell]
 			)
 		)
 		fail += 1
-	run_to.call(0.55)
-	if not world.has_tree(tree) or inventory.count_of(Inventory.WOOD) != 0:
-		printerr("FAIL chop_tree_two_hits: the tree fell before 560 ms")
+	run_to.call(0.79)
+	if hits != [[tree, 1], [tree, 2], [tree, 3]]:
+		printerr("FAIL chop_tree_three_hits: third impact hits %s" % [hits])
 		fail += 1
-	run_to.call(0.57)
+	run_to.call(0.87)
+	if not world.has_tree(tree) or inventory.count_of(Inventory.WOOD) != 0:
+		printerr("FAIL chop_tree_three_hits: the tree fell before 880 ms")
+		fail += 1
+	run_to.call(0.89)
 	if (
 		world.has_tree(tree)
 		or world.get_cell_atlas_coords(world.GROUND_DECOR_LAYER, tree) != TileCatalog.STUMP
@@ -105,7 +112,7 @@ func _test_chop_tree_two_hits() -> int:
 	):
 		printerr(
 			(
-				"FAIL chop_tree_two_hits: at 560 ms tree %s, wood %s, puff %s"
+				"FAIL chop_tree_three_hits: at 880 ms tree %s, wood %s, puff %s"
 				% [
 					world.has_tree(tree),
 					inventory.count_of(Inventory.WOOD),
@@ -114,7 +121,7 @@ func _test_chop_tree_two_hits() -> int:
 			)
 		)
 		fail += 1
-	run_to.call(0.6)  # the hero is still recovering from the second chop
+	run_to.call(0.92)  # the hero is still recovering from the third chop
 	if (
 		not interaction.chopping()
 		or not chop_sprite.visible
@@ -122,12 +129,12 @@ func _test_chop_tree_two_hits() -> int:
 	):
 		printerr(
 			(
-				"FAIL chop_tree_two_hits: no recover pose at 600 ms: %s %s"
+				"FAIL chop_tree_three_hits: no recover pose at 920 ms: %s %s"
 				% [chop_sprite.visible, chop_sprite.frame_coords]
 			)
 		)
 		fail += 1
-	run_to.call(0.7)
+	run_to.call(1.02)
 	interaction.step_chop(1.0)
 	if (
 		interaction.chopping()
@@ -135,12 +142,12 @@ func _test_chop_tree_two_hits() -> int:
 		or not walk_sprite.visible
 		or interaction._puff.visible
 		or inventory.count_of(Inventory.WOOD) != tree_wood
-		or hits.size() != 2
+		or hits.size() != 3
 		or not world.has_tree(pine)
 	):
 		printerr(
 			(
-				"FAIL chop_tree_two_hits: after the chop: chopping %s, chop pose %s, wood %s, hits %s"
+				"FAIL chop_tree_three_hits: after the chop: chopping %s, chop pose %s, wood %s, hits %s"
 				% [
 					interaction.chopping(),
 					chop_sprite.visible,
@@ -161,11 +168,11 @@ func _test_chop_tree_two_hits() -> int:
 		or inventory.count_of(Inventory.WOOD) != tree_wood
 		or chop_sprite.visible
 	):
-		printerr("FAIL chop_tree_two_hits: moving away did not cancel the chop")
+		printerr("FAIL chop_tree_three_hits: moving away did not cancel the chop")
 		fail += 1
 	# Leaving interact mode mid-chop cancels too.
 	if not interaction.start_chop(pine):
-		printerr("FAIL chop_tree_two_hits: could not chop %s again" % pine)
+		printerr("FAIL chop_tree_three_hits: could not chop %s again" % pine)
 		fail += 1
 	run_to.call(0.5)
 	interaction.set_mode(Interaction.Mode.COMBAT)
@@ -175,13 +182,13 @@ func _test_chop_tree_two_hits() -> int:
 		or not world.has_tree(pine)
 		or inventory.count_of(Inventory.WOOD) != tree_wood
 	):
-		printerr("FAIL chop_tree_two_hits: leaving interact mode did not cancel the chop")
+		printerr("FAIL chop_tree_three_hits: leaving interact mode did not cancel the chop")
 		fail += 1
 	player.queue_free()
 	scene.queue_free()
 	await process_frame
 	if fail == 0:
-		print("PASS test_chop_tree_two_hits")
+		print("PASS test_chop_tree_three_hits")
 	return fail
 
 
@@ -281,15 +288,15 @@ func _test_chop_sheet_on_single_cut() -> int:
 			)
 		)
 		fail += 1
-	interaction.step_chop(0.50)
+	interaction.step_chop(0.87)
 	if not world.has_tree(tree_a) or interaction.chop_cell != tree_a:
-		printerr("FAIL chop_sheet_on_single_cut: near tree fell before 0.56 s")
+		printerr("FAIL chop_sheet_on_single_cut: near tree fell before 0.88 s")
 		fail += 1
-	interaction.step_chop(0.30)
+	interaction.step_chop(0.12)
 	if world.has_tree(tree_a) or not world.has_tree(tree_c) or interaction.chop_cell != tree_c:
 		printerr("FAIL chop_sheet_on_single_cut: queue did not move to the far tree")
 		fail += 1
-	interaction.step_chop(0.70)
+	interaction.step_chop(1.02)
 	if world.has_tree(tree_c) or not world.has_tree(tree_b) or interaction.chopping():
 		printerr(
 			(
@@ -422,8 +429,8 @@ func _test_chop_sweep_bounds_and_cancel() -> int:
 		fail += 1
 	# Drop the far queued tree before its turn. It must not pay wood.
 	world.erase_cell(1, edge)
-	var tree_wood := InteractableCatalog.by_id("tree").amount_of(Inventory.WOOD)
-	interaction.step_chop(0.60)  # recovery of the first tree, after the fall
+	var tree_wood := 2
+	interaction.step_chop(0.92)  # recovery of the first tree, after the fall
 	if world.has_tree(near) or interaction.chop_cell != near or not interaction.chopping():
 		printerr("FAIL chop_sweep_bounds: first tree not in recovery")
 		fail += 1
@@ -446,7 +453,7 @@ func _test_chop_sweep_bounds_and_cancel() -> int:
 	player.global_position = world.to_global(world.map_to_local(Vector2i(10, 10)))
 	world.set_cell(1, near, TileCatalog.SOURCE_ID, TileCatalog.TREE)
 	tap.call(at.call(Vector2(10.5, 8.5)))
-	interaction.step_chop(0.60)
+	interaction.step_chop(0.92)
 	interaction.set_mode(Interaction.Mode.COMBAT)
 	interaction.step_chop(0.20)
 	if interaction.chopping() or world.has_tree(mid) == false or not world.has_tree(side):
@@ -457,7 +464,7 @@ func _test_chop_sweep_bounds_and_cancel() -> int:
 	player.global_position = world.to_global(world.map_to_local(Vector2i(10, 10)))
 	world.set_cell(1, near, TileCatalog.SOURCE_ID, TileCatalog.TREE)
 	tap.call(at.call(Vector2(10.5, 8.5)))
-	interaction.step_chop(0.60)
+	interaction.step_chop(0.92)
 	player.health.set_health_now(0)
 	interaction.step_chop(0.20)
 	if interaction.chopping() or not world.has_tree(mid):

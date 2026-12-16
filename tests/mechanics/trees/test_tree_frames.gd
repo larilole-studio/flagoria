@@ -49,7 +49,7 @@ func _test_chop_tree_frames() -> int:
 			printerr("FAIL chop_tree_frames: %s: could not start the chop" % tag)
 			fail += 1
 			continue
-		for hit_at in [0.15, 0.47]:
+		for hit_at in [0.15, 0.47, 0.79]:
 			run_to.call(hit_at)
 			if (
 				atlas == TileCatalog.TREE_BIRCH_BOTTOM
@@ -101,11 +101,11 @@ func _test_chop_tree_frames() -> int:
 				):
 					printerr("FAIL chop_tree_frames: %s: the first hit did not end by 300 ms" % tag)
 					fail += 1
-		run_to.call(0.55)
+		run_to.call(0.87)
 		if world.choppable(cell) != type:
 			printerr("FAIL chop_tree_frames: %s fell before 560 ms" % tag)
 			fail += 1
-		run_to.call(0.57)
+		run_to.call(0.89)
 		if (
 			world.choppable(cell) != null
 			or world.get_cell_atlas_coords(world.GROUND_DECOR_LAYER, cell) != TileCatalog.STUMP
@@ -128,7 +128,7 @@ func _test_chop_tree_frames() -> int:
 				)
 			)
 			fail += 1
-		run_to.call(0.75)
+		run_to.call(1.07)
 		if not interaction._fx.visible or interaction._fx.frame != 3:
 			printerr(
 				(
