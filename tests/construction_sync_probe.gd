@@ -15,10 +15,7 @@ func _run() -> void:
 	var wood := option("--wood").to_int()
 	var stone := option("--stone").to_int()
 	_turns = option("--turns").to_int()
-	if (
-		_structure not in [BuildCosts.CASTLE, BuildCosts.BARRACKS, BuildCosts.GUARD_POST]
-		or (host and save.is_empty())
-	):
+	if _structure not in [BuildCosts.CASTLE, BuildCosts.BARRACKS] or (host and save.is_empty()):
 		printerr("construction_sync_probe: needs a supported --structure and --save with --host")
 		quit(1)
 		return

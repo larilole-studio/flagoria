@@ -1,5 +1,5 @@
 flagoria-structure 1
-name: guard_post
+name: test_fort
 version: 1
 size: 5x4
 anchor: 2,3

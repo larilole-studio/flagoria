@@ -23,9 +23,6 @@ func run() -> void:
 			"Castle", RoundHudStyle.texture("pick_castle_normal"), "Claim nearby land."
 		),
 		RadialMenu.Entry.new(
-			"Guard", RoundHudStyle.texture("pick_guard_normal"), "Defend the area."
-		),
-		RadialMenu.Entry.new(
 			"Barracks",
 			RoundHudStyle.texture("pick_barracks_normal"),
 			"Train soldiers at the gate.",

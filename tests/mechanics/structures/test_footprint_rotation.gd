@@ -2,8 +2,8 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Footprint structure rotation before placement (#493).
 
 
-func _guard_post() -> Structure:
-	return StructurePlacer.load_named("guard_post")
+func _barracks() -> Structure:
+	return StructurePlacer.load_named("barracks")
 
 
 func _footprint_cells(structure: Structure, anchor: Vector2i, quarter_turns: int) -> Array:
@@ -12,12 +12,12 @@ func _footprint_cells(structure: Structure, anchor: Vector2i, quarter_turns: int
 
 
 func _test_structure_rotation_four_turns() -> int:
-	## guard_post (5x4) footprints differ for quarter turns 0–3; a full loop
+	## barracks (5x4) footprints differ for quarter turns 0–3; a full loop
 	## returns the turn-0 footprint.
 	print("-- test_structure_rotation_four_turns")
-	var structure := _guard_post()
+	var structure := _barracks()
 	if structure == null:
-		printerr("FAIL structure_rotation_four_turns: guard_post missing")
+		printerr("FAIL structure_rotation_four_turns: barracks missing")
 		return 1
 	var anchor := Vector2i(20, 20)
 	var turn0: Array = _footprint_cells(structure, anchor, 0)
@@ -50,12 +50,12 @@ func _test_structure_rotation_four_turns() -> int:
 
 
 func _test_structure_rotation_blocked() -> int:
-	## A rotated guard_post that overlaps its own unrotated footprint is refused.
+	## A rotated barracks that overlaps its own unrotated footprint is refused.
 	print("-- test_structure_rotation_blocked")
 	var fail := 0
 	var scene = mount_seeded_tree_world(42, 0.0)
 	var world = scene.get_node("World/worldMap")
-	var structure := _guard_post()
+	var structure := _barracks()
 	var anchor: Variant = null
 	for cell in world.get_used_cells(0):
 		if world.can_place_structure(structure, cell).is_empty():
@@ -94,7 +94,7 @@ func _test_structure_rotation_save_roundtrip() -> int:
 	scene.get_node("CanvasLayer2/MainMenu").hide()
 	var world = scene.get_node("World/worldMap")
 	world.set_process(false)
-	var structure := _guard_post()
+	var structure := _barracks()
 	var anchor: Variant = null
 	for sv in [11, 42, 7, 99]:
 		var params := _spawn_params(sv, 0.0)
@@ -199,7 +199,7 @@ func _check_requested_turns(host: Node, joiner: Node, peer_id: int) -> bool:
 	builder.name = str(peer_id)
 	host_requests.world.add_child(builder)
 	var placer := ConstructionPlacer.new(host_requests.map)
-	var cases := {&"mine": 0, &"sawmill": 0, &"barracks": 1, &"guard_post": 1}
+	var cases := {&"mine": 0, &"sawmill": 0, &"barracks": 1}
 	var ok := true
 	for kind: StringName in cases:
 		var want: int = cases[kind]
@@ -235,7 +235,7 @@ func _check_requested_turns(host: Node, joiner: Node, peer_id: int) -> bool:
 
 func _test_structure_rotation_allowed_turns() -> int:
 	print("-- test_structure_rotation_allowed_turns")
-	for kind: StringName in [&"castle", &"mine", &"sawmill", &"tower", &"guard_post", &"barracks"]:
+	for kind: StringName in [&"castle", &"mine", &"sawmill", &"tower", &"barracks"]:
 		var expected := [0] if kind in [&"castle", &"mine", &"sawmill"] else [0, 1, 2, 3]
 		if FootprintOrientation.allowed_turns(kind) != expected:
 			printerr("FAIL structure_rotation_allowed_turns: %s wanted %s" % [kind, expected])

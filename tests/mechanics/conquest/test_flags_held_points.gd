@@ -1,6 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Points from owned flag towers (FlagsHeldPoints, #275). Each test places
-## guard_post towers for the host and calls FlagsHeldPoints.tick by hand, so
+## defense towers for the host and calls FlagsHeldPoints.tick by hand, so
 ## nothing waits on INTERVAL.
 
 
@@ -8,7 +8,7 @@ func _setup(label: String, n_towers: int) -> Dictionary:
 	## Land score is the live total. These tests exercise the flags-held
 	## fallback, so they turn land score off and the caller turns it back on.
 	## {scene, world, held, points, ids} with `n_towers` host-owned
-	## guard_posts near the origin, or {} after a FAIL line.
+	## defense towers near the origin, or {} after a FAIL line.
 	LandScore.enabled = false
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
@@ -19,7 +19,7 @@ func _setup(label: String, n_towers: int) -> Dictionary:
 		scene.queue_free()
 		return {}
 	var world = scene.get_node("World/worldMap")
-	var s: Structure = StructurePlacer.load_named("guard_post")
+	var s: Structure = StructurePlacer.load_named("tower_wood")
 	var ids: Array = []
 	for sv in [11, 42, 99]:
 		world.apply_map_params(_spawn_params(sv, 0.0))
@@ -40,7 +40,7 @@ func _setup(label: String, n_towers: int) -> Dictionary:
 			return {"scene": scene, "world": world, "held": held, "points": points, "ids": ids}
 	printerr(
 		(
-			"FAIL %s: could not place %s guard_posts near the origin on seeds 11, 42, 99"
+			"FAIL %s: could not place %s defense towers near the origin on seeds 11, 42, 99"
 			% [label, n_towers]
 		)
 	)

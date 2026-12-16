@@ -4,7 +4,7 @@ Drive: drives/footprint_rotation.gd
 Source: Scripts/mechanics/building/footprint_orientation.gd
 Source: Scripts/mechanics/building/build_placement_rotate.gd
 
-When placing a tower, guard post or barracks, the bottom edge shows
+When placing a tower or barracks, the bottom edge shows
 the Rotate disc. Each tap turns the footprint 90° clockwise through turns 0–3 and
 wraps back to 0. The footprint cells and placement refusals follow the turn.
 
@@ -35,13 +35,13 @@ The headless tests in `tools/verify.sh` cover:
 
 - `test_structure_rotation_allowed_turns` for the allowed turns by kind.
 - `test_structure_rotation_peer_request` for a client requesting turn 1 and the
-  host and client agreeing on the placed turn for mine, sawmill, guard post and
-  barracks. `test_castle_build_two_players` checks the same turn clamp for castles
+  host and client agreeing on the placed turn for mines, sawmills, and barracks.
+  `test_castle_build_two_players` checks the same turn clamp for castles
   after the buyer meets the progression requirements.
 - `test_structure_rotation_legacy_save_and_join` for the saved and synchronized
   turns of all three locked kinds.
 - `test_structure_rotation_four_turns`, `test_structure_rotation_blocked` and
-  `test_structure_rotation_save_roundtrip` for guard post geometry and persistence.
+  `test_structure_rotation_save_roundtrip` for barracks geometry and persistence.
 
 Changing the tool or leaving interact mode resets the preview to turn 0.
 Plank and wall placement continue to follow the drag direction.
