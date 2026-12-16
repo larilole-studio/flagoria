@@ -35,7 +35,7 @@ func _test_construction_remove() -> int:
 	if (
 		tower_cells.size() != 9
 		or remover.remove(tap, 1, inventory).is_empty()
-		or inventory.count_of(Inventory.WOOD) != 5
+		or inventory.count_of(Inventory.WOOD) != 12
 		or not map.placed_structures().is_empty()
 		or not map.auto_structure_cells().is_empty()
 		or map.get_cell_atlas_coords(0, TOWER) != original_ground
@@ -56,7 +56,7 @@ func _test_construction_remove() -> int:
 		or not remover.remove(WALL, 2, inventory).is_empty()
 		or map.has_wall(WALL)
 		or map.has_bridge(PLANK)
-		or inventory.count_of(Inventory.WOOD) != 6
+		or inventory.count_of(Inventory.WOOD) != 13
 	):
 		printerr("FAIL construction_remove: wall/plank removal, repeat request or refund")
 		fail += 1
@@ -99,10 +99,10 @@ func _test_construction_remove() -> int:
 	if (
 		remover.remove(EXTRA_CASTLE, 2, inventory).size() != 0
 		or remover.remove(EXTRA_CASTLE, 1, inventory).is_empty()
-		or BuildCosts.balance(inventory) != Vector2i(23, 7)
+		or BuildCosts.balance(inventory) != Vector2i(30, 7)
 		or placer.place(BuildCosts.BARRACKS, [barracks], inventory, 3)
 		or not map.structure_placement_at(barracks).is_empty()
-		or BuildCosts.balance(inventory) != Vector2i(23, 7)
+		or BuildCosts.balance(inventory) != Vector2i(30, 7)
 	):
 		printerr("FAIL construction_remove: castle refund or barracks affordability mismatch")
 		fail += 1

@@ -208,7 +208,7 @@ func _test_building_seam_connecting() -> int:
 	var api := SceneMultiplayer.new()
 	api.multiplayer_peer = peer
 	set_multiplayer(api, scene.get_path())
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	var fail := 0
 	var wall := _WALL_SUPPORT + Vector2i.RIGHT
 	for row in [[&"tower", _TOWER, 1], [&"wall_block", wall, 0]]:
@@ -222,7 +222,7 @@ func _test_building_seam_connecting() -> int:
 			)
 			fail += 1
 	if (
-		inventory.count_of(Inventory.WOOD) != 10
+		inventory.count_of(Inventory.WOOD) != 24
 		or world.has_wall(wall)
 		or not world.placed_structures().is_empty()
 	):
@@ -231,7 +231,7 @@ func _test_building_seam_connecting() -> int:
 	if (
 		not placer.place(&"plank", [_SHORE], inventory)
 		or not world.has_bridge(_SHORE)
-		or inventory.count_of(Inventory.WOOD) != 9
+		or inventory.count_of(Inventory.WOOD) != 23
 	):
 		printerr("FAIL building seam: local plank transaction failed while connecting")
 		fail += 1

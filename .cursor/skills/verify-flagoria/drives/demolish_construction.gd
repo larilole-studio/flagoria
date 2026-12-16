@@ -40,7 +40,7 @@ func run() -> void:
 	await BuildDrag.drag_touch(self, finger, finger + target - origin)
 	if not await wait_until(
 		func() -> bool:
-			return has_tower(map) and inventory.count_of(Inventory.WOOD) == initial - 10,
+			return has_tower(map) and inventory.count_of(Inventory.WOOD) == initial - 24,
 		5.0
 	):
 		printerr("demolish: placing the tower failed")
@@ -79,7 +79,7 @@ func demonstrate_demolition(
 		self, to_window(cancel, cancel.size / 2.0), to_window(cancel, cancel.size / 2.0)
 	)
 	await tap_cell(anchor)
-	if prompt.visible or not has_tower(map) or inventory.count_of(Inventory.WOOD) != initial - 10:
+	if prompt.visible or not has_tower(map) or inventory.count_of(Inventory.WOOD) != initial - 24:
 		done(false)
 		return
 
@@ -89,7 +89,7 @@ func demonstrate_demolition(
 	await BuildDrag.drag_touch(
 		self, at, at + root.get_final_transform().basis_xform(Vector2(24, 0))
 	)
-	if not has_tower(map) or inventory.count_of(Inventory.WOOD) != initial - 10:
+	if not has_tower(map) or inventory.count_of(Inventory.WOOD) != initial - 24:
 		done(false)
 		return
 
@@ -104,7 +104,7 @@ func demonstrate_demolition(
 				_edge_control_is_clear("CanvasLayer1/BuildTargetStrip", target)
 				and _edge_control_is_clear(PROMPT, target)
 				and interaction.build.cells.has(anchor)
-				and interaction.build.cost == 5
+				and interaction.build.cost == 12
 				and interaction.build.reasons.is_empty()
 				and has_tower(map)
 			)
@@ -112,7 +112,7 @@ func demonstrate_demolition(
 	)
 	var removed := await wait_until(
 		func() -> bool:
-			return not has_tower(map) and inventory.count_of(Inventory.WOOD) == initial - 5,
+			return not has_tower(map) and inventory.count_of(Inventory.WOOD) == initial - 12,
 		5.0
 	)
 	await snapshot("demolish-gone")
