@@ -57,6 +57,14 @@ func _mine_rock(
 		return false
 	await snapshot("rock-hit")
 
+	if (
+		not await wait_until(func() -> bool: return hits.size() >= 3, 4.0)
+		or hits != [1, 2, 3]
+		or not map.mineable_rock(cell)
+		or inventory.count_of(Inventory.STONE) != initial
+	):
+		printerr("mine: the first three hits should leave the rock and balance intact")
+		return false
 	step("deplete-rock")
 	if not await wait_until(func() -> bool: return not it.chopping(), 4.0):
 		printerr("mine: finish timed out, hits %s and target %s" % [hits, it.chop_cell])
