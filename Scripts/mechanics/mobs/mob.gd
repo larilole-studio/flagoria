@@ -10,7 +10,7 @@ extends Node2D
 ## CHASE_LEASH from home.
 ## Contact: touching a living player costs it CONTACT_DAMAGE half-hearts
 ## (PlayerHealth's invulnerability spaces out repeat hits), then the mob
-## stands still for HIT_PAUSE.
+## stands still for the contact pause in MobCatalog.TIMING.
 ## Sword: a player's sword in the HurtBox while that player's sword_active()
 ## is true costs 1 HP, once per swing; a swing that reaches it during HURT is
 ## not used up and can still land after. A hit plays the hurt row (HURT); the
@@ -38,7 +38,6 @@ const GIVE_UP_RADIUS := 8 * 16  ## px: stop once the target is this far
 const CHASE_LEASH := 12 * 16  ## px from home: stop chasing past this
 const CALM_TIME := 2.0  ## s after giving up before chasing again
 const CONTACT_DAMAGE := 1  ## half-hearts per touch
-const HIT_PAUSE := 0.6  ## s the mob stands still after a touch lands
 const PLAYER_SCENE := "res://Scripts/player/character_body_2d.tscn"  ## its CollisionShape2D is the default player box
 const HURT_TIME := 0.4  ## s of hurt row per hit: blink 0,1,0,1 at 10 fps
 const PUFF_TIME := MobCatalog.PUFF_FRAMES / MobCatalog.PUFF_FPS
@@ -356,7 +355,7 @@ func _touch_players() -> void:
 		if health == null or health.is_dead():
 			continue
 		if box.intersects(player_box(p)) and health.take_damage(CONTACT_DAMAGE):
-			_pause = HIT_PAUSE
+			_pause = MobCatalog.TIMING.contact_pause
 			attacks += 1
 
 
