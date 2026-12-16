@@ -2,6 +2,9 @@
 
 Drive: drives/player_save.gd
 Source: Scripts/saves/player_save.gd
+Source: Scripts/net/owned_state.gd
+Source: Scripts/net/player_sessions.gd
+Source: Scripts/world/world_chunks.gd
 
 A world save keeps the host's own progress in `player`: position, health, wood, score and charted ground. Loading that file and hosting it puts the host back there. An older save with no player section, or `{}`, starts a default player at the spawn with full health, no wood, no score and nothing charted. Format: [World saves](../../../../docs/world-saves.md).
 
@@ -10,7 +13,10 @@ A world save keeps the host's own progress in `player`: position, health, wood, 
 - `player-round-trip` `PlayerSave` (`Scripts/saves/player_save.gd`) writes the section from the in-game menu's Save and applies it when the host body is placed. Health is half-hearts, wood is the inventory, score is the point total, charted ground is the explored-map bitset.
 - `player-score-chunks` chunks that already paid discovery points are stored with the score, so a load does not pay them again.
 - `player-legacy` a version 1, 2 or 3 file with an empty or missing `player` object loads as the default player. A bad value on one key uses that key's default.
-- `player-join` the host stores joining peers' observed position, inventory, and ownership in the world save under their usernames. A matching signed profile restores that progress. Older profile-keyed records move to the first available username used by that profile. See [Late-join world state](./late-join-state.md) for the multiplayer restart proof.
+- `player-join` the host stores joining peers' observed position, inventory, earned points, charted ground, and ownership in the world save under their usernames. A matching signed profile restores that progress. Older profile-keyed records move to the first available username used by that profile. See [Late-join world state](./late-join-state.md) for the multiplayer restart proof.
+- `player-reload-view` loading paints the terrain in the camera's initial view, including cells beyond the configured draw window. The chart and paid discovery set still restore from the save.
+
+Add new persistent map fields to `PlayerSave.capture_map` and to the field enumeration and round-trip assertions in `tests/saves/test_player_save.gd`.
 
 ## How to get to it (user POV)
 
@@ -21,8 +27,8 @@ A world save keeps the host's own progress in `player`: position, health, wood, 
 Time cost: the two tests add about 2 s to `tools/verify.sh`. The live drive is about 25 s with `--display`.
 
 - **Run.** `godot --headless --path . --script res://tests/run_tests.gd -- --only=player_save_round_trip,player_save_legacy_defaults`.
-- **Proof.** `-- test_player_save_round_trip` and `-- test_player_save_legacy_defaults` with no `FAIL` after them. The round trip is the hit, the wood, the score and the charted cell. The legacy test is the default player for fixtures `world_save_v1.json`, `world_save_v2.json` and `world_save_v3.json`.
-- **Drive (live).** `bin/launch.sh drives/player_save.gd --seed 49 --display`. Host, walk, chop the nearest plant, Save, Main menu, Worlds, Load. Shots `before_save` and `loaded` show the hero on the same ground with the same wood. `saved` shows the menu line `Saved:`.
+- **Proof.** `-- test_player_save_round_trip` and `-- test_player_save_legacy_defaults` with no `FAIL` after them. The round trip covers health, inventory, earned score and exact sets for charted ground and paid discovery chunks. The legacy test is the default player for fixtures `world_save_v1.json`, `world_save_v2.json` and `world_save_v3.json`.
+- **Drive (live).** `bin/launch.sh drives/player_save.gd --seed 49 --display`. Host, walk, chop the nearest plant, Save, Main menu, Worlds, Load. Shots `before_save` and `loaded` show the hero on the same ground with the same wood. The drive compares the exact chart and discovery sets, plus the western cells still in view beyond the regular draw window. `saved` shows the menu line `Saved:`.
 
 ## Gotchas
 

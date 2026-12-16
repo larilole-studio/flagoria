@@ -3,6 +3,7 @@
 Drive: drives/explored_map.gd
 Source: Scripts/world/explored_map.gd
 Source: Scripts/ui/parchment_map.gd
+Source: Scripts/ui/map_chart.gd
 
 Map beside Menu, or M, opens the full parchment sheet directly. The chart reveals cells within 10 cells of the local hero and stores them in 32 × 32 cell chunks. `MapChart` paints newly revealed cells and their coastline neighbours. World saves keep the explored cells in `player.charted`.
 
@@ -12,6 +13,6 @@ The world keeps running while the sheet is open. The local hero cannot move or a
 
 ## Verification
 
-- `-- test_explored_map` checks cell coverage and chunk addressing. `-- test_minimap_incremental_render` compares incremental and full chart painting.
-- `-- test_minimap_panel_in_scene` checks the playing HUD and opens parchment with a touch on Map. `-- test_parchment_map` checks pan, zoom including slow pinch and magnify gestures, modal controls and dismissal.
+- `-- test_explored_map` checks cell coverage and chunk addressing. `-- test_map_chart_incremental_render` compares incremental and full chart painting.
+- `-- test_parchment_opens_from_hud` checks the playing HUD and opens parchment with a touch on Map. `-- test_parchment_map` checks pan, zoom including slow pinch and magnify gestures, modal controls and dismissal.
 - `bin/launch.sh drives/explored_map.gd --display --seed 42` checks parchment framing on desktop and phone-sized windows. Expect screenshots of the open sheet, pan, zoom limits, recentre and return to play.

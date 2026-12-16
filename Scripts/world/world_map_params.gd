@@ -39,6 +39,9 @@ static func apply_map_params(map, p: MapGenParams) -> void:
 	map.archipelago_seed = working.altitude_seed
 	map.archipelago_world_extent = maxi(0, working.archipelago_world_extent)
 	map.archipelago_island_count = maxi(0, working.archipelago_island_count)
+	map.boundary_falloff_tiles = clampi(
+		working.boundary_falloff_tiles, 0, map.archipelago_world_extent
+	)
 	map._terrain._rebuild_archipelago_active_squares()
 	map.ground_chance_a = working.ground_chance_a
 	map.ground_chance_b = working.ground_chance_b

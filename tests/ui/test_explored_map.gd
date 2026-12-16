@@ -2,34 +2,34 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Minimap panel and the explored map.
 
 
-func _test_minimap_panel_in_scene() -> int:
-	print("-- test_minimap_panel_in_scene")
+func _test_parchment_opens_from_hud() -> int:
+	print("-- test_parchment_opens_from_hud")
 	var fail := 0
 	var scene := await preload("res://tools/hud_layout_dump.gd").play_scene(tree)
 	var hud: CanvasLayer = scene.get_node("CanvasLayer1")
 	var map: ParchmentMap = hud.get_node("ParchmentMap")
 	var button := hud.get_node_or_null("MapButton") as Button
 	if hud.has_node("MinimapPanel") or hud.has_node("MinimapButton"):
-		printerr("FAIL minimap_panel_in_scene small map found in the playing HUD")
+		printerr("FAIL parchment_opens_from_hud small map found in the playing HUD")
 		fail += 1
 	if button != null:
 		_tap_sequence(button.get_global_rect().get_center(), ["input_touch_down", "input_touch_up"])
 	if not map.is_open():
-		printerr("FAIL minimap_panel_in_scene Map did not open parchment")
+		printerr("FAIL parchment_opens_from_hud Map did not open parchment")
 		fail += 1
 	scene.queue_free()
 	await process_frame
 	if fail == 0:
-		print("PASS test_minimap_panel_in_scene")
+		print("PASS test_parchment_opens_from_hud")
 	return fail
 
 
-func _test_minimap_incremental_render() -> int:
+func _test_map_chart_incremental_render() -> int:
 	## Painting only the newly revealed cells (and the ring around them) gives
 	## the same chunk images, pixel for pixel, as drawing each chunk from
 	## scratch, across chunk edges and coast lines, and reuses each chunk's
 	## texture.
-	print("-- test_minimap_incremental_render")
+	print("-- test_map_chart_incremental_render")
 	var fail := 0
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
@@ -48,7 +48,7 @@ func _test_minimap_incremental_render() -> int:
 				first_tex = chart.chunk_texture(ExploredMap.chunk_of(cell))
 			cell += leg
 	if chart.chunk_texture(ExploredMap.chunk_of(Vector2i(-40, -40))) != first_tex:
-		printerr("FAIL minimap_incremental_render: a chunk texture was replaced, not updated")
+		printerr("FAIL map_chart_incremental_render: a chunk texture was replaced, not updated")
 		fail += 1
 	var ink := 0
 	var water := 0
@@ -56,7 +56,9 @@ func _test_minimap_incremental_render() -> int:
 		var got := chart.chunk_image(chunk)  # the headless renderer keeps no texture pixels
 		var want := chart.render_chunk(chunk)
 		if got.get_data() != want.get_data():
-			printerr("FAIL minimap_incremental_render: chunk %s differs from a full render" % chunk)
+			printerr(
+				"FAIL map_chart_incremental_render: chunk %s differs from a full render" % chunk
+			)
 			fail += 1
 		for y in want.get_height():
 			for x in want.get_width():
@@ -66,7 +68,7 @@ func _test_minimap_incremental_render() -> int:
 	if ink == 0 or water == 0 or chart.explored.chunks().size() < 6:
 		printerr(
 			(
-				"FAIL minimap_incremental_render: walk too plain (%d ink, %d water px, %d chunks)"
+				"FAIL map_chart_incremental_render: walk too plain (%d ink, %d water px, %d chunks)"
 				% [ink, water, chart.explored.chunks().size()]
 			)
 		)
@@ -74,7 +76,7 @@ func _test_minimap_incremental_render() -> int:
 	scene.queue_free()
 	await process_frame
 	if fail == 0:
-		print("PASS test_minimap_incremental_render")
+		print("PASS test_map_chart_incremental_render")
 	return fail
 
 

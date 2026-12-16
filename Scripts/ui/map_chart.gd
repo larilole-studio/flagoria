@@ -4,6 +4,7 @@ extends Node
 
 signal chart_changed
 signal chart_cleared
+signal cells_revealed(center: Vector2i)
 const HERO := {
 	"Up": preload("res://art/ui/map/ui_map_marker_hero_up.png"),
 	"Right": preload("res://art/ui/map/ui_map_marker_hero_right.png"),
@@ -129,11 +130,15 @@ func reveal_around(cell: Vector2i) -> void:
 			tex.update(_images[chunk])
 		else:
 			_textures[chunk] = ImageTexture.create_from_image(_images[chunk])
+	cells_revealed.emit(cell)
 
 
-func restore_chart(chunks: Dictionary) -> void:
-	## Replace explored cells (`chunks` is chunk -> a 128-byte bitset). Empty clears.
-	explored.replace_chunks(chunks)
+func restore_chart(chunks: Dictionary, merge := false) -> void:
+	## Restore chunk bitsets, optionally keeping cells revealed while joining.
+	if merge:
+		explored.merge_chunks(chunks)
+	else:
+		explored.replace_chunks(chunks)
 	for bucket in [_textures, _images, _terrain]:
 		bucket.clear()
 	_last_sample = Vector2i.MAX
@@ -245,11 +250,6 @@ static func kind_of(p: Array) -> int:
 		TileCatalog.FLOWER:
 			return Kind.FLOWER
 	return Kind.GRASS
-
-
-static func cell_colour(p: Array, shore: bool, cell: Vector2i, px: int, py: int) -> Color:
-	## Map colour of one pixel of a cell from its predicted [ground, top].
-	return kind_colour(kind_of(p), shore, cell, px, py)
 
 
 static func kind_colour(kind: int, shore: bool, cell: Vector2i, px: int, py: int) -> Color:
