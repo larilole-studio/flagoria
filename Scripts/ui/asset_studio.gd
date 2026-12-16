@@ -26,8 +26,10 @@ func _ready() -> void:
 	_assets.append({"label": "Hero sword", "image": _frame(HERO_SHEET, Vector2i.ZERO)})
 	for mob: String in MOB_LABELS:
 		var sheet := MobCatalog.sheet(mob)
-		var image := sheet if mob == MobCatalog.TRADER else _frame(
-			sheet, MobCatalog.frame("idle", MobCatalog.DOWN, 0.0)
+		var image := (
+			sheet
+			if mob == MobCatalog.TRADER
+			else _frame(sheet, MobCatalog.frame("idle", MobCatalog.DOWN, 0.0))
 		)
 		_assets.append({"label": MOB_LABELS[mob], "image": image})
 	_assets.append({"label": "Bomb throw", "image": BOMB_POT})

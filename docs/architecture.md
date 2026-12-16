@@ -212,6 +212,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 ### `Scripts/ui/`
 
 - `Scripts/ui/MapAdminPanel.gd`
+- `Scripts/ui/asset_studio.gd`
 - `Scripts/ui/barracks_train_chip.gd`
 - `Scripts/ui/biome_overlay.gd`
 - `Scripts/ui/building_alerts.gd`
