@@ -1,7 +1,7 @@
 extends Node
 ## Autoload: gameplay settings saved in user settings. The mob spawn rate is
 ## what the host uses when it places a world's mobs (see MobSpawner.plan).
-## Raid tunables drive RaidDirector. Raids stay off until a host turns them on.
+## Raid tunables drive RaidDirector. Hosts can opt out in gameplay settings.
 ## Tower range, damage and cooldown are what the host's TowerGuns read.
 ##
 ## Only the host spawns mobs, runs raids, and ticks tower guns, so only the
@@ -26,8 +26,9 @@ const TOWER_COOLDOWN_DEFAULT := 1.5
 const TOWER_COOLDOWN_MIN := 0.5
 const TOWER_COOLDOWN_MAX := 5.0
 const TOWER_COOLDOWN_STEP := 0.1
-## Raid clock. Off until a play-test turns it on (#529).
-const RAID_INTERVAL_DEFAULT := 45.0
+## Raid clock.
+const RAIDS_ENABLED_DEFAULT := true
+const RAID_INTERVAL_DEFAULT := 180.0
 const RAID_INTERVAL_MIN := 15.0
 const RAID_INTERVAL_MAX := 180.0
 const RAID_INTERVAL_STEP := 1.0
@@ -44,7 +45,7 @@ var mob_rate := MOB_RATE_DEFAULT
 var tower_range := TOWER_RANGE_DEFAULT
 var tower_damage := TOWER_DAMAGE_DEFAULT
 var tower_cooldown := TOWER_COOLDOWN_DEFAULT
-var raids_enabled := false
+var raids_enabled := RAIDS_ENABLED_DEFAULT
 var raid_interval_s := RAID_INTERVAL_DEFAULT
 var raid_group := RAID_GROUP_DEFAULT
 var raid_radius_cells := RAID_RADIUS_DEFAULT
@@ -125,7 +126,7 @@ func load_from_disk() -> void:
 	tower_range = TOWER_RANGE_DEFAULT
 	tower_damage = TOWER_DAMAGE_DEFAULT
 	tower_cooldown = TOWER_COOLDOWN_DEFAULT
-	raids_enabled = false
+	raids_enabled = RAIDS_ENABLED_DEFAULT
 	raid_interval_s = RAID_INTERVAL_DEFAULT
 	raid_group = RAID_GROUP_DEFAULT
 	raid_radius_cells = RAID_RADIUS_DEFAULT
@@ -144,7 +145,7 @@ func load_from_disk() -> void:
 	var wait: Variant = cfg.get_value(SECTION, "tower_cooldown", TOWER_COOLDOWN_DEFAULT)
 	if (typeof(wait) == TYPE_INT or typeof(wait) == TYPE_FLOAT) and is_finite(float(wait)):
 		set_tower_cooldown(float(wait), false)
-	var enabled: Variant = cfg.get_value(SECTION, "raids_enabled", false)
+	var enabled: Variant = cfg.get_value(SECTION, "raids_enabled", RAIDS_ENABLED_DEFAULT)
 	if enabled is bool:
 		set_raids_enabled(enabled, false)
 	var interval: Variant = cfg.get_value(SECTION, "raid_interval_s", RAID_INTERVAL_DEFAULT)
