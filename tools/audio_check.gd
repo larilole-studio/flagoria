@@ -15,7 +15,7 @@ extends SceneTree
 ## time, so this runs on CI without a sound card or display.
 ##
 ## Checks, per timeline step (see TIMELINE and docs/audio.md):
-## - the event log (rising edge of `playing` on each sound player) has
+## - the event log (play counters for UI, playback edges elsewhere) has
 ##   exactly the expected sounds;
 ## - each logged sound is heard on its probe bus right after it starts;
 ## - the step's Master window is audible (RMS within RMS_RANGE_DB) when
@@ -208,6 +208,7 @@ var _rate := 44100.0
 var _master_cap: AudioEffectCapture
 var _master := PackedVector2Array()
 var _probes := {}  # node path -> {"cap": AudioEffectCapture, "data": PackedFloat32Array, "node": Node}
+var _ui_plays: Dictionary
 var _was_playing := {}
 var _last_pos := {}
 var _events: Array = []
@@ -261,8 +262,15 @@ func _setup() -> void:
 		_add_probe(node)
 	for node in _sound_players(_scene.get_node("World/Interaction")):
 		_add_probe(node)
-	for node in root.get_node("UiSfx").players().values():
+	var ui = root.get_node("UiSfx")
+	_ui_plays = ui.plays
+	var ui_players: Dictionary = ui.players()
+	for event in ui_players:
+		var node: AudioStreamPlayer = ui_players[event]
 		_add_probe(node)
+		var probe: Dictionary = _probes[str(node.get_path())]
+		probe["ui_event"] = event
+		probe["ui_starts"] = _ui_plays[event]
 	_ui_menu = Control.new()
 	_ui_menu.add_to_group(&"ui_menu")
 	_ui_menu.visible = false
@@ -552,8 +560,16 @@ func _drain() -> void:
 func _log_starts() -> void:
 	## A sound player that starts (or restarts) playing is one logged sound.
 	for key in _probes:
-		var node = _probes[key]["node"]
+		var probe: Dictionary = _probes[key]
+		var node = probe["node"]
 		if not is_instance_valid(node):
+			continue
+		if probe.has("ui_event"):
+			# A short UI clip can finish before its button handler returns.
+			var starts: int = _ui_plays[probe["ui_event"]]
+			for _start in range(probe["ui_starts"], starts):
+				_log_start(node, key)
+			probe["ui_starts"] = starts
 			continue
 		var playing: bool = node.playing
 		var pos: float = node.get_playback_position() if playing else 0.0
@@ -561,23 +577,25 @@ func _log_starts() -> void:
 			playing and _was_playing.get(key, false) and pos < _last_pos.get(key, 0.0)
 		)
 		if playing and (not _was_playing.get(key, false) or restarted):
-			var file: String = (
-				node.stream.resource_path.get_file() if node.stream else "<no stream>"
-			)
-			(
-				_events
-				. append(
-					{
-						"t": snappedf(_now(), 0.001),
-						"sound": _sound_name(file),
-						"file": file,
-						"player": _owner_name(node),
-						"probe": key,
-					}
-				)
-			)
+			_log_start(node, key)
 		_was_playing[key] = playing
 		_last_pos[key] = pos
+
+
+func _log_start(node, key: String) -> void:
+	var file: String = node.stream.resource_path.get_file() if node.stream else "<no stream>"
+	(
+		_events
+		. append(
+			{
+				"t": snappedf(_now(), 0.001),
+				"sound": _sound_name(file),
+				"file": file,
+				"player": _owner_name(node),
+				"probe": key,
+			}
+		)
+	)
 
 
 static func _owner_name(node: Node) -> String:
