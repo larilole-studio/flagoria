@@ -2,7 +2,6 @@
 ## launch: --seed 4
 extends "res://.cursor/skills/verify-flagoria/drives/place_sawmill.gd"
 
-const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
 const LevelDrive := preload("res://.cursor/skills/verify-flagoria/bin/production_level_drive.gd")
 
 
@@ -25,7 +24,7 @@ func run() -> void:
 		return
 
 	step("grant placement stone and place a sawmill through Buildings")
-	inventory.add(Inventory.STONE, 15)
+	inventory.add(Inventory.STONE, 8)
 	await click(BUILDINGS)
 	await _choose_building(BuildPlacement.Tool.SAWMILL)
 	await _drag(map, interaction, target)
@@ -42,12 +41,13 @@ func run() -> void:
 
 	step("snapshot before the first payout")
 	await snapshot("before-cycle")
-	step("advance the host world clock by one minute")
-	WorldChunks.refresh(map, 60.0)
-	var credited := _shows_resources(inventory, hud, 1)
+	step("wait for the first 30-second payout")
+	var credited := await wait_until(
+		func() -> bool: return _shows_resources(inventory, hud, 6), 40.0
+	)
 	await snapshot("after-cycle")
 	if not credited:
-		printerr("sawmill production: expected one wood and zero stone in the inventory and HUD")
+		printerr("sawmill production: expected six wood and zero stone in the inventory and HUD")
 	done(
 		(
 			credited
@@ -55,8 +55,8 @@ func run() -> void:
 				self,
 				target,
 				"sawmill",
-				"Short 19 + 10",
-				[[Vector2i(20, 10), "20 + 10", "2/min +1/min"]]
+				"Short 14 + 10",
+				[[Vector2i(20, 10), "20 + 10", "24/min +12/min"]]
 			)
 		)
 	)

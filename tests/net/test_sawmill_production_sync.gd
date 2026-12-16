@@ -64,8 +64,8 @@ func _check_owner_delivery(
 
 	var host_inventory := host_requests.inventory
 	var joiner_inventory := joiner_requests.inventory
-	host_inventory.add(Inventory.STONE, 15)
-	joiner_inventory.add(Inventory.STONE, 15)
+	host_inventory.add(Inventory.STONE, 8)
+	joiner_inventory.add(Inventory.STONE, 8)
 	_add_body(host_requests, 1, HOST_SITE)
 	_add_body(host_requests, joiner_id, JOINER_SITE)
 	if (
@@ -75,7 +75,7 @@ func _check_owner_delivery(
 		)
 	):
 		return false
-	WorldChunks.refresh(host_map, 30.0)
+	WorldChunks.refresh(host_map, 15.0)
 	if (
 		not host_requests.host_place(BuildCosts.SAWMILL, [HOST_SITE], 1)
 		or not await wait_until(
@@ -86,28 +86,28 @@ func _check_owner_delivery(
 
 	WorldChunks.refresh(joiner_map, 120.0)
 	var client_wood := joiner_inventory.count_of(Inventory.WOOD)
-	WorldChunks.refresh(host_map, 30.0)
+	WorldChunks.refresh(host_map, 15.0)
 	if (
 		client_wood != 0
 		or not await wait_until(
-			func() -> bool: return joiner_inventory.count_of(Inventory.WOOD) == 1, 5000
+			func() -> bool: return joiner_inventory.count_of(Inventory.WOOD) == 6, 5000
 		)
 		or host_inventory.count_of(Inventory.WOOD) != 0
 	):
 		return false
-	WorldChunks.refresh(host_map, 30.0)
-	if host_inventory.count_of(Inventory.WOOD) != 1:
+	WorldChunks.refresh(host_map, 15.0)
+	if host_inventory.count_of(Inventory.WOOD) != 6:
 		return false
 
 	client_peer.disconnect_peer(1)
 	if not await wait_until(func() -> bool: return server.get_peers().is_empty(), 5000):
 		return false
-	WorldChunks.refresh(host_map, 155.0)
+	WorldChunks.refresh(host_map, 65.0)
 	return (
-		host_inventory.count_of(Inventory.WOOD) == 3
-		and joiner_inventory.count_of(Inventory.WOOD) == 1
-		and _saved_elapsed(host_map, HOST_SITE) == 35.0
-		and _saved_elapsed(host_map, JOINER_SITE) == 5.0
+		host_inventory.count_of(Inventory.WOOD) == 18
+		and joiner_inventory.count_of(Inventory.WOOD) == 6
+		and _saved_elapsed(host_map, HOST_SITE) == 5.0
+		and _saved_elapsed(host_map, JOINER_SITE) == 20.0
 	)
 
 

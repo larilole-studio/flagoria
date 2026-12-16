@@ -119,9 +119,9 @@ static func sheet(type: String) -> Texture2D:
 	return load(stat(type, "sheet"))
 
 
-static func frame(anim: String, facing: int, time: float) -> Vector2i:
+static func frame(anim: String, facing: int, time: float, timing: MobTiming = TIMING) -> Vector2i:
 	## Sheet cell (col, row) for `anim` facing `facing`, `time` seconds in. Loops.
-	var cadence: MobAnimationCadence = TIMING.animations[anim]
+	var cadence: MobAnimationCadence = timing.animations[anim]
 	var col := int(floor(time * cadence.fps)) % cadence.frames
 	return Vector2i(col, cadence.row + clampi(facing, DOWN, UP))
 
