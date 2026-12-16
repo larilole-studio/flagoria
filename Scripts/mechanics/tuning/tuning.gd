@@ -88,10 +88,11 @@ static func _static_init() -> void:
 	_add(
 		&"movement.joystick_speed", MOVEMENT, "Joystick speed (px/s)", 60, 1, PLAYER_SPEED_LIMIT, 1
 	)
-	_add(&"bomb.max_range", BOMB, "Throw range (px)", 160, 40, 400, 8)
+	var bomb := preload("res://data/projectiles/bomb.tres") as BombTiming
+	_add(&"bomb.max_range", BOMB, "Throw range (px)", bomb.max_range, 40, 400, 8)
 	_add(&"bomb.blast_radius", BOMB, "Blast radius (px)", 40, 8, 128, 4)
-	_add(&"bomb.fuse_seconds", BOMB, "Fuse (s)", 1.0, 0.2, 5, 0.1, false)
-	_add(&"bomb.cooldown_seconds", BOMB, "Cooldown (s)", 1.5, 0.2, 10, 0.1, false)
+	_add(&"bomb.fuse_seconds", BOMB, "Fuse (s)", bomb.fuse_seconds, 0.2, 5, 0.1, false)
+	_add(&"bomb.cooldown_seconds", BOMB, "Cooldown (s)", bomb.cooldown_seconds, 0.2, 10, 0.1, false)
 	_add(&"bomb.damage", BOMB, "Damage (half-hearts)", 2, 1, 10, 1)
 	_add(&"command.select_max_px", COMMAND, "Selection range (px)", 160, 24, 400, 1)
 	_add(&"command.blocked_seconds", COMMAND, "Blocked timeout (s)", 2, 0.5, 10, 0.1, false)

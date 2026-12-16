@@ -67,6 +67,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/combat/bomb_shot.gd`
 - `Scripts/mechanics/combat/bomb_throws.gd`
+- `Scripts/mechanics/combat/bomb_timing.gd`
 
 #### `conquest/`
 
@@ -84,6 +85,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 #### `defense/`
 
+- `Scripts/mechanics/defense/bolt_timing.gd`
 - `Scripts/mechanics/defense/defense_stats.gd`
 - `Scripts/mechanics/defense/defense_survey_art.gd`
 - `Scripts/mechanics/defense/defense_upgrades.gd`
@@ -110,6 +112,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/mobs/mob_spit_projectile.gd`
 - `Scripts/mechanics/mobs/raid_director.gd`
 - `Scripts/mechanics/mobs/raid_step.gd`
+- `Scripts/mechanics/mobs/spit_timing.gd`
 - `Scripts/mechanics/mobs/spitter.gd`
 
 #### `npcs/`

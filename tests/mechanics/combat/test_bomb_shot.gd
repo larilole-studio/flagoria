@@ -46,10 +46,13 @@ func _test_bomb_shot() -> int:
 	if (
 		BombShot.contains(Vector2.ZERO, 40.0, Vector2(0.0, -40.0))
 		or not BombShot.contains(Vector2.ZERO, 40.0, Vector2(40.0, 0.0))
+		or not is_equal_approx(BombShot.travel_seconds(80.0), 0.25)
 		or not is_equal_approx(BombShot.travel_seconds(160.0), 0.4)
+		or not is_equal_approx(BombShot.travel_seconds(400.0), 0.65)
+		or not is_equal_approx(BombShot.TIMING.blast_seconds, 0.28)
 		or BombShot.arc_point(Vector2.ZERO, Vector2(160.0, 0.0), 0.5) != Vector2(80.0, -28.0)
 	):
-		printerr("FAIL bomb_shot: ellipse axes or default flight")
+		printerr("FAIL bomb_shot: ellipse axes or default projectile timing")
 		fail += 1
 
 	map.archipelago_spacing = 10

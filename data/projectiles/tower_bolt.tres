@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BoltTiming" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/mechanics/defense/bolt_timing.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed = 150.0
+max_flight_seconds = 3.0
+impact_seconds = 0.16

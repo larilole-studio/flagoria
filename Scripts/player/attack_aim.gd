@@ -408,7 +408,9 @@ func _draw_bomb_preview() -> void:
 	var reach := bomb_reach()
 	var landing := start + reach
 	var px := screen_px()
-	var dash_count := clampi(ceili((reach.length() + BombShot.ARC_HEIGHT) / (10.0 * px)), 4, 28)
+	var dash_count := clampi(
+		ceili((reach.length() + BombShot.TIMING.arc_height) / (10.0 * px)), 4, 28
+	)
 	for i in dash_count:
 		var from := BombShot.arc_point(start, landing, float(i) / dash_count)
 		var to := BombShot.arc_point(start, landing, (i + 0.55) / dash_count)

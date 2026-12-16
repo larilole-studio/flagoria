@@ -6,6 +6,9 @@ Source: Scripts/mechanics/mobs/mob_projectiles.gd
 Source: Scripts/mechanics/mobs/mob_catalog.gd
 Source: Scripts/mechanics/mobs/mob_spawner.gd
 Source: Scripts/mechanics/mobs/mob_spit_projectile.gd
+Source: Scripts/mechanics/mobs/spit_timing.gd
+
+The gameplay test checks the projectile defaults of 56 px/s, 88 px maximum travel, and a 0.20 s impact effect.
 
 Spitters replace a small share of grass mobs in opening and ambient rosters.
 They wander like other mobs, keep their distance from the nearest living
