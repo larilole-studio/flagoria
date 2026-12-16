@@ -294,8 +294,9 @@ func _do_place(main, world, me: Node2D, requests: SoldierRequests) -> String:
 	if err != "":
 		return err
 	var one: Array[Vector2i] = [land]
-	inventory.add(Inventory.WOOD, 20)
-	inventory.add(Inventory.STONE, 10)
+	var price := BuildCosts.price(BuildCosts.BARRACKS)
+	inventory.add(Inventory.WOOD, price.x)
+	inventory.add(Inventory.STONE, price.y)
 	if not structure_requests.place(BuildCosts.BARRACKS, one, 0):
 		return "place was not sent"
 	var builder: int = main.multiplayer.get_unique_id()

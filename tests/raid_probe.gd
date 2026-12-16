@@ -74,7 +74,7 @@ func _arm(main) -> void:
 	world.generate_chunk(world.map_to_local(anchor))
 	var spawn := player.global_position
 	player.global_position = world.to_global(world.map_to_local(anchor + Vector2i(0, 2)))
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, BuildCosts.price(BuildCosts.TOWER).x)
 	var placed := requests.place(BuildCosts.TOWER, [anchor])
 	player.global_position = spawn
 	var ring: Array[Vector2i] = []

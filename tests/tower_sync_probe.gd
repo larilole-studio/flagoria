@@ -243,8 +243,8 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 			me.global_position = interaction.cell_center(land + Vector2i.DOWN * 2)
 			_demolition_stage = "far"
 		["far", "build"]:
-			inventory.add(Inventory.WOOD, 22)
-			inventory.add(Inventory.STONE, 10)
+			inventory.add(Inventory.WOOD, 45)
+			inventory.add(Inventory.STONE, 24)
 			requests.demolish(towers[peer])
 			# Same reliable channel: applying the barracks proves the earlier
 			# out-of-range request was handled before we read the balances.

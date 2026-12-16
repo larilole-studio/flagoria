@@ -126,7 +126,7 @@ func _barracks_built(read: Callable, peer: int) -> bool:
 		_tower_count(host) == 2
 		and _owner_named(host, "barracks") == peer
 		and _same_place(host, client)
-		and _balance_is(client, 2, 0)
+		and _balance_is(client, 3, 0)
 		and _balance_is(host, 0, 0)
 	)
 
@@ -142,7 +142,7 @@ func _wall_built(read: Callable) -> bool:
 
 
 func _remove_wall_and_barracks(read: Callable, wait_for: Callable, watch: String) -> bool:
-	for removal in [["wall", 1, 0], ["barracks", 11, 5]]:
+	for removal in [["wall", 1, 0], ["barracks", 22, 12]]:
 		if not publish_probe_command(watch + ".step", "remove " + removal[0]):
 			return false
 		if not await wait_for.call(
@@ -190,7 +190,7 @@ func _demolished(read: Callable) -> bool:
 	var host: Dictionary = read.call(0)
 	var client: Dictionary = read.call(1)
 	return (
-		_balance_is(client, 16, 5)
+		_balance_is(client, 34, 12)
 		and _balance_is(host, 0, 0)
 		and _cleared(host, ["tower", "barracks", "wall"])
 		and _cleared(client, ["tower", "barracks", "wall"])
