@@ -7,7 +7,7 @@ const SEED := 11
 
 func _test_raid_target() -> int:
 	## Nearer city, radius cutoff, an owned tower when no city is in range,
-	## neutral and mob owners ignored, raids off by default, the interval
+	## neutral and mob owners ignored, raids on by default, the interval
 	## assigns at most raid_group, a palisade ring loses hp, and a castle
 	## auto-wall is not passed to host_damage_wall.
 	print("-- test_raid_target")
@@ -65,8 +65,8 @@ func _settings(game) -> int:
 	game.save_path = path
 	game.load_from_disk()
 	var fail := 0
-	if game.raids_enabled:
-		printerr("FAIL raid_target: raids enabled in fresh settings")
+	if not game.raids_enabled or game.raid_interval_s != 180.0:
+		printerr("FAIL raid_target: fresh settings did not enable raids at 180 seconds")
 		fail += 1
 	for row in [[-100, [15.0, 1, 16]], [1000, [180.0, 8, 96]]]:
 		game.set_raid_interval_s(row[0], false)
@@ -75,18 +75,18 @@ func _settings(game) -> int:
 		if [game.raid_interval_s, game.raid_group, game.raid_radius_cells] != row[1]:
 			printerr("FAIL raid_target: out-of-range settings did not clamp for %d" % row[0])
 			fail += 1
-	game.set_raids_enabled(true, false)
+	game.set_raids_enabled(false, false)
 	game.set_raid_interval_s(30, false)
 	game.set_raid_group(4, false)
 	game.set_raid_radius_cells(20, false)
 	game.save_to_disk()
-	game.raids_enabled = false
+	game.raids_enabled = true
 	game.set_raid_interval_s(45, false)
 	game.set_raid_group(3, false)
 	game.set_raid_radius_cells(96, false)
 	game.load_from_disk()
 	if (
-		not game.raids_enabled
+		game.raids_enabled
 		or game.raid_interval_s != 30.0
 		or game.raid_group != 4
 		or game.raid_radius_cells != 20
@@ -142,17 +142,17 @@ func _clock_and_hp(game, director: RaidDirector, world, near: int) -> int:
 		mobs.append(_mob(world, "mob_%d" % i, stand))
 	game.set_raids_enabled(false, false)
 	game.set_raid_group(3, false)
-	game.set_raid_interval_s(45, false)
+	game.set_raid_interval_s(180, false)
 	game.set_raid_radius_cells(96, false)
 	mobs[0].assign_raid(flag, near)
-	director.advance(90.0)
+	director.advance(360.0)
 	if mobs[0].pinned() or StructureSaves.to_changes(world) != before:
 		printerr(
 			"FAIL raid_target: disabling raids did not clear the assignment and leave walls intact"
 		)
 		fail += 1
 	game.set_raids_enabled(true, false)
-	director.advance(44.0)
+	director.advance(179.0)
 	if not _assigned_names(mobs).is_empty():
 		printerr("FAIL raid_target: mobs assigned before the interval elapsed")
 		fail += 1
@@ -165,7 +165,7 @@ func _clock_and_hp(game, director: RaidDirector, world, near: int) -> int:
 		mob.clear_raid()
 	var replay := RaidDirector.new()
 	director.get_parent().add_child(replay)
-	replay.advance(45.0)
+	replay.advance(180.0)
 	replay.free()
 	if _assigned_names(mobs) != names:
 		printerr("FAIL raid_target: retick assigned %s want %s" % [_assigned_names(mobs), names])
