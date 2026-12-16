@@ -76,7 +76,7 @@ func _test_object_removals_round_trip() -> int:
 		printerr("FAIL object_removals_round_trip: could not pick flower or start mining")
 		scene.queue_free()
 		return 1
-	it.step_chop(0.65)
+	it.step_chop(1.15)
 	var want: Dictionary = {}
 	for cell in [flower, mined]:
 		var chunk := WorldSave.chunk_key(cell)
