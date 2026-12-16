@@ -335,9 +335,8 @@ func replace_from_host(list: Array) -> int:
 			or not entry[2] is Vector2i
 		):
 			continue
-		var turns := 0
-		if entry.size() >= 4 and entry[3] is int:
-			turns = entry[3]
+		entry = StructureSaves.normalize_tower_row(entry)
+		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
 		var structure := load_named(entry[0])
 		if structure != null:
 			var id := int(entry[4]) if entry.size() >= 5 else 0

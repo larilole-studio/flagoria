@@ -27,6 +27,11 @@ func run() -> void:
 	if interaction.mode != Interaction.Mode.INTERACT:
 		await toggle_mode()
 	await click(BUILDINGS)
+	var picker: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	if not picker.visible or not _has_one_defense(picker):
+		_fail("the building picker does not show the expected choices")
+		return
+	await snapshot("single-defense-entry")
 	await _choose_building(BuildPlacement.Tool.TOWER)
 	var center := root.get_visible_rect().get_center()
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
@@ -46,6 +51,13 @@ func run() -> void:
 		_fail("the wooden tower did not place")
 		return
 	done(await _upgrade(map, mobs, anchor, origin))
+
+
+func _has_one_defense(picker: RadialMenu) -> bool:
+	var titles: Array[String] = []
+	for index in picker.option_count():
+		titles.append(picker.option_entry(index).title)
+	return titles.count("Tower") == 1 and not titles.has("Ballista")
 
 
 func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i) -> bool:
@@ -83,6 +95,7 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	var before := BuildCosts.balance(inventory)
 	var gain: Label = popup.get_node("Rows/Gain")
+	var land: LandScore = current_scene.get_node("World/LandScore")
 	step("buy Lv 2 and check the Lv 3 quote")
 	await _touch_control(button)
 	if (
@@ -100,16 +113,23 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 	var ground_closed := _selection_closed(popup)
 	await tap_cell(anchor + Vector2i.UP)
 
-	step("buy Lv 3 and check the max-level tooltip")
+	step("upgrade to Ballista and check its longer range")
 	await _touch_control(button)
 	if (
 		map.structure_placement_at(anchor).get("upgrade_level") != 2
 		or BuildCosts.balance(inventory) != before - Vector2i(30, 24)
 		or gain.text != "Max level"
+		or land.selected_firing_range() != 128.0
 		or not Bounds.check(self, popup, 0)
 	):
 		return false
-	await snapshot("tower-level-3")
+	await snapshot("ballista-level-3")
+	return ground_closed and await after_upgrade(map, mobs, anchor, ground)
+
+
+func after_upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i) -> bool:
+	var popup: WorldTooltip = current_scene.get_node(POPUP)
+	var gain: Label = popup.get_node("Rows/Gain")
 	var raid_repelled := await _repel_raid(map, mobs, anchor)
 
 	step("tap empty ground after the final upgrade")
@@ -121,7 +141,7 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 	if not reopened:
 		printerr("tower upgrade: the max-level tooltip did not reopen")
 	var build_closed := await _build_after_upgrade(map, popup)
-	return ground_closed and final_ground_closed and reopened and build_closed and raid_repelled
+	return final_ground_closed and reopened and build_closed and raid_repelled
 
 
 func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:

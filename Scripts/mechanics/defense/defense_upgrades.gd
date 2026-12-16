@@ -102,7 +102,7 @@ func _process(_delta: float) -> void:
 		_refusal.text = ""
 	_shown_id = id
 	_shown_upgrade = next
-	var tower := "Ballista" if kind == DefenseStats.BALLISTA else "Tower"
+	var tower := "Ballista" if current == DefenseStats.BALLISTA_LEVEL else "Tower"
 	_title.text = "%s  ·  Lv %d" % [tower, next]
 	_stats.text = (
 		"%d px range  ·  %d max HP" % [_guns.firing_range(kind, current), _health.max_hp(id)]
@@ -117,6 +117,7 @@ func _quote(kind: String, next: int) -> void:
 	var price := BuildingLevels.price(kind, next)
 	var available := price != Vector2i.ZERO
 	var short := (price - BuildCosts.balance(_inventory)).max(Vector2i.ZERO)
+	_button.text = "Upgrade to Ballista" if next == DefenseStats.BALLISTA_LEVEL else "Upgrade"
 	_price.visible = available
 	_button.visible = available
 	_button.disabled = short != Vector2i.ZERO

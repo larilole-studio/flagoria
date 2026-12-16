@@ -1,18 +1,18 @@
-# Build a stone ballista
+# Ballista upgrade
 
-Drive: drives/build_ballista.gd
+Drive: drives/tower_upgrade.gd
+
 Source: Scripts/mechanics/defense/defense_stats.gd
-Source: Scripts/mechanics/building/build_tool_row.gd
+Source: Scripts/mechanics/defense/defense_upgrades.gd
+Source: Scripts/mechanics/structures/structure_art.gd
 
-The Ballista in Buildings costs 14 stone. It uses a cool-tinted bastion and the same 3×3 plot as the wooden tower. The preview and selected flag show its firing range. A placed ballista is saved, captured and demolished through the normal named-building paths. At the default refund rate, demolishing your ballista returns 7 stone.
+Buildings offers one defense tower. Place it for 10 wood and select its flag.
+The first upgrade costs 10 wood and 8 stone. The final upgrade costs 20 wood
+and 16 stone and gives the tower the Ballista tint and a default 128 px range.
 
-The default ballista has 64 HP, a 128 px radius, 2 damage and a 2.4 s cooldown. Its shot reaches 48 px farther, does 1 more damage and waits 0.9 s longer than the wooden tower in the same match. Its bolt leaves the flag at 150 px/s and shows a spark when the host resolves the hit. The longer range produces a longer flight at the same speed as the wooden tower.
+- `test_ballista_firing_stats` checks the final upgrade's range, damage, cooldown and max HP.
+- `test_legacy_ballista_restores_as_upgraded_tower` loads a legacy placement with its health and team preserved.
+- `test_ballista_placement_two_players` checks that the host, builder and late joiner see the same final level, tint, health and range.
+- The display drive captures the single defense tower menu entry, the first upgrade and `ballista-level-3.png` after the final upgrade.
 
-## Verification
-
-- `test_ballista_firing_stats` checks a shot beyond the wooden tower's reach, damage on arrival and slower cooldown, and its default HP.
-- `test_ballista_buy_save_refund` uses the placement seam to buy with stone, round-trip a save and demolish for the stone refund.
-- `test_ballista_placement_two_players` checks that a client purchases the ballista through the live request, all three peers see the owner's placement, and the client and late joiner preview the host-based 136 px radius.
-- The displayed drive selects Ballista through the Buildings picker. `ballista-preview.png` shows the tinted preview, the dithered stone range ring and the 14 stone price. `ballista-placed.png` shows the completed defense and the spent stone.
-
-For peer screenshots, set `FLAGORIA_BALLISTA_SHOTS` to an existing output directory and run `LP_NUM_THREADS=2 xvfb-run -a godot --headless --max-fps 60 --path . --script res://tests/run_tests.gd -- --only=ballista_placement_two_players` with scratch XDG directories.
+See [Defense tower upgrades](./defense-upgrades.md) for the shortage and raid checks.

@@ -72,6 +72,23 @@ static func _on_land(map: _WorldMap, structure: Structure, anchor: Vector2i, tur
 	)
 
 
+static func normalize_tower_row(entry: Array) -> Array:
+	if entry[0] != DefenseStats.LEGACY_BALLISTA:
+		return entry
+	var current := entry.duplicate()
+	if current.size() < 8:
+		current.resize(8)
+	if entry.size() < 5:
+		current[4] = 0
+	var old_level: Variant = current[7]
+	var bonus := 20 * clampi(int(old_level), 0, 2) if old_level is int or old_level is float else 0
+	if not (current[6] is int or current[6] is float) or int(current[6]) <= 0:
+		current[6] = DefenseStats.LEGACY_BALLISTA_HP + bonus
+	current[0] = DefenseStats.WOOD
+	current[7] = DefenseStats.BALLISTA_LEVEL
+	return current
+
+
 static func restore(changes: Dictionary, map: _WorldMap) -> int:
 	## Put back the placements, then the free-form walls (so they join the
 	## structure walls), from to_changes entries. Call it after the params are
@@ -88,7 +105,9 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			var cell = WorldSave.parse_cell(str(key))
 			if cell == null or not entry is Dictionary:
 				continue
-			var structure := StructurePlacer.load_named(str(entry.get("structure", "")))
+			var name := str(entry.get("structure", ""))
+			var blueprint := DefenseStats.WOOD if name == DefenseStats.LEGACY_BALLISTA else name
+			var structure := StructurePlacer.load_named(blueprint)
 			var rotation: Variant = entry.get("rotation", 0)
 			var turns := int(rotation) if rotation is int or rotation is float else 0
 			var raw_upgrade: Variant = entry.get("upgrade_level")

@@ -197,7 +197,7 @@ static func draw_footprint(
 		canvas.draw_texture(
 			StructureArt.tower_texture(owner),
 			StructureArt.tower_position(map, top_left),
-			Color(StructureArt.tower_tint(name), 0.55)
+			Color(Color.WHITE, 0.55)
 		)
 		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 	var radius := firing_range(interaction)
@@ -228,7 +228,7 @@ static func firing_range(interaction: Interaction) -> float:
 		return 0.0
 	var tool := interaction.build.tool
 	var kind := BuildToolRow.footprint_kind(tool)
-	if kind not in [BuildCosts.TOWER, BuildCosts.BALLISTA, BuildCosts.GUARD_POST]:
+	if kind not in [BuildCosts.TOWER, BuildCosts.GUARD_POST]:
 		return 0.0
 	var guns := interaction.get_node_or_null("../TowerGuns") as TowerGuns
 	return guns.firing_range(BuildCosts.NAMED_STRUCTURES[kind]) if guns != null else 0.0

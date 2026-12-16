@@ -20,7 +20,7 @@ The isolated fixture uses a short firing range and a fixed raider roster so the 
 
 ## Placement checks
 
-- `test_placement_overlap` checks that a tower, ballista, castle and guard post
+- `test_placement_overlap` checks that a tower, castle and guard post
   each reject a castle footprint and a free-standing palisade occupying a
   non-anchor tile.
 - `test_placement_overlap_two_players` sends an in-range tower request over

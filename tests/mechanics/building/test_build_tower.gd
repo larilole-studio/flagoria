@@ -127,8 +127,8 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	inventory.add(Inventory.STONE, 24)
 	correct = not upgrades.upgrade(id, 3) and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(30, 24)
-	correct = correct and health.hp(id) == 77 and health.max_hp(id) == 80
-	correct = correct and guns.firing_range(DefenseStats.WOOD, 2) == 112.0
+	correct = correct and health.hp(id) == 101 and health.max_hp(id) == 104
+	correct = correct and guns.firing_range(DefenseStats.WOOD, 2) == 128.0
 	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
@@ -141,8 +141,8 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	await process_frame
 	var placement: Dictionary = world.structure_placement_at(anchor)
 	var marker := world.find_child("LevelMarker", true, false) as Label
-	correct = correct and placement.get("upgrade_level") == 2 and placement.get("hp") == 77
-	correct = correct and health.max_hp(placement.get("id", 0)) == 80
+	correct = correct and placement.get("upgrade_level") == 2 and placement.get("hp") == 101
+	correct = correct and health.max_hp(placement.get("id", 0)) == 104
 	correct = correct and marker != null and marker.text == "Lv 3"
 	ctx["scene"].queue_free()
 	await process_frame
@@ -153,43 +153,49 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	return 0 if correct else 1
 
 
-func _test_ballista_buy_save_refund() -> int:
-	print("-- test_ballista_buy_save_refund")
+func _test_legacy_ballista_restores_as_upgraded_tower() -> int:
 	var ctx := await _boot_tower_scene()
 	var anchor: Variant = ctx["anchor"]
 	if not anchor is Vector2i:
 		ctx["scene"].queue_free()
 		return 1
-	var interaction: Interaction = ctx["interaction"]
-	var inventory: Inventory = ctx["inventory"]
 	var world = ctx["world"]
-	inventory.add(Inventory.STONE, 20)
-	interaction.set_mode(Interaction.Mode.INTERACT)
-	interaction.build.set_tool(BuildPlacement.Tool.BALLISTA)
-	var vp := _cell_vp(interaction, world, anchor)
-	interaction.build.update_preview(vp, vp)
-	var correct := interaction.build.price == Vector2i(0, 14)
-	correct = interaction.build.commit() and correct
-	correct = correct and BuildCosts.balance(inventory) == Vector2i(0, 6)
 	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
-	snapshot.structures = StructureSaves.to_changes(world)
-	var file := MapSave.save_world(snapshot, "ballista_round_trip")
-	var loaded: WorldSave = MapSave.load_world(file["path"]).get("world")
-	DirAccess.remove_absolute(file["path"])
-	world.apply_map_params(params)
-	if loaded != null:
-		StructureSaves.restore(loaded.structures, world)
-	var placement: Dictionary = world.structure_placement_at(anchor)
-	correct = correct and placement.get("name") == DefenseStats.BALLISTA
-	var remover := ConstructionRemover.new(world)
-	correct = not remover.remove(anchor, 1, inventory).is_empty() and correct
-	correct = correct and BuildCosts.balance(inventory) == Vector2i(0, 13)
-	correct = correct and world.structure_placement_at(anchor).is_empty()
+	snapshot.structures = {
+		WorldSave.chunk_key(anchor):
+		{
+			WorldSave.cell_key(anchor):
+			{"structure": "tower_ballista", "owner": 2, "order": 1, "hp": 78}
+		}
+	}
+	var saved := MapSave.save_world(snapshot, "legacy_ballista")
+	var correct := false
+	if saved["error"].is_empty():
+		var loaded: WorldSave = MapSave.load_world(saved["path"]).get("world")
+		DirAccess.remove_absolute(saved["path"])
+		if loaded != null:
+			world.apply_map_params(params)
+			StructureSaves.restore(loaded.structures, world)
+			var placement: Dictionary = world.structure_placement_at(anchor)
+			correct = (
+				placement.get("name") == DefenseStats.WOOD
+				and placement.get("owner") == 2
+				and placement.get("upgrade_level") == 2
+				and placement.get("hp") == 78
+			)
+	world.replace_structures([["tower_ballista", 2, anchor]])
+	var restored: Dictionary = world.structure_placement_at(anchor)
+	correct = (
+		correct
+		and restored.get("name") == DefenseStats.WOOD
+		and restored.get("upgrade_level") == 2
+		and restored.get("hp") == 64
+	)
 	ctx["scene"].queue_free()
 	await process_frame
 	if not correct:
-		printerr("FAIL ballista_buy_save_refund: placement charge, saved type or stone refund")
+		printerr("FAIL legacy_ballista_restores_as_upgraded_tower: kind, owner, level or health")
 	return 0 if correct else 1
 
 

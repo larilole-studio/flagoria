@@ -87,7 +87,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Building exits](./building-exits.md)
 - [Build sync](./build-sync.md)
 - [Build tower](./build-tower.md)
-- [Build a stone ballista](./build-ballista.md)
+- [Ballista upgrade](./build-ballista.md)
 - [Team cloth badges](./team-cloth-badges.md) — a small ownership marker on production and defense buildings (#959).
 - [Upgrade a tower in place](./defense-upgrades.md)
 - [Build castle](./build-castle.md)

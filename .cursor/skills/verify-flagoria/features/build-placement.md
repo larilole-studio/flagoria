@@ -10,13 +10,13 @@ Source: Scripts/mechanics/interact/interaction.gd
 The preview drive selects Medium before hosting to reach the western shore used by the plank run.
 
 The Buildings button opens the shared radial. It lists Plank, Wall, Tower,
-Castle, Guard, Barracks, Mine, Sawmill and Ballista. Demolish is a single-tap
+Castle, Guard, Barracks, Mine, Sawmill and Stone wall. Demolish is a single-tap
 side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
 Selecting Tower, Castle,
 Guard post or Barracks enters interact mode and immediately previews the
 footprint at the snapped screen center (#711). Press open playfield and drag to move the preview by the finger's
 travel. An edge strip shows icon-first costs and refusals. It opens at the bottom
-and moves below the top HUD when it would cover the target. Tower, ballista,
+and moves below the top HUD when it would cover the target. Tower,
 guard post and barracks previews show a separate Rotate disc at the bottom edge.
 Castle, mine and sawmill previews stay upright. See [Build tower](./build-tower.md),
 [Build castle](./build-castle.md),

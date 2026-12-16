@@ -465,12 +465,11 @@ func _build() -> bool:
 		BuildPlacement.Tool.SAWMILL,
 		BuildPlacement.Tool.CASTLE,
 		BuildPlacement.Tool.GUARD,
-		BuildPlacement.Tool.BALLISTA,
 	]
 	for tool in footprints:
 		var kind := BuildToolRow.footprint_kind(tool)
 		step("client chooses and places " + str(kind))
-		var turns := 1 if tool == BuildPlacement.Tool.BALLISTA else 0
+		var turns := 1 if tool == BuildPlacement.Tool.TOWER else 0
 		var target := await _site(kind, turns)
 		if target == Vector2i.MAX:
 			success = _check_failure("no reachable site for " + str(kind))

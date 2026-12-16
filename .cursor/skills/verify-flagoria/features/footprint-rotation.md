@@ -4,7 +4,7 @@ Drive: drives/footprint_rotation.gd
 Source: Scripts/mechanics/building/footprint_orientation.gd
 Source: Scripts/mechanics/building/build_placement_rotate.gd
 
-When placing a tower, ballista, guard post or barracks, the bottom edge shows
+When placing a tower, guard post or barracks, the bottom edge shows
 the Rotate disc. Each tap turns the footprint 90° clockwise through turns 0–3 and
 wraps back to 0. The footprint cells and placement refusals follow the turn.
 

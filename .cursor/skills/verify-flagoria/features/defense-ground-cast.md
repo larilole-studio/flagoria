@@ -7,9 +7,9 @@ Source: Scripts/mechanics/structures/structure_art.gd
 
 Placed bastions and ballistas have a short, hard-edged southeast cast at their stone feet. The cast follows the terrain edge, leaves the south entrance clear and takes the world day/night tint. The structure's facing and ownership colors do not change the world-space cast direction or ink. The two upright sprites share a single cast texture. The cast and its joins occupy one atlas. Coast clipping draws eligible regions from that shared texture.
 
-Run `bin/launch.sh drives/defense_ground_cast.gd --display` from the verification skill directory. The drive builds both defenses through Buildings at the default zoom and removes the ballista with Demolish.
+Run `bin/launch.sh drives/defense_ground_cast.gd --display` from the verification skill directory. The drive builds two towers and upgrades one to Ballista at the default zoom and removes the ballista with Demolish.
 
-- `ballista-preview.png` shows the survey ring before placement.
+- `tower-level-2.png` shows the tower before the final upgrade.
 - `defenses-placed.png` shows both casts beside the stone feet.
 - `ballista-demolished.png` shows the bare ground where the ballista stood and the remaining bastion cast.
 

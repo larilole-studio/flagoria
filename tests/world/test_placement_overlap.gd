@@ -1,6 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
 
-const DEFENSES := [DefenseStats.WOOD, DefenseStats.BALLISTA, "castle", "guard_post"]
+const DEFENSES := [DefenseStats.WOOD, "castle", "guard_post"]
 
 
 func _test_placement_overlap() -> int:

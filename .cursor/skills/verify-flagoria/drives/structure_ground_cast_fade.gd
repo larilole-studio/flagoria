@@ -8,7 +8,7 @@ const PEER_LIGHTS := 5
 const LAYERS := ["CastleGroundCasts", "GroundCasts", "ProductionGroundCasts", "WallGroundCasts"]
 const PLOTS := [
 	[DefenseStats.WOOD, Vector2i(-9, -3)],
-	[DefenseStats.BALLISTA, Vector2i(7, -3)],
+	[DefenseStats.LEGACY_BALLISTA, Vector2i(7, -3)],
 	["mine", Vector2i(-6, 4)],
 	["sawmill", Vector2i(3, 4)],
 ]
@@ -138,7 +138,14 @@ func _join_settlement() -> bool:
 
 func _peer_matches(map: TileMap, center: Vector2i) -> bool:
 	for plot: Array in PLOTS:
-		if map.structure_placement_at(center + plot[1]).get("name") != plot[0]:
+		var placement: Dictionary = map.structure_placement_at(center + plot[1])
+		if plot[0] == DefenseStats.LEGACY_BALLISTA:
+			if (
+				placement.get("name") != DefenseStats.WOOD
+				or placement.get("upgrade_level") != DefenseStats.BALLISTA_LEVEL
+			):
+				return false
+		elif placement.get("name") != plot[0]:
 			return false
 	var placements: Dictionary = map.placed_structures()
 	var has_host_gatehouse := placements.values().any(
