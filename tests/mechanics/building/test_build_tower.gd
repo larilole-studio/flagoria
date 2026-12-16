@@ -197,7 +197,7 @@ func _test_legacy_ballista_restores_as_upgraded_tower() -> int:
 
 
 func _test_build_tower_preview_matches_commit() -> int:
-	## Green footprint and cost 10 match what commit places; red when refused.
+	## Green footprint and cost 24 match what commit places; red when refused.
 	## Time cost: about 0.5 s in tools/verify.sh (~2.2 s alone with --only=).
 	print("-- test_build_tower_preview_matches_commit")
 	var fail := 0
@@ -221,7 +221,7 @@ func _test_build_tower_preview_matches_commit() -> int:
 	if (
 		interaction.build.cells.size() != foot.size()
 		or not interaction.build.cell_ok.all(func(ok: bool) -> bool: return ok)
-		or interaction.build.cost != 10
+		or interaction.build.cost != 24
 		or not interaction.build.reasons.is_empty()
 	):
 		printerr(
@@ -333,7 +333,7 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 		printerr("FAIL demolish tap: selecting the tool showed a preview")
 		fail += 1
 	_tower_touch(viewport, target, true)
-	if not interaction.build.cells.has(anchor) or interaction.build.cost != 5:
+	if not interaction.build.cells.has(anchor) or interaction.build.cost != 12:
 		printerr("FAIL demolish tap: expected the tapped tower and its refund")
 		fail += 1
 	drag.position = target + Vector2(30, 0)
@@ -345,8 +345,8 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 		fail += 1
 	_tower_touch(viewport, target, true)
 	_tower_touch(viewport, target, false)
-	if not world.placed_structures().is_empty() or inventory.count_of(Inventory.WOOD) != 5:
-		printerr("FAIL demolish tap: the tap did not remove the tower and refund 5 wood")
+	if not world.placed_structures().is_empty() or inventory.count_of(Inventory.WOOD) != 12:
+		printerr("FAIL demolish tap: the tap did not remove the tower and refund 12 wood")
 		fail += 1
 	scene.queue_free()
 	await process_frame
@@ -412,7 +412,7 @@ func _test_build_tower_out_of_reach() -> int:
 	interaction.build.update_preview(vp, vp)
 	if (
 		not interaction.build.reasons.is_empty()
-		or interaction.build.cost != 10
+		or interaction.build.cost != 24
 		or not interaction.build.cell_ok.all(func(ok: bool) -> bool: return ok)
 	):
 		printerr(

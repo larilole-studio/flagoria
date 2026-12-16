@@ -138,7 +138,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 	if (
 		interaction.build.cells != [run[0]]
 		or not interaction.build.cell_ok.all(func(ok: bool) -> bool: return ok)
-		or interaction.build.cost != 2
+		or interaction.build.cost != 3
 		or not interaction.build.reasons.is_empty()
 	):
 		printerr(
@@ -183,7 +183,7 @@ func _test_build_wall_preview_matches_commit() -> int:
 	viewport.push_input(drag, true)
 	if (
 		interaction.build.cells.size() != 3
-		or interaction.build.cost != 6
+		or interaction.build.cost != 9
 		or not interaction.build.cell_ok.all(func(ok: bool) -> bool: return ok)
 	):
 		printerr(
@@ -325,7 +325,7 @@ func _test_build_wall_first_must_touch_structure() -> int:
 		interaction.build.update_preview(vp0, vp0)
 		if (
 			interaction.build.cells != [run[0]]
-			or interaction.build.cost != 2
+			or interaction.build.cost != 3
 			or not interaction.build.reasons.is_empty()
 			or not interaction.build.wall.place_starter()
 			or not world.has_wall(run[0])

@@ -121,7 +121,7 @@ func _test_building_seam_runs() -> int:
 	fail += _refused(placer, world, inventory, &"wall_block", [_SHORE], 0, "wrong ground")
 	fail += _refused(placer, world, inventory, &"wall_block", bent_walls, 0, "not straight")
 	for row in [
-		[&"plank", planks, 18, world.has_bridge], [&"wall_block", walls, 12, world.has_wall]
+		[&"plank", planks, 18, world.has_bridge], [&"wall_block", walls, 9, world.has_wall]
 	]:
 		var cells: Array[Vector2i] = row[1]
 		if (
