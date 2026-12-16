@@ -160,6 +160,13 @@ func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:
 	var tower_at := root.get_final_transform() * picker.option_position(tower)
 	await _touch_at(tower_at)
 	await _touch_at(tower_at)
+	if not await wait_until(
+		func() -> bool:
+			return not picker.visible and interaction.build.tool == BuildPlacement.Tool.TOWER,
+		2.0
+	):
+		printerr("tower upgrade: the picker did not select a second wooden tower")
+		return false
 	var centre := root.get_visible_rect().get_center()
 	var origin := map.local_to_map(map.to_local(interaction.to_world(centre)))
 	if interaction.build.has_pointer_origin():
@@ -170,23 +177,39 @@ func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:
 		return false
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	var before := BuildCosts.balance(inventory)
-	var drag_end := root.get_final_transform() * (centre + Vector2(-40, 0))
-	var offset := (
-		to_window(map, map.map_to_local(build_cell)) - to_window(map, map.map_to_local(origin))
-	)
-	await BuildDrag.drag_touch(self, drag_end - offset, drag_end)
-	if (
-		not await wait_until(
+	for release: Vector2 in [Vector2(-40, 0), Vector2(40, -30)]:
+		# The layout probes resize the window during touch input. End any old contacts
+		# before starting a new gesture on the map.
+		for finger in 2:
+			var cancel := InputEventScreenTouch.new()
+			cancel.index = finger
+			cancel.canceled = true
+			Input.parse_input_event(cancel)
+		await process_frame
+		var from_cell := map.local_to_map(map.to_local(interaction.to_world(centre)))
+		if interaction.build.has_pointer_origin():
+			from_cell = interaction.build.cost_cell
+		var drag_end := root.get_final_transform() * (centre + release)
+		var offset := (
+			to_window(map, map.map_to_local(build_cell))
+			- to_window(map, map.map_to_local(from_cell))
+		)
+		await BuildDrag.drag_touch(self, drag_end - offset, drag_end)
+		if await wait_until(
 			func() -> bool:
 				return map.structure_placement_at(build_cell).get("name") == DefenseStats.WOOD,
-			3.0
-		)
-		or BuildCosts.balance(inventory) != before - Vector2i(24, 0)
-	):
-		printerr("tower upgrade: a second tower was not placed and charged after dismissal")
-		return false
-	await snapshot("level-3-after-building")
-	return _selection_closed(popup) and menu_closed
+			2.0
+		):
+			await snapshot("level-3-after-building")
+			return (
+				BuildCosts.balance(inventory) == before - Vector2i(24, 0)
+				and _selection_closed(popup)
+				and menu_closed
+			)
+		if BuildCosts.balance(inventory) != before:
+			break
+	printerr("tower upgrade: a second tower was not placed and charged after dismissal")
+	return false
 
 
 func _touch_control(control: Control) -> void:
