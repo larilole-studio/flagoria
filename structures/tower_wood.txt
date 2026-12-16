@@ -9,11 +9,6 @@ legend:
   E = TOWER_WOOD_WALL auto hero_exit
   F = PROP_FLAG_BLUE team
   T = TOWER_WOOD_POST auto
-  s = SAND
-ground:
-  ...
-  .s.
-  .s.
 object:
   TET
   EFE
