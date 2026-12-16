@@ -18,7 +18,7 @@ loop at 5 fps. When the owner is disconnected, it holds frame 12.
 
 - The display drive opens Buildings and places a mine from the client. Both
   peers capture frames 7, 12 and 18. The cart should be farther out at frame 7
-  than at frame 18. The client HUD rises from zero to one stone after one
+  than at frame 18. The client HUD rises from zero to four stone after one
   cycle. After the client leaves, the host captures frame 12 at rest, then
   saves and reloads the same parked mine through Worlds.
 - `test_mine_cart_lifecycle` checks the sheet slices, playback settings,

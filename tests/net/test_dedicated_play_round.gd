@@ -288,7 +288,7 @@ func _cut_agrees(read: Callable, plant: String, yield_wood: int) -> bool:
 
 
 func _payout_agrees(read: Callable, previous: float) -> bool:
-	return read.call(1)["balance"][1] == previous + 1.0 and read.call(2)["balance"] == [0.0, 0.0]
+	return read.call(1)["balance"][1] == previous + 4.0 and read.call(2)["balance"] == [0.0, 0.0]
 
 
 func _combat_agrees(read: Callable) -> bool:
