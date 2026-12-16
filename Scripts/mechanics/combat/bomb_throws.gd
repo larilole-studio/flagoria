@@ -6,7 +6,6 @@ extends Node2D
 enum Phase { FLIGHT, FUSE, BLAST }
 
 const ORIGIN_LIMIT := 24.0
-const BURST_SECONDS := 0.28
 const POT_IDLE := preload("res://art/items/bomb/pot_idle.png")
 const POT_FUSE := preload("res://art/items/bomb/pot_fuse.png")
 const POT_SIZE := Vector2(16, 16)
@@ -176,7 +175,7 @@ func _process(_delta: float) -> void:
 					_blast(pot)
 					show_blast.rpc(id, pot.radius)
 			Phase.BLAST:
-				if age >= BURST_SECONDS:
+				if age >= BombShot.TIMING.blast_seconds:
 					_pots.erase(id)
 	queue_redraw()
 
@@ -194,7 +193,9 @@ func _draw() -> void:
 				_draw_warning(point, pot.radius)
 				draw_texture_rect(POT_FUSE, Rect2(point - POT_SIZE / 2.0, POT_SIZE), false)
 			Phase.BLAST:
-				_draw_burst(point, pot.radius, clampf(age / BURST_SECONDS, 0.0, 1.0))
+				_draw_burst(
+					point, pot.radius, clampf(age / BombShot.TIMING.blast_seconds, 0.0, 1.0)
+				)
 
 
 func _draw_warning(center: Vector2, radius: float) -> void:
