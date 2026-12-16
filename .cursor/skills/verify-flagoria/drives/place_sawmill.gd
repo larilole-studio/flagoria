@@ -89,14 +89,14 @@ func run() -> void:
 		first,
 		func() -> void:
 			priced[0] = (
-				build.price == Vector2i(0, 15)
+				build.price == Vector2i(0, 8)
 				and build.reasons.is_empty()
 				and not build.cell_ok.has(false)
 			)
 			await snapshot("sawmill-ready-preview")
 	)
 	await snapshot("sawmill-placed")
-	if not priced[0] or not _placed(map, hud, first, "984"):
+	if not priced[0] or not _placed(map, hud, first, "991"):
 		printerr("place sawmill: valid preview, owner or charge failed")
 		done(false)
 		return
@@ -130,7 +130,7 @@ func _refuse_second_sawmill(
 	return (
 		limit_shown[0]
 		and map.structure_placement_at(second).is_empty()
-		and _placed(map, hud, first, "984")
+		and _placed(map, hud, first, "991")
 	)
 
 

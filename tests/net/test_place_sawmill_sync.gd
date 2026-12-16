@@ -82,7 +82,7 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 		func() -> bool:
 			return (
 				not joiner_map.structure_placement_at(JOINER_SITE).is_empty()
-				and joiner_inventory.count_of(Inventory.STONE) <= 7
+				and joiner_inventory.count_of(Inventory.STONE) <= 14
 			),
 		5000
 	):
@@ -91,7 +91,7 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 	if (
 		host_map.structures_for_sync() != [["sawmill", joiner_id, JOINER_SITE]]
 		or joiner_map.structures_for_sync() != host_map.structures_for_sync()
-		or BuildCosts.balance(joiner_inventory) != Vector2i(30, 7)
+		or BuildCosts.balance(joiner_inventory) != Vector2i(30, 14)
 		or BuildCosts.balance(host_inventory) != Vector2i(25, 20)
 		or host_requests.demolish(JOINER_SITE)
 	):
@@ -109,8 +109,8 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 			!= [["sawmill", joiner_id, JOINER_SITE], ["sawmill", 1, HOST_SITE]]
 		)
 		or joiner_map.structures_for_sync() != host_map.structures_for_sync()
-		or BuildCosts.balance(host_inventory) != Vector2i(25, 5)
-		or BuildCosts.balance(joiner_inventory) != Vector2i(30, 7)
+		or BuildCosts.balance(host_inventory) != Vector2i(25, 12)
+		or BuildCosts.balance(joiner_inventory) != Vector2i(30, 14)
 	):
 		printerr("FAIL sawmill_sync: host purchase or buyer-only charge")
 		return false
@@ -138,7 +138,7 @@ func _send_joiner_requests(
 	)
 	if (
 		not opened
-		or quote != Vector2i(0, 15)
+		or quote != Vector2i(0, 8)
 		or build.tool != BuildPlacement.Tool.SAWMILL
 		or build.cells.size() != 6
 		or not build.cells.has(center_cell)
@@ -157,7 +157,7 @@ func _send_joiner_requests(
 
 	_preview_sawmill(interaction, STALE)
 	if (
-		build.price != Vector2i(0, 15)
+		build.price != Vector2i(0, 8)
 		or not host_placer.can_place_geometry(BuildCosts.SAWMILL, [STALE]).is_empty()
 		or host_map.cut_choppable(STALE + Vector2i.DOWN) == null
 		or host_map.has_tree(STALE + Vector2i.DOWN)
@@ -166,7 +166,7 @@ func _send_joiner_requests(
 		printerr("FAIL sawmill_sync: could not submit the stale request")
 		return false
 	_preview_sawmill(interaction, JOINER_SITE)
-	if build.price != Vector2i(0, 15) or not build.commit():
+	if build.price != Vector2i(0, 8) or not build.commit():
 		printerr("FAIL sawmill_sync: could not submit the valid request")
 		return false
 	return true
