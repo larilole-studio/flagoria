@@ -1,15 +1,16 @@
 # Mob raids
 
 Drive: drives/mob_raid.gd
+Source: Scripts/shell/game_settings.gd
 Source: Scripts/mechanics/mobs/raid_director.gd
 Source: Scripts/mechanics/mobs/raid_step.gd
 Source: Scripts/mechanics/mobs/mob.gd
 
-The host can send a small group of idle mobs at the nearest player city, or at the nearest owned tower when no city is in range. On arrival they damage free-form palisades and any wooden tower, stone ballista or guard post they were sent to attack. They can capture an undefended flag the way any mob already can. Raids stay off until the host turns them on from the main menu.
+The host can send a small group of idle mobs at the nearest player city, or at the nearest owned tower when no city is in range. On arrival they damage free-form palisades and any wooden tower, stone ballista or guard post they were sent to attack. They can capture an undefended flag the way any mob already can. Raids are enabled by default.
 
 ## How to get to it (user POV)
 
-1. On the main menu, under Mob spawns, turn Raids on. Interval, Group and Radius sit on the next rows (45 s, 3 mobs, 48 cells until changed).
+1. On the main menu, the raid settings show Raids enabled, an interval of 180 s, a group of 3 mobs, and a radius of 48 cells on a fresh profile.
 2. Host a world and close a palisade ring around a wooden tower you own.
 3. Idle mobs inside the radius walk to that city and strike the wall. With raids off they keep wandering and the wall stays whole.
 
@@ -31,6 +32,6 @@ Time cost: `test_raid_target` is about 1 s inside `tools/verify.sh` and does not
 
 ## Gotchas
 
-- Raids default off. A save with no raid keys stays off.
+- A settings file with no raid keys uses the defaults. An explicitly disabled setting stays disabled.
 - The wall strike in this drive needs a free-form palisade. The drive closes a palisade ring the way a city test does.
-- The first automatic raid waits for the interval (45 s unless the menu changes it). The two-peer probe uses a short in-memory interval and observes the raid clock and wall damage through the normal physics loop.
+- The first automatic raid waits for the interval (180 s unless the menu changes it). The two-peer probe uses a short in-memory interval and observes the raid clock and wall damage through the normal physics loop.
