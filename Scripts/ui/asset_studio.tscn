@@ -48,9 +48,18 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Asset & animation studio"
 
+[node name="Save" type="Button" parent="Margin/Rows/Header"]
+layout_mode = 2
+text = "Save to checkout"
+
 [node name="Back" type="Button" parent="Margin/Rows/Header" groups=["ui_back"]]
 layout_mode = 2
 text = "Back"
+
+[node name="SaveStatus" type="Label" parent="Margin/Rows"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
 
 [node name="Body" type="HBoxContainer" parent="Margin/Rows"]
 layout_mode = 2
@@ -113,6 +122,15 @@ size_flags_horizontal = 3
 toggle_mode = true
 button_group = SubResource("SwordDirections")
 text = "Up"
+
+[node name="SwingDuration" type="SpinBox" parent="Margin/Rows/Body/Preview"]
+layout_mode = 2
+min_value = 0.01
+max_value = 5.0
+step = 0.01
+prefix = "Swing"
+suffix = "s"
+accessibility_name = "Swing duration"
 
 [node name="Stage" type="Panel" parent="Margin/Rows/Body/Preview"]
 clip_contents = true

@@ -136,6 +136,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [In-game menu and quit prompt](./ingame-menu.md)
 - [Admin resource grants](./admin-grant-resources.md)
 - [Asset and animation studio](./asset-studio.md)
+- [Save a studio draft to the checkout](./studio-checkout.md)
 - [Tuning panel](./tuning-panel.md)
 - [Multiplayer tuning](./tuning-sync.md)
 - [Interact mode](./interact-mode.md)

@@ -18,9 +18,10 @@ var _state := "attack"
 
 
 func _ready() -> void:
-	draft = MobCatalog.TIMING.duplicate(true)
-	for name in draft.animations:
-		draft.animations[name] = MobCatalog.TIMING.animations[name].duplicate()
+	draft = (
+		ResourceLoader.load(MobCatalog.TIMING.resource_path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		as MobTiming
+	)
 	for item in STATES:
 		state.add_item(item.capitalize())
 	state.select(0)
@@ -32,6 +33,11 @@ func _ready() -> void:
 
 func show_mob(type: String) -> void:
 	_type = type
+	_configure_state()
+
+
+func reload_draft(resource: MobTiming) -> void:
+	draft = resource
 	_configure_state()
 
 
