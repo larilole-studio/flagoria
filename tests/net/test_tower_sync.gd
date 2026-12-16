@@ -47,7 +47,7 @@ func _test_tower_place_two_players() -> int:
 						read.call(2).get("ready", false)
 						and _same_place(read.call(2), read.call(0))
 						and _same_points(read.call(2), read.call(0))
-						and _cleared(read.call(2), ["tower", "guard", "wall"])
+						and _cleared(read.call(2), ["tower", "barracks", "wall"])
 					),
 				30000
 			):
@@ -85,7 +85,7 @@ func _exercise_demolition(session: Dictionary) -> bool:
 		return false
 	if (
 		not publish_probe_command(watch + ".step", "build")
-		or not await wait_for.call(_guard_built.bind(read, int(peer)), 3500)
+		or not await wait_for.call(_barracks_built.bind(read, int(peer)), 3500)
 		or not publish_probe_command(watch + ".step", "wall")
 		or not await wait_for.call(_wall_built.bind(read), 3500)
 	):
@@ -93,7 +93,7 @@ func _exercise_demolition(session: Dictionary) -> bool:
 	var data: Dictionary = read.call(1)["demolition"]
 	var targets := {
 		"tower": data["footprints"][peer + "tower_wood"],
-		"guard": data["footprints"][peer + "guard_post"],
+		"barracks": data["footprints"][peer + "barracks"],
 		"wall": [data["wall"]],
 	}
 	if not publish_probe_command(watch, JSON.stringify(targets)):
@@ -111,7 +111,7 @@ func _exercise_demolition(session: Dictionary) -> bool:
 	):
 		return false
 	return (
-		await _remove_wall_and_guard(read, wait_for, watch)
+		await _remove_wall_and_barracks(read, wait_for, watch)
 		and publish_probe_command(watch + ".step", "return")
 		and await wait_for.call(_position_synced.bind(read, peer, "near"), 3500)
 		and publish_probe_command(watch + ".step", "remove tower")
@@ -119,12 +119,12 @@ func _exercise_demolition(session: Dictionary) -> bool:
 	)
 
 
-func _guard_built(read: Callable, peer: int) -> bool:
+func _barracks_built(read: Callable, peer: int) -> bool:
 	var host: Dictionary = read.call(0)
 	var client: Dictionary = read.call(1)
 	return (
 		_tower_count(host) == 2
-		and _owner_named(host, "guard_post") == peer
+		and _owner_named(host, "barracks") == peer
 		and _same_place(host, client)
 		and _balance_is(client, 2, 0)
 		and _balance_is(host, 0, 0)
@@ -141,8 +141,8 @@ func _wall_built(read: Callable) -> bool:
 	)
 
 
-func _remove_wall_and_guard(read: Callable, wait_for: Callable, watch: String) -> bool:
-	for removal in [["wall", 1, 0], ["guard", 8, 3]]:
+func _remove_wall_and_barracks(read: Callable, wait_for: Callable, watch: String) -> bool:
+	for removal in [["wall", 1, 0], ["barracks", 11, 5]]:
 		if not publish_probe_command(watch + ".step", "remove " + removal[0]):
 			return false
 		if not await wait_for.call(
@@ -190,10 +190,10 @@ func _demolished(read: Callable) -> bool:
 	var host: Dictionary = read.call(0)
 	var client: Dictionary = read.call(1)
 	return (
-		_balance_is(client, 13, 3)
+		_balance_is(client, 16, 5)
 		and _balance_is(host, 0, 0)
-		and _cleared(host, ["tower", "guard", "wall"])
-		and _cleared(client, ["tower", "guard", "wall"])
+		and _cleared(host, ["tower", "barracks", "wall"])
+		and _cleared(client, ["tower", "barracks", "wall"])
 		and _tower_count(host) == 1
 		and _owner_named(host, "tower_wood") == 1
 		and _same_place(client, host)

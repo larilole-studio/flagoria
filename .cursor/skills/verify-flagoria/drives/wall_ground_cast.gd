@@ -31,7 +31,6 @@ func run() -> void:
 	done(
 		(
 			await _walls_and_bastion()
-			and await _enclosure(BuildCosts.GUARD_POST, BuildPlacement.Tool.GUARD)
 			and await _enclosure(BuildCosts.BARRACKS, BuildPlacement.Tool.BARRACKS)
 		)
 	)

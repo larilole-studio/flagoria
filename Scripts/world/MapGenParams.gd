@@ -22,6 +22,7 @@ const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 @export_storage var starter_wood: bool = false
 # Flat x/y pairs keep the generation override portable across JSON saves and RPC.
 @export_storage var starter_grove: Array[int] = []
+@export_storage var starter_rock: Array[int] = []
 # Biomes on: swamp trees (BiomeCatalog.PLANTS swamp_tree_chance). Not a Map
 # Settings row; saves without it load off, so their swamps stay as they were.
 @export_storage var swamp_trees: bool = true
@@ -283,8 +284,18 @@ func duplicate_params() -> MapGenParams:
 	return copy
 
 
+func uses_default_starter_supply() -> bool:
+	var defaults := make_world_defaults().to_dict()
+	var current := to_dict()
+	for key: String in defaults:
+		if not key.ends_with("_seed") and current[key] != defaults[key]:
+			return false
+	return true
+
+
 func randomize_seeds() -> void:
 	starter_grove.clear()
+	starter_rock.clear()
 	altitude_seed = randi()
 	moisture_seed = randi()
 	temperature_seed = randi()
@@ -408,6 +419,7 @@ func to_dict() -> Dictionary:
 		"spawn_biome": spawn_biome,
 		"starter_wood": starter_wood,
 		"starter_grove": starter_grove.duplicate(),
+		"starter_rock": starter_rock.duplicate(),
 		"swamp_trees": swamp_trees,
 		"cay_trees": cay_trees,
 		"boundary_falloff_tiles": boundary_falloff_tiles
@@ -420,14 +432,14 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	boundary_falloff_tiles = 0
 	for key in to_dict().keys():
-		if key == "starter_grove":
+		if key in ["starter_grove", "starter_rock"]:
 			var cells: Variant = data.get(key)
 			if (
 				cells is Array
-				and cells.size() <= 6
+				and cells.size() <= (20 if key == "starter_grove" else 2)
 				and cells.size() % 2 == 0
 				and cells.all(func(value): return value is int or value is float)
 			):
-				starter_grove.assign(cells.map(func(value): return int(value)))
+				set(key, Array(cells.map(func(value): return int(value)), TYPE_INT, "", null))
 		elif data.has(key):
 			set(key, data[key])

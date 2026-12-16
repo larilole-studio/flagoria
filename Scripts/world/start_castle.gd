@@ -39,6 +39,13 @@ static func place(map: _WorldMap, owner: int) -> Variant:
 	return anchor + GATE_FRONT
 
 
+static func home_anchor(map: _WorldMap, owner: int) -> Vector2i:
+	for entry: Dictionary in map.placed_structures().values():
+		if entry.get("home_owner", 0) == owner:
+			return entry["anchor"]
+	return map.resolve_player_spawn()
+
+
 static func place_for_peer(map: _WorldMap, owner: int) -> Variant:
 	## Place `owner`'s castle outside the shared spawn disk. Returns the
 	## anchor, or null when this peer already has a castle or none fits.

@@ -23,7 +23,7 @@ const WINDOW_SIZE := Vector2i(2400, 1080)
 const SCREEN_MARGIN := 12.0
 const MARGIN_TOLERANCE := 1.0
 const ROW_COUNTS := {
-	ECONOMY + "Buildingcosts": 12,
+	ECONOMY + "Buildingcosts": 10,
 	ECONOMY + "Mine": 2,
 	ECONOMY + "Sawmill": 2,
 	ECONOMY + "Handmining": 2,
@@ -33,7 +33,7 @@ const ROW_COUNTS := {
 	COMBAT + "Movement": 2,
 	COMBAT + "Bomb": 5,
 	COMBAT + "Command": 3,
-	COMBAT + "Buildings": 8,
+	COMBAT + "Buildings": 7,
 	WORLD + "Visuals": 3,
 }
 
@@ -60,8 +60,8 @@ func run() -> void:
 	await _touch(MENU_ROWS + "/Resume")
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.CASTLE)
-	if not await _show_preview(BuildCosts.CASTLE, Vector2i(36, 15), "castle-build-preview"):
-		_fail("no reachable castle preview showing 36 wood and 15 stone")
+	if not await _show_preview(BuildCosts.CASTLE, Vector2i(96, 70), "castle-build-preview"):
+		_fail("no reachable castle preview showing 96 wood and 70 stone")
 		return
 	if not await _reload_with_mine_price() or not await _reset_prices():
 		return
@@ -162,7 +162,7 @@ func _confirm_reset_all() -> bool:
 	await _touch(CONFIRM_RESET + "/ApplyReset")
 	if not (
 		_shows_value(MINE_WOOD, "15")
-		and _shows_value(CASTLE_WOOD, "35")
+		and _shows_value(CASTLE_WOOD, "95")
 		and _shows_value(PLANK_WOOD, "1")
 		and not current_scene.get_node(MINE_WOOD + RESET).is_visible_in_tree()
 	):
@@ -182,22 +182,22 @@ func _edit_building_costs() -> bool:
 	if not current_scene.get_node(TUNING_BUTTON).is_visible_in_tree():
 		return _fail("Menu touch did not show Tuning")
 	await _touch(TUNING_BUTTON)
-	if not _shows_value(CASTLE_WOOD, "35") or not _check_touch_targets(TABS):
+	if not _shows_value(CASTLE_WOOD, "95") or not _check_touch_targets(TABS):
 		_fail("Building costs or its category tabs are missing")
 		return false
 	await snapshot("building-costs")
 
-	step("increase Castle wood from 35 to 36")
+	step("increase Castle wood from 95 to 96")
 	var increase: Button = current_scene.get_node(CASTLE_WOOD + "/Increase")
 	var before_position := increase.get_global_rect().position
 	await _touch(CASTLE_WOOD + "/Increase")
 	if (
-		not _shows_value(CASTLE_WOOD, "36")
+		not _shows_value(CASTLE_WOOD, "96")
 		or not before_position.is_equal_approx(increase.get_global_rect().position)
 	):
-		_fail("Castle wood did not update to 36 with a stable stepper position")
+		_fail("Castle wood did not update to 96 with a stable stepper position")
 		return false
-	await snapshot("castle-wood-36")
+	await snapshot("castle-wood-96")
 
 	step("decrease Plank wood to its minimum and tap again")
 	await _touch(PLANK_WOOD + "/Decrease")
@@ -268,7 +268,7 @@ func _scroll_costs(label: String) -> bool:
 	var start := to_window(plus, plus.size / 2.0)
 	var height := to_window(scroll, scroll.size).y - to_window(scroll, Vector2.ZERO).y
 	await BuildDrag.drag_touch(self, start, start - Vector2(0, height * 0.4))
-	if scroll.scroll_vertical <= 0 or not _shows_value(CASTLE_WOOD, "36"):
+	if scroll.scroll_vertical <= 0 or not _shows_value(CASTLE_WOOD, "96"):
 		return _fail("a drag from the stepper should scroll without changing Castle wood")
 	var lower := to_window(scroll, scroll.size * Vector2(0.3, 0.8))
 	var upper := to_window(scroll, scroll.size * Vector2(0.3, 0.2))

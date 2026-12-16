@@ -61,7 +61,7 @@ func _verify_admin_policy(main: Node, client_out: String) -> bool:
 	if restored.world_from_dict(saved.world_to_dict()) != "" or restored.admin_profiles.size() != 1:
 		return false
 	if not await wait_for_state(
-		func() -> bool: return BuildCosts.cost(BuildCosts.CASTLE) == 35, TIMEOUT_MS
+		func() -> bool: return BuildCosts.cost(BuildCosts.CASTLE) == 95, TIMEOUT_MS
 	):
 		return false
 	return sessions.set_admin(peer_id, false)
@@ -115,7 +115,7 @@ func _request_edits(main: Node) -> bool:
 	if not await wait_for_round_trip(main) or BuildCosts.cost(BuildCosts.MINE) != 15:
 		return false
 	sync.reset_all()
-	if not await wait_for_round_trip(main) or BuildCosts.cost(BuildCosts.CASTLE) != 35:
+	if not await wait_for_round_trip(main) or BuildCosts.cost(BuildCosts.CASTLE) != 95:
 		return false
 	if not await wait_for_state(func() -> bool: return not sync.can_edit(), TIMEOUT_MS):
 		return false

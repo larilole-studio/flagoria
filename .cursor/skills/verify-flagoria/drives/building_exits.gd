@@ -21,7 +21,6 @@ func run() -> void:
 	for building in [
 		[BuildCosts.SAWMILL, "sawmill", BuildPlacement.Tool.SAWMILL, Vector2i.ZERO],
 		[BuildCosts.MINE, "mine", BuildPlacement.Tool.MINE, Vector2i.ZERO],
-		[BuildCosts.GUARD_POST, "guard_post", BuildPlacement.Tool.GUARD, Vector2i.UP],
 		[BuildCosts.BARRACKS, "barracks", BuildPlacement.Tool.BARRACKS, Vector2i.UP],
 		[BuildCosts.TOWER, "tower_wood", BuildPlacement.Tool.TOWER, Vector2i.UP],
 	]:

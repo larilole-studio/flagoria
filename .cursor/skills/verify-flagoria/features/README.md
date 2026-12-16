@@ -54,7 +54,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Mob band](./mob-band.md)
 - [Night mobs](./night-mobs.md)
 - [Mob raids](./mob-raid.md)
-- [Player spawn](./player-spawn.md)
+- [Player spawn](./player-spawn.md) — clear spawn spots and starter trees and mine access on fresh default Home Islands.
 - [Characters in front of walls](./hero-wall-draw.md)
 - [Tileset and collision](./tileset-and-collision.md)
 - [Sky islands](./sky-islands.md)
@@ -90,8 +90,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Ballista upgrade](./build-ballista.md)
 - [Team cloth badges](./team-cloth-badges.md) — a small ownership marker on production and defense buildings (#959).
 - [Upgrade a tower in place](./defense-upgrades.md)
-- [Build castle](./build-castle.md)
-- [Build guard post](./build-guard-post.md)
+- [Build castle](./build-castle.md) — home defense, soldiers, and expansion.
 - [Demolish construction](./demolish-construction.md)
 - [Build barracks](./build-barracks.md)
 - [Place a mine](./place-mine.md)
@@ -136,6 +135,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Saved worlds](./saved-worlds.md)
 - [In-game menu and quit prompt](./ingame-menu.md)
 - [Admin resource grants](./admin-grant-resources.md)
+- [Asset and animation studio](./asset-studio.md)
 - [Tuning panel](./tuning-panel.md)
 - [Multiplayer tuning](./tuning-sync.md)
 - [Interact mode](./interact-mode.md)

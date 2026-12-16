@@ -2,7 +2,7 @@ class_name BuildPlacement
 extends RefCounted
 ## Tracks Buildings tools, placement previews, wall tips, and demolition taps.
 
-enum Tool {CUT, PLANK, TOWER, CASTLE, GUARD, WALL, BARRACKS, DEMOLISH, MINE, SAWMILL, WALL_UPGRADE}
+enum Tool { CUT, PLANK, TOWER, CASTLE, WALL, BARRACKS, DEMOLISH, MINE, SAWMILL, WALL_UPGRADE }
 
 const RADIAL_PATH := "BuildingRadial"
 
@@ -313,10 +313,19 @@ func _update_footprint_preview(
 	cell_ok.clear()
 	var one: Array[Vector2i] = [anchor]
 	reasons = _placer.can_place_geometry(kind, one, _rotate.quarter_turns)
-	if _placer.placement_limit_reached(kind, _interaction.multiplayer.get_unique_id()):
-		reasons.append(ConstructionPlacer.BUILDING_LIMIT)
-	var clear := reasons.is_empty() and _interaction.in_reach(anchor)
+	var prerequisites := _placer.prerequisite_refusals(
+		kind, _interaction.multiplayer.get_unique_id()
+	)
 	var amount := _placer.price(kind, one)
+	if kind == BuildCosts.CASTLE and not prerequisites.is_empty():
+		reasons = prerequisites
+		cell_ok.resize(cells.size())
+		cell_ok.fill(false)
+		price = amount
+		shortfall = Vector2i.ZERO
+		return
+	reasons.append_array(prerequisites)
+	var clear := reasons.is_empty() and _interaction.in_reach(anchor)
 	var available := BuildCosts.balance(inventory)
 	shortfall = (amount - available).max(Vector2i.ZERO)
 	var why := BuildCosts.shortage(available, amount)

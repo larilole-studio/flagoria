@@ -18,14 +18,14 @@ func run() -> void:
 	if not get_multiplayer().multiplayer_peer is ENetMultiplayerPeer:
 		_fail("host did not open a network listener")
 		return
-	step("raise Castle wood to 40 before the client joins")
+	step("raise Castle wood to 100 before the client joins")
 	await _touch(MENU_BUTTON)
 	await _touch(ADMIN_BUTTON)
 	await _touch(TUNING_BUTTON)
 	for i in 5:
 		await _touch(CASTLE_WOOD + "/Increase")
-	if not _shows_value(CASTLE_WOOD, "40"):
-		_fail("host did not set Castle wood to 40")
+	if not _shows_value(CASTLE_WOOD, "100"):
+		_fail("host did not set Castle wood to 100")
 		return
 	await snapshot("host-tuning")
 	step("wait for the non-admin to join")

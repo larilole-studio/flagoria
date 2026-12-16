@@ -11,12 +11,12 @@ A parsed structure file can be placed on the generated map at an anchor cell. `S
 - `structure-place` `can_place_structure(structure, anchor_cell)` returns no reasons on a clear spot; `place_structure(structure, anchor_cell, owner)` returns a placement id, the cells show the structure's ground, solved walls, gate and flag, walls collide and the flag does not, `predict_cell` matches the drawn cells, and `placed_structures()` lists the id with name, owner and anchor. A redraw keeps it; a new map clears it.
 - `structure-place-api` `can_place` asks `has_bridge`; `place` asks `forget_cut`. No caller outside `Scripts/world/TileMap.gd` reads `_bridges` or `_tree_cuts` (#358).
 - `structure-place-stump` a structure placed over a stump drops the cut, so a later regrowth tick regrows nothing there and the structure stays drawn.
-- `structure-join-sync` a host places a guard post while alone; a client that joins holds the same `placed_structures()` and every footprint cell predicts, draws and collides as on the host. The client's own `can_place_structure` says `multiplayer on`, and a forged `receive_map_params` from another client is refused with an engine error and changes nothing.
+- `structure-join-sync` a host places a barracks while alone; a client that joins holds the same `placed_structures()` and every footprint cell predicts, draws and collides as on the host. The client's own `can_place_structure` says `multiplayer on`, and a forged `receive_map_params` from another client is refused with an engine error and changes nothing.
 - `structure-place-refused` each refusal reason (`water`, `tree`, `bush`, `out of map`, `overlaps another structure`, `overlaps a player`, `multiplayer on`) is returned, `place_structure` returns `-1`, and no cell changes.
 
 ## How to get to it (user POV)
 
-- Through the [starting castle](./start-castle.md) on spawn, and through the build picker for tower, castle, guard post and barracks (see [Build tower](./build-tower.md), [Build castle](./build-castle.md), [Build guard post](./build-guard-post.md), [Build barracks](./build-barracks.md)).
+- Through the [starting castle](./start-castle.md) on spawn, and through the build picker for tower, castle and barracks (see [Build tower](./build-tower.md), [Build castle](./build-castle.md), [Build barracks](./build-barracks.md)).
 
 ## Driving it with verify-flagoria helpers
 

@@ -501,7 +501,7 @@ func _capture_tower() -> void:
 	var capture: TowerCapture = _scene.get_node("World/TowerCapture")
 	capture.child_entered_tree.connect(_add_probe)
 	var cell := _world.local_to_map(_world.to_local(_walker.global_position)) + Vector2i(8, 0)
-	if _world.replace_structures([["guard_post", StructurePlacer.OWNER_NEUTRAL, cell]]) != 1:
+	if _world.replace_structures([[DefenseStats.WOOD, StructurePlacer.OWNER_NEUTRAL, cell]]) != 1:
 		_fail("tower_capture: could not set up a neutral tower")
 		return
 	var towers: Dictionary = _world._structures.towers()

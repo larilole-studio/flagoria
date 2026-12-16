@@ -6,7 +6,7 @@ Source: Scripts/mechanics/mobs/raid_director.gd
 Source: Scripts/mechanics/mobs/raid_step.gd
 Source: Scripts/mechanics/mobs/mob.gd
 
-The host can send a small group of idle mobs at the nearest player city, or at the nearest owned tower when no city is in range. On arrival they damage free-form palisades and any wooden tower, stone ballista or guard post they were sent to attack. They can capture an undefended flag the way any mob already can. Raids are enabled by default.
+The host can send a small group of idle mobs at the nearest player city, or at the nearest owned tower when no city is in range. On arrival they damage free-form palisades and any tower they were sent to attack. They can capture an undefended flag the way any mob already can. Raids are enabled by default.
 
 ## How to get to it (user POV)
 

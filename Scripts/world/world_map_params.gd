@@ -15,6 +15,9 @@ static func apply_map_params(map, p: MapGenParams) -> void:
 	map.starter_grove.clear()
 	for index in range(0, working.starter_grove.size(), 2):
 		map.starter_grove[Vector2i(working.starter_grove[index], working.starter_grove[index + 1])] = true
+	map.starter_rock = null
+	if working.starter_rock.size() == 2:
+		map.starter_rock = Vector2i(working.starter_rock[0], working.starter_rock[1])
 	map.biome_frequency = working.biome_frequency
 	map.biome_seed = working.biome_seed
 	map.biome_edge = working.biome_edge

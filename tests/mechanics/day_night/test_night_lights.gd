@@ -1,7 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Night pools (#560): energy through the day, and the mobile light cap.
 
-const KINDS: Array[String] = ["player", "castle", "tower", "guard_post"]
+const KINDS: Array[String] = ["player", "castle", "tower"]
 
 
 func _test_night_lights_energy() -> int:
@@ -78,7 +78,6 @@ func _test_night_lights_energy() -> int:
 	if (
 		NightLights.kind_of("castle") != "castle"
 		or NightLights.kind_of("tower_wood") != "tower"
-		or NightLights.kind_of("guard_post") != "guard_post"
 		or NightLights.kind_of("barracks") != ""
 	):
 		printerr("FAIL night_lights_energy kinds")
