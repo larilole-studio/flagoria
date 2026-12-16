@@ -47,7 +47,7 @@ static func _names(log: Array[AudioStream]) -> Array[String]:
 func _test_chop_tree_sounds() -> int:
 	## Each impact plays a tree_chop clip (never the same one twice in a row)
 	## with leaf_rustle, the last impact adds tree_crack, and the fall at
-	## 560 ms plays tree_fall then wood_pickup as the wood is added. All on
+	## 880 ms plays tree_fall then wood_pickup as the wood is added. All on
 	## the SFX bus, the fall on its own player.
 	print("-- test_chop_tree_sounds")
 	var fail := 0
@@ -65,19 +65,20 @@ func _test_chop_tree_sounds() -> int:
 	if got.size() != 2 or not got[0].begins_with("tree_chop_") or got[1] != "leaf_rustle_01":
 		printerr("FAIL chop_tree_sounds: first hit sounds %s" % [got])
 		fail += 1
-	run_to.call(0.47)
+	run_to.call(0.79)
 	got = _names(interaction.sfx_log)
 	if (
-		got.size() != 5
-		or not got[2].begins_with("tree_chop_")
+		got.size() != 7
+		or not got[4].begins_with("tree_chop_")
 		or got[2] == got[0]
-		or got[3] != "leaf_rustle_01"
-		or got[4] != "tree_crack_01"
+		or got[4] == got[2]
+		or got[5] != "leaf_rustle_01"
+		or got[6] != "tree_crack_01"
 	):
 		printerr("FAIL chop_tree_sounds: last hit sounds %s" % [got])
 		fail += 1
-	run_to.call(0.55)
-	if interaction.sfx_log.size() != 5 or inventory.count_of(Inventory.WOOD) != 0:
+	run_to.call(0.87)
+	if interaction.sfx_log.size() != 7 or inventory.count_of(Inventory.WOOD) != 0:
 		printerr(
 			(
 				"FAIL chop_tree_sounds: sounds or wood before the fall: %s"
@@ -85,12 +86,12 @@ func _test_chop_tree_sounds() -> int:
 			)
 		)
 		fail += 1
-	run_to.call(0.57)
+	run_to.call(0.89)
 	got = _names(interaction.sfx_log)
 	if (
-		got.size() != 7
-		or got[5] != "tree_fall_01"
-		or not got[6].begins_with("wood_pickup_")
+		got.size() != 9
+		or got[7] != "tree_fall_01"
+		or not got[8].begins_with("wood_pickup_")
 		or (
 			inventory.count_of(Inventory.WOOD)
 			!= InteractableCatalog.by_id("tree").amount_of(Inventory.WOOD)
@@ -109,13 +110,13 @@ func _test_chop_tree_sounds() -> int:
 		if node is AudioStreamPlayer2D and node.stream != null:
 			channels[node.stream.resource_path.get_file().get_basename()] = node.bus
 	if (
-		got.size() == 7
+		got.size() == 9
 		and (channels.get("tree_fall_01") != &"SFX" or channels.get(got[2]) != &"SFX")
 	):
 		printerr("FAIL chop_tree_sounds: the fall replaced the hit or left the SFX bus")
 		fail += 1
 	interaction.step_chop(1.0)
-	if interaction.sfx_log.size() != 7:
+	if interaction.sfx_log.size() != 9:
 		printerr(
 			"FAIL chop_tree_sounds: sounds after the chop ended: %s" % [_names(interaction.sfx_log)]
 		)
@@ -146,7 +147,7 @@ func _test_chop_cancel_on_death() -> int:
 	if not interaction.start_chop(tree):
 		printerr("FAIL chop_cancel_on_death: could not start chopping %s" % tree)
 		fail += 1
-	run_to.call(0.5)  # both hits landed, the fall is at 560 ms
+	run_to.call(0.82)  # all three hits landed, the fall is at 880 ms
 	health.set_health_now(0)
 	interaction.step_chop(1.0)
 	var got := _names(interaction.sfx_log)
@@ -155,7 +156,7 @@ func _test_chop_cancel_on_death() -> int:
 		or not world.has_tree(tree)
 		or inventory.count_of(Inventory.WOOD) != 0
 		or got.has("tree_fall_01")
-		or got.size() != 5
+		or got.size() != 7
 	):
 		printerr(
 			(
@@ -177,7 +178,7 @@ func _test_chop_cancel_on_death() -> int:
 			"FAIL chop_cancel_on_death: no new chop after the respawn (dead %s)" % health.is_dead()
 		)
 		fail += 1
-	interaction.step_chop(0.6)
+	interaction.step_chop(0.92)
 	if (
 		world.has_tree(tree)
 		or (

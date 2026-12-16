@@ -62,9 +62,9 @@ func _mine_rock(
 		printerr("mine: finish timed out, hits %s and target %s" % [hits, it.chop_cell])
 		return false
 	if (
-		hits != [1, 2]
+		hits != [1, 2, 3, 4]
 		or map.mineable_rock(cell)
-		or inventory.count_of(Inventory.STONE) != initial + 2
+		or inventory.count_of(Inventory.STONE) != initial + 1
 	):
 		printerr(
 			(
