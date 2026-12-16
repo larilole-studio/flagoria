@@ -135,6 +135,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Saved worlds](./saved-worlds.md)
 - [In-game menu and quit prompt](./ingame-menu.md)
 - [Admin resource grants](./admin-grant-resources.md)
+- [Asset and animation studio](./asset-studio.md)
 - [Tuning panel](./tuning-panel.md)
 - [Multiplayer tuning](./tuning-sync.md)
 - [Interact mode](./interact-mode.md)
