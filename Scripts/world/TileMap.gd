@@ -39,6 +39,7 @@ var boundary_falloff_tiles: int = 0
 var cay_trees: bool = false
 var mine_production := MineProduction.new(self)
 var sawmill_production := SawmillProduction.new(self)
+var starter_rock: Variant = null
 # predict_cell results by cell; cleared when the params change.
 var _predict_cache: Dictionary = {}
 var _tree_cuts := TreeCuts.new(self)
@@ -483,19 +484,6 @@ func resolve_player_spawn(
 	origin_cell: Vector2i = Vector2i(0, 0), max_radius: int = 192
 ) -> Vector2i:
 	return WORLD_CELL_QUERIES.resolve_player_spawn(self, origin_cell, max_radius)
-
-
-func ensure_starter_wood(origin_cell: Vector2i) -> Array[int]:
-	var cells := SpawnFinder.starter_wood_cells(self, origin_cell)
-	var coordinates: Array[int] = []
-	for cell in cells:
-		starter_grove[cell] = true
-		erase_cell(GROUND_DECOR_LAYER, cell)
-		invalidate_painted_cell(cell)
-		coordinates.append_array([cell.x, cell.y])
-	if not cells.is_empty():
-		generate_chunk(map_to_local(origin_cell))
-	return coordinates
 
 
 func spawn_spots(

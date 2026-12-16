@@ -54,7 +54,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Mob band](./mob-band.md)
 - [Night mobs](./night-mobs.md)
 - [Mob raids](./mob-raid.md)
-- [Player spawn](./player-spawn.md)
+- [Player spawn](./player-spawn.md) — clear spawn spots and starter trees and mine access on fresh default Home Islands.
 - [Characters in front of walls](./hero-wall-draw.md)
 - [Tileset and collision](./tileset-and-collision.md)
 - [Sky islands](./sky-islands.md)

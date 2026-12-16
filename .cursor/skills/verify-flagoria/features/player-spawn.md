@@ -1,10 +1,20 @@
 # Player spawn
 
-Drive: not player-facing
+Drive: drives/starter_supply.gd
+Source: Scripts/world/starter_supply.gd
+Source: Scripts/world/MapGenParams.gd
+Source: Scripts/world/world_map_params.gd
+Source: Scripts/world/world_chunks.gd
 
 The map node delegates `resolve_player_spawn` to `Scripts/world/world_cell_queries.gd`, which caches the result and uses `Scripts/world/spawn_finder.gd` for the search.
 
 Players spawn on walkable land from which they can reach at least 200 clear cells, so they never start in water or boxed in by trees.
+
+Fresh default Home Island starts top up toward ten standing trees that can be
+harvested from within 12 walking steps of the gate. The host prefers an existing
+mine site and adds one live rock if the area has a suitable empty plot. The
+search leaves access to the castle and reserves room for a separate sawmill
+when terrain allows. Existing saves keep their stored resource layout.
 
 ## Sub-features
 
@@ -23,6 +33,13 @@ Players spawn on walkable land from which they can reach at least 200 clear cell
 Time cost: `-- test_spawn_late_join` starts one Godot process per joiner on a dedicated server and on a listen host, ~12 s alone with `--only=` (the join check waits up to 2 s for copies to match after the server spots land; the respawn check still waits up to 10 s); the other spawn tests together ~2 s (`test_spawn_reachable` ~1.5 s over ~104 maps including high-water; `test_spawn_fallback_warns` ~0.1 s).
 
 - **Proof.** Each header `-- test_spawn_on_land`, `-- test_spawn_reachable`, `-- test_spawn_fallback_warns`, `-- test_player_spawn_no_missing_nodes`, `-- test_spawn_radius_no_overlap`, `-- test_spawn_full_area_searches_outward`, `-- test_spawn_late_join` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
+
+- **Starter supply proof.** `test_default_starter_supply` hosts three fixed seeds
+  and repeats the sparse seed. It checks reachable trees, both producer sites,
+  and continued access from the gate.
+- **Expected drive screens.** `starter-supply` shows seed 42 at the castle gate
+  with the nearby rock and trees. `starter-mine-preview` shows the mine aimed
+  beside the live rock with only the wood price still due.
 
 ## Gotchas
 

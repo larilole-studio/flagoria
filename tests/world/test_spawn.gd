@@ -493,3 +493,112 @@ func _test_home_island_width() -> int:
 	if failures == 0:
 		print("PASS test_home_island_width")
 	return failures
+
+
+func _test_default_starter_supply() -> int:
+	print("-- test_default_starter_supply")
+	var map_gen := root.get_node("MapGen")
+	var previous: MapGenParams = map_gen.params
+	var failures := 0
+	var first := {}
+	for scenario in [[11, false], [42, false], [99, false], [42, false], [42, true]]:
+		var seed_value: int = scenario[0]
+		var load_existing: bool = scenario[1]
+		var params := MapGenParams.make_world_defaults()
+		params.altitude_seed = seed_value
+		params.moisture_seed = seed_value + 1
+		params.temperature_seed = seed_value + 2
+		params.items_seed = seed_value + 3
+		params.biome_seed = seed_value + 4
+		if load_existing:
+			var save_name := "starter_supply_existing"
+			var path := MapSave.path_for(save_name)
+			if map_gen.save_world(WorldSave.new(params), save_name)["error"] != "":
+				printerr("FAIL starter supply: could not write the existing world fixture")
+				failures += 1
+				continue
+			var error: String = map_gen.load_map_inputs(path)
+			DirAccess.remove_absolute(path)
+			if error != "":
+				printerr("FAIL starter supply: could not load the existing world fixture")
+				failures += 1
+				continue
+			params = map_gen.params
+		var scene = MAIN_SCENE.instantiate()
+		root.add_child(scene)
+		if scene.setup_server(params, _free_udp_port()) != OK:
+			printerr("FAIL starter supply: could not host seed %d" % seed_value)
+			failures += 1
+		elif load_existing:
+			if scene.world_params.to_dict() != params.to_dict():
+				printerr("FAIL starter supply: existing world generation inputs changed")
+				failures += 1
+		else:
+			var world: TileMap = scene.get_node("World/worldMap")
+			var spawn: Vector2i = world.resolve_player_spawn()
+			var nearby := _starter_supply_nearby(world, spawn)
+			var placer := ConstructionPlacer.new(world)
+			var mines: Array[Vector2i] = []
+			var sawmills: Array[Vector2i] = []
+			for cell: Vector2i in nearby:
+				if placer.can_place_geometry(BuildCosts.MINE, [cell]).is_empty():
+					mines.append(cell)
+				if placer.can_place_geometry(BuildCosts.SAWMILL, [cell]).is_empty():
+					sawmills.append(cell)
+			var separate_sites := _starter_supply_sites_fit(placer, mines, sawmills)
+			var trees := {}
+			for cell: Vector2i in nearby:
+				for offset in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+					if world.has_tree(cell + offset, true):
+						trees[cell + offset] = true
+			var reach: int = world.reachable_clear_cells(spawn).size()
+			print(
+				(
+					"starter supply seed %d: %d trees, %d mine sites, %d sawmill sites, reach=%d"
+					% [seed_value, trees.size(), mines.size(), sawmills.size(), reach]
+				)
+			)
+			if trees.size() < 10 or not separate_sites or reach < 200:
+				printerr("FAIL starter supply: seed %d has an incomplete opening" % seed_value)
+				failures += 1
+			var current: Dictionary = scene.world_params.to_dict()
+			if first.has(seed_value) and first[seed_value] != current:
+				printerr("FAIL starter supply: seed %d changed on repeat" % seed_value)
+				failures += 1
+			first[seed_value] = current
+		scene.queue_free()
+		await process_frame
+		root.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	map_gen.params = previous
+	return failures
+
+
+func _starter_supply_sites_fit(
+	placer: ConstructionPlacer, mines: Array[Vector2i], sawmills: Array[Vector2i]
+) -> bool:
+	for mine in mines:
+		var mine_cells := placer.footprint_of(BuildCosts.MINE, mine)
+		mine_cells.append(mine)
+		for sawmill in sawmills:
+			var sawmill_cells := placer.footprint_of(BuildCosts.SAWMILL, sawmill)
+			sawmill_cells.append(sawmill)
+			if not sawmill_cells.any(func(cell: Vector2i) -> bool: return mine_cells.has(cell)):
+				return true
+	return false
+
+
+func _starter_supply_nearby(world: TileMap, spawn: Vector2i) -> Dictionary:
+	var seen := {spawn: 0}
+	var queue: Array[Vector2i] = [spawn]
+	var head := 0
+	while head < queue.size():
+		var cell := queue[head]
+		head += 1
+		if seen[cell] == 12:
+			continue
+		for offset in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			var next: Vector2i = cell + offset
+			if not seen.has(next) and world.is_clear_ground(next):
+				seen[next] = seen[cell] + 1
+				queue.append(next)
+	return seen
