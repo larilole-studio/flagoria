@@ -230,12 +230,12 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 					return (
 						distance > Interaction.REACH + Interaction.REACH_SLACK + 64
 						and distance < Interaction.REACH + Interaction.REACH_SLACK + 144
-						and placer.can_place_geometry(BuildCosts.GUARD_POST, [cell]).is_empty()
+						and placer.can_place_geometry(BuildCosts.BARRACKS, [cell]).is_empty()
 						and world.is_clear_ground(cell + Vector2i.DOWN * 2)
 					)
 			)
 			if land == null:
-				_place_error = "no out-of-range guard post site"
+				_place_error = "no out-of-range barracks site"
 				_demolition_stage = "failed"
 				return
 			_demolition_origin = me.global_position
@@ -243,14 +243,14 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 			me.global_position = interaction.cell_center(land + Vector2i.DOWN * 2)
 			_demolition_stage = "far"
 		["far", "build"]:
-			inventory.add(Inventory.WOOD, 16)
-			inventory.add(Inventory.STONE, 6)
+			inventory.add(Inventory.WOOD, 22)
+			inventory.add(Inventory.STONE, 10)
 			requests.demolish(towers[peer])
-			# Same reliable channel: applying the guard post proves the earlier
+			# Same reliable channel: applying the barracks proves the earlier
 			# out-of-range request was handled before we read the balances.
-			requests.place(BuildCosts.GUARD_POST, [_demolition_site])
-			_demolition_stage = "guard"
-		["guard", "wall"]:
+			requests.place(BuildCosts.BARRACKS, [_demolition_site])
+			_demolition_stage = "barracks"
+		["barracks", "wall"]:
 			var placer := ConstructionPlacer.new(world)
 			var wall: Variant = _search(
 				world,
@@ -271,10 +271,10 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 		["wall", "remove wall"]:
 			requests.demolish(_demolition_wall)
 			_demolition_stage = "wall removed"
-		["wall removed", "remove guard"]:
+		["wall removed", "remove barracks"]:
 			requests.demolish(_demolition_site)
-			_demolition_stage = "guard removed"
-		["guard removed", "return"]:
+			_demolition_stage = "barracks removed"
+		["barracks removed", "return"]:
 			me.global_position = _demolition_origin
 			_demolition_stage = "near"
 		["near", "remove tower"]:
@@ -298,7 +298,7 @@ func _demolition_snapshot(main, world) -> Dictionary:
 			positions[str(body.name)] = [body.global_position.x, body.global_position.y]
 	var footprints := {}
 	for placement: Dictionary in world.placed_structures().values():
-		if placement["name"] not in ["tower_wood", "guard_post"]:
+		if placement["name"] not in ["tower_wood", "barracks"]:
 			continue
 		var anchor: Vector2i = placement["anchor"]
 		var cells: Array[Vector2i] = world.structure_placement_at(anchor)["cells"]

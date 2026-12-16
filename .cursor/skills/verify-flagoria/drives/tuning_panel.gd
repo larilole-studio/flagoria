@@ -23,7 +23,7 @@ const WINDOW_SIZE := Vector2i(2400, 1080)
 const SCREEN_MARGIN := 12.0
 const MARGIN_TOLERANCE := 1.0
 const ROW_COUNTS := {
-	ECONOMY + "Buildingcosts": 12,
+	ECONOMY + "Buildingcosts": 10,
 	ECONOMY + "Mine": 2,
 	ECONOMY + "Sawmill": 2,
 	ECONOMY + "Handmining": 2,
@@ -33,7 +33,7 @@ const ROW_COUNTS := {
 	COMBAT + "Movement": 2,
 	COMBAT + "Bomb": 5,
 	COMBAT + "Command": 3,
-	COMBAT + "Buildings": 8,
+	COMBAT + "Buildings": 7,
 	WORLD + "Visuals": 3,
 }
 
