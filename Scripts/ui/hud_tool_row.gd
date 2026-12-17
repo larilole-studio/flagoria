@@ -6,6 +6,8 @@ extends Node
 ## Customize HUD can move these controls and the tool wheel. Layout follows
 ## viewport and visibility changes. A dedicated host builds no tool wheel.
 
+signal interact_requested(enabled: bool)
+
 const ToolWheelScript := preload("res://Scripts/ui/tool_wheel.gd")
 
 const CANVAS_SIZE := Vector2(480, 270)
@@ -34,12 +36,19 @@ func _ready() -> void:
 	call_deferred("_bind_relayout")
 
 
+func follow_mode(mode: int) -> void:
+	var wheel := get_parent().get_node_or_null("ToolWheel") as ToolWheel
+	if wheel != null:
+		wheel.follow_mode(mode)
+
+
 func _add_wheel() -> void:
 	var layer := get_parent()
 	if layer == null or layer.get_node_or_null("ToolWheel") != null:
 		return
 	var wheel := ToolWheelScript.new()
 	wheel.name = "ToolWheel"
+	wheel.interact_requested.connect(interact_requested.emit)
 	layer.add_child(wheel)
 	_layout()
 
