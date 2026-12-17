@@ -4,6 +4,8 @@ Source: Scripts/ui/asset_studio.gd
 Source: Scripts/ui/studio_hero_preview.gd
 Source: Scripts/ui/studio_timeline.gd
 Source: Scripts/ui/studio_mob_preview.gd
+Source: Scripts/ui/studio_projectile_stage.gd
+Source: Scripts/ui/studio_projectile_controls.gd
 
 # Asset and animation studio
 
@@ -24,3 +26,9 @@ rate and attack timings update playback immediately. Contact mobs show the
 contact and recovery interval. Spitters show wind-up, release and recovery.
 The drive captures `spitter-preview-wind-up`, `spitter-preview-recovery` and
 `spitter-preview-edited` after changing the local draft.
+
+Choose Bomb throw, Spitter shot or Tower bolt to preview motion at a target
+distance. The stage shows the shipped flight art, bomb fuse, and impact
+effects. The cue list gives release, arrival or range limit, and effect end.
+The drive changes bomb target distance and captures flight, fuse and blast,
+then captures the spitter and tower impact effects.
