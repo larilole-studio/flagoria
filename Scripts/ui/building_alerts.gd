@@ -2,7 +2,6 @@ class_name BuildingAlerts
 extends Control
 ## Short-lived owner-only alerts shared by the HUD minimap and parchment map.
 
-const WorldMap := preload("res://Scripts/world/TileMap.gd")
 const ALERT_SECONDS := 5.0
 const MAP_SIZE := Vector2(108, 56)
 const MAP_TOP := Vector2(2, 14)
@@ -17,36 +16,13 @@ var _alerts := {}
 var _latest := 0
 
 @onready var _chart: MapChart = $"../MapChart"
-@onready var _map: WorldMap = $"../../World/worldMap"
-@onready var _health: BuildingHealth = $"../../World/BuildingHealth"
 
 
 func _ready() -> void:
-	_health.building_damaged.connect(_on_damaged)
 	_chart.chart_cleared.connect(clear)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	clear()
-
-
-func _on_damaged(id: int, owner: int, _hp: int) -> void:
-	if not multiplayer.is_server() or owner < 1:
-		return
-	var placement := _map._structures.placement_details(id)
-	if placement.is_empty():
-		return
-	var cell: Vector2i = placement["anchor"]
-	var building: String = placement["name"]
-	if owner == multiplayer.get_unique_id():
-		record_alert(id, cell, building)
-	elif owner in multiplayer.get_peers():
-		receive_alert.rpc_id(owner, id, cell, building)
-
-
-@rpc("authority", "call_remote", "reliable")
-func receive_alert(id: int, cell: Vector2i, building: String) -> void:
-	if multiplayer.get_remote_sender_id() == 1:
-		record_alert(id, cell, building)
 
 
 func record_alert(id: int, cell: Vector2i, building: String) -> void:

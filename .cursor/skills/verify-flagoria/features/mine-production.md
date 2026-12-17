@@ -1,6 +1,7 @@
 # Produce stone at placed mines
 
 Drive: drives/mine_production.gd
+Source: Scripts/ui/production_upgrade_popup.gd
 Source: Scripts/mechanics/structures/mine_production.gd
 Source: Scripts/mechanics/tuning/tuning.gd
 Source: Scripts/mechanics/structures/building_levels.gd
@@ -60,3 +61,5 @@ saved with the world and sent to joining peers.
 The menu pairs HUD resource icons with the numeric upgrade price and production rates.
 
 The production drive checks the anchored tooltip with funds and with a visible, disabled Upgrade action when funds are short. The shared bounds assertion checks the card and action at the building and exercises the layout at all four viewport corners. Review display evidence at 1920×1080, 2400×1080, 960×540, and portrait 1080×1920.
+
+The `test_place_mine_sync` scenario requests a production upgrade as the client and checks the level and debit on both peers.
