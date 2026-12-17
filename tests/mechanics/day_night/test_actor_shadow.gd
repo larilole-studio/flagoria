@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://tests/helpers/test_helpers.gd"
 
 const ACTOR_SCENES := [
 	preload("res://Scripts/player/character_body_2d.tscn"),
