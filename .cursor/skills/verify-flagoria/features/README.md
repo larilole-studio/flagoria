@@ -137,6 +137,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Admin resource grants](./admin-grant-resources.md)
 - [Asset and animation studio](./asset-studio.md)
 - [Portrait asset studio](./studio-phone.md)
+- [Save a studio draft to the checkout](./studio-checkout.md)
 - [Tuning panel](./tuning-panel.md)
 - [Multiplayer tuning](./tuning-sync.md)
 - [Interact mode](./interact-mode.md)

@@ -248,6 +248,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/studio_phone_layout.gd`
 - `Scripts/ui/studio_projectile_controls.gd`
 - `Scripts/ui/studio_projectile_stage.gd`
+- `Scripts/ui/studio_source_save.gd`
 - `Scripts/ui/studio_timeline.gd`
 - `Scripts/ui/tool_wheel.gd`
 - `Scripts/ui/trader_panel.gd`

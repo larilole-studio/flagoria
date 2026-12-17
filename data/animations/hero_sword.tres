@@ -1,4 +1,4 @@
-[gd_resource type="AnimationLibrary" load_steps=10 format=3]
+[gd_resource type="AnimationLibrary" format=3]
 
 [sub_resource type="Animation" id="Animation_6rkj1"]
 length = 0.001
@@ -261,13 +261,13 @@ tracks/0/keys = {
 
 [resource]
 _data = {
-"RESET": SubResource("Animation_6rkj1"),
-"attackDown": SubResource("Animation_g3yr1"),
-"attackLeft": SubResource("Animation_ok5aq"),
-"attackRight": SubResource("Animation_ldp8c"),
-"attackUp": SubResource("Animation_7mjj8"),
-"walkDown": SubResource("Animation_tiykf"),
-"walkLeft": SubResource("Animation_idwdw"),
-"walkRight": SubResource("Animation_8d48m"),
-"walkUp": SubResource("Animation_tfru3")
+&"RESET": SubResource("Animation_6rkj1"),
+&"attackDown": SubResource("Animation_g3yr1"),
+&"attackLeft": SubResource("Animation_ok5aq"),
+&"attackRight": SubResource("Animation_ldp8c"),
+&"attackUp": SubResource("Animation_7mjj8"),
+&"walkDown": SubResource("Animation_tiykf"),
+&"walkLeft": SubResource("Animation_idwdw"),
+&"walkRight": SubResource("Animation_8d48m"),
+&"walkUp": SubResource("Animation_tfru3")
 }

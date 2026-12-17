@@ -3,23 +3,11 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/mobs/mob_timing.gd" id="1_timing"]
 [ext_resource type="Script" path="res://Scripts/mechanics/mobs/mob_animation_cadence.gd" id="2_cadence"]
 
-[sub_resource type="Resource" id="Cadence_walk"]
-script = ExtResource("2_cadence")
-row = 0
-frames = 4
-fps = 5.0
-
 [sub_resource type="Resource" id="Cadence_attack"]
 script = ExtResource("2_cadence")
 row = 4
 frames = 4
 fps = 5.0
-
-[sub_resource type="Resource" id="Cadence_idle"]
-script = ExtResource("2_cadence")
-row = 8
-frames = 2
-fps = 2.5
 
 [sub_resource type="Resource" id="Cadence_hurt"]
 script = ExtResource("2_cadence")
@@ -27,13 +15,24 @@ row = 12
 frames = 2
 fps = 10.0
 
+[sub_resource type="Resource" id="Cadence_idle"]
+script = ExtResource("2_cadence")
+row = 8
+frames = 2
+fps = 2.5
+
+[sub_resource type="Resource" id="Cadence_walk"]
+script = ExtResource("2_cadence")
+frames = 4
+fps = 5.0
+
 [resource]
 script = ExtResource("1_timing")
 animations = Dictionary[String, ExtResource("2_cadence")]({
-"walk": SubResource("Cadence_walk"),
 "attack": SubResource("Cadence_attack"),
+"hurt": SubResource("Cadence_hurt"),
 "idle": SubResource("Cadence_idle"),
-"hurt": SubResource("Cadence_hurt")
+"walk": SubResource("Cadence_walk")
 })
 contact_pause = 0.6
 spitter_windup = 0.7

@@ -30,6 +30,7 @@ const FIELDS := {
 
 var stage: Stage
 var draft: Resource
+var source_path: String
 var _shot := Stage.Shot.BOMB
 
 @onready var distance: SpinBox = $Distance
@@ -46,10 +47,13 @@ func show_shot(type: Stage.Shot) -> void:
 	match type:
 		Stage.Shot.BOMB:
 			draft = stage.bomb
+			source_path = BombShot.TIMING.resource_path
 		Stage.Shot.SPIT:
 			draft = stage.spit
+			source_path = MobSpitProjectile.TIMING.resource_path
 		Stage.Shot.BOLT:
 			draft = stage.bolt
+			source_path = TowerGuns.TIMING.resource_path
 	distance.set_value_no_signal(DEFAULT_DISTANCE[type])
 	for child in fields.get_children():
 		fields.remove_child(child)
@@ -69,6 +73,21 @@ func show_shot(type: Stage.Shot) -> void:
 		field.value = draft.get(property)
 		fields.add_child(field)
 		field.value_changed.connect(_change_property.bind(property))
+	_refresh()
+
+
+func reload_draft(value: Resource) -> void:
+	match _shot:
+		Stage.Shot.BOMB:
+			stage.bomb = value as BombTiming
+		Stage.Shot.SPIT:
+			stage.spit = value as SpitTiming
+		Stage.Shot.BOLT:
+			stage.bolt = value as BoltTiming
+	draft = value
+	for property: StringName in FIELDS[_shot]:
+		var field := fields.get_node(NodePath(property)) as SpinBox
+		field.set_value_no_signal(draft.get(property))
 	_refresh()
 
 
