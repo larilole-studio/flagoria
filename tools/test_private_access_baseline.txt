@@ -3,7 +3,6 @@
 1 tests/castle_sync_probe.gd
 3 tests/combat/test_combat_sfx.gd
 3 tests/cut_sync_probe.gd
-1 tests/dedicated_play_probe.gd
 2 tests/docker_publish_probe.gd
 3 tests/helpers/test_helpers.gd
 1 tests/land_score_probe.gd
