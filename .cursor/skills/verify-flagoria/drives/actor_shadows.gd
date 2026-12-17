@@ -57,7 +57,10 @@ func run() -> void:
 		shadows.append(mob.get_node("GroundShadow"))
 	var clock := root.get_node("DayNight")
 	clock.set_process(false)
-	for phase: String in ["day", "dusk", "night"]:
+	step("day")
+	clock.seek_phase("day")
+	await snapshot("day")
+	for phase: String in ["dusk", "night"]:
 		step(phase)
 		clock.seek_phase(phase)
 		await snapshot(phase)
