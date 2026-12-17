@@ -187,5 +187,4 @@ A named save supplied with `--params` restores its world edits, clock, and playe
 progress along with its generation inputs. Start the server with
 `--save-as=world-name` to capture its current world on a graceful shutdown.
 The output is `user://saves/world-name.json`. Use that output as the next
-`--params` file to resume the world. The input file stays available as a
-separate preset.
+`--params` file to resume the world.

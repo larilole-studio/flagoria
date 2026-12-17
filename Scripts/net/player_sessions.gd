@@ -15,6 +15,7 @@ const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
+var local_chart := ExploredMap.new()
 var _crypto := Crypto.new()
 var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
@@ -26,8 +27,6 @@ var _admin_profiles: Array[String] = []
 var _admin_peers := PackedInt32Array()
 var _join_name := ""
 var _owners: Dictionary[int, int] = {}
-var local_chart := ExploredMap.new()
-
 var _peer_charts: Dictionary[int, ExploredMap] = {}
 var _joining_chart := {}
 var _next_owner := OwnedState.FIRST_DORMANT_OWNER
