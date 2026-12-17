@@ -151,6 +151,7 @@ func _show_preview(sword: bool, mob: String, shot := -1) -> void:
 		_set_source(MobCatalog.TIMING.resource_path, mob_controls.draft)
 	elif projectile:
 		projectile_controls.show_shot(shot)
+		_set_source(projectile_controls.source_path, projectile_controls.draft)
 
 
 func _scrub(seconds: float) -> void:
@@ -203,8 +204,10 @@ func _save_draft() -> void:
 	if restored is AnimationLibrary:
 		hero.reload_draft(restored)
 		_preview_direction(_direction)
+	elif restored is MobTiming:
+		mob_controls.reload_draft(restored)
 	else:
-		mob_controls.reload_draft(restored as MobTiming)
+		projectile_controls.reload_draft(restored)
 	save_status.text = "Saved and reloaded " + _source.get_file()
 	save_status.show()
 

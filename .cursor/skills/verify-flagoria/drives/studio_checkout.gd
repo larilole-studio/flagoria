@@ -27,7 +27,14 @@ func run() -> void:
 	step("restore the original swing duration")
 	await _step_duration(studio.swing_duration, false)
 	await click(SAVE)
-	done(saved and _check_saved(studio, 0.20) and await _save_mob(studio))
+	done(
+		(
+			saved
+			and _check_saved(studio, 0.20)
+			and await _save_mob(studio)
+			and await _save_bomb(studio)
+		)
+	)
 
 
 func _check_saved(studio: AssetStudio, expected: float) -> bool:
@@ -63,6 +70,44 @@ func _save_mob(studio: AssetStudio) -> bool:
 	await click(SAVE)
 	timing = ResourceLoader.load(source, "", ResourceLoader.CACHE_MODE_IGNORE) as MobTiming
 	return saved and timing != null and is_equal_approx(timing.contact_pause, 0.6)
+
+
+func _save_bomb(studio: AssetStudio) -> bool:
+	step("save and reload a projectile draft")
+	await click(STUDIO + "/Margin/Rows/Body/Browser/Filter")
+	for letter in "bomb":
+		var key := InputEventKey.new()
+		key.keycode = letter.to_upper().unicode_at(0)
+		key.unicode = letter.unicode_at(0)
+		key.pressed = true
+		Input.parse_input_event(key)
+		await process_frame
+		key = key.duplicate()
+		key.pressed = false
+		Input.parse_input_event(key)
+		await process_frame
+	if studio.preview_title.text != "Bomb throw":
+		return false
+	var controls = studio.projectile_controls
+	var field := controls.fields.get_node("speed") as SpinBox
+	var source := BombShot.TIMING.resource_path
+	await _step_duration(field, true)
+	await click(SAVE)
+	var bomb := ResourceLoader.load(source, "", ResourceLoader.CACHE_MODE_IGNORE) as BombTiming
+	var saved := (
+		bomb != null
+		and is_equal_approx(bomb.speed, 401.0)
+		and controls.draft == studio.projectile_stage.bomb
+		and controls.draft != BombShot.TIMING
+		and is_equal_approx(controls.draft.speed, 401.0)
+		and _only_source_changed(source)
+	)
+	if saved:
+		await snapshot("checkout-projectile-saved")
+	await _step_duration(field, false)
+	await click(SAVE)
+	bomb = ResourceLoader.load(source, "", ResourceLoader.CACHE_MODE_IGNORE) as BombTiming
+	return saved and bomb != null and is_equal_approx(bomb.speed, 400.0)
 
 
 func _only_source_changed(source: String) -> bool:

@@ -4,6 +4,9 @@ extends RefCounted
 const SOURCES := [
 	"res://data/animations/hero_sword.tres",
 	"res://data/mobs/mob_timing.tres",
+	"res://data/projectiles/bomb.tres",
+	"res://data/projectiles/spit.tres",
+	"res://data/projectiles/tower_bolt.tres",
 ]
 
 
@@ -64,6 +67,26 @@ static func _valid(draft: Resource) -> bool:
 		return _valid_mob(draft)
 	if draft is AnimationLibrary:
 		return _valid_sword(draft)
+	if draft is BombTiming:
+		return (
+			draft.min_flight_seconds <= draft.max_flight_seconds
+			and _positive(
+				[
+					draft.speed,
+					draft.max_range,
+					draft.min_flight_seconds,
+					draft.max_flight_seconds,
+					draft.arc_height,
+					draft.fuse_seconds,
+					draft.cooldown_seconds,
+					draft.blast_seconds,
+				]
+			)
+		)
+	if draft is SpitTiming:
+		return _positive([draft.speed, draft.flight_range, draft.impact_seconds])
+	if draft is BoltTiming:
+		return _positive([draft.speed, draft.max_flight_seconds, draft.impact_seconds])
 	return false
 
 
