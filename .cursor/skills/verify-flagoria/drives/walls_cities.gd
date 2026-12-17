@@ -3,6 +3,8 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## A client closes a wall loop around a tower. Snapshots: wall-tool,
 ## host-city. The client writes client-city.png in the same evidence dir.
 
+const FixtureCredit := preload("res://tests/helpers/fixture_credit.gd")
+
 const CLIENT_JOIN_S := 40.0
 const CLIENT_SHOT_S := 25.0
 
@@ -17,6 +19,8 @@ func run() -> void:
 	mobs.clear_mobs()
 	mobs.set_physics_process(false)
 	var evidence := OS.get_environment("VERIFY_EVIDENCE_DIR")
+	if not evidence.is_empty():
+		process_frame.connect(FixtureCredit.apply_pending.bind(current_scene, evidence))
 	var client_out := evidence.path_join("client.json") if evidence != "" else ""
 	var shot := evidence.path_join("client-city.png") if evidence != "" else ""
 	step("client-join")
