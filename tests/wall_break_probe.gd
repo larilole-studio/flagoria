@@ -51,10 +51,9 @@ func _run() -> void:
 
 
 func _prepare_break(main, world, me: Node2D) -> String:
-	var inventory: Inventory = main.get_node("Inventory")
 	var requests = main.get_node("World/StructureRequests")
 	var interaction: Interaction = main.get_node("World/Interaction")
-	inventory.add(Inventory.WOOD, 4)
+	await fund_fixture(main, Vector2i(4, 0))
 	if not await wait_for_state(func() -> bool: return _has_castle(world), 15000):
 		return "no castle on the map"
 	world.generate_chunk(world.map_to_local(world.resolve_player_spawn()))

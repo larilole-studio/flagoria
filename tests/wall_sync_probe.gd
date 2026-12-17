@@ -102,13 +102,13 @@ func _do_place(main, world, me: Node2D, mode: String) -> String:
 		if error.is_empty() and mode == "upgrade":
 			return await _upgrade_wall(main, world, inventory, requests)
 		return error
-	return await _place_city(main, world, me, inventory, requests, interaction, mode)
+	return await _place_city(main, world, me, requests, interaction, mode)
 
 
 func _place_one_wall(
 	main, world, me: Node2D, inventory: Inventory, requests, interaction: Interaction
 ) -> String:
-	inventory.add(Inventory.WOOD, 4)
+	await fund_fixture(main, Vector2i(4, 0))
 	var shore := _find_shore(world)
 	if shore.is_empty():
 		return "no reachable water cell"
@@ -191,7 +191,7 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 		or inventory.count_of(Inventory.STONE) != 0
 	):
 		return "unaffordable upgrade did not preserve the damaged wall and stone"
-	inventory.add(Inventory.STONE, 4)
+	await fund_fixture(main, Vector2i(0, 4))
 	if (
 		not requests.place(BuildCosts.WALL_UPGRADE, [target])
 		or not await wait_for_state(
@@ -201,7 +201,7 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 		)
 	):
 		return "the host did not upgrade and charge the wall"
-	inventory.add(Inventory.STONE, 4)
+	await fund_fixture(main, Vector2i(0, 4))
 	if not requests.place(BuildCosts.WALL_UPGRADE, [target]) or not await wait_for_round_trip(main):
 		return "could not send a repeat upgrade request"
 	if world.wall_hp(target) != 8 or inventory.count_of(Inventory.STONE) != 4:
@@ -210,13 +210,13 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 
 
 func _place_city(
-	main, world, me: Node2D, inventory: Inventory, requests, interaction: Interaction, mode: String
+	main, world, me: Node2D, requests, interaction: Interaction, mode: String
 ) -> String:
 	## Map seed is fixed by the test (seed 11). Each place waits until the host
 	## has this body, then until that place is on the map. No wall-clock sleep:
 	## a short sleep raced the position sync and a rejected place then burned
 	## the 8 s apply bound.
-	inventory.add(Inventory.WOOD, 80)
+	await fund_fixture(main, Vector2i(80, 0))
 	var spot: Dictionary = _ring_spot(world)
 	if spot.is_empty():
 		return "no 5x5 clear ring"
