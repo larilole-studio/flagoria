@@ -1,6 +1,5 @@
 extends "res://tests/helpers/test_helpers.gd"
 
-const OwnedState := preload("res://Scripts/net/owned_state.gd")
 const DORMANT := 2147483654
 const RETURNING := 42
 
@@ -27,7 +26,7 @@ func _test_restart_owner_rebind() -> int:
 			]
 		)
 	)
-	var changed := OwnedState.rebind_map(world, DORMANT, RETURNING)
+	var changed: bool = world.rebind_world_owner(DORMANT, RETURNING)
 	var placements: Dictionary = world.placed_structures()
 	var castle: Dictionary = placements.get(37, {})
 	var tower: Dictionary = placements.get(38, {})

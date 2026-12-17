@@ -92,6 +92,8 @@ echo "== Player-path drive lint (tools/drive_lint.py) =="
 python3 "$ROOT/tools/drive_lint.py" --self-test
 python3 "$ROOT/tools/drive_lint.py"
 
+python3 "$ROOT/tools/world_boundary_lint.py"
+
 echo "== Architecture inventory (tools/architecture_inventory.py) =="
 python3 "$ROOT/tools/architecture_inventory.py" --self-test
 python3 "$ROOT/tools/architecture_inventory.py" --check
