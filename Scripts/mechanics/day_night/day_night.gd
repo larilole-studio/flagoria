@@ -17,6 +17,7 @@ const CYCLE_SECONDS := 600.0
 ## messages, so it stays within one tint step of the host.
 const SYNC_SECONDS := 0.25
 
+const ACTOR_SHADOW_MATERIAL := preload("res://art/day_night/actor_shadow_material.tres")
 const SHADOW_NIGHT_OPACITY := 0.25
 const SHADOW_WEIGHT_STEP := 1.0 / 64.0
 
@@ -258,6 +259,7 @@ func _apply_tint() -> void:
 	var opacity := lerpf(1.0, SHADOW_NIGHT_OPACITY, weight)
 	if opacity != _shadow_opacity:
 		_shadow_opacity = opacity
+		ACTOR_SHADOW_MATERIAL.set_shader_parameter("opacity", opacity)
 		shadow_opacity_changed.emit(opacity)
 
 	## Setting the colour every frame dirties the canvas. Headless hosts that

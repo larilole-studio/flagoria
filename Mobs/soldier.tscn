@@ -1,7 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Scripts/mechanics/npcs/soldier.gd" id="1_soldier"]
 [ext_resource type="Script" path="res://Scripts/audio/mob_sfx.gd" id="2_sfx"]
+
+[ext_resource type="PackedScene" path="res://art/day_night/actor_shadow.tscn" id="ground_shadow"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
 size = Vector2(12, 10)
@@ -35,6 +37,8 @@ properties/7/replication_mode = 2
 [node name="Soldier" type="Node2D"]
 texture_filter = 1
 script = ExtResource("1_soldier")
+
+[node name="GroundShadow" parent="." instance=ExtResource("ground_shadow")]
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1

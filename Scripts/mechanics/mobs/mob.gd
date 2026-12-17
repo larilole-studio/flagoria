@@ -93,6 +93,7 @@ var _raid_cool := 0.0
 var _raid_strikes: Array[Vector2i] = []
 static var _default_player_box := Rect2()  ## from PLAYER_SCENE, read once
 
+@onready var ground_shadow: Sprite2D = $GroundShadow
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var puff: Sprite2D = $Puff
 @onready var hurt_box: Area2D = $HurtBox
@@ -140,6 +141,7 @@ func _process(delta: float) -> void:
 	if _world and _world.local_to_map(position) != _chart_cell:
 		update_chart_visibility()
 	var puffing := state == State.DYING and anim_time >= HURT_TIME
+	ground_shadow.visible = not puffing
 	sprite.visible = not puffing
 	puff.visible = puffing
 	if puffing:
@@ -158,6 +160,8 @@ func _set_sprite_art() -> void:
 		sprite.vframes = 1
 		sprite.position.y = -11.0
 	sprite.texture = MobCatalog.sheet(mob_type)
+	if mob_type == MobCatalog.TRADER:
+		ground_shadow.scale = Vector2(1.7, 1.0)
 
 
 func _standing_body_rect() -> Rect2:

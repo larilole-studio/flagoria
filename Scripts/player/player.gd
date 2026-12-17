@@ -21,6 +21,7 @@ var _last_land_position := Vector2.INF
 @onready var weapon = $weapon
 @onready var combat_sfx: CombatSfx = $CombatSfx
 @onready var health: PlayerHealth = $Health
+@onready var ground_shadow: Sprite2D = $GroundShadow
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var chop_sprite: Sprite2D = $ChopSprite
 @onready var sword: Area2D = $weapon/sword
@@ -103,7 +104,8 @@ func _ready():
 
 func _process(_delta):
 	# Hidden while dead; blinks while invulnerable after a hit or a respawn.
-	sprite.visible = not health.is_dead() and not chop_sprite.visible
+	ground_shadow.visible = not health.is_dead()
+	sprite.visible = ground_shadow.visible and not chop_sprite.visible
 	var faded := health.is_invulnerable() and (Time.get_ticks_msec() / BLINK_PERIOD_MS) % 2 == 1
 	sprite.modulate.a = 0.3 if faded else 1.0
 	chop_sprite.modulate.a = sprite.modulate.a

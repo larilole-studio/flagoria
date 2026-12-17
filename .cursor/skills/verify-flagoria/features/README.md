@@ -62,6 +62,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Biomes](./biomes.md)
 - [Reed Marsh](./reed-marsh.md) — connected swamp shallows, mossy banks and sparse rushes.
 - [Day and night](./day-night.md)
+- [Actor contact shadows](./actor-shadows.md) — shared phase opacity for the hero, mobs and formations.
 - [Night lights](./night-lights.md)
 - [Map save files](./map-save.md)
 - [Object removals save](./object-removals-save.md)

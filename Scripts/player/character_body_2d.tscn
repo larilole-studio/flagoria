@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://4h3b7gksl7a1"]
+[gd_scene load_steps=13 format=3 uid="uid://4h3b7gksl7a1"]
 
 [ext_resource type="Script" path="res://Scripts/player/player.gd" id="1_npi18"]
 [ext_resource type="Texture2D" uid="uid://di7lvt1805we1" path="res://art/hero/sheets/flagbearer_sheet.png" id="2_2dbro"]
@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" uid="uid://bhb11qja5v5y1" path="res://art/hero/sheets/flagbearer_chop_sheet.png" id="7_chop"]
 
 [ext_resource type="AnimationLibrary" path="res://data/animations/hero_sword.tres" id="8_sword"]
+
+[ext_resource type="PackedScene" path="res://art/day_night/actor_shadow.tscn" id="ground_shadow"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5iwvh"]
 size = Vector2(8, 10)
@@ -44,6 +46,8 @@ shape = SubResource("RectangleShape2D_5iwvh")
 process_callback = 0
 position = Vector2(0, -8)
 zoom = Vector2(0.7, 0.7)
+
+[node name="GroundShadow" parent="." instance=ExtResource("ground_shadow")]
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
