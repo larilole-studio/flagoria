@@ -36,3 +36,5 @@ Time cost: the two tests add about 2 s to `tools/verify.sh`. The live drive is a
 - The drive does not wait for a mob hit. Health at a value other than full is `test_player_save_round_trip` (half-hearts set to 4, then loaded).
 - Discovery can add a point about half a second after standing in a new chunk. The saved chunks are restored so that point is not awarded twice. Flag-tower points keep ticking every 5 s after the load; that is new play, not a second copy of the saved total.
 - Held items are not in the section. There are none yet.
+
+- `test_restart_owner_rebind` checks that the returning peer takes ownership of a restored castle and leaves another player’s tower unchanged.
