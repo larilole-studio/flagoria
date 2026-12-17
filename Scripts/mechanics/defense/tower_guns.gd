@@ -6,10 +6,7 @@ extends Node2D
 ## Cooldown and arrow flight are transient.
 ## Range, damage and cooldown come from the host's GameSettings.
 
-const BOLT_SPEED := 150.0
-const IMPACT_TIME := 0.16
-## Bound the chase if the target escapes or teleports.
-const MAX_FLIGHT_TIME := 3.0
+const TIMING: BoltTiming = preload("res://data/projectiles/tower_bolt.tres")
 ## A ray that starts on the flag hits the tower ring. Begin this far out,
 ## toward the target, so the shot can leave the ring.
 const LOS_LEAD := 12.0
@@ -40,7 +37,7 @@ class Arrow:
 		elapsed += delta
 		if position != to:
 			heading = position.direction_to(to)
-			position = position.move_toward(to, BOLT_SPEED * delta)
+			position = TIMING.step_position(position, to, delta)
 		return position == to
 
 	func in_flight() -> bool:
@@ -228,7 +225,7 @@ func _advance_arrows(delta: float, serving: bool) -> void:
 		var arrow := arrows[i]
 		if not arrow.in_flight():
 			arrow.impact_age += delta
-			if arrow.impact_age >= IMPACT_TIME:
+			if arrow.impact_age >= TIMING.impact_seconds:
 				arrows.remove_at(i)
 			continue
 		var target := arrow.target
@@ -244,7 +241,7 @@ func _advance_arrows(delta: float, serving: bool) -> void:
 				show_impact.rpc(arrow.id, arrow.position)
 			if target_alive:
 				_damage(target, arrow.owner, arrow.damage)
-		elif arrow.elapsed >= MAX_FLIGHT_TIME:
+		elif arrow.elapsed >= TIMING.max_flight_seconds:
 			arrows.remove_at(i)
 	queue_redraw()
 
@@ -302,4 +299,4 @@ func _draw() -> void:
 			var direction := tip.direction_to(to_local(arrow.position + arrow.heading))
 			DefenseSurveyArt.draw_bolt(self, tip, direction)
 		else:
-			DefenseSurveyArt.draw_impact(self, tip, arrow.impact_age / IMPACT_TIME)
+			DefenseSurveyArt.draw_impact(self, tip, arrow.impact_age / TIMING.impact_seconds)

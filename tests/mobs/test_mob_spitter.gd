@@ -22,6 +22,15 @@ func _test_mob_spitter_shots() -> int:
 	spawner.add_child(mob)
 	mob.set_physics_process(false)
 	var fail := 0
+	var timing := MobSpitProjectile.TIMING
+	if (
+		not is_equal_approx(timing.step_distance(0.25, 88.0), 14.0)
+		or not is_equal_approx(timing.step_distance(0.25, 7.0), 7.0)
+		or not is_equal_approx(timing.flight_range, 88.0)
+		or not is_equal_approx(timing.impact_seconds, 0.2)
+	):
+		printerr("FAIL mob_spitter_shots default projectile timing")
+		fail += 1
 	mob.think(0.1)
 	if mob.spit_winding:
 		printerr("FAIL mob_spitter_shots wound up outside attack range")

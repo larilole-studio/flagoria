@@ -109,8 +109,10 @@ func _test_tower_arrow_flight() -> int:
 	passed = short.advance(0.1) and short.position == Vector2(34, 8) and passed
 	passed = not long.advance(0.2) and long.position == Vector2(34, 8) and passed
 	passed = long.advance(0.2) and long.position == Vector2(64, 8) and passed
+	passed = is_equal_approx(TowerGuns.TIMING.max_flight_seconds, 3.0) and passed
+	passed = is_equal_approx(TowerGuns.TIMING.impact_seconds, 0.16) and passed
 	if not passed:
-		printerr("FAIL tower_arrow_flight: launch position, common speed or arrival")
+		printerr("FAIL tower_arrow_flight: launch, travel, flight limit or impact timing")
 	return 0 if passed else 1
 
 

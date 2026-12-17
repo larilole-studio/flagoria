@@ -1,8 +1,7 @@
 class_name MobSpitProjectile
 extends Node2D
 
-const SPEED := 56.0
-const FLIGHT_RANGE := 88.0
+const TIMING: SpitTiming = preload("res://data/projectiles/spit.tres")
 const DAMAGE := 1
 const COLOR := Color("#d8a7de")
 
@@ -12,8 +11,8 @@ const COLOR := Color("#d8a7de")
 		queue_redraw()
 
 var heading := Vector2.ZERO
-var _impact_left := 0.2
-var _distance_left := FLIGHT_RANGE
+var _impact_left := TIMING.impact_seconds
+var _distance_left := TIMING.flight_range
 
 
 func _ready() -> void:
@@ -26,7 +25,7 @@ func _physics_process(delta: float) -> void:
 		if _impact_left <= 0.0:
 			queue_free()
 		return
-	var travel := minf(SPEED * delta, _distance_left)
+	var travel := TIMING.step_distance(delta, _distance_left)
 	var from := global_position
 	var to := from + heading * travel
 	var ray := PhysicsRayQueryParameters2D.create(from, to, AttackAim.TERRAIN_MASK)
