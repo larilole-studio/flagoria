@@ -204,7 +204,8 @@ func _place_host_tower(main, world, me: Node2D) -> String:
 	if anchor == null:
 		return "no reachable host tower anchor"
 	me.global_position = near
-	await fund_fixture(main, Vector2i(24, 0))
+	var inventory: Inventory = main.get_node("Inventory")
+	inventory.add(Inventory.WOOD, 24)
 	return "" if requests.host_place(BuildCosts.TOWER, [anchor], 1) else "host tower refused"
 
 
