@@ -15,6 +15,7 @@ const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
+var local_chart := ExploredMap.new()
 var _crypto := Crypto.new()
 var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
@@ -36,7 +37,12 @@ var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 
 
 func _ready() -> void:
+	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+
+
+func restore_local_chart(chunks: Dictionary) -> void:
+	_chart.restore_chart(chunks)
 
 
 func listen(peer: ENetMultiplayerPeer, port: int) -> Error:

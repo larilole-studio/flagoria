@@ -2,6 +2,7 @@
 
 Drive: drives/player_save.gd
 Source: Scripts/saves/player_save.gd
+Source: Scripts/saves/world_persistence.gd
 Source: Scripts/net/owned_state.gd
 Source: Scripts/net/player_sessions.gd
 Source: Scripts/world/world_chunks.gd
