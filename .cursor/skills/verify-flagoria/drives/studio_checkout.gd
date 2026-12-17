@@ -94,7 +94,7 @@ func _save_bomb(studio: AssetStudio) -> bool:
 	await _step_duration(field, true)
 	await click(SAVE)
 	var bomb := ResourceLoader.load(source, "", ResourceLoader.CACHE_MODE_IGNORE) as BombTiming
-	var saved := (
+	var saved: bool = (
 		bomb != null
 		and is_equal_approx(bomb.speed, 401.0)
 		and controls.draft == studio.projectile_stage.bomb
