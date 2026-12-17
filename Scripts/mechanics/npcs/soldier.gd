@@ -115,11 +115,6 @@ func strike_damage() -> int:
 
 func _set_sprite_art() -> void:
 	var count := member_count()
-	if count == 5:
-		ground_shadow.scale = Vector2(2.0, 1.0)
-		ground_shadow.position.y = -4
-	elif count == 20:
-		ground_shadow.scale = Vector2(3.0, 1.5)
 	var team := FORMATION_BLUE if owner_peer == 1 else FORMATION_RED
 	sprite.texture = team[count]
 	sprite.frame_coords = Vector2i.ZERO
@@ -128,8 +123,10 @@ func _set_sprite_art() -> void:
 	match count:
 		SoldierFormations.SQUAD:
 			sprite.position.y = -2
+			$GroundShadow.scale = Vector2(2.0, 1.0)
 		SoldierFormations.COMPANY:
 			sprite.position.y = -8
+			$GroundShadow.scale = Vector2(3.0, 1.5)
 		_:
 			sprite.position.y = -7
 	_displayed_strikes = attacks
