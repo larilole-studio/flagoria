@@ -17,11 +17,31 @@ func after_place(map: TileMap, ballista: Vector2i) -> bool:
 		printerr("defense ground cast: no reachable bastion site")
 		return false
 	step("place the bastion beside the ballista")
-	await click("CanvasLayer1/BuildingsButton")
-	await _choose_building(BuildPlacement.Tool.TOWER)
-	var finger := root.get_final_transform() * (center + Vector2(0, 64))
+	if interaction.mode != Interaction.Mode.INTERACT:
+		await toggle_mode()
+	await _touch_control(current_scene.get_node(BUILDINGS))
+	var picker: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	var tower := BuildToolRow.picker_tools().find(BuildPlacement.Tool.TOWER)
+	var tower_at := root.get_final_transform() * picker.option_position(tower)
+	await _touch_at(tower_at)
+	await _touch_at(tower_at)
+	if not await wait_until(
+		func() -> bool:
+			return not picker.visible and interaction.build.tool == BuildPlacement.Tool.TOWER,
+		2.0
+	):
+		return false
+	for finger in 2:
+		var cancel := InputEventScreenTouch.new()
+		cancel.index = finger
+		cancel.canceled = true
+		Input.parse_input_event(cancel)
+	await process_frame
+	if interaction.build.has_pointer_origin():
+		origin = interaction.build.cost_cell
+	var drag_end := root.get_final_transform() * (center + Vector2(-40, 0))
 	var drag := to_window(map, map.map_to_local(anchor)) - to_window(map, map.map_to_local(origin))
-	await BuildDrag.drag_touch(self, finger, finger + drag)
+	await BuildDrag.drag_touch(self, drag_end - drag, drag_end)
 	if not await wait_until(
 		func() -> bool: return map.structure_placement_at(anchor).get("name") == DefenseStats.WOOD,
 		5.0
