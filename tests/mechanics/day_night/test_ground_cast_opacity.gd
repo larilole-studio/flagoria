@@ -22,7 +22,7 @@ func _test_ground_cast_opacity() -> int:
 	var failures := 0
 	var trees := TreeCasts.new(map)
 	map.add_child(trees)
-	failures += _check_layer(trees)
+	failures += _check_layer(trees, map.get_layer_z_index(0))
 	var plots := [
 		["castle", 1, Vector2i.ZERO, 0],
 		[DefenseStats.WOOD, 1, Vector2i(-8, 0), 0],
@@ -36,7 +36,7 @@ func _test_ground_cast_opacity() -> int:
 			printerr("FAIL missing ground cast layer " + layer)
 			failures += 1
 		else:
-			failures += _check_layer(casts)
+			failures += _check_layer(casts, map.get_layer_z_index(0))
 	DayNight.stop()
 	DayNight.set_process(clock_processing)
 	map.free()
@@ -45,7 +45,10 @@ func _test_ground_cast_opacity() -> int:
 	return failures
 
 
-func _check_layer(casts: Node2D) -> int:
+func _check_layer(casts: Node2D, ground_z: int) -> int:
+	if casts.z_index != ground_z:
+		printerr("FAIL %s must draw on the ground layer" % casts.name)
+		return 1
 	if casts.self_modulate.a != 0.25:
 		printerr("FAIL %s starts at night with alpha %s" % [casts.name, casts.self_modulate.a])
 		return 1
@@ -56,31 +59,24 @@ func _check_curve(casts: Node2D) -> int:
 	var params := MapGenParams.new()
 	var failures := 0
 	for sample in [
-		[180.0, true, 1.0, true],
-		[181.0, true, 1.0, false],
-		[390.0, true, 0.625, true],
-		[390.01, true, 0.625, false],
-		[480.0, true, 0.25, true],
-		[481.0, true, 0.25, false],
-		[570.0, true, 0.625, true],
-		[480.0, false, 1.0, true],
-		[480.0, false, 1.0, false],
+		[180.0, true, 1.0],
+		[181.0, true, 1.0],
+		[390.0, true, 0.625],
+		[390.01, true, 0.625],
+		[480.0, true, 0.25],
+		[481.0, true, 0.25],
+		[570.0, true, 0.625],
+		[480.0, false, 1.0],
 	]:
 		params.day_night_cycle = sample[1]
 		DayNight.begin(params, sample[0])
-		var written: bool = casts.call("update_day_night_opacity")
-		if casts.self_modulate.a != sample[2] or written != sample[3]:
-			printerr(
-				(
-					"FAIL %s sample %s got %s, write=%s"
-					% [
-						casts.name,
-						sample,
-						casts.self_modulate.a,
-						written,
-					]
-				)
-			)
+		if casts.self_modulate.a != sample[2]:
+			printerr("FAIL %s sample %s got %s" % [casts.name, sample, casts.self_modulate.a])
 			failures += 1
+	DayNight.begin(MapGenParams.new(), 480.0)
+	DayNight.stop()
+	if casts.self_modulate.a != 1.0:
+		printerr("FAIL %s retains night opacity after the clock stops" % casts.name)
+		failures += 1
 	DayNight.begin(MapGenParams.new(), 480.0)
 	return failures

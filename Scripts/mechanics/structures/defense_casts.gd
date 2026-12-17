@@ -32,7 +32,7 @@ static func placed_texture(source: Texture2D) -> Texture2D:
 
 
 func _init(map: TileMap) -> void:
-	super(map, true)
+	super(map)
 	_base = define_shape(PackedVector2Array(FOOT), LENGTH, [DOOR_APPROACH])
 	for offset: Vector2i in WallSolver.RING_AT:
 		for side: String in WallSolver.RING_ARMS[WallSolver.RING_AT[offset]]:

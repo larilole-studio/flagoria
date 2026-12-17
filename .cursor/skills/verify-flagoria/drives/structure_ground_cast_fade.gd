@@ -88,7 +88,7 @@ func _view_matches(map: TileMap, phase: String, opacity: float, minimum_lights :
 	var lighting_ready := light_count == 0 if phase == "day" else light_count >= minimum_lights
 	if not lighting_ready:
 		return false
-	for layer: String in LAYERS:
+	for layer: String in LAYERS + ["TreeCasts"]:
 		var casts := map.get_node_or_null(layer) as Node2D
 		if casts == null or casts.self_modulate.a != opacity:
 			return false
