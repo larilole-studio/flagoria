@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  smoke:
+  stress:
     # Main branch protection requires this check name.
     name: Netcode stress
     runs-on: ubuntu-latest
@@ -39,7 +39,7 @@ jobs:
 
   job-times:
     name: Job times
-    needs: [smoke]
+    needs: [stress]
     if: ${{ !cancelled() }}
     permissions:
       actions: read
