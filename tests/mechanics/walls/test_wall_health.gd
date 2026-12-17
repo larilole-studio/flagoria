@@ -110,3 +110,21 @@ func _test_wall_health_damage_and_save() -> int:
 	if fail == 0:
 		print("PASS test_wall_health_damage_and_save")
 	return fail
+
+
+func _test_structure_wall_classification() -> int:
+	var cases := {
+		TileCatalog.WALL_H: true,
+		TileCatalog.PALISADE_H: true,
+		TileCatalog.WALL_GATE_H: true,
+		TileCatalog.WALL_GATE_H_OPEN: true,
+		TileCatalog.PALISADE_GATE_V_OPEN: true,
+		Vector2i(0, 5): false,  # TOWER_STONE_NW_X
+		TileCatalog.TOWER_WOOD_POST: false,
+	}
+	for atlas: Vector2i in cases:
+		if WallBuilder.is_structure_wall(atlas) != cases[atlas]:
+			printerr("FAIL structure_wall_classification at ", atlas)
+			return 1
+	print("PASS test_structure_wall_classification")
+	return 0

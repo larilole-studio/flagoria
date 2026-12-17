@@ -37,3 +37,6 @@ alone; stress runs it at the job's tier.
 - Breaking the last cell of a city loop must use `host_erase_wall`, not a local erase.
 
 The [construction passage scenario](./build-sync.md) reverses the roles. The host damages a client-built wall with sword swings. Both peers see 5 HP and then removal, and a late joiner sees the remaining wall run and gate.
+
+`test_structure_wall_classification` checks stone and palisade pieces, open gates,
+and the excluded tower ring through the wall query shared by cities and raids.

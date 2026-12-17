@@ -200,15 +200,7 @@ func _city_from_tower(flags: Array) -> Dictionary:
 
 
 func _is_barrier(cell: Vector2i) -> bool:
-	## Free-form walls and structure WALL_* / PALISADE_* (gates included).
-	## Tower ring cells are neighbours for the wall solver but not city barriers.
-	if _map.has_wall(cell):
-		return true
-	var atlas: Vector2i = _map.structure_object_at(cell)
-	if atlas == _map.NO_PLANT:
-		return false
-	var name := WallBuilder._atlas_wall_name(atlas)
-	return name.begins_with("WALL_") or name.begins_with("PALISADE_")
+	return _map.has_wall(cell) or WallBuilder.is_structure_wall(_map.structure_object_at(cell))
 
 
 func _is_escape(cell: Vector2i) -> bool:

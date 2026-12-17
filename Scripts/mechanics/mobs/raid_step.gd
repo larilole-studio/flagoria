@@ -151,21 +151,11 @@ static func _nearest_city_wall(mob: Mob, reach: float) -> Vector2i:
 static func _kind(mob: Mob, cell: Vector2i) -> String:
 	if mob._world.has_wall(cell):
 		return "free"
-	if _structure_wall(mob, cell):
+	if WallBuilder.is_structure_wall(mob._world.structure_object_at(cell)):
 		return "structure"
 	if WorldCellQueries.on_land(mob._world, cell, true):
 		return "open"
 	return "blocked"
-
-
-static func _structure_wall(mob: Mob, cell: Vector2i) -> bool:
-	## Castle stone and other structure WALL_* / PALISADE_* cells. Tower rings
-	## are not walls for this step.
-	var atlas: Vector2i = mob._world.structure_object_at(cell)
-	if atlas == mob._world.NO_PLANT:
-		return false
-	var tile_name := WallBuilder._atlas_wall_name(atlas)
-	return tile_name.begins_with("WALL_") or tile_name.begins_with("PALISADE_")
 
 
 static func _strike_wall(mob: Mob, cell: Vector2i) -> void:
