@@ -36,6 +36,12 @@ func run() -> void:
 	if not _woodland(map, center):
 		_fail("expected both defenses in the woodland")
 		return
+	var wall_rows: Array = []
+	for x in range(-10, -3):
+		wall_rows.append([center + Vector2i(x, 5), 1, x == -7, 9, x < -7])
+	map.replace_wall_cells_from_host(wall_rows)
+	var walls := map.get_node("WallGroundCasts") as Node2D
+	map.set_process(false)
 	# The snapshot fixture pins the lighting to the same point in the band.
 	clock.set_process(false)
 	await _set_phase(clock, "day")
@@ -58,7 +64,7 @@ func run() -> void:
 	_show_casts(casts, atlas, clean, true)
 	await process_frame
 	await process_frame
-	if not await _capture_phases(casts, clock):
+	if not await _capture_phases(casts, walls, clock):
 		return
 	await _set_phase(clock, "day")
 	if baseline != null and not await _profile(casts, atlas, baseline, clean):
@@ -86,8 +92,8 @@ func _capture_stump(map: WorldMap, cut: Vector2i) -> bool:
 	return true
 
 
-func _capture_phases(casts: Node2D, clock: Node) -> bool:
-	if casts.self_modulate.a != 1.0:
+func _capture_phases(casts: Node2D, walls: Node2D, clock: Node) -> bool:
+	if casts.self_modulate.a != 1.0 or walls.self_modulate.a != 1.0:
 		_fail("daytime tree casts were dimmed")
 		return false
 	await snapshot("after-day")
@@ -97,7 +103,11 @@ func _capture_phases(casts: Node2D, clock: Node) -> bool:
 		step(phase)
 		await _set_phase(clock, phase)
 		var expected := 0.25 if phase == "night" else 0.625
-		if not await wait_until(func() -> bool: return casts.self_modulate.a == expected, 3.0):
+		if not await wait_until(
+			func() -> bool:
+				return casts.self_modulate.a == expected and walls.self_modulate.a == expected,
+			3.0
+		):
 			_fail("tree casts did not settle at " + phase)
 			return false
 		await snapshot("after-" + phase)

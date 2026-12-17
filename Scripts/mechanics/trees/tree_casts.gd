@@ -5,7 +5,9 @@ extends "res://Scripts/mechanics/structures/ground_cast.gd"
 const CAST_LENGTH := 4
 const CAMERA_PADDING := 4
 
-var _shapes: Dictionary[Vector2i, Shape] = {}
+static var _shared_texture: ImageTexture
+static var _shapes: Dictionary[Vector2i, Shape] = {}
+
 var _painted: Dictionary[Vector2i, Vector2i] = {}
 var _dirty: Dictionary[Vector2i, bool] = {}
 var _window := Rect2i()
@@ -16,6 +18,15 @@ var _rescan := true
 func _init(map: TileMap) -> void:
 	super(map, true)
 	name = "TreeCasts"
+	if _shared_texture == null:
+		_load_atlas()
+		_shared_texture = _texture
+	else:
+		_texture = _shared_texture
+	_cache_swamp_land()
+
+
+func _load_atlas() -> void:
 	var oak := _foot(0, 6, 2, CAST_LENGTH)
 	var tall := _foot(0, 5, 2, CAST_LENGTH)
 	_shapes = {
@@ -31,7 +42,6 @@ func _init(map: TileMap) -> void:
 		TileCatalog.STUMP: _foot(0, 6, 4, 2),
 	}
 	bake()
-	_cache_swamp_land()
 
 
 func _foot(x: int, y: int, half_width: int, length: int) -> Shape:

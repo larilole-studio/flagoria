@@ -4,11 +4,12 @@ Drive: drives/wall_ground_cast.gd
 Source: Scripts/mechanics/walls/wall_casts.gd
 Source: Scripts/mechanics/walls/wall_builder.gd
 
-Palisades and the stone walls of barracks cast a four-pixel
+Palisades, upgraded stone walls and the stone walls of barracks cast a four-pixel
 southeast shadow from their feet. Runs, corners and bastion collars share one
 flat shadow color. The gate passage and the ground inside an enclosed ring
 stay clear. Cracked or chipped wall faces still have their original footing.
 Repeating wall feet use shared, pre-baked strips of two or four cells.
+The same footprint atlas is reused across maps.
 Removing a segment removes its cast and updates the cast at the exposed ends.
 
 Host a world and use the Buildings picker to place a bastion, add a palisade
@@ -28,6 +29,8 @@ southern gates. The barracks can still train soldiers.
   cast canvas should not redraw during a sample.
 
 Also driven by: drives/structure_ground_cast_fade.gd
+
+Also driven by: drives/tree_ground_cast.gd
 
 See [Structure ground casts through the day/night cycle](./structure-ground-cast-fade.md)
 for the fixed-camera phases and late-join evidence.
