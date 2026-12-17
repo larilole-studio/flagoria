@@ -125,7 +125,11 @@ func open_settings_over_match() -> bool:
 	## Host, during a match: show the same Map Settings panel with Host disabled.
 	if admin_panel == null or not admin_panel.is_inside_tree():
 		return false
-	admin_panel.load_from_params(get_node("/root/MapGen").params)
+	var game := get_parent().get_parent()
+	var draft := MapGen.draft_snapshot()
+	if game.world_params != null:
+		draft.day_night_cycle = DayNight.enabled
+	admin_panel.load_from_params(draft)
 	admin_panel.get_node("Margin/VBox/Buttons2/Start").disabled = true
 	_show_page(Page.MATCH_MAP_SETTINGS)
 	_focus_map_back()
@@ -216,12 +220,21 @@ func _focus_map_back() -> void:
 
 
 func _on_admin_host_requested() -> void:
+	_store_admin_settings()
 	_on_host_button_pressed()
 
 
+func _store_admin_settings() -> MapGenParams:
+	var applied: MapGenParams = admin_panel.applied_settings(MapGen.draft_snapshot())
+	MapGen.store_draft(applied)
+	return applied
+
+
 func _on_admin_closed() -> void:
+	var applied := _store_admin_settings()
 	admin_panel.get_node("Margin/VBox/Buttons2/Start").disabled = false
 	if _page == Page.MATCH_MAP_SETTINGS:
+		DayNight.set_match_enabled(applied.day_night_cycle, get_parent().get_parent().world_params)
 		_show_page(Page.MATCH)
 		ux_layer.get_node("InGameMenu").return_from_map_settings()
 	else:

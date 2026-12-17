@@ -29,7 +29,7 @@ var _checks: Dictionary = {}
 
 
 func _ready() -> void:
-	var params: MapGenParams = get_node("/root/MapGen").params
+	var params: MapGenParams = MapGen.draft_snapshot()
 	_island_size = _add_choice("IslandSize", "Island size", MapGenParams.ISLAND_SIZE_LABELS)
 	_biome_size = _add_choice("BiomeSize", "Biome size", MapGenParams.SIZE_LABELS)
 	_spawn_biome = _add_choice(
@@ -319,41 +319,42 @@ func _read_raw_values() -> void:
 
 
 func _on_random_seed_pressed() -> void:
-	apply_to_params(get_node("/root/MapGen").params)
-	get_node("/root/MapGen").randomize_seeds()
-	load_from_params(get_node("/root/MapGen").params)
+	if advanced.button_pressed:
+		_read_raw_values()
+	_draft.randomize_seeds()
+	_show_raw_values()
 
 
 func _on_random_specs_pressed() -> void:
-	## Roll only the visible choices unless the raw controls are open.
-	apply_to_params(get_node("/root/MapGen").params)
-	var params: MapGenParams = get_node("/root/MapGen").params
 	if advanced.button_pressed:
-		params.randomize_specs()
+		_read_raw_values()
+		_draft.randomize_specs()
 	else:
-		params.randomize_seeds()
-		params.set_island_size(randi() % MapGenParams.ISLAND_PRESETS.size())
-		params.set_biome_size(randi() % MapGenParams.BIOME_FREQUENCIES.size())
-		params.spawn_biome = randi_range(
+		_draft.randomize_seeds()
+		_draft.set_island_size(randi() % MapGenParams.ISLAND_PRESETS.size())
+		_draft.set_biome_size(randi() % MapGenParams.BIOME_FREQUENCIES.size())
+		_draft.spawn_biome = randi_range(
 			MapGenParams.ANY_SPAWN_BIOME, BiomeCatalog.ARCHIPELAGO_DENSE
 		)
-	load_from_params(get_node("/root/MapGen").params)
+	_show_raw_values()
+	_show_simple_values()
 
 
 func _on_reset_pressed() -> void:
-	get_node("/root/MapGen").reset_to_defaults()
-	load_from_params(get_node("/root/MapGen").params)
+	load_from_params(MapGenParams.make_world_defaults())
+
+
+func applied_settings(previous: MapGenParams) -> MapGenParams:
+	var applied := previous.duplicate_params()
+	apply_to_params(applied)
+	return applied
 
 
 func _on_back_pressed() -> void:
-	apply_to_params(get_node("/root/MapGen").params)
-	get_node("/root/MapGen").save_to_disk()
+	closed.emit()
 	hide()
-	emit_signal("closed")
 
 
 func _on_start_pressed() -> void:
-	apply_to_params(get_node("/root/MapGen").params)
-	get_node("/root/MapGen").save_to_disk()
+	start_host_requested.emit()
 	hide()
-	emit_signal("start_host_requested")

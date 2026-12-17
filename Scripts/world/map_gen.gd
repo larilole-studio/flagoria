@@ -28,6 +28,15 @@ func randomize_specs() -> void:
 	params.randomize_specs()
 
 
+func draft_snapshot() -> MapGenParams:
+	return params.duplicate_params()
+
+
+func store_draft(draft: MapGenParams) -> void:
+	params = draft.duplicate_params()
+	save_to_disk()
+
+
 func save_to_disk() -> void:
 	var cfg = ConfigFile.new()
 	var data = params.to_dict()
