@@ -104,11 +104,7 @@ const SPAWN_CLEARANCE := SpawnFinder.SPAWN_CLEARANCE
 
 
 func _ready():
-	# Keep individual foliage bodies addressable for hero exits.
-	if get_layers_count() > 1:
-		var foliage := get_node_or_null(NodePath(get_layer_name(1))) as TileMapLayer
-		if foliage:
-			foliage.physics_quadrant_size = 1
+	WORLD_CHUNKS.configure_object_layer(self, _structures.restore_objects)
 	if DisplayServer.get_name() != "headless" and tile_set != null and get_layers_count() > 2:
 		add_child(TreeCasts.new(self))
 	apply_map_params(get_node("/root/MapGen").params)
@@ -362,6 +358,10 @@ func auto_structure_cells() -> Array:
 
 func structure_object_at(cell: Vector2i) -> Vector2i:
 	return _structures.object_at(cell)
+
+
+func is_castle_foundation(cell: Vector2i) -> bool:
+	return _structures.is_castle_foundation(cell)
 
 
 func apply_solved_auto_junction(cell: Vector2i, tile_name: String) -> void:

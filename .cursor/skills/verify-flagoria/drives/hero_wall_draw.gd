@@ -12,7 +12,11 @@ func run() -> void:
 		return
 	for _i in 5:
 		await process_frame
-	if not _in_front():
+	var map: TileMap = current_scene.get_node(MAP)
+	var feet := map.local_to_map(map.to_local(hero().global_position))
+	var at_castle: bool = map.structure_placement_at(feet + Vector2i.UP).get("name") == "castle"
+	if not at_castle or not _in_front():
+		printerr("hero_wall: expected the hero in front of the starting castle")
 		done(false)
 		return
 	await snapshot("in-front")

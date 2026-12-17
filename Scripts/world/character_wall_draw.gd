@@ -1,6 +1,7 @@
 extends RefCounted
 ## Draw a character above the caps while its standing body grazes a wall.
 
+const WorldMap := preload("res://Scripts/world/TileMap.gd")
 const WALL_CAP_LAYER := 6
 const WALL_COVER_FRACTION := 2.0 / 3.0
 
@@ -18,7 +19,7 @@ static func apply(character: Node2D, map: TileMap, body_rect: Rect2) -> void:
 
 
 static func wall_cover(map: TileMap, feet: Vector2, body_rect: Rect2) -> float:
-	## Share of the body rect that lies on a wall tile. 0 when clear.
+	## Share of the body rect that lies on a wall or castle foundation. 0 when clear.
 	if map == null:
 		return 0.0
 	var body := Rect2(feet + body_rect.position, body_rect.size)
@@ -43,10 +44,11 @@ static func wall_cover(map: TileMap, feet: Vector2, body_rect: Rect2) -> float:
 
 
 static func _is_wall(map: TileMap, cell: Vector2i, feet: Vector2) -> bool:
-	if map.get_cell_source_id(1, cell) == -1:
-		return false
 	var atlas := map.get_cell_atlas_coords(1, cell)
-	if atlas == TileCatalog.CASTLE_KEEP_SOLID:
+	if (
+		(map is WorldMap and map.is_castle_foundation(cell))
+		or atlas == TileCatalog.CASTLE_KEEP_SOLID
+	):
 		# The elevated keep covers characters behind it. Only feet in front
 		# of the foundation should move a character over the sprite.
 		var south_edge := map.map_to_local(cell).y + map.tile_set.tile_size.y / 2.0
