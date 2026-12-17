@@ -170,6 +170,10 @@ func _clear_kill_credits() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _receive_totals(totals: Dictionary, kills: PackedStringArray) -> void:
+	apply_join_totals(totals, kills)
+
+
+func apply_join_totals(totals: Dictionary, kills: PackedStringArray) -> void:
 	_totals = totals.duplicate()
 	_kill_applied.clear()
 	for mob_id in kills:
