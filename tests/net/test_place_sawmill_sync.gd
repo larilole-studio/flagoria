@@ -66,6 +66,7 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 	var joiner_inventory := joiner_requests.inventory
 	host_inventory.add(Inventory.WOOD, 25)
 	host_inventory.add(Inventory.STONE, 20)
+	host_inventory.set_peer_balance(joiner_id, Vector2i(30, 22))
 	joiner_inventory.add(Inventory.WOOD, 30)
 	joiner_inventory.add(Inventory.STONE, 22)
 	var joiner_position := host_requests.interaction.cell_center(STALE + Vector2i(0, 2))

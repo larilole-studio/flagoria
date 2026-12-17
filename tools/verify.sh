@@ -88,15 +88,19 @@ python3 "$ROOT/tools/check_gdlint.py" "$gdtoolkit_bin/gdlint" "${gdscript_files[
 echo "== Drive picks (tools/verify_drive_picks.py) =="
 python3 "$ROOT/tools/verify_drive_picks.py" --self-test
 
+python3 "$ROOT/tools/host_spending_lint.py"
+
 echo "== Player-path drive lint (tools/drive_lint.py) =="
 python3 "$ROOT/tools/drive_lint.py" --self-test
 python3 "$ROOT/tools/drive_lint.py"
 
-python3 "$ROOT/tools/world_boundary_lint.py"
+python3 "$ROOT/tools/save_boundary_lint.py"
 
 echo "== Architecture inventory (tools/architecture_inventory.py) =="
 python3 "$ROOT/tools/architecture_inventory.py" --self-test
 python3 "$ROOT/tools/architecture_inventory.py" --check
+
+python3 "$ROOT/tools/world_boundary_lint.py"
 
 echo "== Banned patterns (tools/banned_patterns.py) =="
 python3 "$ROOT/tools/banned_patterns.py" --self-test

@@ -26,7 +26,7 @@ func _test_restart_owner_rebind() -> int:
 			]
 		)
 	)
-	var changed: bool = world.rebind_world_owner(DORMANT, RETURNING)
+	var changed: bool = WallBuilder.rebind_world_owner(world, DORMANT, RETURNING)
 	var placements: Dictionary = world.placed_structures()
 	var castle: Dictionary = placements.get(37, {})
 	var tower: Dictionary = placements.get(38, {})

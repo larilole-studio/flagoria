@@ -68,9 +68,7 @@ static func offer() -> Vector2i:
 	return Vector2i(int(Tuning.value(WOOD_PRICE)), int(Tuning.value(STONE_YIELD)))
 
 
-func host_trade(
-	peer_id: int, trader_name: StringName, quoted: Vector2i, reported_wood := 0
-) -> String:
+func host_trade(peer_id: int, trader_name: StringName, quoted: Vector2i) -> String:
 	if not multiplayer.is_server():
 		return "Trader unavailable."
 	var actor := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
@@ -80,9 +78,8 @@ func host_trade(
 	if quoted != price:
 		return "Offer changed. Check the price."
 	var local := peer_id == multiplayer.get_unique_id()
-	var charged := _inventory.issued_charges(peer_id).x
 	var available := (
-		_inventory.count_of(Inventory.WOOD) if local else maxi(reported_wood, charged) - charged
+		_inventory.count_of(Inventory.WOOD) if local else _inventory.peer_balance(peer_id).x
 	)
 	if available < price.x:
 		return NOT_ENOUGH_WOOD
@@ -100,18 +97,17 @@ func _buy() -> void:
 	if multiplayer.is_server():
 		_show_result(host_trade(multiplayer.get_unique_id(), TRADER_NAME, quoted), quoted.y)
 	elif not _trade_pending and Interaction.multiplayer_on(multiplayer):
-		var reported := _inventory.count_of(Inventory.WOOD) + _inventory.processed_charges.x
-		if rpc_id(1, &"request_trade", quoted, reported) == OK:
+		if rpc_id(1, &"request_trade", quoted) == OK:
 			_trade_pending = true
 			_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_trade(quoted: Vector2i, reported_wood: int) -> void:
+func request_trade(quoted: Vector2i) -> void:
 	if not multiplayer.is_server():
 		return
 	var peer := multiplayer.get_remote_sender_id()
-	var refusal := host_trade(peer, TRADER_NAME, quoted, reported_wood)
+	var refusal := host_trade(peer, TRADER_NAME, quoted)
 	receive_trade.rpc_id(peer, refusal, quoted.y if refusal.is_empty() else 0)
 
 

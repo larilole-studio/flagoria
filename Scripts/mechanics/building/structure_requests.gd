@@ -115,33 +115,21 @@ func place(
 	var peer := multiplayer.multiplayer_peer
 	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return false
-	# Each peer owns its inventory. Include processed debits so the host can
-	# subtract every charge it has issued, including ones still in transit.
-	var reported := Vector2i.ZERO
-	if inventory != null:
-		reported = BuildCosts.balance(inventory) + inventory.processed_charges
-	return (
-		rpc_id(1, &"request_place", String(kind), cells, quarter_turns, reported, wall_request_id)
-		== OK
-	)
+	return rpc_id(1, &"request_place", String(kind), cells, quarter_turns, wall_request_id) == OK
 
 
 func host_place(
-	kind: StringName,
-	cells: Array[Vector2i],
-	peer_id: int,
-	quarter_turns: int = 0,
-	reported: Vector2i = Vector2i.ZERO
+	kind: StringName, cells: Array[Vector2i], peer_id: int, quarter_turns: int = 0
 ) -> bool:
-	return _host_place(kind, cells, peer_id, quarter_turns, reported).is_empty()
+	return _host_place(kind, cells, peer_id, quarter_turns).is_empty()
 
 
 func _host_place(
-	kind: StringName, cells: Array[Vector2i], peer_id: int, quarter_turns: int, reported: Vector2i
+	kind: StringName, cells: Array[Vector2i], peer_id: int, quarter_turns: int
 ) -> String:
 	## Accept a request or return a refusal without charging the builder.
 	if kind == BuildCosts.WALL_UPGRADE:
-		return _host_upgrade_wall(cells, peer_id, reported)
+		return _host_upgrade_wall(cells, peer_id)
 	if (
 		not multiplayer.is_server()
 		or inventory == null
@@ -161,8 +149,7 @@ func _host_place(
 	var local := peer_id == multiplayer.get_unique_id()
 	var amount := placer.price(kind, cells)
 	if not local:
-		var charged := inventory.issued_charges(peer_id)
-		var why := BuildCosts.shortage(reported.max(charged) - charged, amount)
+		var why := BuildCosts.shortage(inventory.peer_balance(peer_id), amount)
 		if not why.is_empty():
 			return why
 	var turns := FootprintOrientation.placement_turn(kind, quarter_turns)
@@ -298,7 +285,7 @@ func receive_sawmill_wood(wood: int) -> void:
 		inventory.add(Inventory.WOOD, wood)
 
 
-func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int, reported: Vector2i) -> String:
+func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int) -> String:
 	if not multiplayer.is_server() or inventory == null or cells.size() != 1:
 		return BuildCosts.NOT_PLACED
 	var cell := cells[0]
@@ -306,8 +293,7 @@ func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int, reported: Vector2i
 	if not reach_refusal.is_empty():
 		return reach_refusal
 	var local := peer_id == multiplayer.get_unique_id()
-	var charged := inventory.issued_charges(peer_id)
-	var balance := BuildCosts.balance(inventory) if local else reported.max(charged) - charged
+	var balance := BuildCosts.balance(inventory) if local else inventory.peer_balance(peer_id)
 	var refusal := BuildCosts.wall_upgrade_refusal(map.wall_state(cell), peer_id, balance)
 	if not refusal.is_empty():
 		return refusal
@@ -395,11 +381,7 @@ func _wall_snapshot() -> Array:
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_place(
-	kind: String,
-	cells: Array,
-	quarter_turns: int = 0,
-	reported := Vector2i.ZERO,
-	wall_request_id: int = 0
+	kind: String, cells: Array, quarter_turns: int = 0, wall_request_id: int = 0
 ) -> void:
 	if not multiplayer.is_server():
 		return
@@ -414,7 +396,7 @@ func request_place(
 		parsed.size() == cells.size()
 		and (wall_request_id == 0 or build_kind == BuildCosts.WALL_BLOCK)
 	):
-		refusal = _host_place(build_kind, parsed, peer, quarter_turns, reported)
+		refusal = _host_place(build_kind, parsed, peer, quarter_turns)
 	if wall_request_id != 0:
 		_receive_wall_result.rpc_id(peer, wall_request_id, refusal)
 	elif not parsed.is_empty() and not refusal.is_empty():

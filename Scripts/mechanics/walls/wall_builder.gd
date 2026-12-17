@@ -180,20 +180,20 @@ func toggle_gate(cell: Vector2i, owner: int) -> bool:
 	return true
 
 
-func rebind_world_owner(from: int, to: int) -> bool:
-	var api := _map.multiplayer
+static func rebind_world_owner(map: TileMap, from: int, to: int) -> bool:
+	var api := map.multiplayer
 	if not api.is_server() and api.get_remote_sender_id() != 1:
 		return false
 	var changed := false
-	var placements: Dictionary = _map.placed_structures()
+	var placements: Dictionary = map.placed_structures()
 	for id: int in placements:
 		if placements[id]["owner"] == from:
-			_map._structures.set_owner(id, to)
+			map._structures.set_owner(id, to)
 			changed = true
 		if placements[id].get("home_owner", 0) == from:
-			_map._structures.mark_start_castle(id, to)
+			map._structures.mark_start_castle(id, to)
 			changed = true
-	return _rebind_owner(from, to) or changed
+	return map._walls._rebind_owner(from, to) or changed
 
 
 func _rebind_owner(from: int, to: int) -> bool:

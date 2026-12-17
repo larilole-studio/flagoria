@@ -94,10 +94,12 @@ func take_loaded_world(world_params: MapGenParams) -> WorldSave:
 	var world := _loaded_world
 	_loaded_world = null
 	var matched := world != null and world.params.to_dict() == world_params.to_dict()
-	Tuning.restore_overrides(world.tuning_overrides if matched else {})
+	apply_world_runtime(world_params, world if matched else null)
+	return world if matched else null
+
+
+func apply_world_runtime(world_params: MapGenParams, world: WorldSave) -> void:
+	Tuning.restore_overrides(world.tuning_overrides if world != null else {})
 	var clock := get_node_or_null("/root/DayNight")
 	if clock != null and clock.has_method("begin"):
-		clock.begin(world_params, world.clock_elapsed if matched else 0.0)
-	if not matched:
-		return null
-	return world
+		clock.begin(world_params, world.clock_elapsed if world != null else 0.0)

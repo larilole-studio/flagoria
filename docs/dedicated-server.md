@@ -181,3 +181,10 @@ The listen-server-only flow and the missing server-mode flag were blockers at sp
 | Headless process accepts a game client that gets map params | Yes (automated test, one client) |
 | Headless process accepts two headless clients; one walks with an input action and the server and the other client see that position | Yes (`test_dedicated_session_smoke`). Not a GUI Host/Join click, and not a cut or a sword hit. |
 | In-game Host unchanged; Join accepts an optional port | Yes. Host still listens on `9786`. `drives/join_port.gd` clicks Join for `localhost` on port `9786` and for `127.0.0.1:9799`, and checks that server's seeds plus `ground=81/81`. One client. Two GUI humans are not that drive. |
+
+
+A named save supplied with `--params` restores its world edits, clock, and player
+progress along with its generation inputs. Start the server with
+`--save-as=world-name` to capture its current world on a graceful shutdown.
+The output is `user://saves/world-name.json`. Use that output as the next
+`--params` file to resume the world.

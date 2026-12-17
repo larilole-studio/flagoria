@@ -352,10 +352,6 @@ func replace_wall_cells_from_host(cells: Array) -> void:
 	_walls.replace_from_host(cells)
 
 
-func rebind_world_owner(from: int, to: int) -> bool:
-	return _walls.rebind_world_owner(from, to)
-
-
 func auto_structure_cells() -> Array:
 	return _structures.auto_cells().keys()
 
@@ -405,11 +401,15 @@ func remove_structure(id: int) -> bool:
 
 
 func place_start_castle(owner: int) -> bool:
-	## Peer `owner`'s starting castle by the spawn (StartCastle); false when none fits.
 	_castle_front = StartCastle.place(self, owner)
 	if _castle_front != null:
 		spawn_point = _castle_front
 	return _castle_front != null
+
+
+func set_castle_spawn(front: Vector2i) -> void:
+	_castle_front = front
+	spawn_point = front
 
 
 func structures_for_sync(include_identity := false) -> Array:

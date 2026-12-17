@@ -8,9 +8,7 @@ signal changed(resource: StringName, count: int)
 const WOOD := &"wood"
 const STONE := &"stone"
 
-## Keep issued and processed charges separate so requests cannot reuse a balance
-## while an earlier host charge is still in flight.
-var processed_charges := Vector2i.ZERO
+## Cumulative host debits observed by multiplayer verification.
 var _issued_charges: Dictionary[int, Vector2i] = {}
 var _counts := {}
 var _peer_balances: Dictionary[int, Vector2i] = {}
@@ -20,7 +18,6 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(
 		func(peer_id: int) -> void: _issued_charges.erase(peer_id)
 	)
-	multiplayer.connected_to_server.connect(func() -> void: processed_charges = Vector2i.ZERO)
 
 
 func record_charge(peer_id: int, amount: Vector2i) -> void:
@@ -52,8 +49,10 @@ func forget_peer_balance(peer_id: int) -> void:
 
 
 func restore_balance(balance: Vector2i) -> void:
-	add(WOOD, balance.x - count_of(WOOD))
-	add(STONE, balance.y - count_of(STONE))
+	if balance.x != count_of(WOOD):
+		add(WOOD, balance.x - count_of(WOOD))
+	if balance.y != count_of(STONE):
+		add(STONE, balance.y - count_of(STONE))
 
 
 func add(resource: StringName, amount := 1) -> int:
