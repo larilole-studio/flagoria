@@ -15,7 +15,7 @@ Each player keeps their own wood and stone through death and respawn. The game s
 ## Headless checks
 
 - `test_client_combat_two_players` uses a fixed map and a two-peer ENet session. The client swings at 30 degrees first outside sword range and then inside it. Both copies show the same swing turn, and both see the second swing take the slime from 2 HP to 1 and enter its hurt state. Mob contact then takes the client to zero. The host and client agree on each damage step, the respawn location, and the return to full health. Each peer retains its distinct wood and stone balances.
-- `test_bomb_two_players` checks accepted host and client bomb damage to the opposing player. `test_attack_angle_two_players` checks invalid aim fallback. `test_dedicated_play_round` covers the dedicated server with two clients, including the second client's view of a mob kill. See [Combat and aiming](./combat-and-aiming.md) and [Dedicated cut-and-hit round](./dedicated-play-round.md).
+- `test_bomb_two_players` checks accepted host and client bomb damage to the opposing player. `test_attack_angle_two_players` checks invalid aim fallback. The dedicated round drive checks a second client’s view of a mob kill. See [Combat and aiming](./combat-and-aiming.md) and [Dedicated cut-and-hit round](./dedicated-play-round.md).
 
 Run the focused stress set from the repository root. The client combat scenario takes about 15 seconds per run.
 
