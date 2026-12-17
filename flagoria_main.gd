@@ -82,25 +82,7 @@ static func server_port_from_args(args: PackedStringArray) -> int:
 
 
 static func server_params_from_args(args: PackedStringArray) -> Dictionary:
-	## Map params for `--params <file>` or `--params=<file>`, a map save
-	## (MapSave). {"params": MapGenParams, or null without --params, "error"}.
-	var path := ""
-	for i in args.size():
-		if args[i] == "--params":
-			path = args[i + 1] if i + 1 < args.size() else ""
-			if path == "" or path.begins_with("--"):
-				return {"params": null, "error": "--params needs a map save file"}
-		elif args[i].begins_with("--params="):
-			path = args[i].trim_prefix("--params=")
-			if path == "":
-				return {"params": null, "error": "--params needs a map save file"}
-	if path == "":
-		return {"params": null, "error": ""}
-	var loaded := MapSave.load_world(path)
-	var world: WorldSave = loaded["world"]
-	return {
-		"params": world.params if world != null else null, "error": loaded["error"], "world": world
-	}
+	return WorldPersistence.load_server_input(args)
 
 
 func start_dedicated_server(
@@ -231,34 +213,14 @@ func _restore_loaded_world(loaded: WorldSave = null) -> int:
 	$PlayerSessions.set_host_name(loaded.host_display_name)
 	_saved_player = loaded.player.duplicate(true)
 	_saved_player_ready = true
-	var bridges: int = world.replace_bridges(BridgeBuilder.from_changes(loaded.tile_edits, world))
-	var cuts: int = world.restore_object_changes(loaded.object_changes)
-	return (
-		cuts
-		+ bridges
-		+ StructureSaves.restore(loaded.structures, world)
-		+ SoldierSaves.restore_world(loaded, get_node("World/Soldiers"))
-	)  # after cuts: a structure clears its cells
+	return WorldPersistence.restore_edits(world, $World/Soldiers, loaded)
 
 
 func save_world(name_to_save: String) -> Dictionary:
 	if world_params == null or not multiplayer.is_server():
 		return {"path": "", "error": "only the host can save a loaded world"}
-	var params := world_params.duplicate_params()
-	params.day_night_cycle = DayNight.enabled
-	var saved := WorldSave.new(params)
-	var map: TileMap = $World/worldMap
-	saved.tuning_overrides = Tuning.overrides_for_save()
-	saved.object_changes = map.object_changes()
-	saved.tile_edits = BridgeBuilder.to_changes(map.bridges_for_sync())
-	saved.structures = StructureSaves.to_changes(map)
-	SoldierSaves.capture_world(saved, self)
-	saved.player = (
-		_saved_player.duplicate(true) if _saved_player_ready else PlayerSave.capture(self)
-	)
-	$PlayerSessions.capture_save(saved)
-	saved.clock_elapsed = DayNight.elapsed
-	return MapGen.save_world(saved, name_to_save)
+	var player := _saved_player if _saved_player_ready else PlayerSave.capture(self)
+	return MapGen.save_world(WorldPersistence.capture(self, world_params, player), name_to_save)
 
 
 func _apply_params_to_world(params: MapGenParams) -> void:

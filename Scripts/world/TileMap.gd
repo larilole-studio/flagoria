@@ -401,7 +401,6 @@ func remove_structure(id: int) -> bool:
 
 
 func place_start_castle(owner: int) -> bool:
-	## Peer `owner`'s starting castle by the spawn (StartCastle); false when none fits.
 	_castle_front = StartCastle.place(self, owner)
 	if _castle_front != null:
 		spawn_point = _castle_front
