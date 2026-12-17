@@ -7,6 +7,12 @@ func after_place(map: TileMap, ballista: Vector2i) -> bool:
 	var center := root.get_visible_rect().get_center()
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
 	var anchor := bastion_site(map, interaction, origin)
+	var moved := anchor == Vector2i.MAX
+	if moved:
+		step("walk south to a clear bastion site")
+		await hold("ui_down", 18)
+		origin = map.local_to_map(map.to_local(interaction.to_world(center)))
+		anchor = bastion_site(map, interaction, origin)
 	if anchor == Vector2i.MAX:
 		printerr("defense ground cast: no reachable bastion site")
 		return false
@@ -24,6 +30,8 @@ func after_place(map: TileMap, ballista: Vector2i) -> bool:
 		return false
 	await snapshot("defenses-placed")
 
+	if moved:
+		await hold("ui_up", 18)
 	step("demolish the ballista")
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.DEMOLISH, 1)
