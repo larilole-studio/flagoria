@@ -271,13 +271,15 @@ if ! python3 "$ROOT/tools/stress_scenario_lint.py"; then
 fi
 echo "Stress scenario lint: ok"
 
-echo "== Known-flaky exemption (tools/stress_exempt.py) =="
-python3 "$ROOT/tools/stress_exempt.py" --self-test
-
 echo "== Tests (godot --headless --script res://tests/run_tests.gd) =="
 test_log="$(mktemp -p "${verify_tmp}")"
+test_args=()
+if [[ "${FLAGORIA_CI_VERIFY:-}" == 1 ]]; then
+  stress_tests="$(python3 "$ROOT/tools/stress_netcode.py" --list)"
+  test_args=(-- "--exclude=$(paste -sd , <<< "$stress_tests"),dedicated_session_smoke")
+fi
 set +e
-"$GODOT" --headless --path "$ROOT" --script res://tests/run_tests.gd >"${test_log}" 2>&1
+"$GODOT" --headless --path "$ROOT" --script res://tests/run_tests.gd "${test_args[@]}" >"${test_log}" 2>&1
 test_status=$?
 set -e
 cat "${test_log}"

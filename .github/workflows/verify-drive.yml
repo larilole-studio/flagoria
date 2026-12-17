@@ -46,8 +46,6 @@ jobs:
         with:
           base_sha: ${{ github.event.pull_request.base.sha }}
           head_sha: ${{ github.event.pull_request.head.sha }}
-          with_diff: "true"
-          event: pull_request
 
       - name: Pick drives
         id: pick

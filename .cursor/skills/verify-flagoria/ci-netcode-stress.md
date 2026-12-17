@@ -1,8 +1,7 @@
 # Netcode stress
 
-The [change classifier](../../../tools/play_review_paths.py) selects the tier.
-The [stress runner](../../../tools/stress_netcode.py) runs the scenarios.
+The required **Netcode stress** check runs the short dedicated session smoke on each pull request and push to main. It checks connection, movement replication, and rejoin against a real dedicated server.
 
-Use the [netcode test guidance](../../../tests/README.md#writing-netcode-stress-scenarios) for seeded, bounded scenarios. The shard results feed the required **Netcode stress** check in [the workflow](../../../.github/workflows/play-review.yml).
+The [nightly workflow](../../../.github/workflows/netcode-nightly.yml) also runs on manual dispatch. The [stress runner](../../../tools/stress_netcode.py) discovers tests that start separate Godot processes. CI uses that same list to omit them from **Load project and parse scripts**. Nightly shards publish logs from failing runs as artifacts.
 
-While #1039 is open, eligible gameplay PRs can use the temporary [merge track](../../../docs/merge-tracks.md).
+Use the [netcode test guidance](../../../tests/README.md#writing-netcode-stress-scenarios) for seeded, bounded scenarios.

@@ -84,12 +84,16 @@ func _run() -> void:
 		quit(1)
 		return
 	var picked := names
+	var omitted := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--list":
 			for test_name in names:
 				print(test_name.trim_prefix("_"))
 			quit(0)
 			return
+		if arg.begins_with("--exclude="):
+			omitted = arg.trim_prefix("--exclude=").split(",", false)
+			continue
 		if arg.begins_with("--only="):
 			var wanted := arg.trim_prefix("--only=").split(",", false)
 			if wanted.is_empty():
@@ -103,9 +107,17 @@ func _run() -> void:
 				quit(1)
 				return
 		else:
-			printerr("Unknown argument: %s (expected --only=<name>[,<name>] or --list)" % arg)
+			printerr(
+				"Unknown argument: %s (expected --only=<names>, --exclude=<names>, or --list)" % arg
+			)
 			quit(1)
 			return
+	if not omitted.is_empty():
+		var excluded := _filter_tests(names, omitted, skipped)
+		if excluded.is_empty():
+			quit(1)
+			return
+		picked = picked.filter(func(name: String) -> bool: return name not in excluded)
 	var failures := 0
 	var script_errors := _ScriptErrorCount.new()
 	OS.add_logger(script_errors)

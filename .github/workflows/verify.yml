@@ -44,6 +44,8 @@ jobs:
 
       - name: Verify
         if: steps.path.outputs.fast_path != 'true'
+        env:
+          FLAGORIA_CI_VERIFY: "1"
         run: ./tools/verify.sh
 
       - name: Docs-only fast path
