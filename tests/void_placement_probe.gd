@@ -66,8 +66,7 @@ func _client(main: Node) -> void:
 		write_result({"error": "valid client pose did not reach host"}, true)
 		return
 	var inventory: Inventory = main.get_node("Inventory")
-	inventory.add(Inventory.WOOD, 500)
-	inventory.add(Inventory.STONE, 500)
+	await fund_fixture(main, Vector2i(500, 500))
 	var buildings: StructureRequests = main.get_node("World/StructureRequests")
 	if not buildings.place(BuildCosts.TOWER, [sea]) or not await wait_for_round_trip(main):
 		write_result({"error": "in-range client placement request did not reach host"}, true)

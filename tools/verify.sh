@@ -88,6 +88,8 @@ python3 "$ROOT/tools/check_gdlint.py" "$gdtoolkit_bin/gdlint" "${gdscript_files[
 echo "== Drive picks (tools/verify_drive_picks.py) =="
 python3 "$ROOT/tools/verify_drive_picks.py" --self-test
 
+python3 "$ROOT/tools/host_spending_lint.py"
+
 echo "== Player-path drive lint (tools/drive_lint.py) =="
 python3 "$ROOT/tools/drive_lint.py" --self-test
 python3 "$ROOT/tools/drive_lint.py"

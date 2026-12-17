@@ -53,8 +53,7 @@ func _act(action: String, main: Node, map: TileMap, me: CharacterBody2D) -> Stri
 	var ok := false
 	match action:
 		"start bridge":
-			var inventory: Inventory = main.get_node("Inventory")
-			inventory.add(Inventory.WOOD, 50)
+			await fund_fixture(main, Vector2i(50, 0))
 			ok = (
 				await _stand(main, map, me, Fixture.SHORE)
 				and interaction.place_planks(Fixture.WEST_RUN)

@@ -295,8 +295,7 @@ func _do_place(main, world, me: Node2D, requests: SoldierRequests) -> String:
 		return err
 	var one: Array[Vector2i] = [land]
 	var price := BuildCosts.price(BuildCosts.BARRACKS)
-	inventory.add(Inventory.WOOD, price.x)
-	inventory.add(Inventory.STONE, price.y)
+	await fund_fixture(main, price)
 	if not structure_requests.place(BuildCosts.BARRACKS, one, 0):
 		return "place was not sent"
 	var builder: int = main.multiplayer.get_unique_id()
@@ -312,8 +311,7 @@ func _train_at_barracks(
 	main: Node, requests: SoldierRequests, inventory: Inventory, land: Vector2i
 ) -> String:
 	# Keep enough resources for every request so only the cap can reject it.
-	inventory.add(Inventory.WOOD, 24)
-	inventory.add(Inventory.STONE, 15)
+	await fund_fixture(main, Vector2i(24, 15))
 	var before := BuildCosts.balance(inventory)
 	requests.train(land)
 	requests.train(land)
