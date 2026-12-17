@@ -5,7 +5,7 @@ Source: flagoria_main.gd
 
 Also driven by: `drives/dedicated_play/play_common.gd` (shared setup for the three launches below).
 
-Two clients join a seeded world through the dedicated `-- --server` entry point used by the Docker image. The scripted round covers cutting, sword combat, bridge construction, mine production, barracks training, soldier orders, tower capture, demolition and a client reconnect.
+Two clients join a seeded world through the dedicated `-- --server` entry point used by the Docker image. The manual drive covers joining, a plant cut, and a sword hit visible to both clients. The [dedicated session smoke](./dedicated-server.md) covers movement and rejoin.
 
 This is not the listen Host/Join pair. That pair clicks Host and is [Two-player Host/Join](./two-player-host-join.md). These drives click Join against a dedicated server.
 
@@ -14,9 +14,6 @@ This is not the listen Host/Join pair. That pair clicks Host and is [Two-player 
 - `ds-round-spawn` the dedicated host's player list has no `1`, and each client sees the other client's player.
 - `ds-round-cut` A cuts one tree or bush through the normal chop. A's wood goes up by that plant's yield. B's wood stays 0, because inventory is not synced. Both clients' maps drop the plant and record the cut.
 - `ds-round-hit` A swings at one mob the server spawned inside the spawn chunk. Both clients see that mob hurt and then dying.
-- `ds-round-build` A places a plank bridge, a mine, a barracks, a tower and a wall. The server applies the placements, mine payout and training.
-- `ds-round-orders` A orders the soldier to Hold, B captures the tower, and A demolishes the wall. Both clients observe each change.
-- `ds-round-reconnect` A rejoins with a new peer ID and retains its position, inventory, structures and soldier. Both clients and the server compare their shared round digests.
 
 ## How to get to it (user POV)
 
