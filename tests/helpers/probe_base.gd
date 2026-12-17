@@ -2,6 +2,7 @@ extends SceneTree
 ## Lifecycle for headless peers that publish live JSON snapshots.
 
 const HostListen = preload("res://tests/helpers/test_helpers.gd")
+const FixtureCredit := preload("res://tests/helpers/fixture_credit.gd")
 const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
 
 var probe_port: int
@@ -42,14 +43,18 @@ func open_game(hosting: bool) -> Node:
 	await process_frame
 	await process_frame
 	if hosting:
-		process_frame.connect(_credit_fixtures.bind(current_scene))
+		process_frame.connect(
+			FixtureCredit.apply_pending.bind(current_scene, probe_out.get_base_dir())
+		)
 	return current_scene
 
 
 func fund_fixture(main: Node, amount: Vector2i) -> void:
 	# The test runner shares a scratch directory with its host.
 	if not main.multiplayer.is_server():
-		var path := _credit_path(main.multiplayer.get_unique_id())
+		var path := FixtureCredit.credit_path(
+			probe_out.get_base_dir(), main.multiplayer.get_unique_id()
+		)
 		var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 		if file == null:
 			push_error("could not write fixture credit")
@@ -67,25 +72,6 @@ func fund_fixture(main: Node, amount: Vector2i) -> void:
 			push_error("host did not record fixture credit")
 			return
 	BuildCosts.credit(main.get_node("Inventory"), amount)
-
-
-func _credit_path(peer_id: int) -> String:
-	return probe_out.get_base_dir().path_join("fixture-credit-%d" % peer_id)
-
-
-func _credit_fixtures(main: Node) -> void:
-	if not is_instance_valid(main) or not main.multiplayer.is_server():
-		return
-	var inventory: Inventory = main.get_node("Inventory")
-	for peer_id in main.multiplayer.get_peers():
-		var path := _credit_path(peer_id)
-		var file := FileAccess.open(path, FileAccess.READ)
-		if file == null:
-			continue
-		var credit := Vector2i(file.get_32(), file.get_32())
-		file.close()
-		inventory.record_peer_credit(peer_id, credit)
-		DirAccess.remove_absolute(path)
 
 
 func host_game(main, params: MapGenParams) -> Error:
