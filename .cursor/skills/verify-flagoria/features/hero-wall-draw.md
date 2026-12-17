@@ -2,7 +2,7 @@
 
 Drive: drives/hero_wall_draw.gd
 Source: Scripts/world/character_wall_draw.gd
-Source: Scripts/mechanics/structures/structure_art.gd
+Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/player/player.gd
 Source: Scripts/mechanics/mobs/mob.gd
 Source: Scripts/mechanics/npcs/soldier.gd

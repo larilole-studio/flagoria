@@ -2,6 +2,16 @@ extends RefCounted
 ## Refreshes, paints and predicts generated map chunks.
 
 
+static func configure_object_layer(map: TileMap, restore_objects: Callable) -> void:
+	# Keep individual foliage bodies addressable for hero exits.
+	if map.get_layers_count() > 1:
+		var foliage := map.get_node_or_null(NodePath(map.get_layer_name(1))) as TileMapLayer
+		if foliage:
+			foliage.physics_quadrant_size = 1
+			foliage.set_script(StructureObjectLayer)
+			(foliage as StructureObjectLayer).restore_objects = restore_objects
+
+
 static func refresh(map, delta):
 	map.play_time += delta
 	map.mine_production.advance(delta)
@@ -159,3 +169,12 @@ static func predicted_clear(map, cell: Vector2i) -> bool:
 static func repaint_ground_cell(map, cell: Vector2i) -> void:
 	map._predict_cache.erase(cell)
 	map._sky.repaint_cell(map, cell)
+
+
+class StructureObjectLayer:
+	extends TileMapLayer
+	var restore_objects: Callable
+
+	func _update_cells(cells: Array[Vector2i], forced_cleanup: bool) -> void:
+		if not forced_cleanup and not cells.is_empty():
+			restore_objects.call_deferred(cells)

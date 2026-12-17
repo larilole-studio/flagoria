@@ -104,13 +104,7 @@ const SPAWN_CLEARANCE := SpawnFinder.SPAWN_CLEARANCE
 
 
 func _ready():
-	# Keep individual foliage bodies addressable for hero exits.
-	if get_layers_count() > 1:
-		var foliage := get_node_or_null(NodePath(get_layer_name(1))) as TileMapLayer
-		if foliage:
-			foliage.physics_quadrant_size = 1
-			foliage.set_script(StructureObjectLayer)
-			(foliage as StructureObjectLayer).restore_objects = _structures.restore_objects
+	WORLD_CHUNKS.configure_object_layer(self, _structures.restore_objects)
 	if DisplayServer.get_name() != "headless" and tile_set != null and get_layers_count() > 2:
 		add_child(TreeCasts.new(self))
 	apply_map_params(get_node("/root/MapGen").params)
@@ -500,12 +494,3 @@ func spawn_spots(
 
 func free_spawn_position(origin_cell: Vector2i, taken: Array[Vector2]) -> Vector2:
 	return SpawnFinder.free_spawn_position(self, origin_cell, taken)
-
-
-class StructureObjectLayer:
-	extends TileMapLayer
-	var restore_objects: Callable
-
-	func _update_cells(cells: Array[Vector2i], forced_cleanup: bool) -> void:
-		if not forced_cleanup and not cells.is_empty():
-			restore_objects.call_deferred(cells)

@@ -122,10 +122,6 @@ func _attach(id: int, at: Vector2, angle: float) -> void:
 	_sprites[id] = sprite
 
 
-func has_castle(id: int) -> bool:
-	return _castles.has(id)
-
-
 func has_sprite(id: int) -> bool:
 	return _sprites.has(id)
 

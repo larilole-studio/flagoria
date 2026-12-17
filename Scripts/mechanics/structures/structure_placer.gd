@@ -91,7 +91,11 @@ func restore_objects(changed_cells: Array[Vector2i]) -> void:
 
 func is_castle_foundation(cell: Vector2i) -> bool:
 	var id := placement_at(cell)
-	return _art.has_castle(id) and object_at(cell) != _WorldMap.NO_PLANT
+	return (
+		_art.has_sprite(id)
+		and _placed[id]["name"] == "castle"
+		and object_at(cell) != _WorldMap.NO_PLANT
+	)
 
 
 func placements() -> Dictionary:
@@ -249,7 +253,7 @@ func can_place(
 	var players: Array[Rect2] = []
 	if actors:
 		mobs = _map.mob_cells()
-		players = _player_rects()
+		players = WorldCellQueries.player_rects(_map)
 	var placed := Structure.rotated(structure, quarter_turns)
 	for cell: Vector2i in footprint(placed, anchor_cell):
 		var p: Array = _map.predict_cell(cell)
@@ -269,7 +273,7 @@ func can_place(
 			found[OUT_OF_MAP] = true
 		if _cells.has(cell) or _map.has_wall(cell):
 			found[OVERLAPS_STRUCTURE] = true
-		if actors and _overlaps_player(players, cell):
+		if actors and WorldCellQueries.overlaps_player(_map, players, cell):
 			found[OVERLAPS_PLAYER] = true
 		if actors and mobs.has(cell):
 			found[OVERLAPS_MOB] = true
@@ -287,31 +291,6 @@ func can_place(
 		if found.has(reason):
 			out.append(reason)
 	return out
-
-
-func _player_rects() -> Array[Rect2]:
-	## Body boxes of every player next to the map, once per can_place.
-	var rects: Array[Rect2] = []
-	var parent := _map.get_parent()
-	if parent == null:
-		return rects
-	for node in parent.get_children():
-		if not node is CharacterBody2D:
-			continue
-		var body := node.get_node_or_null("CollisionShape2D") as CollisionShape2D
-		if body and body.shape:
-			rects.append(body.global_transform * body.shape.get_rect())
-	return rects
-
-
-func _overlaps_player(players: Array[Rect2], cell: Vector2i) -> bool:
-	var cell_rect := Rect2(
-		_map.to_global(_map.map_to_local(cell) - Vector2(8, 8)), Vector2(16, 16) * _map.global_scale
-	)
-	for rect in players:
-		if rect.intersects(cell_rect):
-			return true
-	return false
 
 
 func place(structure: Structure, anchor_cell: Vector2i, owner: int, quarter_turns: int = 0) -> int:
