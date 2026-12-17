@@ -14,21 +14,8 @@ const FOOT := [
 ]
 const DOOR_APPROACH := Rect2i(16, 57, 12, 12)
 
-static var _placed_textures: Dictionary[Texture2D, Texture2D] = {}
-
 var _base: Shape
 var _join_shapes: Dictionary[Array, Shape] = {}
-
-
-static func placed_texture(source: Texture2D) -> Texture2D:
-	if not _placed_textures.has(source):
-		var image := source.get_image()
-		for y in image.get_height():
-			for x in image.get_width():
-				if image.get_pixel(x, y).to_rgba32() == 0x2a223838:
-					image.set_pixel(x, y, Color.TRANSPARENT)
-		_placed_textures[source] = ImageTexture.create_from_image(image)
-	return _placed_textures[source]
 
 
 func _init(map: TileMap) -> void:

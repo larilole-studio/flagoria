@@ -205,7 +205,7 @@ func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2
 	if not _sprites.has(id):
 		return
 	if DefenseStats.TYPES.has(kind):
-		_sprites[id].texture = DefenseCasts.placed_texture(tower_texture(owner))
+		_sprites[id].texture = tower_texture(owner)
 	else:
 		_sprites[id].texture = castle_texture(owner)
 

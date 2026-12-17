@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Structure files: parse, export, lenient paste and errors.
 
+const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
+
 
 func _test_structure_round_trip() -> int:
 	## Every shipped res://structures/*.txt parses with no errors, its name
@@ -171,3 +173,19 @@ func _test_structure_export_filter() -> int:
 	if fail == 0:
 		print("PASS test_structure_export_filter")
 	return fail
+
+
+func _test_tower_art_has_no_ground_shadow() -> int:
+	print("-- test_tower_art_has_no_ground_shadow")
+	for owner: int in [-1, 0, 1, 2]:
+		var image := StructureArt.tower_texture(owner).get_image()
+		if image.detect_alpha() != Image.ALPHA_BIT:
+			printerr(
+				"FAIL tower art must have only opaque and transparent pixels for owner ", owner
+			)
+			return 1
+		if image.get_pixel(24, 32) != Color("#2a2238"):
+			printerr("FAIL tower body outline was changed for owner ", owner)
+			return 1
+	print("PASS test_tower_art_has_no_ground_shadow")
+	return 0
