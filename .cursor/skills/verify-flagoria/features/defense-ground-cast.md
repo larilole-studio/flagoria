@@ -15,7 +15,7 @@ Run `bin/launch.sh drives/defense_ground_cast.gd --display` from the verificatio
 
 The headless `test_tower_art_has_no_ground_shadow` checks the four ownership textures.
 
-Use the displayed fixture `drives/defense_cast_profile.gd` for the fixed-camera 50-defense profile. It alternates the original puddles and the shared atlas in one game, collecting 30 seconds per variant.
+Use the displayed fixture `drives/defense_cast_profile.gd` for the fixed-camera 50-defense profile. It captures day, dusk and night at one camera position. It then samples the shared cast canvas hidden and visible for 30 seconds per variant.
 
 Also driven by: drives/structure_ground_cast_fade.gd
 

@@ -2,8 +2,6 @@
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
-const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
-
 
 func run() -> void:
 	if not await start_game():
@@ -35,27 +33,24 @@ func run() -> void:
 	if count != rows * columns:
 		done(false)
 		return
-	for i in 30:
-		await process_frame
-	await snapshot("defenses")
+	map.set_process(false)
+	var clock := root.get_node("DayNight")
+	clock.set_process(false)
+	var casts := map.get_node("GroundCasts") as Node2D
+	for sample: Array in [["day", 1.0], ["dusk", 0.625], ["night", 0.25]]:
+		var phase: String = sample[0]
+		var opacity: float = sample[1]
+		step(phase)
+		clock.seek_phase(phase)
+		if not await wait_until(func() -> bool: return casts.self_modulate.a == opacity, 4.0):
+			done(false)
+			return
+		await snapshot(phase)
+	clock.seek_phase("day")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var viewport := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(viewport, true)
 	await create_timer(3.0).timeout
-	var casts := map.get_node("GroundCasts") as Node2D
-	var originals := {}
-	for owner in [-1, 0, 1, 2]:
-		var raw: Texture2D = StructureArt.tower_texture(owner)
-		var placed: Texture2D = StructureArt.DefenseCasts.placed_texture(raw)
-		originals[placed] = raw
-	var towers := {}
-	for child in map.get_children():
-		if child is Sprite2D and originals.has(child.texture):
-			towers[child] = [originals[child.texture], child.texture]
-	if towers.size() != 50:
-		printerr("Expected 50 rendered defenses, got ", towers.size())
-		done(false)
-		return
 	var cpu := [[], []]
 	var gpu := [[], []]
 	var draws := [0, 0]
@@ -64,8 +59,6 @@ func run() -> void:
 	var steady_redraws := 0
 	for variant in [0, 1, 1, 0]:
 		casts.visible = variant == 1
-		for tower: Sprite2D in towers:
-			tower.texture = towers[tower][variant]
 		await create_timer(1.0).timeout
 		var redraws_before: int = redraws[0]
 		var stop := Time.get_ticks_msec() + 15000
