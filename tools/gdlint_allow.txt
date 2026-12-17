@@ -210,7 +210,6 @@ tests/helpers/test_helpers.gd	duplicated-load	duplicated loading of "res://Scrip
 tests/helpers/test_helpers.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/helpers/test_helpers.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/land_score_probe.gd	unused-argument	unused function argument 'world'
-tests/late_join_probe.gd	max-line-length	Max allowed line length (100) exceeded	ba5d6efafd65b34c
 tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
