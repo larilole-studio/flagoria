@@ -29,11 +29,11 @@ func randomize_specs() -> void:
 
 
 func draft_snapshot() -> MapGenParams:
-	return params.duplicate_params()
+	return params.duplicate(true) as MapGenParams
 
 
 func store_draft(draft: MapGenParams) -> void:
-	params = draft.duplicate_params()
+	params = draft.duplicate(true) as MapGenParams
 	save_to_disk()
 
 

@@ -345,7 +345,7 @@ func _on_reset_pressed() -> void:
 
 
 func applied_settings(previous: MapGenParams) -> MapGenParams:
-	var applied := previous.duplicate_params()
+	var applied := previous.duplicate(true) as MapGenParams
 	apply_to_params(applied)
 	return applied
 
