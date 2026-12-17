@@ -88,6 +88,7 @@ func _check_owner_delivery(
 		return false
 	WorldChunks.refresh(host_map, 15.0)
 	var host_paid := host_inventory.count_of(Inventory.STONE) == 4
+	joiner.process_mode = Node.PROCESS_MODE_DISABLED
 	client_peer.disconnect_peer(1)
 	if (
 		not host_paid
@@ -198,7 +199,7 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 
 func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	var original_peer := client.multiplayer.get_unique_id()
-	client.get_node("World/DefenseUpgrades").set_process(false)
+	client.process_mode = Node.PROCESS_MODE_DISABLED
 	client.multiplayer.multiplayer_peer.disconnect_peer(1)
 	if not await wait_until(
 		func() -> bool: return original_peer not in host.multiplayer.get_peers(), 5000
@@ -218,7 +219,7 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 		)
 		and host_inventory.peer_balance(returning.multiplayer.get_unique_id()) == Vector2i(8, 5)
 	)
-	returning.get_node("World/DefenseUpgrades").set_process(false)
+	returning.process_mode = Node.PROCESS_MODE_DISABLED
 	var peer := returning.multiplayer.multiplayer_peer
 	if peer != null:
 		peer.close()

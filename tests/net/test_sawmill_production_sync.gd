@@ -65,6 +65,7 @@ func _check_owner_delivery(
 	var host_inventory := host_requests.inventory
 	var joiner_inventory := joiner_requests.inventory
 	host_inventory.add(Inventory.STONE, 8)
+	host_inventory.set_peer_balance(joiner_id, Vector2i(0, 8))
 	joiner_inventory.add(Inventory.STONE, 8)
 	_add_body(host_requests, 1, HOST_SITE)
 	_add_body(host_requests, joiner_id, JOINER_SITE)

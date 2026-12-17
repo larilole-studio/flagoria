@@ -49,8 +49,10 @@ func forget_peer_balance(peer_id: int) -> void:
 
 
 func restore_balance(balance: Vector2i) -> void:
-	add(WOOD, balance.x - count_of(WOOD))
-	add(STONE, balance.y - count_of(STONE))
+	if balance.x != count_of(WOOD):
+		add(WOOD, balance.x - count_of(WOOD))
+	if balance.y != count_of(STONE):
+		add(STONE, balance.y - count_of(STONE))
 
 
 func add(resource: StringName, amount := 1) -> int:
