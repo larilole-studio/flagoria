@@ -80,6 +80,20 @@ func paint_object(cell: Vector2i) -> void:
 		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, painted_atlas, alternative)
 
 
+func restore_objects(changed_cells: Array[Vector2i]) -> void:
+	## Placed sprites own their collision tiles. Direct edits are repainted
+	## after the layer update, once the structure API has finished its writes.
+	for cell in changed_cells:
+		var id := placement_at(cell)
+		if _art.has_sprite(id) or _production_sprites.has(id):
+			paint_object(cell)
+
+
+func is_castle_foundation(cell: Vector2i) -> bool:
+	var id := placement_at(cell)
+	return _art.has_castle(id) and object_at(cell) != _WorldMap.NO_PLANT
+
+
 func placements() -> Dictionary:
 	return _placed.duplicate(true)
 
@@ -160,8 +174,15 @@ func clear() -> void:
 		_map.remove_child(sprite)
 		sprite.queue_free()
 	_production_sprites.clear()
-	_cells.clear()
+	var old_cells := _cells
+	_cells = {}
 	_auto.clear()
+	for cell: Vector2i in old_cells:
+		if _map.is_drawn(cell):
+			_map.erase_cell(1, cell)
+			_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
+			_map.repaint_ground_cell(cell)
+		_map.invalidate_painted_cell(cell)
 	_placed.clear()
 	_map.mine_production.clear()
 	_map.sawmill_production.clear()

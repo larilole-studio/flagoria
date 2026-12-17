@@ -109,6 +109,8 @@ func _ready():
 		var foliage := get_node_or_null(NodePath(get_layer_name(1))) as TileMapLayer
 		if foliage:
 			foliage.physics_quadrant_size = 1
+			foliage.set_script(StructureObjectLayer)
+			(foliage as StructureObjectLayer).restore_objects = _structures.restore_objects
 	if DisplayServer.get_name() != "headless" and tile_set != null and get_layers_count() > 2:
 		add_child(TreeCasts.new(self))
 	apply_map_params(get_node("/root/MapGen").params)
@@ -364,6 +366,10 @@ func structure_object_at(cell: Vector2i) -> Vector2i:
 	return _structures.object_at(cell)
 
 
+func is_castle_foundation(cell: Vector2i) -> bool:
+	return _structures.is_castle_foundation(cell)
+
+
 func apply_solved_auto_junction(cell: Vector2i, tile_name: String) -> void:
 	_structures.apply_solved(cell, tile_name)
 
@@ -494,3 +500,12 @@ func spawn_spots(
 
 func free_spawn_position(origin_cell: Vector2i, taken: Array[Vector2]) -> Vector2:
 	return SpawnFinder.free_spawn_position(self, origin_cell, taken)
+
+
+class StructureObjectLayer:
+	extends TileMapLayer
+	var restore_objects: Callable
+
+	func _update_cells(cells: Array[Vector2i], forced_cleanup: bool) -> void:
+		if not forced_cleanup and not cells.is_empty():
+			restore_objects.call_deferred(cells)
