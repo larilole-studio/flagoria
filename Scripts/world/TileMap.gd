@@ -408,6 +408,11 @@ func place_start_castle(owner: int) -> bool:
 	return _castle_front != null
 
 
+func set_castle_spawn(front: Vector2i) -> void:
+	_castle_front = front
+	spawn_point = front
+
+
 func structures_for_sync(include_identity := false) -> Array:
 	return _structures.to_sync(include_identity)
 

@@ -26,6 +26,8 @@ var _admin_profiles: Array[String] = []
 var _admin_peers := PackedInt32Array()
 var _join_name := ""
 var _owners: Dictionary[int, int] = {}
+var local_chart := ExploredMap.new()
+
 var _peer_charts: Dictionary[int, ExploredMap] = {}
 var _joining_chart := {}
 var _next_owner := OwnedState.FIRST_DORMANT_OWNER
@@ -36,7 +38,12 @@ var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 
 
 func _ready() -> void:
+	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+
+
+func restore_local_chart(chunks: Dictionary) -> void:
+	_chart.restore_chart(chunks)
 
 
 func listen(peer: ENetMultiplayerPeer, port: int) -> Error:

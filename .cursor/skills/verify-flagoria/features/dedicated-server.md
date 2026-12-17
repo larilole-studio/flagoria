@@ -29,3 +29,5 @@ Drive: not player-facing
 - Dedicated boot passes `with_castle` false, so it places no starting castle. That is intentional.
 - Chunk refresh follows `World/<local unique id>`. The dedicated server is peer 1 with no player node, so it does not follow joiners. A listen host refreshes around peer 1 only.
 - Cities do nothing while a peer is connected. Tower capture and flags-held points run on the host and replicate ([Conquest sync](./conquest-sync.md), #497).
+
+`test_dedicated_server_params_file` also verifies restored wall health and the returning profile’s resource balance after booting from a mounted save.
