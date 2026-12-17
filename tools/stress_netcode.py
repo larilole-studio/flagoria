@@ -328,7 +328,7 @@ def run_once(godot: str, name: str, timeout: float, ports: str,
 
 
 def run_plan(names: list[str], runs: int, jobs: int, timeout: float, invoke,
-             announce, on_bad=None) -> tuple[list, str]:
+             announce, on_bad=None, once: frozenset[str] = frozenset()) -> tuple[list, str]:
     """Run scenarios in order, `jobs` at a time.
 
     invoke(name, index, timeout, ports, stop) -> (kind, elapsed, output).
@@ -377,15 +377,16 @@ def run_plan(names: list[str], runs: int, jobs: int, timeout: float, invoke,
         for name in names:
             if stop.is_set():
                 break
-            futures = [pool.submit(one_run, name, i) for i in range(runs)]
+            planned = 1 if name in once else runs
+            futures = [pool.submit(one_run, name, i) for i in range(planned)]
             results = [f.result() for f in futures]
             finished = [r for r in results if r[0] != "skip"]
             if not finished:
                 break
             passed = sum(1 for r in finished if r[0] == "pass")
             worst = max(r[1] for r in finished)
-            rows.append((name, passed, len(finished), runs, worst))
-            note = " (stopped)" if len(finished) < runs else ""
+            rows.append((name, passed, len(finished), planned, worst))
+            note = " (stopped)" if len(finished) < planned else ""
             announce("  %s: %d/%d, worst %.1f s%s" % (name, passed, len(finished), worst, note))
             if stop.is_set():
                 break
@@ -432,6 +433,10 @@ def self_test() -> int:
           "later runs of the failed scenario started: %s" % calls)
     check(len(rows) == 2 and rows[1][0] == "b" and rows[1][1] < rows[1][2],
           "table did not record the failed scenario: %s" % rows)
+
+    calls.clear()
+    run_plan(["a"], 3, 1, 5, invoke, lambda _line: None, once=frozenset({"a"}))
+    check(calls == [("a", 0)], "single-run case repeated: %s" % calls)
 
     kind, elapsed, out = run_command(["sleep", "30"], 0.4, threading.Event())
     check(kind == "timeout" and elapsed < 2 and out.startswith("TIMEOUT"),
@@ -574,7 +579,7 @@ def main() -> int:
 
     godot = os.environ.get("GODOT", "godot")
     version = subprocess.run([godot, "--version"], capture_output=True, text=True).stdout.strip()
-    print("Godot %s, %d runs x %d scenarios, %d at a time, %.0f s per run"
+    print("Godot %s, up to %d runs for %d scenarios, %d at a time, %.0f s per run"
           % (version, args.runs, len(names), args.jobs, args.timeout), flush=True)
     with tempfile.TemporaryDirectory(prefix="stress-import-") as tmp:
         env = dict(os.environ, XDG_CONFIG_HOME=tmp + "/c", XDG_DATA_HOME=tmp + "/d", XDG_CACHE_HOME=tmp + "/k")
@@ -591,7 +596,8 @@ def main() -> int:
     def invoke(name: str, index: int, timeout: float, ports: str, stop: threading.Event):
         return run_once(godot, name, timeout, ports, stop)
 
-    rows, failure = run_plan(names, args.runs, args.jobs, args.timeout, invoke, announce, on_bad)
+    once = frozenset() if args.only else frozenset({"test_late_join_state"})
+    rows, failure = run_plan(names, args.runs, args.jobs, args.timeout, invoke, announce, on_bad, once)
     started = {row[0] for row in rows}
     skipped = [name for name in names if name not in started]
     if skipped:
@@ -607,7 +613,7 @@ def main() -> int:
             if failure:
                 note += failure + "\n\n"
 
-            fh.write("### Netcode stress, %d runs each, %d at a time\n\n%s%s\n"
+            fh.write("### Netcode stress, up to %d runs each, %d at a time\n\n%s%s\n"
                      % (args.runs, args.jobs, note, "\n".join(table)))
     return int(bool(failure))
 

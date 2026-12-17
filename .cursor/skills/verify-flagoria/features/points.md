@@ -31,3 +31,5 @@ Time cost: the eight tests add about 9 s to `tools/verify.sh` (~10 s alone with 
 ## Gotchas
 
 - The local total is `player.score` in a world save (see [Player save](./player-save.md)). A new match starts at 0. Chunks that already paid are stored with it, so a load does not pay them again.
+
+- `test_late_join_snapshot` applies a fixed join payload in process and checks the map, a tower owner, and an earned point total.
