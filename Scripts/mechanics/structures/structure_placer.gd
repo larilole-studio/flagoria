@@ -78,6 +78,7 @@ func paint_object(cell: Vector2i) -> void:
 		var alternative := INVISIBLE_COLLISION_TILE if hidden else 0
 		var painted_atlas := TileCatalog.CASTLE_KEEP_SOLID if kind == "castle" else atlas
 		_map.set_cell(1, cell, TileCatalog.SOURCE_ID, painted_atlas, alternative)
+	GroundShadows.refresh_at(_map, cell)
 
 
 func restore_objects(changed_cells: Array[Vector2i]) -> void:

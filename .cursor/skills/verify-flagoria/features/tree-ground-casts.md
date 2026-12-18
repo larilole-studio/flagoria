@@ -1,8 +1,6 @@
 # Tree ground casts (#948)
 
 Drive: drives/tree_ground_cast.gd
-Source: Scripts/mechanics/trees/tree_casts.gd
-Source: Scripts/mechanics/structures/ground_cast.gd
 Source: Scripts/mechanics/trees/tree_cuts.gd
 Source: Scripts/world/TileMap.gd
 

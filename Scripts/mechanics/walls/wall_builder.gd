@@ -4,7 +4,6 @@ extends RefCounted
 ## Pieces on layer 1. Each stone side draws its own CAP_COLLAR_* on the next
 ## cap layer, in N, E, S, W order. Caps add no collision.
 
-const WallCasts := preload("res://Scripts/mechanics/walls/wall_casts.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 const CAP_LAYER := 3
@@ -36,7 +35,6 @@ var _map: _WorldMap
 var _abutments: Dictionary[Vector2i, int] = {}
 var _abutment_trim: Dictionary[Vector2i, Vector2i] = {}
 var _abutment_art: Node2D
-var _wall_casts: WallCasts
 
 
 func _init(map: _WorldMap) -> void:
@@ -86,8 +84,6 @@ func cap_names(cell: Vector2i) -> Array:
 
 
 func clear() -> void:
-	if _wall_casts != null:
-		_wall_casts.clear()
 	_wall_cells.clear()
 	_pieces.clear()
 	_caps.clear()
@@ -257,6 +253,7 @@ func paint_cell(cell: Vector2i) -> void:
 	## Redraw one free-form wall after a chunk draw. has_wall must be true.
 	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, _display_atlas(cell))
 	_paint_caps(cell)
+	GroundShadows.refresh_at(_map, cell)
 
 
 func resolve() -> void:
@@ -269,11 +266,6 @@ func resolve() -> void:
 	var capmap := WallSolver.caps(all)
 	var rings := _enclosure_walls()
 	_resolve_abutments(all, rings)
-	if _wall_casts == null and (not _wall_cells.is_empty() or not rings.is_empty()):
-		_wall_casts = WallCasts.new(_map)
-		_map.add_child(_wall_casts)
-	if _wall_casts != null:
-		_wall_casts.sync(all, solved, outside, rings)
 	_map._structures.sync_wall_art(all)
 	for cell: Vector2i in _wall_cells:
 		var name: String = solved.get(cell, "PALISADE_POST")
@@ -403,6 +395,7 @@ func _paint_free(cell: Vector2i) -> void:
 	_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
 	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, _display_atlas(cell))
 	_paint_caps(cell)
+	GroundShadows.refresh_at(_map, cell)
 
 
 func _paint_caps(cell: Vector2i) -> void:
