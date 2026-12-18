@@ -3,6 +3,8 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 ## Place the hero and soldier on opposite sides of an isolated solid tree.
 
+const WorldMap := preload("res://Scripts/world/TileMap.gd")
+
 
 func run() -> void:
 	if not await start_game():
@@ -18,7 +20,10 @@ func run() -> void:
 		printerr("soldier tree path: no clear tree fixture site near the spawn")
 		done(false)
 		return
-	map.tree_sprouts().add(tree_cell)
+	if not map.tree_sprouts().add(tree_cell):
+		printerr("soldier tree path: could not place the fixture tree at ", tree_cell)
+		done(false)
+		return
 	var left := _center(map, tree_cell + Vector2i.LEFT * 2)
 	var right := _center(map, tree_cell + Vector2i.RIGHT * 2)
 	var peer := get_multiplayer().get_unique_id()
@@ -67,7 +72,10 @@ func _clear_site(map: TileMap, origin: Vector2i) -> Vector2i:
 	for y in range(-20, 21):
 		for x in range(-20, 21):
 			var cell := origin + Vector2i(x, y)
-			if _clear_route(map, cell):
+			if (
+				_clear_route(map, cell)
+				and map.tree_sprouts().sprout_tile(cell) != WorldMap.NO_PLANT
+			):
 				return cell
 	return Vector2i.MAX
 
