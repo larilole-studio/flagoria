@@ -1,14 +1,14 @@
 [gd_scene load_steps=10 format=3]
 
-[ext_resource type="Script" path="res://Scripts/ui/asset_studio.gd" id="1_studio"]
+[ext_resource type="Script" path="res://dev_tools/asset_studio.gd" id="1_studio"]
 
-[ext_resource type="PackedScene" path="res://Scripts/ui/studio_hero_preview.tscn" id="2_hero"]
-[ext_resource type="PackedScene" path="res://Scripts/ui/studio_timeline.tscn" id="3_timeline"]
+[ext_resource type="PackedScene" path="res://dev_tools/studio_hero_preview.tscn" id="2_hero"]
+[ext_resource type="PackedScene" path="res://dev_tools/studio_timeline.tscn" id="3_timeline"]
 
-[ext_resource type="PackedScene" path="res://Scripts/ui/studio_mob_preview.tscn" id="4_mobs"]
+[ext_resource type="PackedScene" path="res://dev_tools/studio_mob_preview.tscn" id="4_mobs"]
 
-[ext_resource type="Script" path="res://Scripts/ui/studio_projectile_stage.gd" id="5_stage"]
-[ext_resource type="PackedScene" path="res://Scripts/ui/studio_projectile_controls.tscn" id="6_projectiles"]
+[ext_resource type="Script" path="res://dev_tools/studio_projectile_stage.gd" id="5_stage"]
+[ext_resource type="PackedScene" path="res://dev_tools/studio_projectile_controls.tscn" id="6_projectiles"]
 
 [sub_resource type="StyleBoxFlat" id="StudioBackground"]
 bg_color = Color(0.078, 0.102, 0.106, 1)

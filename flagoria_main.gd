@@ -38,6 +38,11 @@ var _server_quit_path := ""
 var _server_shutdown_started := false
 
 
+func _enter_tree() -> void:
+	if OS.is_debug_build() and ResourceLoader.exists("res://dev_tools/install.gd"):
+		load("res://dev_tools/install.gd").install(self)
+
+
 func _ready():
 	get_node("CanvasLayer2/MainMenu").connect(
 		"new_server_created", func(params: MapGenParams) -> void: setup_server(params, host_port)

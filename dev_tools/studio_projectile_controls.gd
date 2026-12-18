@@ -2,7 +2,7 @@ extends VBoxContainer
 
 signal duration_changed(seconds: float)
 
-const Stage := preload("res://Scripts/ui/studio_projectile_stage.gd")
+const Stage := preload("res://dev_tools/studio_projectile_stage.gd")
 const DEFAULT_DISTANCE := {Stage.Shot.BOMB: 120.0, Stage.Shot.SPIT: 64.0, Stage.Shot.BOLT: 90.0}
 const FIELDS := {
 	Stage.Shot.BOMB:

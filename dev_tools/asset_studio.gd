@@ -3,7 +3,7 @@ extends PanelContainer
 
 signal close_requested
 
-const ProjectileStage := preload("res://Scripts/ui/studio_projectile_stage.gd")
+const ProjectileStage := preload("res://dev_tools/studio_projectile_stage.gd")
 
 const HERO_SHEET := preload("res://art/hero/sheets/flagbearer_sheet.png")
 const BOMB_POT := preload("res://art/items/bomb/pot_idle.png")

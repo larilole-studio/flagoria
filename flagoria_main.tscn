@@ -1,4 +1,4 @@
-[gd_scene load_steps=50 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=49 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://Scripts/ui/production_upgrade_popup.gd" id="730_production_popup"]
 
@@ -34,7 +34,6 @@
 [ext_resource type="Script" path="res://Scripts/ui/hud_tool_row.gd" id="20_hud_row"]
 [ext_resource type="Script" path="res://Scripts/ui/soldier_controls.gd" id="20_soldier_controls"]
 [ext_resource type="Script" path="res://Scripts/mechanics/building/structure_requests.gd" id="21_requests"]
-[ext_resource type="Script" path="res://Scripts/mechanics/building/admin_resource_grants.gd" id="22_grants"]
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/land_score.gd" id="22_land"]
 [ext_resource type="Script" path="res://Scripts/mechanics/defense/tower_guns.gd" id="23_tower_guns"]
 [ext_resource type="Script" path="res://Scripts/mechanics/defense/defense_upgrades.gd" id="23_tower_upgrades"]
@@ -178,9 +177,7 @@ script = ExtResource("20_soldier_controls")
 
 [node name="TraderPanel" parent="CanvasLayer1" instance=ExtResource("29_trader_panel")]
 
-[node name="InGameMenu" parent="CanvasLayer1" node_paths=PackedStringArray("resource_grants", "tuning_sync") instance=ExtResource("9_ingame_menu")]
-resource_grants = NodePath("../../AdminResourceGrants")
-tuning_sync = NodePath("../../TuningSync")
+[node name="InGameMenu" parent="CanvasLayer1" instance=ExtResource("9_ingame_menu")]
 
 [node name="ProductionUpgradePopup" type="Node" parent="CanvasLayer1"]
 script = ExtResource("730_production_popup")
@@ -200,13 +197,8 @@ script = ExtResource("4_sessions")
 [node name="Inventory" type="Node" parent="."]
 script = ExtResource("13_inventory")
 
-[node name="AdminResourceGrants" type="Node" parent="." node_paths=PackedStringArray("inventory")]
-script = ExtResource("22_grants")
-inventory = NodePath("../Inventory")
-
-[node name="TuningSync" type="Node" parent="." node_paths=PackedStringArray("admins")]
+[node name="TuningSync" type="Node" parent="."]
 script = ExtResource("27_tuning_sync")
-admins = NodePath("../AdminResourceGrants")
 
 [node name="Points" type="Node" parent="."]
 script = ExtResource("10_points")

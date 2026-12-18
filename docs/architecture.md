@@ -25,6 +25,15 @@ Where each part of the game lives today, how data moves between the parts, and w
 - **Saves.** `Scripts/saves/map_save.gd` reads and writes versioned saves in `user://saves/` (gzip of one JSON document; older plain JSON still loads), written by the in-game menu's Save through `MapGen.save_world`. Each match has its own file: the main menu lists them and loads one, and Save replaces that file. `Scripts/saves/world_save.gd` is one save in memory: the generation inputs plus the world's changes. The dedicated server loads one with `--params`. The day/night elapsed time is the `clock` object (#558). See `docs/world-saves.md`.
 - **Audio.** Buses are in `default_bus_layout.tres` and volumes in `Scripts/audio/audio_settings.gd`. Music comes from `Scripts/audio/music_player.gd` and UI sounds from `Scripts/audio/ui_sfx.gd`. Per-instance sounds come from `Scripts/audio/combat_sfx.gd`, `Scripts/audio/footsteps.gd` and `Scripts/audio/mob_sfx.gd`, with files in `art/audio/` (made by `tools/audio/`). See `docs/audio.md`.
 
+## Developer tools
+
+Debug builds load `dev_tools/install.gd` to add the pause menu's Admin page,
+resource grants, Tuning and the Asset & Animation Studio. The Android release
+preset excludes `dev_tools/`. The [debug APK workflow](android-apk.md) includes
+it for on-device testing. `tools/dev_tools_boundary_lint.py` checks the release
+filter and guards against gameplay dependencies on the directory. Hosts can
+open Map Settings from the pause menu's Settings page in release builds.
+
 ## Exits and gates
 
 The Compact Gatehouse fills the starting castle's footprint. The land in front of its closed gate is the spawn and provides access to the capture point. The owner's hero can cross the marked approaches on other buildings (`Scripts/player/player_input.gd`). A short tap on an owned palisade turns that segment into a gate and back (`Scripts/mechanics/walls/wall_builder.gd`, asked through `Scripts/mechanics/building/structure_requests.gd`). The owner and that owner's soldiers pass the open palisade gate. Enemies and mobs stop on it and can strike it. The castle-ring drive shows the owner passing the ring gate, taking the path around the castle, and an enemy soldier staying outside the ring.
@@ -50,7 +59,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 #### `building/`
 
-- `Scripts/mechanics/building/admin_resource_grants.gd`
 - `Scripts/mechanics/building/build_costs.gd`
 - `Scripts/mechanics/building/build_placement.gd`
 - `Scripts/mechanics/building/build_placement_rotate.gd`
@@ -219,7 +227,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 ### `Scripts/ui/`
 
 - `Scripts/ui/MapAdminPanel.gd`
-- `Scripts/ui/asset_studio.gd`
 - `Scripts/ui/barracks_train_chip.gd`
 - `Scripts/ui/biome_overlay.gd`
 - `Scripts/ui/building_alerts.gd`
@@ -245,16 +252,8 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/soldier_move_mode.gd`
 - `Scripts/ui/soldier_order_radial.gd`
 - `Scripts/ui/status_plate_hud.gd`
-- `Scripts/ui/studio_hero_preview.gd`
-- `Scripts/ui/studio_mob_preview.gd`
-- `Scripts/ui/studio_phone_layout.gd`
-- `Scripts/ui/studio_projectile_controls.gd`
-- `Scripts/ui/studio_projectile_stage.gd`
-- `Scripts/ui/studio_source_save.gd`
-- `Scripts/ui/studio_timeline.gd`
 - `Scripts/ui/tool_wheel.gd`
 - `Scripts/ui/trader_panel.gd`
-- `Scripts/ui/tuning_panel.gd`
 - `Scripts/ui/world_save_preview.gd`
 - `Scripts/ui/world_tooltip.gd`
 
@@ -282,6 +281,21 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/world/world_cell_queries.gd`
 - `Scripts/world/world_chunks.gd`
 - `Scripts/world/world_map_params.gd`
+
+### `dev_tools/`
+
+- `dev_tools/admin_resource_grants.gd`
+- `dev_tools/asset_studio.gd`
+- `dev_tools/debug_ingame_menu.gd`
+- `dev_tools/install.gd`
+- `dev_tools/studio_hero_preview.gd`
+- `dev_tools/studio_mob_preview.gd`
+- `dev_tools/studio_phone_layout.gd`
+- `dev_tools/studio_projectile_controls.gd`
+- `dev_tools/studio_projectile_stage.gd`
+- `dev_tools/studio_source_save.gd`
+- `dev_tools/studio_timeline.gd`
+- `dev_tools/tuning_panel.gd`
 
 ### Root and other
 

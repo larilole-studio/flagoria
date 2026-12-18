@@ -101,6 +101,8 @@ python3 "$ROOT/tools/save_boundary_lint.py"
 
 python3 "$ROOT/tools/presentation_boundary_lint.py"
 
+python3 "$ROOT/tools/dev_tools_boundary_lint.py"
+
 echo "== Architecture inventory (tools/architecture_inventory.py) =="
 python3 "$ROOT/tools/architecture_inventory.py" --self-test
 python3 "$ROOT/tools/architecture_inventory.py" --check
