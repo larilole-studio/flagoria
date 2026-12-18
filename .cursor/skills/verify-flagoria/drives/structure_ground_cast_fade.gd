@@ -61,6 +61,8 @@ func _frame(map: TileMap, center: Vector2i) -> void:
 
 
 func _capture_phases(map: TileMap) -> bool:
+	# Keep chunk refreshes from rebuilding geometry during the opacity holds.
+	map.set_process(false)
 	var clock := root.get_node("DayNight")
 	clock.set_process(false)
 	for phase: String in ["day", "dusk", "night", "dawn"]:
