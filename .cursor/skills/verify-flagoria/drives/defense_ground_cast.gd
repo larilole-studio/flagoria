@@ -1,5 +1,5 @@
 extends "res://.cursor/skills/verify-flagoria/drives/build_ballista.gd"
-## launch: --seed 11
+## launch: --seed 4
 
 
 func after_place(map: TileMap, ballista: Vector2i) -> bool:
