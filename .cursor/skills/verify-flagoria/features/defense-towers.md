@@ -37,7 +37,7 @@ cracks. At zero health the sprite clears with the plot.
 
 1. In Worlds, the tower range, damage and cooldown rows sit under Mob spawns. They are saved with the other gameplay settings. Only the host's values are used.
 2. Host a match. The starting castle is a flag tower you own. When another player or a hostile mob enters its range with a clear line out of the ring, watch for the arrow in flight and the target's hurt animation.
-3. Build a bastion from the build picker. It shoots for you. After someone captures it, it shoots for them.
+3. Build a tower from the build picker. It shoots for you. After someone captures it, it shoots for them.
 
 ## Driving it with verify-flagoria helpers
 
@@ -48,7 +48,7 @@ The [wave defense drive](./wave-defense.md) shows a two-tower base during a raid
 - **Drive (live).** `./.cursor/skills/verify-flagoria/bin/launch.sh drives/defense_tower.gd --display`. On seed 49, the offline host castle shoots a body named `2` on clear land south of the gate. The drive then moves that body to clear land beyond the firing range.
 - **Look.** `tower-in-range.png` shows the second body at the gate and a bolt in flight from the castle flag before damage. `tower-impact.png` shows the spark and the hit at the gate. `tower-out-of-range.png` shows that body further south, with no new arrow, and its health unchanged.
 - **Peer capture.** With scratch XDG data, config and cache directories, run `LP_NUM_THREADS=2 FLAGORIA_TOWER_ARROW_SHOTS=<existing-output-directory> xvfb-run -a godot --headless --max-fps 60 --path . --script res://tests/run_tests.gd -- --only=tower_gun_two_players`. The host and first client render their first arrow to `host.png` and `place.png`. Substitute `FLAGORIA_TOWER_SOLDIER_SHOTS` to capture the shot at the soldier instead.
-- **Bastion art.** The [build](./build-tower.md), [capture](./tower-capture.md)
+- **Tower art.** The [build](./build-tower.md), [capture](./tower-capture.md)
   and [building health](./building-health.md) drives show the preview, red and
   blue banners before and after capture, and the intact, cracked and cleared
   states.

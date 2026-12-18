@@ -44,7 +44,6 @@ def project(source, row, sun):
         ground = row + round(height * dy)
         for x in range(bounds[0], bounds[2]):
             alpha = values[x, y]
-            # Ignore the legacy tower's translucent baked cast.
             if alpha < 64:
                 continue
             value = round(alpha * sun["opacity"])

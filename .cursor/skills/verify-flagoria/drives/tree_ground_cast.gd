@@ -32,7 +32,7 @@ func run() -> void:
 	camera.global_position = map.to_global(map.map_to_local(center))
 	camera.make_current()
 
-	step("set up the grass and sand woodland beside a bastion and ballista")
+	step("set up the grass and sand woodland beside a tower and ballista")
 	if not _woodland(map, center):
 		_fail("expected both defenses in the woodland")
 		return

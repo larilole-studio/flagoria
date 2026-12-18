@@ -158,7 +158,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Cities](./cities.md)
 - [Tower capture](./tower-capture.md)
 - [Defense towers](./defense-towers.md)
-- [Bastion and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
+- [Tower and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
 - [Mine and sawmill ground casts](./production-ground-casts.md) — shared cast footprints across plot rotations (#945).
 - [Stone Survey defense overlays](./stone-survey-defense.md) — stone range ticks and a silver-tipped bolt (#916).
 - [Defend a base against a raid wave](./wave-defense.md) — a displayed host, client and late-join defense check (#896).
