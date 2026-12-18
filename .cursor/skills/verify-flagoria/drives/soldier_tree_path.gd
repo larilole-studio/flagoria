@@ -55,13 +55,13 @@ func run() -> void:
 
 	step("command a return around the same tree")
 	soldier.global_position = right
-	if not requests.host_move(peer, PackedStringArray([str(soldier.name)]), left):
+	if requests.host_move(peer, PackedStringArray([str(soldier.name)]), left):
+		var arrived := await wait_until(func() -> bool: return soldier.order == "hold", 6.0)
+		await snapshot("tree-move-arrived")
+		done(arrived and soldier.position.distance_to(left) < 1.0)
+	else:
 		printerr("soldier tree path: move order was refused")
 		done(false)
-		return
-	var arrived := await wait_until(func() -> bool: return soldier.order == "hold", 6.0)
-	await snapshot("tree-move-arrived")
-	done(arrived and soldier.position.distance_to(left) < 1.0)
 
 
 func _center(map: TileMap, cell: Vector2i) -> Vector2:
