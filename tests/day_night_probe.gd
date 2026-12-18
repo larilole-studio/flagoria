@@ -3,6 +3,8 @@ extends "res://tests/helpers/probe_base.gd"
 
 const SEED := 11
 var _ticked := false
+var _draft_checked := false
+var _draft_isolated := false
 
 
 func _run() -> void:
@@ -28,6 +30,13 @@ func _run() -> void:
 	var snapshot := _write.bind(main, mobs)
 	var budget := WaitBudget.new(60000)
 	while game_active(main, budget):
+		if (
+			host
+			and not mobs
+			and not _draft_checked
+			and FileAccess.file_exists(probe_out + ".apply")
+		):
+			_check_map_draft(main)
 		if mobs and host and not _ticked and _player_alive(main):
 			main.get_node("World/Mobs").run_ambient_tick()
 			_ticked = true
@@ -35,6 +44,21 @@ func _run() -> void:
 			snapshot.call()
 		await process_frame
 	finish(main, snapshot)
+
+
+func _check_map_draft(main: Node) -> void:
+	_draft_checked = true
+	var menu := main.get_node("CanvasLayer2/MainMenu")
+	if not menu.open_settings_over_match():
+		return
+	var panel: Control = menu.admin_panel
+	panel.find_child("Advanced").button_pressed = true
+	panel.find_child("day_night_cycle", true, false).get_node("Check").button_pressed = false
+	panel.get_node("Margin/VBox/Buttons/RandomSeed").pressed.emit()
+	_draft_isolated = (
+		root.get_node("DayNight").enabled and root.get_node("MapGen").params.day_night_cycle
+	)
+	panel.get_node("Margin/VBox/ButtonsDefaults/Back").pressed.emit()
 
 
 func _params(mobs: bool) -> MapGenParams:
@@ -94,5 +118,7 @@ func _write(main, mobs: bool) -> void:
 		}
 	else:
 		data = clock.report()
+		data["draft_checked"] = _draft_checked
+		data["draft_isolated"] = _draft_isolated
 	data["errors"] = _errors.snapshot()
 	write_result(data)

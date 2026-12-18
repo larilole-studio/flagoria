@@ -33,7 +33,7 @@ func _test_wall_health_damage_and_save() -> int:
 	var params := _spawn_params(7, 0.0)
 	params.ensure_seeds()
 	s.scene.world_params = params
-	s.scene._apply_params_to_world(params)
+	world.apply_map_params(params)
 	if world.damage_wall_cell(Vector2i(0, 0)) != -1:
 		printerr("FAIL wall_health: damage on empty cell")
 		fail += 1
@@ -42,8 +42,8 @@ func _test_wall_health_damage_and_save() -> int:
 		fail += 1
 	else:
 		var auto_hit := false
-		for cell: Vector2i in world._structures.auto_cells():
-			if world._walls.has_wall(cell):
+		for cell: Vector2i in world.auto_structure_cells():
+			if world.has_wall(cell):
 				continue
 			if world.damage_wall_cell(cell) != -1:
 				printerr("FAIL wall_health: damage on structure auto-wall")
@@ -68,12 +68,12 @@ func _test_wall_health_damage_and_save() -> int:
 			fail += 1
 		else:
 			var snap := StructureSaves.to_changes(world)
-			world._walls.clear()
+			world.replace_wall_cells_from_host([])
 			if StructureSaves.restore(snap, world) < line.size():
 				printerr(
 					(
 						"FAIL wall_health: restore placed %d walls, want %d"
-						% [world._walls._wall_cells.size(), line.size()]
+						% [world.free_wall_cells().size(), line.size()]
 					)
 				)
 				fail += 1
@@ -94,7 +94,7 @@ func _test_wall_health_damage_and_save() -> int:
 			for _hit in 5:
 				world.damage_wall_cell(line[0])
 			var atlas: Vector2i = world.get_cell_atlas_coords(1, line[0])
-			var piece_name := WallBuilder._atlas_wall_name(atlas)
+			var piece_name := WallBuilder.atlas_wall_name(atlas)
 			var src := world.tile_set.get_source(TileCatalog.SOURCE_ID) as TileSetAtlasSource
 			var td := src.get_tile_data(atlas, 0) if src != null and src.has_tile(atlas) else null
 			if world.wall_hp(line[0]) != 1 or td == null or td.get_collision_polygons_count(0) == 0:

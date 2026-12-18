@@ -5,6 +5,7 @@ extends Node2D
 
 signal building_damaged(placement_id: int, owner: int, hp: int)
 signal building_zeroed(placement_id: int)
+signal owner_alert(id: int, cell: Vector2i, building: String)
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
 
@@ -112,6 +113,7 @@ func host_damage(placement_id: int, amount: int, attacker_side: int) -> bool:
 	var remaining := maxi(0, before - amount)
 	if not multiplayer.get_peers().is_empty():
 		receive_damage.rpc(placement_id, remaining)
+	_publish_owner_alert(placement_id, entry)
 	_apply_damage(placement_id, remaining, entry["owner"])
 	if remaining == 0 and _map.remove_structure(placement_id):
 		_requests.publish_structure_removed(placement_id)
@@ -125,6 +127,23 @@ func receive_damage(placement_id: int, remaining: int) -> void:
 	var entry := _map._structures.placement_details(placement_id)
 	if not entry.is_empty():
 		_apply_damage(placement_id, remaining, entry["owner"])
+
+
+func _publish_owner_alert(id: int, placement: Dictionary) -> void:
+	var owner: int = placement["owner"]
+	if owner < 1:
+		return
+	var anchor: Vector2i = placement["anchor"]
+	var kind: String = placement["name"]
+	if owner == multiplayer.get_unique_id():
+		owner_alert.emit(id, anchor, kind)
+	elif owner in multiplayer.get_peers():
+		_receive_owner_alert.rpc_id(owner, id, anchor, kind)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_owner_alert(id: int, cell: Vector2i, building: String) -> void:
+	owner_alert.emit(id, cell, building)
 
 
 func _apply_damage(placement_id: int, remaining: int, owner: int) -> void:

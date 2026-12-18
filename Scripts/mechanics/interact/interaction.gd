@@ -80,9 +80,12 @@ func set_mode(value: Mode) -> void:
 	_cancel()
 	build.on_mode_changed(mode)
 	mode_changed.emit(mode)
-	var wheel := get_node_or_null("/root/Flagoria/CanvasLayer1/ToolWheel")
-	if wheel != null and wheel.has_method("follow_mode"):
-		wheel.follow_mode(mode)
+
+
+func set_interact_enabled(enabled: bool) -> void:
+	var next := Mode.INTERACT if enabled else Mode.COMBAT
+	if next != mode:
+		set_mode(next)
 
 
 static func multiplayer_on(api: MultiplayerAPI) -> bool:

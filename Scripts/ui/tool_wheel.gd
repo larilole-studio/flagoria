@@ -4,6 +4,8 @@ extends Control
 ## A short tap swaps to the previous tool. Hold or drag to open the centered
 ## radial, then release to equip the direction selected by the gesture.
 
+signal interact_requested(enabled: bool)
+
 enum Tool { SWORD, BOMB, CHOP, COMMAND }
 
 const TAP_MS := 200
@@ -99,7 +101,9 @@ func select(next: int) -> void:
 	if next != tool:
 		previous = tool
 		tool = next
-	_apply_mode()
+	_applying = true
+	interact_requested.emit(tool == Tool.CHOP)
+	_applying = false
 	_refresh_button()
 
 
@@ -149,18 +153,6 @@ func _remove_radial() -> void:
 func _on_hud_visibility() -> void:
 	if not _hud_live():
 		close()
-
-
-func _apply_mode() -> void:
-	var interaction := get_node_or_null("/root/Flagoria/World/Interaction")
-	if interaction == null:
-		return
-	var mode: int = Interaction.Mode.INTERACT if tool == Tool.CHOP else Interaction.Mode.COMBAT
-	if interaction.mode == mode:
-		return
-	_applying = true
-	interaction.set_mode(mode)
-	_applying = false
 
 
 func _input(event: InputEvent) -> void:

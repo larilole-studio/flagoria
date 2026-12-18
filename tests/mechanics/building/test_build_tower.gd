@@ -426,10 +426,9 @@ func _test_build_tower_out_of_reach() -> int:
 	return fail
 
 
-func _test_construction_tower_cached() -> int:
-	## Footprint, geometry check and placement reuse the same parsed tower
-	## across anchor changes; none mutates the cached definition (#386).
-	print("-- test_construction_tower_cached")
+func _test_construction_tower_footprint_stable() -> int:
+	## Moving the preview across anchors preserves the footprint used to place the tower.
+	print("-- test_construction_tower_footprint_stable")
 	var fail := 0
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
@@ -437,44 +436,36 @@ func _test_construction_tower_cached() -> int:
 	world.set_process(false)
 	var anchor: Variant = _clear_tower_site(world).get("anchor")
 	if anchor == null:
-		printerr("FAIL construction_tower_cached: no clear anchor")
+		printerr("FAIL construction_tower_footprint_stable: no clear anchor")
 		scene.queue_free()
 		await process_frame
 		return 1
 	var placer := ConstructionPlacer.new(world)
 	var foot := placer.tower_footprint(anchor)
-	var cached: Structure = placer.get("_named").get(BuildCosts.TOWER)
-	if cached == null:
-		printerr("FAIL construction_tower_cached: footprint did not cache the tower")
+	for offset in [Vector2i.LEFT, Vector2i.UP]:
+		var at: Vector2i = anchor + offset
+		var translated: Array[Vector2i] = []
+		for cell: Vector2i in foot:
+			translated.append(cell + offset)
+		if placer.tower_footprint(at) != translated:
+			printerr(
+				"FAIL construction_tower_footprint_stable: footprint did not follow its anchor"
+			)
+			fail += 1
+	var inventory: Inventory = scene.get_node("Inventory")
+	inventory.add(Inventory.WOOD, 24)
+	if (
+		not placer.place(BuildCosts.TOWER, [anchor], inventory)
+		or world.structure_placement_at(anchor).get("name") != "tower_wood"
+		or inventory.count_of(Inventory.WOOD) != 0
+		or foot != placer.tower_footprint(anchor)
+	):
+		printerr(
+			"FAIL construction_tower_footprint_stable: placement or footprint changed after preview"
+		)
 		fail += 1
-	else:
-		var original: Dictionary = StructurePlacer.footprint(cached, Vector2i.ZERO).duplicate(true)
-		for offset in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.UP]:
-			var at: Vector2i = anchor + offset
-			var cells: Array[Vector2i] = [at]
-			placer.tower_footprint(at)
-			placer.can_place_geometry(BuildCosts.TOWER, cells)
-			if placer.get("_named").get(BuildCosts.TOWER) != cached:
-				printerr("FAIL construction_tower_cached: anchor change replaced the cached tower")
-				fail += 1
-		var inventory: Inventory = scene.get_node("Inventory")
-		inventory.add(Inventory.WOOD, 24)
-		var one: Array[Vector2i] = [anchor]
-		if (
-			not placer.place(BuildCosts.TOWER, one, inventory)
-			or placer.get("_named").get(BuildCosts.TOWER) != cached
-			or inventory.count_of(Inventory.WOOD) != 0
-		):
-			printerr("FAIL construction_tower_cached: placement did not reuse the cached tower")
-			fail += 1
-		if (
-			original != StructurePlacer.footprint(cached, Vector2i.ZERO)
-			or foot != placer.tower_footprint(anchor)
-		):
-			printerr("FAIL construction_tower_cached: preview or placement mutated the definition")
-			fail += 1
 	scene.queue_free()
 	await process_frame
 	if fail == 0:
-		print("PASS test_construction_tower_cached")
+		print("PASS test_construction_tower_footprint_stable")
 	return fail

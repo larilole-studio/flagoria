@@ -98,6 +98,8 @@ python3 "$ROOT/tools/drive_lint.py"
 
 python3 "$ROOT/tools/save_boundary_lint.py"
 
+python3 "$ROOT/tools/presentation_boundary_lint.py"
+
 echo "== Architecture inventory (tools/architecture_inventory.py) =="
 python3 "$ROOT/tools/architecture_inventory.py" --self-test
 python3 "$ROOT/tools/architecture_inventory.py" --check
@@ -107,6 +109,8 @@ python3 "$ROOT/tools/world_boundary_lint.py"
 echo "== Banned patterns (tools/banned_patterns.py) =="
 python3 "$ROOT/tools/banned_patterns.py" --self-test
 python3 "$ROOT/tools/banned_patterns.py"
+
+python3 "$ROOT/tools/map_settings_lint.py"
 
 echo "== File size budget (tools/file_budget.py) =="
 # Fast and needs no Godot. Budgets and the allowlist are in

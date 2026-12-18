@@ -122,7 +122,7 @@ local to those drives.
 
 ## Test rules
 
-1. Test at a seam through player input, a two-peer scenario, the CLI, or a module's public functions. New tests never touch members starting with an underscore. `tools/test_lint.py` freezes today's per-file count and only lets it go down.
+1. Test at a seam through player input, a two-peer scenario, the CLI, or a module's public functions. New tests never touch members starting with an underscore. `tools/test_lint.py` ratchets private access counts by file and member.
 2. Take expected values from literals, fixtures, or goldens. Never re-run the production formula to get an expected value.
 3. Delete lower-level tests superseded by a seam-level test in the same PR.
 4. Assert each behavior at one layer (unit, peer scenario, or drive) and name that layer on its feature page.

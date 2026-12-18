@@ -32,7 +32,11 @@ func _test_place_mine_sync() -> int:
 
 	var ok := false
 	if await _client_connected(server, client_peer):
-		ok = await _build_on_both_peers(host, joiner, client.get_unique_id())
+		var buyer := client.get_unique_id()
+		ok = (
+			await _build_on_both_peers(host, joiner, buyer)
+			and await _upgrade_as_client(host, joiner, buyer)
+		)
 	else:
 		printerr("FAIL mine_sync: joiner did not connect")
 
@@ -108,6 +112,34 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 		printerr("FAIL mine_sync: host purchase or buyer-only charge")
 		return false
 	return true
+
+
+func _upgrade_as_client(host: Node, joiner: Node, buyer: int) -> bool:
+	var requests := joiner.get_node("World/ProductionUpgrades")
+	if not requests.has_method("upgrade"):
+		printerr("FAIL mine_sync: production upgrade has no gameplay command")
+		return false
+	var host_requests: StructureRequests = host.get_node("World/StructureRequests")
+	var joiner_requests: StructureRequests = joiner.get_node("World/StructureRequests")
+	host_requests.inventory.set_peer_balance(buyer, Vector2i(25, 15))
+	joiner_requests.inventory.restore_balance(Vector2i(25, 15))
+	var mine: Dictionary = joiner_requests.map.structure_placement_at(JOINER_SITE)
+	requests.upgrade(mine["id"])
+	var observed := await wait_until(
+		func() -> bool:
+			return (
+				joiner_requests.map.structure_placement_at(JOINER_SITE).get("upgrade_level") == 1
+				and BuildCosts.balance(joiner_requests.inventory) == Vector2i.ZERO
+			),
+		5000
+	)
+	if not observed:
+		printerr("FAIL mine_sync: client did not receive the upgrade and debit")
+	return (
+		observed
+		and host_requests.map.structure_placement_at(JOINER_SITE).get("upgrade_level") == 1
+		and host_requests.inventory.peer_balance(buyer) == Vector2i.ZERO
+	)
 
 
 func _send_joiner_requests(

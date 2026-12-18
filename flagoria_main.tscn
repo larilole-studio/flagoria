@@ -1,4 +1,6 @@
-[gd_scene load_steps=49 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=50 format=3 uid="uid://cxtnu53ko1bon"]
+
+[ext_resource type="Script" path="res://Scripts/ui/production_upgrade_popup.gd" id="730_production_popup"]
 
 [ext_resource type="Script" path="res://flagoria_main.gd" id="1_p55uv"]
 [ext_resource type="Script" path="res://addons/virtual_joystick/scripts/virtual_joystick.gd" id="2_54anv"]
@@ -179,6 +181,9 @@ script = ExtResource("20_soldier_controls")
 [node name="InGameMenu" parent="CanvasLayer1" node_paths=PackedStringArray("resource_grants", "tuning_sync") instance=ExtResource("9_ingame_menu")]
 resource_grants = NodePath("../../AdminResourceGrants")
 tuning_sync = NodePath("../../TuningSync")
+
+[node name="ProductionUpgradePopup" type="Node" parent="CanvasLayer1"]
+script = ExtResource("730_production_popup")
 
 [node name="BuildingAlerts" type="Control" parent="CanvasLayer1"]
 mouse_filter = 2
@@ -572,3 +577,7 @@ layer = 10
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/MultiplayerButton" to="CanvasLayer2/MainMenu" method="show_multiplayer"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/BackButton" to="CanvasLayer2/MainMenu" method="_on_multiplayer_back_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/Scroll/SettingsRows/CustomizeHud" to="CanvasLayer2/MainMenu" method="_on_customize_hud_pressed"]
+
+[connection signal="interact_requested" from="CanvasLayer1/HudToolRow" to="World/Interaction" method="set_interact_enabled"]
+[connection signal="mode_changed" from="World/Interaction" to="CanvasLayer1/HudToolRow" method="follow_mode"]
+[connection signal="owner_alert" from="World/BuildingHealth" to="CanvasLayer1/BuildingAlerts" method="record_alert"]
