@@ -10,6 +10,7 @@ Self-test: python3 tools/test_lint.py --self-test
 from __future__ import annotations
 
 import argparse
+from collections import defaultdict
 import re
 import sys
 import tempfile
@@ -23,51 +24,75 @@ LOOSE_RE = re.compile(
 EXACT_RE = re.compile(r"^func _test_[a-z0-9_]+\(\)$")
 PRIVATE_BASELINE = "tools/test_private_access_baseline.txt"
 WRITE_PRIVATE_BASELINE = "python3 tools/test_lint.py --write-private-baseline"
-PRIVATE_RE = re.compile(r"\bself\._[a-z]\w*|[\w)\]]\._[a-z]\w*")
+RECEIVER = r"(?P<receiver>\b[A-Za-z_]\w*|[)\]])"
+PRIVATE_RE = re.compile(r"(?=" + RECEIVER + r"\s*\.\s*(?P<member>_\w*))")
+REFLECTION_RE = re.compile(
+    RECEIVER + r"\s*\.\s*(?:get|set|set_deferred|call|callv|call_deferred|has_method)"
+    r"\s*\(\s*&?$"
+)
+LITERAL_PRIVATE_RE = re.compile(r"_\w*")
 COMMENTS_AND_STRINGS_RE = re.compile(
     r"""\#[^\n]*|(?P<quote>'''|\x22{3}|'|")(?:\\.|(?!(?P=quote))[^\\])*(?P=quote)""",
     re.DOTALL,
 )
 
 
-def private_access_lines(source: str) -> list[int]:
-    code = COMMENTS_AND_STRINGS_RE.sub(lambda m: "\n" * m[0].count("\n") + " ", source)
-    return [
-        number
-        for number, line in enumerate(code.splitlines(), 1)
-        if any(not m[0].startswith("self.") for m in PRIVATE_RE.finditer(line))
-    ]
+
+def private_accesses(source: str) -> dict[str, list[int]]:
+    by_member: dict[str, list[int]] = defaultdict(list)
+    code = list(source)
+    for token in COMMENTS_AND_STRINGS_RE.finditer(source):
+        quote = token["quote"]
+        if quote in {"'", '"'}:
+            value = token[0][1:-1]
+            prefix = "".join(code[max(0, token.start() - 256):token.start()])
+            receiver = REFLECTION_RE.search(prefix)
+            if LITERAL_PRIVATE_RE.fullmatch(value) and receiver and receiver["receiver"] != "self":
+                by_member[value].append(line_number(source, token.start()))
+        code[token.start():token.end()] = [c if c == "\n" else " " for c in token[0]]
+    for access in PRIVATE_RE.finditer("".join(code)):
+        if access["receiver"] != "self":
+            by_member[access["member"]].append(line_number(source, access.start("member")))
+    for lines in by_member.values():
+        lines.sort()
+    return by_member
 
 
 def check_private_access(root: Path, *, write: bool = False, allow_increase: bool = False) -> list[str]:
-    """Per-file private access counts must equal the baseline: a rise fails, and a
-    drop fails until the baseline is rewritten, so the frozen count only goes down."""
+    """Freeze each file/member count. Drops must be recorded in the baseline."""
     baseline_path = root / PRIVATE_BASELINE
-    baseline: dict[str, int] = {}
+    baseline: dict[tuple[str, str], int] = {}
     if baseline_path.is_file():
         for line in baseline_path.read_text(encoding="utf-8").splitlines():
             if line.strip() and not line.lstrip().startswith("#"):
-                count, rel = line.split(maxsplit=1)
-                baseline[rel] = int(count)
-    current: dict[str, list[int]] = {}
+                count, member, rel = line.split(maxsplit=2)
+                baseline[rel, member] = int(count)
+    current: dict[tuple[str, str], list[int]] = {}
     for path in sorted((root / "tests").rglob("*.gd")):
         rel = path.relative_to(root).as_posix()
-        if rel != RUNNER:
-            lines = private_access_lines(path.read_text(encoding="utf-8", errors="replace"))
-            if lines:
-                current[rel] = lines
+        if rel == RUNNER:
+            continue
+        members = private_accesses(path.read_text(encoding="utf-8", errors="replace"))
+        current.update({(rel, member): lines for member, lines in members.items()})
     errors: list[str] = []
-    for rel in sorted(current.keys() | baseline.keys()):
-        lines, limit = current.get(rel, []), baseline.get(rel, 0)
+    for rel, member in sorted(current.keys() | baseline.keys()):
+        lines = current.get((rel, member), [])
+        limit = baseline.get((rel, member), 0)
         if len(lines) > limit and not (write and allow_increase):
             excess = ", ".join(map(str, lines[limit:limit + 5]))
-            errors.append(f"{rel}: {len(lines)} private access lines (baseline {limit}); excess at lines {excess}")
+            errors.append(
+                f"{rel}: {len(lines)} accesses to {member} (baseline {limit}); excess at lines {excess}"
+            )
         elif len(lines) < limit and not write:
-            errors.append(f"{rel}: private access dropped from {limit} to {len(lines)}; lock it in with {WRITE_PRIVATE_BASELINE}")
+            errors.append(
+                f"{rel}: access to {member} dropped from {limit} to {len(lines)}; "
+                f"lock it in with {WRITE_PRIVATE_BASELINE}"
+            )
     if write and not errors:
         baseline_path.write_text(
-            f"# Private access counts can only go down. Regenerate with {WRITE_PRIVATE_BASELINE}.\n"
-            + "".join(f"{len(current[rel])} {rel}\n" for rel in sorted(current)),
+            f"# Private accesses per file and member; regenerate with {WRITE_PRIVATE_BASELINE}.\n"
+            + "".join(f"{len(lines)} {member} {rel}\n"
+                      for (rel, member), lines in sorted(current.items())),
             encoding="utf-8",
         )
     return errors
@@ -186,9 +211,13 @@ def self_test() -> int:
             assert any("baseline 0" in error for error in lint(root)), "new file must fail"
             baseline = root / PRIVATE_BASELINE
             baseline.parent.mkdir()
-            baseline.write_text("1 tests/probe.gd\n")
-            probe.write_text("obj._x\nobj._y\n")
-            assert any("baseline 1" in error and "lines 2" in error for error in lint(root)), "increase must fail"
+            baseline.write_text("1 _x tests/probe.gd\n")
+            probe.write_text("obj._x + obj._y\n")
+            assert any("_y (baseline 0)" in error for error in lint(root)), "new same-line member must fail"
+            probe.write_text('obj._x + obj.get("_hidden")\n')
+            assert any("_hidden (baseline 0)" in error for error in lint(root)), "reflection must fail"
+            probe.write_text("obj._x + obj._x\n")
+            assert any("_x (baseline 1)" in error for error in lint(root)), "same-line repeat must fail"
             assert check_private_access(root, write=True), "writing an increase must fail"
             probe.write_text("self._x\n")
             assert any("dropped from 1 to 0" in e and WRITE_PRIVATE_BASELINE in e for e in lint(root)), "an unrecorded drop must fail"
