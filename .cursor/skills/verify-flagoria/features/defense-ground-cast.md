@@ -11,9 +11,6 @@ Run `bin/launch.sh drives/defense_ground_cast.gd --display` from the verificatio
 - `defenses-placed.png` shows both casts beside the stone feet.
 - `ballista-demolished.png` shows the bare ground where the ballista stood and the remaining bastion cast.
 
-Use the displayed fixture `drives/defense_cast_profile.gd` for the fixed-camera 50-defense profile. It alternates the original puddles and the shared atlas in one game, collecting 30 seconds per variant.
-
-Also driven by: drives/structure_ground_cast_fade.gd
-
-See [Structure ground casts through the day/night cycle](./structure-ground-cast-fade.md)
-for the fixed-camera phases and late-join evidence.
+Run `drives/defense_cast_profile.gd` for the fixed-camera 50-defense profile.
+It measures 30 seconds with the static layer visible and 30 seconds with it
+hidden in the same game.
