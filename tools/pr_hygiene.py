@@ -352,7 +352,7 @@ def collect(base: str, head: str) -> PR:
     rng = f"{base}...{head}"
     msgs = _git("log", "--format=%B%x00", f"{base}..{head}").split("\0")
     numstat = parse_numstat(_git("diff", "--numstat", "--no-renames", rng))
-    counts = _git("diff", "--numstat", "-z", "--find-renames=85%", rng)
+    counts = _git("diff", "--numstat", "-z", "--find-renames=80%", rng)
     return PR(
         commits=[m.strip() for m in msgs if m.strip()],
         added=parse_added(_git("diff", "--no-color", "--no-ext-diff", "-U0", rng)),
