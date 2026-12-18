@@ -49,17 +49,17 @@ Placement and charge use the shared
 `test_build_tower_preview_matches_commit` about 0.5 s (~2.2 s alone);
 `test_build_tower_drag_places_and_demolish_taps` about 0.5 s (~2.2 s alone).
 `test_build_tower_out_of_reach` about 0.12 s (~2.6 s alone with `--only=`);
-`test_construction_tower_cached` about 0.06 s (~2.6 s alone).
+`test_construction_tower_footprint_stable` about 0.06 s (~2.6 s alone).
 Staged screenshot harness about 3 s under xvfb.
 
-- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_placement,building_seam_refund,build_picker_buttons,build_tower_preview_matches_commit,build_tower_tap_places,build_tower_out_of_reach,construction_tower_cached`.
+- **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=building_seam_placement,building_seam_refund,build_picker_buttons,build_tower_preview_matches_commit,build_tower_tap_places,build_tower_out_of_reach,construction_tower_footprint_stable`.
 - **Range proof.** `test_tower_range_preview` checks both build tools, cancellation and owned selection. The `test_tower_gun_two_players` fixture sets the host range to 88 px and both clients’ local settings to 48 px, then checks every preview uses 88 px.
 - **Proof.** Headers `-- test_building_seam_placement`,
   `-- test_building_seam_refund`,
   `-- test_build_picker_buttons`,
   `-- test_build_tower_preview_matches_commit`,
   `-- test_build_tower_drag_places_and_demolish_taps`, `-- test_build_tower_out_of_reach` and
-  `-- test_construction_tower_cached` in `artifacts/verify.log` with no `FAIL`
+  `-- test_construction_tower_footprint_stable` in `artifacts/verify.log` with no `FAIL`
   after them. The reach test also checks no wood is spent / no tower is placed
   on refusal, then moving into reach restores the green preview. The cache
   test checks identity across anchors and that placement leaves the definition
