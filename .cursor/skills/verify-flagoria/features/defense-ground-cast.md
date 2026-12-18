@@ -1,8 +1,6 @@
 # Bastion and ballista ground casts
 
 Drive: drives/defense_ground_cast.gd
-Source: Scripts/mechanics/structures/defense_casts.gd
-Source: Scripts/mechanics/structures/ground_cast.gd
 Source: Scripts/mechanics/structures/structure_art.gd
 
 Placed bastions and ballistas have a short, hard-edged southeast cast at their stone feet. The cast follows the terrain edge, leaves the south entrance clear and takes the world day/night tint. The structure's facing and ownership colors do not change the world-space cast direction or ink. The two upright sprites share a single cast texture. The cast and its joins occupy one atlas. Coast clipping draws eligible regions from that shared texture.

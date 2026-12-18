@@ -31,7 +31,7 @@ func run() -> void:
 		done(await _profile(map))
 		return
 	step("compare both team plinths at all four rotations")
-	var cast := map.get_node("CastleGroundCasts") as Node2D
+	var cast := map.get_node("GroundShadows") as Node2D
 	cast.hide()
 	await snapshot("castle-before")
 	cast.show()
@@ -41,7 +41,7 @@ func run() -> void:
 
 func _profile(map: TileMap) -> bool:
 	step("profile 30 seconds per variant at a fixed camera")
-	var cast := map.get_node("CastleGroundCasts") as Node2D
+	var cast := map.get_node("GroundShadows") as Node2D
 	if cast == null:
 		return false
 	var mobs: MobSpawner = current_scene.get_node("World/Mobs")

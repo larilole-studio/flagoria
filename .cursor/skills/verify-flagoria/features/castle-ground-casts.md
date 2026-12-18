@@ -1,7 +1,6 @@
 # Compact Gatehouse ground casts
 
 Drive: drives/castle_ground_cast.gd
-Source: Scripts/mechanics/structures/castle_casts.gd
 Source: Scripts/mechanics/structures/structure_art.gd
 
 The Compact Gatehouse casts southeast from its masonry plinth. New castles place upright. On legacy rotated plots, the footing follows the recorded rotation and the cast keeps its world direction. The stair approach stays clear. Wall joins share the plinth atlas.
