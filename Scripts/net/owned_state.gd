@@ -47,19 +47,6 @@ static func _is_discovery_owner(owner: Variant) -> bool:
 	return owner is int or (owner is float and is_finite(owner) and owner == floorf(owner))
 
 
-static func rebind_map(map: TileMap, from: int, to: int) -> bool:
-	var changed := false
-	var placements: Dictionary = map.placed_structures()
-	for id in placements:
-		if placements[id]["owner"] == from:
-			map._structures.set_owner(id, to)
-			changed = true
-		if placements[id].get("home_owner", 0) == from:
-			map._structures.mark_start_castle(id, to)
-			changed = true
-	return map._walls._rebind_owner(from, to) or changed
-
-
 static func _saved_entities(save: WorldSave) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for chunk: Dictionary in save.structures.values():

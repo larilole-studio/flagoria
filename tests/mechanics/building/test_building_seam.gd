@@ -255,6 +255,14 @@ func _test_building_seam_connecting() -> int:
 	inventory.add(Inventory.WOOD, 24)
 	var fail := 0
 	var wall := _WALL_SUPPORT + Vector2i.RIGHT
+	if (
+		world.place_wall_cells([wall])
+		or world.upgrade_wall_cell(_WALL_SUPPORT)
+		or world.damage_wall_cell(_WALL_SUPPORT) >= 0
+		or world.erase_wall_cells([_WALL_SUPPORT])
+	):
+		printerr("FAIL building seam: a connecting client mutated authoritative walls")
+		fail += 1
 	for row in [[&"tower", _TOWER, 1], [&"wall_block", wall, 0]]:
 		var cells: Array[Vector2i] = [row[1]]
 		if (

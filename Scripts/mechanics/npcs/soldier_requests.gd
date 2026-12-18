@@ -221,7 +221,9 @@ func soldiers() -> Array:
 	)
 
 
-func _rebind_owner(from: int, to: int) -> void:
+func rebind_owner(from: int, to: int) -> void:
+	if not multiplayer.is_server():
+		return
 	for soldier: Soldier in soldiers():
 		if soldier.owner_peer == from:
 			soldier.owner_peer = to
@@ -384,16 +386,16 @@ func _charge(peer_id: int, cost: Vector2i) -> bool:
 
 func _refund(peer_id: int, cost: Vector2i) -> void:
 	if peer_id == multiplayer.get_unique_id():
-		receive_training_refund(cost)
+		_receive_training_refund(cost)
 	elif peer_id in multiplayer.get_peers():
 		var inventory := get_node_or_null("../../Inventory") as Inventory
 		if inventory != null:
 			inventory.record_peer_credit(peer_id, cost)
-		receive_training_refund.rpc_id(peer_id, cost)
+		_receive_training_refund.rpc_id(peer_id, cost)
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_training_refund(cost: Vector2i) -> void:
+func _receive_training_refund(cost: Vector2i) -> void:
 	var inventory := get_node_or_null("../../Inventory") as Inventory
 	if inventory != null:
 		BuildCosts.credit(inventory, cost)

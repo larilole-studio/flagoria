@@ -213,7 +213,7 @@ func set_upgrade_level(id: int, level: int, hp: int) -> bool:
 
 
 func auto_cells() -> Dictionary:
-	return _auto
+	return _auto.duplicate()
 
 
 func sync_wall_art(walls: Dictionary) -> void:

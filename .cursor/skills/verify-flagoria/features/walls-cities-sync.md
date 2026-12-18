@@ -62,3 +62,8 @@ job's tier (5 or 20). The drive is about 20–40 s under xvfb.
 - `Cities.tick` on a client does not rebuild and does not clear the host's list.
 
 The city row compares the owning peer and the exact wall and interior cells before and after the host opens the ring. These are the inputs for team trim and territory tint. The [construction passage scenario](./build-sync.md) also checks the replay of a client-built gate and a host sword break.
+
+World-wall commands apply on the host. A client uses the replica snapshot for
+wall state. `test_building_seam_connecting` checks the command boundary, and
+`test_multiplayer_world_save_restart` checks rebinding and replication after a
+restart with buildings, walls, and soldiers.
