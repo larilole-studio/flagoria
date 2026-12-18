@@ -467,6 +467,11 @@ func _tile_blocks(atlas: Vector2i) -> bool:
 	return src.get_tile_data(atlas, 0).get_collision_polygons_count(0) > 0
 
 
+static func is_structure_wall(atlas: Vector2i) -> bool:
+	var name := atlas_wall_name(atlas)
+	return name.begins_with("WALL_") or name.begins_with("PALISADE_")
+
+
 static func _atlas_wall_name(atlas: Vector2i) -> String:
 	return atlas_wall_name(atlas)
 
