@@ -114,7 +114,7 @@ func owner_of(tower_id: int) -> int:
 	## Live owner of the city for `tower_id`, or 0 when there is no such city.
 	if not cities.has(tower_id):
 		return 0
-	return _map._structures.placements().get(tower_id, {}).get("owner", 0)
+	return _map.placed_structures().get(tower_id, {}).get("owner", 0)
 
 
 func city_snapshot() -> Array:
@@ -204,9 +204,7 @@ func _is_barrier(cell: Vector2i) -> bool:
 	## Tower ring cells are neighbours for the wall solver but not city barriers.
 	if _map.has_wall(cell):
 		return true
-	if not _map._structures.has_cell(cell):
-		return false
-	var atlas: Vector2i = _map._structures.object_at(cell)
+	var atlas: Vector2i = _map.structure_object_at(cell)
 	if atlas == _map.NO_PLANT:
 		return false
 	var name := WallBuilder._atlas_wall_name(atlas)
@@ -223,10 +221,11 @@ func _is_escape(cell: Vector2i) -> bool:
 
 
 func _geometry_stamp() -> int:
-	var h: int = _map._walls._wall_cells.size() * 10007
-	for cell: Vector2i in _map._walls._wall_cells:
+	var wall_cells: Array = _map.free_wall_cells()
+	var h := wall_cells.size() * 10007
+	for cell: Vector2i in wall_cells:
 		h = ((h * 31) + cell.x * 131 + cell.y) & 0x7fffffff
-	var placed: Dictionary = _map._structures.placements()
+	var placed: Dictionary = _map.placed_structures()
 	h = (h + placed.size() * 99991) & 0x7fffffff
 	for id in placed:
 		var a: Vector2i = placed[id]["anchor"]
@@ -279,7 +278,7 @@ func _draw_trim(cell: Vector2i, trim: Texture2D) -> bool:
 		or _map.get_cell_alternative_tile(1, cell) == StructurePlacer.INVISIBLE_COLLISION_TILE
 	):
 		return false
-	atlas = _map._walls.stone_abutment_trim(cell, atlas)
+	atlas = WallBuilder.stone_abutment_trim(_map, cell, atlas)
 	draw_texture_rect_region(trim, _wall_rect(cell), Rect2(Vector2(atlas) * TILE_SIZE, TILE_SIZE))
 	return true
 

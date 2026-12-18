@@ -114,13 +114,13 @@ func _run() -> void:
 				done[cell] = interaction._cut(cell)
 				moved_away = regrow < 0.0
 		if me and main.world_params != null and FileAccess.file_exists(probe_out + ".plank"):
-			var inventory: Inventory = main.get_node("Inventory")
 			for cell in parse_cells(FileAccess.get_file_as_string(probe_out + ".plank")):
 				if done.has(cell):
 					continue
 				if not await _stand_next_to(main, world, me, interaction.cell_center(cell), 32.0):
 					continue
-				inventory.add(Inventory.WOOD, 1)
+				if not await fund_fixture(main, Vector2i(1, 0)):
+					continue
 				var one: Array[Vector2i] = [cell]
 				done[cell] = interaction.place_planks(one)
 		if not moved_away and me:

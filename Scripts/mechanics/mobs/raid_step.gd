@@ -161,9 +161,7 @@ static func _kind(mob: Mob, cell: Vector2i) -> String:
 static func _structure_wall(mob: Mob, cell: Vector2i) -> bool:
 	## Castle stone and other structure WALL_* / PALISADE_* cells. Tower rings
 	## are not walls for this step.
-	if not mob._world._structures.has_cell(cell):
-		return false
-	var atlas: Vector2i = mob._world._structures.object_at(cell)
+	var atlas: Vector2i = mob._world.structure_object_at(cell)
 	if atlas == mob._world.NO_PLANT:
 		return false
 	var tile_name := WallBuilder._atlas_wall_name(atlas)
@@ -177,19 +175,7 @@ static func _strike_wall(mob: Mob, cell: Vector2i) -> void:
 	if requests == null:
 		return
 	mob._raid_strikes.append(cell)
-	var peer := mob.multiplayer.multiplayer_peer
-	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-		requests.host_damage_wall(cell)
-		return
-	## Offline scene (a unit test, or a host that has not opened a peer yet):
-	## the same hp change host_damage_wall applies, without an RPC.
-	var left: int = mob._world._walls.damage(cell)
-	if left == 0:
-		var gone: Array[Vector2i] = [cell]
-		mob._world._walls.erase_cells(gone)
-	var cities := mob.get_node_or_null("../../Cities") as Cities
-	if cities != null:
-		cities.tick()
+	requests.host_damage_wall(cell)
 
 
 static func _cell_centre(mob: Mob, cell: Vector2i) -> Vector2:

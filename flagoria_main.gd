@@ -58,8 +58,12 @@ func _ready():
 		if loaded["error"] != "":
 			push_error("dedicated server: " + loaded["error"])
 			get_tree().quit(1)
-		elif start_dedicated_server(server_port, loaded["params"]) != OK:
-			get_tree().quit(1)
+		else:
+			for arg in args:
+				if arg.begins_with("--save-as="):
+					save_name = arg.trim_prefix("--save-as=")
+			if start_dedicated_server(server_port, loaded["params"], loaded.get("world")) != OK:
+				get_tree().quit(1)
 
 
 static func server_port_from_args(args: PackedStringArray) -> int:
@@ -78,31 +82,19 @@ static func server_port_from_args(args: PackedStringArray) -> int:
 
 
 static func server_params_from_args(args: PackedStringArray) -> Dictionary:
-	## Map params for `--params <file>` or `--params=<file>`, a map save
-	## (MapSave). {"params": MapGenParams, or null without --params, "error"}.
-	var path := ""
-	for i in args.size():
-		if args[i] == "--params":
-			path = args[i + 1] if i + 1 < args.size() else ""
-			if path == "" or path.begins_with("--"):
-				return {"params": null, "error": "--params needs a map save file"}
-		elif args[i].begins_with("--params="):
-			path = args[i].trim_prefix("--params=")
-			if path == "":
-				return {"params": null, "error": "--params needs a map save file"}
-	if path == "":
-		return {"params": null, "error": ""}
-	return MapSave.load_map(path)
+	return WorldPersistence.load_server_input(args)
 
 
-func start_dedicated_server(port: int, params: MapGenParams = null) -> Error:
+func start_dedicated_server(
+	port: int, params: MapGenParams = null, saved_world: WorldSave = null
+) -> Error:
 	## Host with `params` (the active MapGen params when null) and no local
 	## player or menu. Remote clients join and receive the params through the
 	## normal Join path.
 	get_node("CanvasLayer2/MainMenu").hide()
 	get_node("/root/MusicPlayer").stop(0.0)  # no one listens on a dedicated server
 	var err := setup_server(
-		params if params != null else get_node("/root/MapGen").params, port, false
+		params if params != null else get_node("/root/MapGen").params, port, false, saved_world
 	)
 	if err != OK:
 		push_error("dedicated server: cannot listen on UDP port %s (error %s)" % [port, err])
@@ -147,13 +139,21 @@ func _shutdown_dedicated() -> void:
 	if _server_shutdown_started:
 		return
 	_server_shutdown_started = true
+	var exit_code := 0
+	if not save_name.is_empty():
+		var saved := save_world(save_name)
+		if saved["error"] != "":
+			push_error("dedicated server: " + saved["error"])
+			exit_code = 1
 	enet_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	print("Dedicated server stopped.")
-	get_tree().create_timer(0.2).timeout.connect(func() -> void: get_tree().quit(0))
+	get_tree().create_timer(0.2).timeout.connect(func() -> void: get_tree().quit(exit_code))
 
 
-func setup_server(params: MapGenParams, port: int = PORT, with_castle := true) -> Error:
+func setup_server(
+	params: MapGenParams, port: int = PORT, with_castle := true, saved_world: WorldSave = null
+) -> Error:
 	## Host applies the chosen map params locally, then syncs the full set to
 	## joining peers. With `with_castle` (a host that plays), the host's
 	## starting castle goes next to the spawn while it is still alone, before
@@ -163,7 +163,7 @@ func setup_server(params: MapGenParams, port: int = PORT, with_castle := true) -
 	world_params.ensure_seeds()
 	get_node("/root/MapGen").params = world_params.duplicate_params()
 	_apply_params_to_world(world_params)
-	_restore_loaded_world()
+	_restore_loaded_world(saved_world)
 	if with_castle and not StructureSaves.adopt_start_castle(get_node("World/worldMap"), 1):
 		get_node("World/worldMap").place_start_castle(1)  # the host is peer 1
 
@@ -192,14 +192,18 @@ func spawn_mobs() -> int:
 	return get_node("World/Mobs").spawn_for_world(world, origin, world_params.altitude_seed, rate)
 
 
-func _restore_loaded_world() -> int:
+func _restore_loaded_world(loaded: WorldSave = null) -> int:
 	## After the params are applied and before any chunk is drawn or any
 	## player spawns: put back the cuts, the plank bridges (#226) and the
 	## structures and walls (#42) of the save MapGen.load_map_inputs read,
 	## when this host is starting that world. The player section is kept
 	## for the host body (add_player). Returns how many cuts, bridge cells,
 	## placements and walls came back.
-	var loaded: WorldSave = get_node("/root/MapGen").take_loaded_world(world_params)
+	if loaded == null:
+		loaded = MapGen.take_loaded_world(world_params)
+	else:
+		MapGen.clear_loaded_world()
+		MapGen.apply_world_runtime(world_params, loaded)
 	var world = get_node("World/worldMap")
 	$PlayerSessions.load_progress(loaded)
 	if loaded == null or world == null:
@@ -209,14 +213,14 @@ func _restore_loaded_world() -> int:
 	$PlayerSessions.set_host_name(loaded.host_display_name)
 	_saved_player = loaded.player.duplicate(true)
 	_saved_player_ready = true
-	var bridges: int = world.replace_bridges(BridgeBuilder.from_changes(loaded.tile_edits, world))
-	var cuts: int = world.restore_object_changes(loaded.object_changes)
-	return (
-		cuts
-		+ bridges
-		+ StructureSaves.restore(loaded.structures, world)
-		+ SoldierSaves.restore_world(loaded, get_node("World/Soldiers"))
-	)  # after cuts: a structure clears its cells
+	return WorldPersistence.restore_edits(world, $World/Soldiers, loaded)
+
+
+func save_world(name_to_save: String) -> Dictionary:
+	if world_params == null or not multiplayer.is_server():
+		return {"path": "", "error": "only the host can save a loaded world"}
+	var player := _saved_player if _saved_player_ready else PlayerSave.capture(self)
+	return MapGen.save_world(WorldPersistence.capture(self, world_params, player), name_to_save)
 
 
 func _apply_params_to_world(params: MapGenParams) -> void:

@@ -317,7 +317,7 @@ func tree_sprouts() -> TreeSprouts:
 
 
 func place_wall_cells(cells: Array[Vector2i], owner := 0) -> bool:
-	return _walls.place_cells(cells, owner)
+	return multiplayer.is_server() and _walls.place_cells(cells, owner)
 
 
 func has_wall(cell: Vector2i) -> bool:
@@ -329,7 +329,7 @@ func free_wall_cells(include_state := false) -> Array:
 
 
 func upgrade_wall_cell(cell: Vector2i) -> bool:
-	return _walls.upgrade(cell)
+	return multiplayer.is_server() and _walls.upgrade(cell)
 
 
 func wall_state(cell: Vector2i) -> Dictionary:
@@ -341,11 +341,11 @@ func wall_hp(cell: Vector2i) -> int:
 
 
 func damage_wall_cell(cell: Vector2i) -> int:
-	return _walls.damage(cell)
+	return _walls.damage(cell) if multiplayer.is_server() else -1
 
 
 func erase_wall_cells(cells: Array[Vector2i]) -> bool:
-	return _walls.erase_cells(cells)
+	return multiplayer.is_server() and _walls.erase_cells(cells)
 
 
 func replace_wall_cells_from_host(cells: Array) -> void:
@@ -357,7 +357,7 @@ func auto_structure_cells() -> Array:
 
 
 func structure_object_at(cell: Vector2i) -> Vector2i:
-	return _structures.object_at(cell)
+	return _structures.object_at(cell) if _structures.has_cell(cell) else NO_PLANT
 
 
 func is_castle_foundation(cell: Vector2i) -> bool:
@@ -401,11 +401,15 @@ func remove_structure(id: int) -> bool:
 
 
 func place_start_castle(owner: int) -> bool:
-	## Peer `owner`'s starting castle by the spawn (StartCastle); false when none fits.
 	_castle_front = StartCastle.place(self, owner)
 	if _castle_front != null:
 		spawn_point = _castle_front
 	return _castle_front != null
+
+
+func set_castle_spawn(front: Vector2i) -> void:
+	_castle_front = front
+	spawn_point = front
 
 
 func structures_for_sync(include_identity := false) -> Array:

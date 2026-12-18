@@ -10,14 +10,24 @@ const HORIZONTAL := 10
 const STRIP_MASKS := [HORIZONTAL, HORIZONTAL | 1, HORIZONTAL | 4, HORIZONTAL | 5]
 const STRIP_WIDTHS := [4, 2]
 
-var _feet: Array[Shape] = []
-var _strips: Dictionary[Vector2i, Shape] = {}
+static var _shared_texture: ImageTexture
+static var _feet: Array[Shape] = []
+static var _strips: Dictionary[Vector2i, Shape] = {}
+
 var _states: Dictionary[Vector2i, Array] = {}
 
 
 func _init(map: TileMap) -> void:
 	super(map)
 	name = "WallGroundCasts"
+	if _shared_texture == null:
+		_load_atlas()
+		_shared_texture = _texture
+	else:
+		_texture = _shared_texture
+
+
+func _load_atlas() -> void:
 	for mask in 16:
 		_feet.append(define_shape(_foot(mask), LENGTH, []))
 	_feet.append(
@@ -103,7 +113,8 @@ func clear() -> void:
 
 
 static func _casts_wall(cell: Vector2i, walls: Dictionary, stone: Dictionary) -> bool:
-	return walls.get(cell, {}).get("family") == WallSolver.PALISADE or stone.has(cell)
+	var family: String = walls.get(cell, {}).get("family", "")
+	return family in [WallSolver.PALISADE, WallSolver.STONE] or stone.has(cell)
 
 
 static func _gate_shape(piece: String) -> int:

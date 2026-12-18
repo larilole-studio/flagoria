@@ -180,6 +180,22 @@ func toggle_gate(cell: Vector2i, owner: int) -> bool:
 	return true
 
 
+static func rebind_world_owner(map: TileMap, from: int, to: int) -> bool:
+	var api := map.multiplayer
+	if not api.is_server() and api.get_remote_sender_id() != 1:
+		return false
+	var changed := false
+	var placements: Dictionary = map.placed_structures()
+	for id: int in placements:
+		if placements[id]["owner"] == from:
+			map._structures.set_owner(id, to)
+			changed = true
+		if placements[id].get("home_owner", 0) == from:
+			map._structures.mark_start_castle(id, to)
+			changed = true
+	return map._walls._rebind_owner(from, to) or changed
+
+
 func _rebind_owner(from: int, to: int) -> bool:
 	var changed := false
 	for entry: Dictionary in _wall_cells.values():
@@ -291,9 +307,9 @@ func resolve() -> void:
 			_map._structures.apply_solved(cell, solved[cell])
 
 
-func stone_abutment_trim(cell: Vector2i, atlas: Vector2i) -> Vector2i:
+static func stone_abutment_trim(map: TileMap, cell: Vector2i, atlas: Vector2i) -> Vector2i:
 	## At a joined ring, trace its original wall path through the shared masonry.
-	return _abutment_trim.get(cell, atlas)
+	return map._walls._abutment_trim.get(cell, atlas)
 
 
 func _enclosure_walls() -> Dictionary[Vector2i, int]:

@@ -102,7 +102,22 @@ func _test_dedicated_server_params_file() -> int:
 	params.items_seed = 2204
 	params.biome_seed = 2205
 	params.water_max_alt = 0.125
-	var saved := MapSave.save_map(params, "test_dedicated_server_params")
+	var scene = mount_main_scene()
+	var map: TileMap = scene.get_node("World/worldMap")
+	map.set_process(false)
+	map.apply_map_params(params)
+	var wall: Vector2i = map.resolve_player_spawn()
+	var fixture := WorldSave.new(params)
+	fixture.structures = {
+		WorldSave.chunk_key(wall): {WorldSave.cell_key(wall): {"wall": "stone", "hp": 2}}
+	}
+	var key := Crypto.new().generate_rsa(2048)
+	var key_path := "user://test_dedicated_server_params.key"
+	key.save(key_path)
+	scene.get_node("PlayerSessions").key_path_override = key_path
+	var identity := key.save_to_string(true).sha256_text()
+	fixture.client_progress[identity] = {"identity": identity, "wood": 17, "stone": 9}
+	var saved := MapSave.save_world(fixture, "test_dedicated_server_params")
 	if saved["error"] != "":
 		printerr("FAIL dedicated_server_params_file save: %s" % saved["error"])
 		return fail + 1
@@ -116,20 +131,29 @@ func _test_dedicated_server_params_file() -> int:
 		return fail + 1
 	handle.store_buffer(raw)
 	handle.close()
-	var host := await ready_dedicated_test_host(port, "dedicated_server_params_file", mounted)
+	var output_name := "test_dedicated_restart_%d" % port
+	var host := await ready_dedicated_test_host(
+		port, "dedicated_server_params_file", mounted, ["--save-as=" + output_name]
+	)
 	if host.is_empty():
 		DirAccess.remove_absolute(saved["path"])
 		DirAccess.remove_absolute(mounted)
 		return fail + 1
-	var pid: int = host["pid"]
-	var scene = load("res://flagoria_main.tscn").instantiate()
-	root.add_child(scene)
 	scene.add_player_joined(port)
-	var budget := WaitBudget.new(30000)
-	while budget.has_time() and OS.is_process_running(pid):
-		if scene.world_params != null and scene.world_params.altitude_seed != 0:
-			break
-		await process_frame
+	var inventory: Inventory = scene.get_node("Inventory")
+	var restored := await wait_until(
+		func() -> bool:
+			return map.wall_hp(wall) == 2 and BuildCosts.balance(inventory) == Vector2i(17, 9),
+		8000
+	)
+	if not restored:
+		printerr(
+			(
+				"FAIL dedicated_server_params_file expected wall HP 2 and balance (17, 9), got %s and %s"
+				% [map.wall_hp(wall), BuildCosts.balance(inventory)]
+			)
+		)
+		fail += 1
 	var got: MapGenParams = scene.world_params
 	if got == null or got.to_dict() != params.to_dict():
 		printerr(
@@ -139,12 +163,40 @@ func _test_dedicated_server_params_file() -> int:
 			)
 		)
 		fail += 1
+	if not await _check_dedicated_capture(host["pid"], output_name, wall, identity):
+		fail += 1
 	stop_dedicated_test_host(host)
 	scene.enet_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	DirAccess.remove_absolute(saved["path"])
 	DirAccess.remove_absolute(mounted)
+	DirAccess.remove_absolute(key_path)
 	if fail == 0:
 		print("PASS test_dedicated_server_params_file")
 	return fail
+
+
+func _check_dedicated_capture(
+	pid: int, output_name: String, wall: Vector2i, identity: String
+) -> bool:
+	var path := MapSave.path_for(output_name)
+	var stopped := (
+		OS.execute("kill", ["-TERM", str(pid)]) == 0
+		and await wait_until(func() -> bool: return not OS.is_process_running(pid), 8000)
+		and OS.get_process_exit_code(pid) == 0
+	)
+	var saved := MapSave.load_world(path)
+	DirAccess.remove_absolute(path)
+	var world: WorldSave = saved["world"]
+	var ok := stopped and world != null
+	if ok:
+		var walls: Dictionary = world.structures.get(WorldSave.chunk_key(wall), {})
+		var wall_state: Dictionary = walls.get(WorldSave.cell_key(wall), {})
+		var progress: Dictionary = world.client_progress.get(identity, {})
+		ok = wall_state.get("hp") == 2 and PlayerSave.balance_of(progress) == Vector2i(17, 9)
+	if not ok:
+		printerr(
+			"FAIL dedicated_server_params_file shutdown save did not retain the restored state"
+		)
+	return ok

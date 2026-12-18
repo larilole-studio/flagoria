@@ -21,3 +21,5 @@ expires five seconds after its last hit.
 expires after the latest hit. `test_building_alert_owner_only` uses real host
 and client peers to verify that only the remote owner receives the alert.
 The drive uses a seeded combat fixture and the real Map button.
+
+`test_building_alert_owner_only` checks the alert routed by BuildingHealth to the owner’s HUD.

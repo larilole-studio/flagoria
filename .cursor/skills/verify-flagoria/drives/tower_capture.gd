@@ -4,6 +4,8 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## TowerCapture.tick after walking out of the gate and around the terrain.
 ## Snapshots: tower-tool, red-before-capture, host-captured, client-captured.png.
 
+const FixtureCredit := preload("res://tests/helpers/fixture_credit.gd")
+
 const CAPTURE_STEPS := 40  ## 40 * 0.125 s = TowerCapture.CAPTURE_TIME
 const CLIENT_JOIN_S := 30.0
 const CLIENT_SHOT_S := 20.0
@@ -27,6 +29,8 @@ func run() -> void:
 		if node is Mob:
 			node.global_position = Vector2(100000, 100000)
 	var evidence := OS.get_environment("VERIFY_EVIDENCE_DIR")
+	if not evidence.is_empty():
+		process_frame.connect(FixtureCredit.apply_pending.bind(current_scene, evidence))
 	var client_out := evidence.path_join("client.json") if evidence != "" else ""
 	var shot := evidence.path_join("client-captured.png") if evidence != "" else ""
 	step("client-join")

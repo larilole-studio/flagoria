@@ -197,6 +197,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/saves/map_save.gd`
 - `Scripts/saves/player_save.gd`
+- `Scripts/saves/world_persistence.gd`
 - `Scripts/saves/world_save.gd`
 
 ### `Scripts/shell/`
@@ -233,6 +234,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/map_wood_button.gd`
 - `Scripts/ui/number_pad.gd`
 - `Scripts/ui/parchment_map.gd`
+- `Scripts/ui/production_upgrade_popup.gd`
 - `Scripts/ui/radial_menu.gd`
 - `Scripts/ui/resource_amounts.gd`
 - `Scripts/ui/resource_hud.gd`

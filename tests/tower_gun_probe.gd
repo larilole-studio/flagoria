@@ -162,9 +162,8 @@ func _run() -> void:
 				else:
 					_place_error = "no tower spot far from the castles"
 			elif not _placed and FileAccess.file_exists(probe_out + ".go"):
-				var inventory: Inventory = main.get_node("Inventory")
-				inventory.add(Inventory.WOOD, 24)
 				var one: Array[Vector2i] = [_anchor]
+				await fund_fixture(main, Vector2i(24, 0))
 				if not main.get_node("World/StructureRequests").place(kind, one):
 					_place_error = "place was not sent"
 				else:

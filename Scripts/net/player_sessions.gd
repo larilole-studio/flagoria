@@ -15,6 +15,7 @@ const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
+var local_chart := ExploredMap.new()
 var _crypto := Crypto.new()
 var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
@@ -36,7 +37,12 @@ var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 
 
 func _ready() -> void:
+	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+
+
+func restore_local_chart(chunks: Dictionary) -> void:
+	_chart.restore_chart(chunks)
 
 
 func listen(peer: ENetMultiplayerPeer, port: int) -> Error:
@@ -276,9 +282,9 @@ func _reserve_owner() -> int:
 
 func _rebind_owner(from: int, to: int) -> void:
 	var map := _world.get_node("worldMap") as TileMap
-	var changed := OwnedState.rebind_map(map, from, to)
+	var changed: bool = WallBuilder.rebind_world_owner(map, from, to)
 	var soldiers := _world.get_node("Soldiers") as SoldierRequests
-	soldiers._rebind_owner(from, to)
+	soldiers.rebind_owner(from, to)
 	_discovery.rebind_owner(from, to)
 	if changed and not multiplayer.get_peers().is_empty():
 		_receive_ownership.rpc(from, to)
@@ -286,7 +292,7 @@ func _rebind_owner(from: int, to: int) -> void:
 
 @rpc("authority", "reliable", "call_remote")
 func _receive_ownership(from: int, to: int) -> void:
-	OwnedState.rebind_map(_world.get_node("worldMap"), from, to)
+	WallBuilder.rebind_world_owner(_world.get_node("worldMap"), from, to)
 
 
 func _bind_progress_slot(peer_id: int) -> void:

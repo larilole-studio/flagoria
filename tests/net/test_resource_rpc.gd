@@ -54,9 +54,11 @@ func _check_resource_rpcs(host: Node, joiner: Node, peer: int) -> bool:
 	host_inventory.add(Inventory.WOOD, 9)
 	host_inventory.add(Inventory.STONE, 8)
 	host_inventory.spend(Inventory.STONE, 1)
-	interaction.receive_yields.rpc_id(peer, Vector2i.ZERO, {Inventory.WOOD: 4, Inventory.STONE: 5})
-	interaction.receive_charge.rpc_id(peer, 0, 2)
-	interaction.receive_charge.rpc_id(peer, 1)
+	Inventory.issue_yields(
+		interaction, peer, Vector2i.ZERO, {Inventory.WOOD: 4, Inventory.STONE: 5}
+	)
+	interaction.issue_charge(peer, Vector2i(0, 2))
+	interaction.issue_charge(peer, Vector2i(1, 0))
 
 	var budget := WaitBudget.new(3000)
 	while changes.size() < 4 and budget.has_time():

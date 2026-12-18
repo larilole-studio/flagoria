@@ -122,10 +122,12 @@ func play_joiner() -> bool:
 	if target == null:
 		return false
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
-	inventory.add(Inventory.WOOD, 100 if is_mine() else 999)
-	if not is_mine():
-		inventory.add(Inventory.STONE, 999)
 	var input := Inventory.WOOD if is_mine() else Inventory.STONE
+	var grant := 100 if is_mine() else 999
+	await grant_resources("AddWood" if is_mine() else "MaxResources")
+	if not await wait_until(func() -> bool: return inventory.count_of(input) >= grant, 5.0):
+		printerr("production: host grant did not reach the joiner")
+		return false
 	var starting_input := inventory.count_of(input)
 	var price := 15 if is_mine() else 8
 	var output := inventory.count_of(output_resource())

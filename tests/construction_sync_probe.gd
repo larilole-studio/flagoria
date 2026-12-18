@@ -79,8 +79,7 @@ func _do_place(main, world, me: Node2D, wood: int, stone: int) -> String:
 	if err != "":
 		return err
 	var before := inventory.count_of(Inventory.WOOD)
-	inventory.add(Inventory.WOOD, wood)
-	inventory.add(Inventory.STONE, stone - 1)
+	await fund_fixture(main, Vector2i(wood, stone - 1))
 	var bad: Array[Vector2i] = [water]
 	requests.place(_structure, bad)
 	if not await _until(
@@ -102,7 +101,7 @@ func _do_place(main, world, me: Node2D, wood: int, stone: int) -> String:
 	# the second cannot charge the funded price, so the balance assertion fails.
 	if requests.place(_structure, one, _turns) == main.multiplayer.is_server():
 		return "unexpected result for the request short one stone"
-	inventory.add(Inventory.STONE, 1)
+	await fund_fixture(main, Vector2i(0, 1))
 	if not requests.place(_structure, one, _turns):
 		return "place was not sent"
 	if not await _until(func() -> bool: return _owned_count(world, builder) > before_count, 8000):
@@ -123,7 +122,7 @@ func _refuse_locked_castle(
 	if not err.is_empty():
 		return err
 	interaction.build.set_tool(BuildPlacement.Tool.CASTLE)
-	inventory.restore_balance(funds)
+	await fund_fixture(main, funds)
 	var count := _owned_count(world, owner)
 	if (
 		not requests.place(BuildCosts.CASTLE, [land])
@@ -220,6 +219,7 @@ func _stage_castle_progress(main, world: TileMap) -> void:
 		var anchor: Vector2i = entry["anchor"]
 		inventory.set_peer_balance(owner, Vector2i(95, 70))
 		if upgrades.host_upgrade(world.structure_placement_at(anchor)["id"], owner, 1):
+			inventory.set_peer_balance(owner, Vector2i.ZERO)
 			(
 				soldiers
 				. spawn_saved(

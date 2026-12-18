@@ -42,23 +42,27 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 	## The map's placements and free-form walls as world.structures entries.
 	var out: Dictionary[String, Dictionary] = {}
 	var order := 0
-	for entry in map.structures_for_sync(true):
-		var cell_data := {"structure": entry[0], "owner": entry[1], "order": order}
-		if entry.size() >= 4 and int(entry[3]) != 0:
-			cell_data["rotation"] = int(entry[3])
-		if entry.size() >= 7 and entry[6] != null:
-			cell_data["hp"] = entry[6]
-		if entry.size() >= 8 and entry[7] != null:
-			cell_data["upgrade_level"] = entry[7]
-		if entry[0] == BuildCosts.NAMED_STRUCTURES[BuildCosts.CASTLE]:
-			cell_data["start_castle"] = entry[5]
-			if entry.size() >= 9:
-				cell_data["home_owner"] = entry[8]
-		if entry[0] == MineProduction.STRUCTURE_NAME:
-			cell_data["production_elapsed"] = map.mine_production.elapsed(entry[4])
-		elif entry[0] == SawmillProduction.STRUCTURE_NAME:
-			cell_data["production_elapsed"] = map.sawmill_production.elapsed(entry[4])
-		_put(out, entry[2], cell_data)
+	var placements := map.placed_structures()
+	var ids := placements.keys()
+	ids.sort()
+	for id: int in ids:
+		var placement: Dictionary = placements[id]
+		var name: String = placement["name"]
+		var cell_data := {"structure": name, "owner": placement["owner"], "order": order}
+		if int(placement.get("rotation", 0)) != 0:
+			cell_data["rotation"] = int(placement["rotation"])
+		for field in ["hp", "upgrade_level"]:
+			if placement.has(field):
+				cell_data[field] = placement[field]
+		if name == BuildCosts.NAMED_STRUCTURES[BuildCosts.CASTLE]:
+			cell_data["start_castle"] = placement.get("start_castle", false)
+			if placement.has("home_owner"):
+				cell_data["home_owner"] = placement["home_owner"]
+		if name == MineProduction.STRUCTURE_NAME:
+			cell_data["production_elapsed"] = map.mine_production.elapsed(id)
+		elif name == SawmillProduction.STRUCTURE_NAME:
+			cell_data["production_elapsed"] = map.sawmill_production.elapsed(id)
+		_put(out, placement["anchor"], cell_data)
 		order += 1
 	for row: Array in map.free_wall_cells(true):
 		var stone: bool = row.size() == 5 and row[4] == true
@@ -188,8 +192,7 @@ static func adopt_start_castle(map: _WorldMap, owner: int) -> bool:
 	for id in ids:
 		var p: Dictionary = placements[id]
 		if p.get("start_castle", false) and p["owner"] == owner:
-			map._castle_front = p["anchor"] + StartCastle.GATE_FRONT
-			map.spawn_point = map._castle_front
+			map.set_castle_spawn(p["anchor"] + StartCastle.GATE_FRONT)
 			return true
 	return false
 

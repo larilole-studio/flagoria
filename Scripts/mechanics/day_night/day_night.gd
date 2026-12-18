@@ -178,7 +178,6 @@ func _process(delta: float) -> void:
 	if not _running:
 		return
 	if _hosting():
-		_read_switch()
 		tick(delta)
 		_flush_pending()
 		_sync_wait += delta
@@ -191,20 +190,12 @@ func _process(delta: float) -> void:
 		_apply_tint()
 
 
-func _read_switch() -> void:
-	## Map Settings writes the live params. Follow that switch on the host.
-	var map_gen := get_node_or_null("/root/MapGen")
-	if map_gen == null:
-		return
-	var on := bool(map_gen.params.day_night_cycle)
-	if on == enabled:
+func set_match_enabled(on: bool, world: MapGenParams) -> void:
+	if world == null or not _running or not _hosting() or on == enabled:
 		return
 	enabled = on
-	var game := get_node_or_null("/root/Flagoria")
-	if game != null:
-		var live: Variant = game.get("world_params")
-		if live is MapGenParams:
-			(live as MapGenParams).day_night_cycle = on
+	world.day_night_cycle = on
+	_apply_tint()
 	_broadcast()
 
 

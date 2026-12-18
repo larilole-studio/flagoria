@@ -11,10 +11,18 @@ var tree: SceneTree
 
 func _test_ground_cast_opacity() -> int:
 	print("-- test_ground_cast_opacity")
+	var failures := _check_map_layers() + _check_map_layers()
+	if failures == 0:
+		print("PASS test_ground_cast_opacity")
+	return failures
+
+
+func _check_map_layers() -> int:
 	var map := WorldMap.new()
 	map.tile_set = TILE_SET
 	map.add_layer(-1)
 	map.add_layer(-1)
+	map.set_layer_z_index(0, -2)
 	tree.root.add_child(map)
 	var clock_processing := DayNight.is_processing()
 	DayNight.set_process(false)
@@ -40,8 +48,6 @@ func _test_ground_cast_opacity() -> int:
 	DayNight.stop()
 	DayNight.set_process(clock_processing)
 	map.free()
-	if failures == 0:
-		print("PASS test_ground_cast_opacity")
 	return failures
 
 

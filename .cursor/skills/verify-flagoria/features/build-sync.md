@@ -19,7 +19,7 @@ Walls and towers are requested from the host
 - `build-decide` the host checks the placer is alive and within
   `REACH` + `REACH_SLACK` of every cell, writes through
   `ConstructionPlacer.write_plank` (geometry only; no floating planks), sends
-  `apply_bridge(from, to)` to every other peer and `receive_charge(wood)` to
+  `apply_bridge(from, to)` to every other peer and `receive_spending_balance(balance)` to
   the placer. A host placing with peers connected spends through
   `ConstructionPlacer.place` then broadcasts `apply_bridge`.
 - `build-apply` peers lay the same run with `TileMap.build_bridge`. Applying a
@@ -79,8 +79,9 @@ and [gate passage](./gate-passage.md) drives.
 
 ## Gotchas
 
-- Inventories stay local per peer; the host charges the placer with
-  `receive_charge`, it does not spend the host's wood for a client's place.
+- The host debits the buyer’s ledger and sends the buyer’s resulting balance.
+  `mine_production_sync` checks unfunded and funded placement, and
+  `client_production_chains_late_join` checks the resulting balance on rejoin.
 - Wall and tower peer sync live in [Walls and cities sync](./walls-cities-sync.md)
   and [Conquest sync](./conquest-sync.md); this file covers plank bridges only.
 - Bridge join list is a flat `[x, y, atlas_x, atlas_y]` array, not the cut
