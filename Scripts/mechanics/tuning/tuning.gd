@@ -45,6 +45,7 @@ static func _static_init() -> void:
 	_add(&"building.barracks_stone", BUILDING, "Barracks stone", 24, 0, 100, 1)
 	_add(&"building.sawmill_stone", BUILDING, "Sawmill stone", 8, 0, 100, 1)
 	_add(&"building.refund_share", BUILDING, "Demolish refund share", 0.5, 0, 1, 0.05, false)
+	_add(&"building.producer_cap", BUILDINGS, "Mines or sawmills per kingdom", 20, 1, 100, 1)
 	_add(&"building_hp.castle", BUILDINGS, "Castle health", 60, 1, 300, 1)
 	_add(&"building_hp.barracks", BUILDINGS, "Barracks health", 30, 1, 300, 1)
 	_add(

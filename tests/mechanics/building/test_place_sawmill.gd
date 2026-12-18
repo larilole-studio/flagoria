@@ -70,14 +70,6 @@ func _test_place_sawmill() -> int:
 	):
 		printerr("FAIL place_sawmill: valid pine site, owner, footprint or charge")
 		fail += 1
-	inventory.add(Inventory.STONE, 8)
-	if (
-		not placer.can_place_geometry(BuildCosts.SAWMILL, [UNPAINTED_ANCHOR]).is_empty()
-		or placer.place(BuildCosts.SAWMILL, [UNPAINTED_ANCHOR], inventory)
-		or inventory.count_of(Inventory.STONE) != 8
-	):
-		printerr("FAIL place_sawmill: duplicate placement charged or succeeded")
-		fail += 1
 	scene.queue_free()
 	await process_frame
 	if fail == 0:
