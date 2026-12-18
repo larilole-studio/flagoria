@@ -58,6 +58,10 @@ func _check_shadows(map: WorldMap) -> int:
 	if birch == null or birch.texture_origin != Vector2i(-24, -8):
 		printerr("FAIL birch projection does not align its bottom tile to the trunk")
 		return 1
+	return _check_opacity(shadows)
+
+
+func _check_opacity(shadows: GroundShadows) -> int:
 	var params := MapGenParams.new()
 	for sample in [
 		[180.0, true, 1.0],
