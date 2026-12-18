@@ -86,6 +86,7 @@ echo "== GDScript lint (gdlint) =="
 python3 "$ROOT/tools/check_gdlint.py" "$gdtoolkit_bin/gdlint" "${gdscript_files[@]}"
 
 python3 "$ROOT/tools/structure_wall_lint.py"
+"$gdtoolkit_bin/python" "$ROOT/tools/art/generate_shadows.py" --check
 
 echo "== Drive picks (tools/verify_drive_picks.py) =="
 python3 "$ROOT/tools/verify_drive_picks.py" --self-test

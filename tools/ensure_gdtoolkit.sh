@@ -9,7 +9,7 @@ pin="$(sed -n 's/^gdtoolkit==//p' "$root/requirements-dev.txt")"
 pinned_tools() {
   local bin="$1"
   [[ "$("$bin/gdformat" --version 2>/dev/null)" == "gdformat $pin" &&
-     "$("$bin/gdlint" --version 2>/dev/null)" == "gdlint $pin" ]]
+     "$("$bin/gdlint" --version 2>/dev/null)" == "gdlint $pin" ]] && "$bin/python" -c 'import PIL' >/dev/null 2>&1
 }
 
 # Prefer a matching checkout venv or an existing matching tool pair on PATH.
