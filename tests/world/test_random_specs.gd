@@ -277,9 +277,14 @@ func _test_random_specs_panel_button() -> int:
 		printerr("FAIL random_specs_panel_button missing RandomSpecs button")
 		fail += 1
 	else:
-		var params: MapGenParams = root.get_node("MapGen").params
+		var original: MapGenParams = MapGen.params
+		var before := original.to_dict()
 		panel.find_child("Advanced").button_pressed = true
 		btn.pressed.emit()
+		var params: MapGenParams = panel.applied_settings(original)
+		if MapGen.params.to_dict() != before:
+			printerr("FAIL random_specs_panel_button modified the stored draft before apply")
+			fail += 1
 		# Fields show the new values.
 		var spin: SpinBox = panel.find_child("water_max_alt", true, false).get_child(1)
 		if absf(spin.value - params.water_max_alt) > 0.001:
