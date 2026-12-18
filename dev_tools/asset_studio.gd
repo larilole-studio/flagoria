@@ -103,10 +103,16 @@ func _ready() -> void:
 	if StudioSourceSave.available() and FileAccess.file_exists(ShadowEditor.ANCHORS):
 		_tabs = TabBar.new()
 		_tabs.name = "Tabs"
+		_tabs.size_flags_horizontal = SIZE_EXPAND_FILL
 		_tabs.add_tab("Animation")
 		_tabs.add_tab("Shadows")
-		$Margin/Rows.add_child(_tabs)
-		$Margin/Rows.move_child(_tabs, 1)
+		var navigation := HBoxContainer.new()
+		navigation.name = "Navigation"
+		$Margin/Rows.add_child(navigation)
+		$Margin/Rows.move_child(navigation, 1)
+		navigation.add_child(_tabs)
+		save_status.reparent(navigation)
+		save_status.size_flags_horizontal = SIZE_EXPAND_FILL
 		_tabs.tab_changed.connect(_switch_tab)
 
 

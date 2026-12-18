@@ -26,19 +26,14 @@ func _ready() -> void:
 	var actions := HBoxContainer.new()
 	actions.name = "Actions"
 	add_child(actions)
-	_assets.name = "Assets"
 	_assets.accessibility_name = "Shadow caster"
 	_assets.size_flags_horizontal = SIZE_EXPAND_FILL
-	_assets.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	actions.add_child(_assets)
 	_save.name = "Save"
 	_save.text = "Save to checkout"
 	_save.disabled = true
 	actions.add_child(_save)
-	_status.name = "Status"
-	_status.text = "Drag the anchor line"
 	add_child(_status)
-	stage.name = "Stage"
 	stage.size_flags_vertical = SIZE_EXPAND_FILL
 	stage.texture_filter = TEXTURE_FILTER_NEAREST
 	stage.clip_contents = true

@@ -12,7 +12,7 @@ func run() -> void:
 	await click(MENU_BUTTON)
 	await click(ADMIN_BUTTON)
 	await click(ADMIN_PAGE + "/AssetStudio")
-	var tabs := current_scene.get_node(STUDIO + "/Tabs") as TabBar
+	var tabs := current_scene.get_node(STUDIO + "/Navigation/Tabs") as TabBar
 	var tab := to_window(tabs, tabs.get_tab_rect(1).get_center())
 	await _mouse_button(tab, true)
 	await _mouse_button(tab, false)
