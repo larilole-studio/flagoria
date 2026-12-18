@@ -43,7 +43,8 @@ rejoin and refuses to pay the same chunk twice. The returning peer keeps the
 earned discovery point.
 
 The returning profile's original castle, wall and soldier gain its new peer
-ID. The connected observer sees the owner change, the owner opens the gate,
+ID. The host-selected castle appearance follows the saved owner through restart
+and rebind. Host and peer snapshots compare the color and emblem IDs. The connected observer sees the owner change, the owner opens the gate,
 and a later observer receives the new owner and open gate in its join snapshot.
 
 Run `python3 tools/stress_netcode.py --only test_multiplayer_world_save_restart --runs 4`.

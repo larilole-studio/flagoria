@@ -72,6 +72,19 @@ func run_save_restart(session: Dictionary) -> int:
 	var original_owner: int = int(read.call(1)["before_peer"])
 	var parked := parked_owner(saved["state"], reloaded["loaded"], original_owner)
 	var failures := 0
+	var expected_appearances := {
+		1: {"color": "red", "emblem": "none"},
+		original_owner: {"color": "blue", "emblem": "diamond"},
+	}
+	for row: Array in saved["state"]["buildings"]:
+		var owner := int(row[1])
+		if row[5] and row.back() == expected_appearances.get(owner):
+			expected_appearances.erase(owner)
+	if not expected_appearances.is_empty():
+		printerr(
+			"FAIL save/restart: the starting castles did not receive their selected appearances"
+		)
+		failures += 1
 	if parked <= 2147483647:
 		printerr(
 			"FAIL save/restart: the returning castle is claimable by a live peer while offline"

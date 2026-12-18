@@ -29,6 +29,7 @@ var structures: Dictionary[String, Dictionary] = {}
 ## no score, nothing charted).
 var player: Dictionary = {}
 var host_display_name := ""
+var owner_appearances: Dictionary[int, Dictionary] = {}
 ## Host-owned position and resources keyed by username. Unnamed clients and
 ## older saves use the client public key fingerprint as the key.
 var client_progress: Dictionary = {}
@@ -63,6 +64,8 @@ func world_to_dict() -> Dictionary:
 	out["soldiers"] = soldiers
 	if not host_display_name.is_empty():
 		out["host_display_name"] = host_display_name
+	if not owner_appearances.is_empty():
+		out["owner_appearances"] = owner_appearances
 	if not client_progress.is_empty():
 		out["client_progress"] = client_progress
 	if not admin_profiles.is_empty():
@@ -87,6 +90,16 @@ func world_from_dict(data: Dictionary) -> String:
 		(get(section) as Dictionary).assign(chunks)
 	var host_name: Variant = data.get("host_display_name", "")
 	host_display_name = host_name if host_name is String else ""
+	owner_appearances.clear()
+	var appearances: Variant = data.get("owner_appearances")
+	if appearances is Dictionary:
+		for key in appearances:
+			var owner := str(key).to_int()
+			if str(owner) != str(key) or owner <= 0 or owner >= (1 << 53):
+				continue
+			var choice := PlayerAppearance.validated(appearances[key])
+			if not choice.is_empty():
+				owner_appearances[owner] = choice
 	var progress: Variant = data.get("client_progress", {})
 	client_progress = progress.duplicate(true) if progress is Dictionary else {}
 	admin_profiles.clear()

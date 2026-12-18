@@ -74,6 +74,7 @@ The JSON inside the gzip, shown with line breaks:
 | `params` | The generation inputs: every `MapGenParams` value, seeds included. Floats are written with enough digits to read back the same value. |
 | `world.tile_edits` | Changed tiles (#41). |
 | `world.object_changes` | Changed world objects such as felled trees or picked items (#198). |
+| `world.owner_appearances` | Optional object keyed by owner ID as a decimal string. Each value carries the catalog IDs `color` and `emblem`. The host uses ID 1 and remote choices follow the same dormant owner IDs as their structures. Missing or unknown choices use the existing blue host and red remote colors with no emblem. |
 | `world.client_progress` | Optional host records for authenticated returning profiles. Each record holds position, wood, stone, earned score, charted ground in the same format as `player.charted`, and an owner ID outside the ENet peer range. Saved structures, walls, soldiers and discovery credits refer to that owner ID. The host rebinds them to the active peer ID when the profile reconnects. Legacy records can omit the score and chart, and remote owners without a matching profile stay dormant. |
 | `world.structures` | Placed structures (#42). |
 | `world.soldier_training` | Host training queue. Optional array of rows containing peer ID, barracks cell x and y, remaining seconds, paid wood, and paid stone. Missing means no pending jobs. |

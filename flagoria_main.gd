@@ -328,7 +328,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 		world.resolve_player_spawn()
 	)
 	$PlayerSessions.sync_to_peer(peer_id)
-	$PlayerSessions.publish_names()
+	$PlayerSessions.publish_roster()
 	var requests := get_node_or_null("World/StructureRequests")
 	if requests != null:
 		requests.sync_to_peer(peer_id)
