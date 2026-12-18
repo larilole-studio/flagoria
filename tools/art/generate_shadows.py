@@ -22,14 +22,6 @@ STATIC_TILE = re.compile(
     r"^(?:TREE(?:_|$)|WALL_|PALISADE_|PROP_|BARRACKS_|ROCK_FLOAT_|"
     r"ARCHER_POST_PALISADE_|WATCHTOWER_|TOWER_WOOD_|(?:BUSH|STUMP|BUSH_STUMP|FLOWER)$)"
 )
-LEGACY_CAST_SCRIPTS = {
-    "Scripts/mechanics/structures/ground_cast.gd",
-    "Scripts/mechanics/structures/castle_casts.gd",
-    "Scripts/mechanics/structures/defense_casts.gd",
-    "Scripts/mechanics/structures/production_casts.gd",
-    "Scripts/mechanics/trees/tree_casts.gd",
-    "Scripts/mechanics/walls/wall_casts.gd",
-}
 
 
 def project(source, row, sun):
@@ -102,7 +94,7 @@ def lint(root):
     )
     for path in (root / "Scripts").rglob("*.gd"):
         relative = path.relative_to(root).as_posix()
-        if relative in LEGACY_CAST_SCRIPTS or relative.startswith(
+        if relative.startswith(
             ("Scripts/mechanics/shadows/", "Scripts/ui/", "Scripts/shell/")
         ):
             continue
@@ -178,6 +170,10 @@ def main():
         coverage(ROOT, anchors, tiles)
         if args.check:
             lint(ROOT)
+            clock = ROOT / "Scripts/mechanics/day_night/day_night.gd"
+            multiplier = re.search(r"^const SHADOW_NIGHT_OPACITY := ([\d.]+)$", clock.read_text(), re.M)
+            if multiplier is None or float(multiplier[1]) != sun["night_multiplier"]:
+                raise ValueError("the clock and sun config have different night shadow opacity")
         generated = {path: png_bytes(image) for path, image in outputs(ROOT, anchors, sun, tiles)}
         stale = set((ROOT / "art/structures").glob("*_shadow.png")) - {
             ROOT / path for path in generated

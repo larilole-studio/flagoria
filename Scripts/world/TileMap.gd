@@ -105,8 +105,8 @@ const SPAWN_CLEARANCE := SpawnFinder.SPAWN_CLEARANCE
 
 func _ready():
 	WORLD_CHUNKS.configure_object_layer(self, _structures.restore_objects)
-	if DisplayServer.get_name() != "headless" and tile_set != null and get_layers_count() > 2:
-		add_child(TreeCasts.new(self))
+	if tile_set != null and get_layers_count() > 2:
+		add_child(GroundShadows.new(self))
 	apply_map_params(get_node("/root/MapGen").params)
 
 
@@ -116,7 +116,7 @@ func apply_map_params(p: MapGenParams) -> void:
 
 func invalidate_painted_cell(cell: Vector2i) -> void:
 	WORLD_CHUNKS.invalidate_painted_cell(self, cell)
-	TreeCasts.refresh_at(self, cell)
+	GroundShadows.refresh_at(self, cell, true)
 
 
 func _process(delta):
@@ -301,7 +301,7 @@ func set_bridge_cell(cell: Vector2i, atlas: Vector2i) -> void:
 func forget_cut(cell: Vector2i) -> void:
 	## Drop stump/sprout on `cell` without regrowing (structure or wall covers it).
 	_tree_cuts.forget(cell)
-	TreeCasts.refresh_at(self, cell)
+	GroundShadows.refresh_at(self, cell, true)
 
 
 func has_cut(cell: Vector2i) -> bool:
@@ -454,7 +454,7 @@ func is_open_sea(cell: Vector2i) -> bool:
 
 func repaint_ground_cell(cell: Vector2i) -> void:
 	WORLD_CHUNKS.repaint_ground_cell(self, cell)
-	TreeCasts.refresh_at(self, cell, true)
+	GroundShadows.refresh_at(self, cell)
 
 
 func sea_cells() -> Array:
@@ -463,7 +463,7 @@ func sea_cells() -> Array:
 
 func claim_ground(cell: Vector2i, atlas: Vector2i) -> void:
 	_sky.claim(self, cell, atlas)
-	TreeCasts.refresh_at(self, cell, true)
+	GroundShadows.refresh_at(self, cell)
 
 
 func is_walkable_land(cell: Vector2i) -> bool:

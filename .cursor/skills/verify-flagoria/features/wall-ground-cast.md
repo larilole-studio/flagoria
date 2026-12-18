@@ -1,7 +1,6 @@
 # Wall and enclosure ground casts
 
 Drive: drives/wall_ground_cast.gd
-Source: Scripts/mechanics/walls/wall_casts.gd
 Source: Scripts/mechanics/walls/wall_builder.gd
 
 Palisades, upgraded stone walls and the stone walls of barracks cast a four-pixel

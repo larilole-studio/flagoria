@@ -141,22 +141,23 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/run/run_control.gd`
 
+#### `shadows/`
+
+- `Scripts/mechanics/shadows/ground_shadows.gd`
+
 #### `structures/`
 
 - `Scripts/mechanics/structures/building_health.gd`
 - `Scripts/mechanics/structures/building_levels.gd`
-- `Scripts/mechanics/structures/castle_casts.gd`
-- `Scripts/mechanics/structures/defense_casts.gd`
-- `Scripts/mechanics/structures/ground_cast.gd`
 - `Scripts/mechanics/structures/mine_cart.gd`
 - `Scripts/mechanics/structures/mine_production.gd`
 - `Scripts/mechanics/structures/placement_production.gd`
-- `Scripts/mechanics/structures/production_casts.gd`
 - `Scripts/mechanics/structures/production_upgrades.gd`
 - `Scripts/mechanics/structures/sawmill_anim.gd`
 - `Scripts/mechanics/structures/sawmill_production.gd`
 - `Scripts/mechanics/structures/structure.gd`
 - `Scripts/mechanics/structures/structure_art.gd`
+- `Scripts/mechanics/structures/structure_attachment_layout.gd`
 - `Scripts/mechanics/structures/structure_placer.gd`
 - `Scripts/mechanics/structures/structure_saves.gd`
 
@@ -165,7 +166,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/trees/chop_action.gd`
 - `Scripts/mechanics/trees/inventory.gd`
 - `Scripts/mechanics/trees/sprout_scheduler.gd`
-- `Scripts/mechanics/trees/tree_casts.gd`
 - `Scripts/mechanics/trees/tree_cuts.gd`
 - `Scripts/mechanics/trees/tree_sprouts.gd`
 
@@ -176,7 +176,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 #### `walls/`
 
 - `Scripts/mechanics/walls/wall_builder.gd`
-- `Scripts/mechanics/walls/wall_casts.gd`
 - `Scripts/mechanics/walls/wall_solver.gd`
 
 ### `Scripts/net/`

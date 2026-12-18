@@ -29,7 +29,7 @@ func run() -> void:
 		printerr("wall_cast_profile: failed to place 100 walls")
 		done(false)
 		return
-	var casts := map.get_node_or_null("WallGroundCasts") as Node2D
+	var casts := map.get_node_or_null("GroundShadows") as Node2D
 	if casts == null:
 		printerr("wall_cast_profile: no wall cast canvas")
 		done(false)

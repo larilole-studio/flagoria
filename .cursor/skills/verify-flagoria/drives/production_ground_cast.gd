@@ -94,7 +94,7 @@ func _reload() -> bool:
 func _profile(map: TileMap) -> bool:
 	step("profile 30 seconds per variant at a fixed camera")
 	root.size = Vector2i(960, 540)
-	var cast := map.get_node("ProductionGroundCasts") as Node2D
+	var cast := map.get_node("GroundShadows") as Node2D
 	if cast == null:
 		return false
 	var samples := [[], []]

@@ -5,7 +5,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const PORT := 9786
 ## Both players, both gatehouses and the bastion.
 const PEER_LIGHTS := 5
-const LAYERS := ["CastleGroundCasts", "GroundCasts", "ProductionGroundCasts", "WallGroundCasts"]
+const LAYERS := ["GroundShadows"]
 const PLOTS := [
 	[DefenseStats.WOOD, Vector2i(-9, -3)],
 	[DefenseStats.LEGACY_BALLISTA, Vector2i(7, -3)],
@@ -28,6 +28,7 @@ func run() -> void:
 	if not _settle(map, center):
 		_fail("could not place settlement")
 		return
+	map.generate_chunk(map.map_to_local(center))
 	_frame(map, center)
 	if _exchange.is_empty():
 		done(await _capture_phases(map))
@@ -49,12 +50,16 @@ func _settle(map: TileMap, center: Vector2i) -> bool:
 	if map.replace_structures(placements) != placements.size():
 		return false
 	map.replace_wall_cells_from_host(wall)
+	var birch := center + Vector2i(5, -2)
+	map.set_cell(1, birch + Vector2i.UP, TileCatalog.SOURCE_ID, TileCatalog.TREE_BIRCH_TOP)
+	map.set_cell(1, birch, TileCatalog.SOURCE_ID, TileCatalog.TREE_BIRCH_BOTTOM)
+	GroundShadows.refresh_at(map, birch)
 	return true
 
 
 func _frame(map: TileMap, center: Vector2i) -> void:
 	var camera := Camera2D.new()
-	camera.zoom = root.get_camera_2d().zoom
+	camera.zoom = Vector2.ONE
 	current_scene.add_child(camera)
 	camera.global_position = map.to_global(map.map_to_local(center))
 	camera.make_current()
@@ -92,7 +97,7 @@ func _view_matches(map: TileMap, phase: String, opacity: float, minimum_lights :
 		return false
 	for layer: String in LAYERS:
 		var casts := map.get_node_or_null(layer) as Node2D
-		if casts == null or casts.self_modulate.a != opacity:
+		if casts == null or casts.modulate.a != opacity:
 			return false
 	return true
 
