@@ -8,12 +8,16 @@ extends Node
 ## the HUD CanvasLayers stay at full brightness. Clients and a late joiner
 ## are sent the host's elapsed time.
 
+signal shadow_opacity_changed(opacity: float)
+
 const _NightLights := preload("res://Scripts/mechanics/day_night/night_lights.gd")
 
 const CYCLE_SECONDS := 600.0
 ## How often the host repeats the elapsed time. A peer coasts between
 ## messages, so it stays within one tint step of the host.
 const SYNC_SECONDS := 0.25
+const SHADOW_NIGHT_OPACITY := 0.25
+const SHADOW_WEIGHT_STEP := 1.0 / 64.0
 
 const TINT_DAY := "#ffffff"
 const TINT_DUSK := "#eba684"
@@ -72,6 +76,7 @@ var synced := false
 var _running := false
 var _following := false
 var _sync_wait := 0.0
+var _last_shadow_opacity := 1.0
 var _modulate: CanvasModulate
 ## Peers that connected inside the peer_connected signal. The clock is sent
 ## on the next frame, after the host has finished spawning that peer.
@@ -150,6 +155,13 @@ func displayed_tint() -> Color:
 	if not enabled:
 		return color_of("day")
 	return tint_at(elapsed)
+
+
+func shadow_opacity() -> float:
+	if not enabled or not synced:
+		return 1.0
+	var weight := snappedf(night_weight(elapsed), SHADOW_WEIGHT_STEP)
+	return lerpf(1.0, SHADOW_NIGHT_OPACITY, weight)
 
 
 func report() -> Dictionary:
@@ -233,6 +245,10 @@ func receive_clock(at: float, cycle_on: bool) -> void:
 
 
 func _apply_tint() -> void:
+	var opacity := shadow_opacity()
+	if opacity != _last_shadow_opacity:
+		_last_shadow_opacity = opacity
+		shadow_opacity_changed.emit(opacity)
 	## Setting the colour every frame dirties the canvas. Headless hosts that
 	## do that from _process stop polling the network, so a join never finishes.
 	## Day holds one colour for minutes; write only when it changes.
