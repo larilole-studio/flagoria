@@ -95,6 +95,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build barracks](./build-barracks.md)
 - [Place a mine](./place-mine.md)
 - [Place a sawmill](./place-sawmill.md)
+- [Production building cap](./producer-cap.md)
 - [Produce wood at placed sawmills](./sawmill-production.md)
 - [Sawmill animation and sound](./sawmill-animation.md)
 - [Produce stone at placed mines](./mine-production.md)

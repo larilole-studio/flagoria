@@ -2,7 +2,6 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
 const SITE := Vector2i(19, -59)
-const SECOND_SITE := Vector2i(20, -56)
 
 
 func _test_mine_production_save() -> int:
@@ -18,8 +17,6 @@ func _test_mine_production_save() -> int:
 	var placer := ConstructionPlacer.new(world)
 	var ok: bool = (
 		placer.place(BuildCosts.MINE, [SITE], inventory)
-		and placer.can_place(BuildCosts.MINE, [SECOND_SITE], inventory) == ["one per player"]
-		and not placer.place_for_peer(BuildCosts.MINE, [SECOND_SITE], 1, inventory)
 		and world.destroy_decor(SITE + Vector2i.DOWN)
 		and _check_cycles(scene, world, inventory)
 		and _check_level_round_trip(scene, world, inventory)
@@ -27,7 +24,7 @@ func _test_mine_production_save() -> int:
 	scene.queue_free()
 	await process_frame
 	if not ok:
-		printerr("FAIL mine production: placement limit, timing, save, levels or demolition")
+		printerr("FAIL mine production: timing, save, levels or demolition")
 	return 0 if ok else 1
 
 

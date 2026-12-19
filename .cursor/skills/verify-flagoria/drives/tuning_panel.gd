@@ -33,7 +33,7 @@ const ROW_COUNTS := {
 	COMBAT + "Movement": 2,
 	COMBAT + "Bomb": 5,
 	COMBAT + "Command": 3,
-	COMBAT + "Buildings": 7,
+	COMBAT + "Buildings": 8,
 	WORLD + "Visuals": 3,
 }
 

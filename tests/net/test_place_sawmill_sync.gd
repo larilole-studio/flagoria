@@ -115,7 +115,86 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 	):
 		printerr("FAIL sawmill_sync: host purchase or buyer-only charge")
 		return false
-	return true
+	return await _check_cap(host_requests, joiner_requests, joiner_id)
+
+
+func _check_cap(host: StructureRequests, joiner: StructureRequests, buyer: int) -> bool:
+	const TWENTIETH := Vector2i(31, -60)
+	const CAP_MESSAGE := "kingdom cap reached (20)"
+	var rows := host.map.structures_for_sync(true)
+	for i in range(18):
+		rows.append(["sawmill", buyer, Vector2i(-25 + 4 * (i % 6), -45 + 4 * floori(i / 6.0))])
+	for peer in [host, joiner]:
+		if peer.map.replace_structures(rows) != 20:
+			return false
+	var joiner_placer := ConstructionPlacer.new(joiner.map)
+	var host_body := host.world.get_node(str(buyer)) as Node2D
+	var joiner_body := joiner.interaction.player
+	host_body.global_position = host.interaction.cell_center(TWENTIETH + Vector2i.DOWN)
+	joiner_body.global_position = host_body.global_position
+	if (
+		not joiner_placer.place(BuildCosts.SAWMILL, [TWENTIETH], joiner.inventory)
+		or not await wait_until(
+			func() -> bool:
+				return (
+					joiner.map.structure_placement_at(TWENTIETH).get("owner") == buyer
+					and joiner.inventory.count_of(Inventory.STONE) == 6
+				),
+			5000
+		)
+	):
+		printerr("FAIL sawmill_sync: twentieth sawmill did not replicate")
+		return false
+
+	var host_placer := ConstructionPlacer.new(host.map)
+	var next: Variant = _open_sawmill_site(host_placer)
+	if next == null:
+		printerr("FAIL sawmill_sync: no clear site for the refused request")
+		return false
+	host_body.global_position = host.interaction.cell_center(next + Vector2i.DOWN)
+	joiner_body.global_position = host_body.global_position
+	host.inventory.set_peer_balance(buyer, Vector2i(30, 20))
+	joiner.inventory.restore_balance(Vector2i(30, 20))
+	_preview_sawmill(joiner.interaction, next)
+	var build := joiner.interaction.build
+	if (
+		host_placer.prerequisite_refusals(BuildCosts.SAWMILL, buyer) != [CAP_MESSAGE]
+		or build.reasons != [CAP_MESSAGE]
+		or build.commit()
+	):
+		printerr(
+			"FAIL sawmill_sync: peer preview ",
+			build.reasons,
+			" host geometry ",
+			host_placer.can_place_geometry(BuildCosts.SAWMILL, [next]),
+			" host cap ",
+			host_placer.prerequisite_refusals(BuildCosts.SAWMILL, buyer)
+		)
+		return false
+
+	# Submit through the request transport to check the authoritative refusal
+	# even when a client sends a request its local preview would block.
+	if (
+		not joiner.place(BuildCosts.SAWMILL, [next])
+		or not await wait_until(func() -> bool: return build.reasons == [CAP_MESSAGE], 5000)
+	):
+		printerr("FAIL sawmill_sync: host did not report the cap refusal")
+		return false
+	return (
+		host.map.placed_structures().size() == 21
+		and host.map.structures_for_sync(true) == joiner.map.structures_for_sync(true)
+		and host.inventory.peer_balance(buyer) == Vector2i(30, 20)
+		and BuildCosts.balance(joiner.inventory) == Vector2i(30, 20)
+	)
+
+
+func _open_sawmill_site(placer: ConstructionPlacer) -> Variant:
+	for y in range(-65, -50):
+		for x in range(25, 45):
+			var cell := Vector2i(x, y)
+			if placer.can_place_geometry(BuildCosts.SAWMILL, [cell]).is_empty():
+				return cell
+	return null
 
 
 func _send_joiner_requests(
