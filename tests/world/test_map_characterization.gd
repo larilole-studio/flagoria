@@ -88,6 +88,7 @@ func _test_legacy_island_preset_saves() -> int:
 		var path: String = saved["path"]
 		var document: Dictionary = MapSave.read_document(path)["data"]
 		document["params"].erase("home_island_radius")
+		document["params"].erase("terrain_stones")
 		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_string(JSON.stringify(document))
 		file.close()

@@ -29,6 +29,8 @@ const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 # Biomes on: cay trees (BiomeCatalog.PLANTS cay_tree_chance). Not a Map
 # Settings row; saves without it load off, so their islands stay as they were.
 @export_storage var cay_trees: bool = true
+# Saves without this flag keep their original stone placement.
+@export_storage var terrain_stones: bool = false
 
 # Seeds (0 means "pick a random seed when applied", matching prior randi() behaviour)
 @export_group("Seeds")
@@ -239,6 +241,7 @@ static func make_world_defaults() -> MapGenParams:
 	params.set_island_size(HOME_ISLAND)
 	params.set_biome_size(MEDIUM)
 	params.starter_wood = true
+	params.terrain_stones = true
 	return params
 
 
@@ -288,7 +291,7 @@ func uses_default_starter_supply() -> bool:
 	var defaults := make_world_defaults().to_dict()
 	var current := to_dict()
 	for key: String in defaults:
-		if not key.ends_with("_seed") and current[key] != defaults[key]:
+		if key != "terrain_stones" and not key.ends_with("_seed") and current[key] != defaults[key]:
 			return false
 	return true
 
@@ -422,6 +425,7 @@ func to_dict() -> Dictionary:
 		"starter_rock": starter_rock.duplicate(),
 		"swamp_trees": swamp_trees,
 		"cay_trees": cay_trees,
+		"terrain_stones": terrain_stones,
 		"boundary_falloff_tiles": boundary_falloff_tiles
 	}
 	for prop in exported_properties():

@@ -60,6 +60,7 @@ func load_from_disk() -> void:
 			else MapGenParams.make_world_defaults()
 		)
 		params.starter_wood = true
+		params.terrain_stones = true
 		params.from_dict(data)
 
 

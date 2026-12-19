@@ -404,6 +404,7 @@ func _test_biome_plants() -> int:
 	# bushy_tree_min_moist or swamp_bush_min_chance) loads with all three off, so
 	# its world regenerates unchanged; a current save keeps the values.
 	var older := on.duplicate_params()
+	older.terrain_stones = true
 	older.ensure_seeds()
 	var data: Dictionary = older.to_dict()
 	data.erase("pine_min_chance")
@@ -458,6 +459,7 @@ func _test_biome_plants() -> int:
 	# A save from before cay trees keeps OCEANIC as bare as it was.
 	var pre_cay: Dictionary = older.to_dict()
 	pre_cay.erase("cay_trees")
+	pre_cay.erase("terrain_stones")
 	file = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"format_version": 1, "params": pre_cay}))
 	file.close()
@@ -466,6 +468,9 @@ func _test_biome_plants() -> int:
 	world.apply_map_params(loaded["params"])
 	if loaded["error"] != "" or world.plant_tile(0.5, 0.2, 0.4, ocean) != NONE:
 		printerr("FAIL biome_plants: pre-cay-tree save grew cay trees (error=%s)" % loaded["error"])
+		fail += 1
+	if loaded["error"] != "" or world.structure_tile(0.28, 0.2, 0.5, ocean) != TileCatalog.STONES:
+		printerr("FAIL biome_structures: legacy save lost its beach stones")
 		fail += 1
 	var saved = MapSave.save_map(older, "test_pine_save")
 	var reloaded = MapSave.load_map(saved["path"])
@@ -478,6 +483,7 @@ func _test_biome_plants() -> int:
 		or reloaded["params"].birch_min_chance != older.birch_min_chance
 		or not reloaded["params"].swamp_trees
 		or not reloaded["params"].cay_trees
+		or not reloaded["params"].terrain_stones
 	):
 		printerr("FAIL biome_plants: pine save reloaded error=%s" % reloaded["error"])
 		fail += 1
@@ -489,10 +495,7 @@ func _test_biome_plants() -> int:
 
 
 func _test_biome_structures() -> int:
-	## Per-biome structures (BiomeCatalog.STRUCTURES): with biome_frequency 0
-	## there are none (whole-chunk digests are pinned in test_biome_terrain);
-	## with biomes on, OCEANIC and CONTINENTAL land without a plant, beaches
-	## included, gets walkable stones on GROUND_DECOR_LAYER.
+	## Stone terrain preferences for new worlds and the original rules for old saves.
 	print("-- test_biome_structures")
 	const NONE := Vector2i(-1, -1)
 	var fail := 0
@@ -512,7 +515,7 @@ func _test_biome_structures() -> int:
 	world.apply_map_params(_biome_terrain_params(true))
 	for b in BiomeCatalog.STRUCTURES:
 		for chance in [-0.5, 0.0, 0.4, 0.9]:
-			if world.structure_tile(chance, b) != NONE:
+			if world.structure_tile(0.6, 0.0, chance, b) != NONE:
 				printerr(
 					(
 						"FAIL biome_structures: frequency 0 biome %s placed stones at chance=%s"
@@ -538,7 +541,7 @@ func _test_biome_structures() -> int:
 		["continental_below", 0.3, cont, NONE],
 	]
 	for c in cases:
-		var got: Vector2i = world.structure_tile(c[1], c[2])
+		var got: Vector2i = world.structure_tile(0.6, 0.0, c[1], c[2])
 		if got != c[3]:
 			printerr("FAIL biome_structures case=%s got %s want %s" % [c[0], got, c[3]])
 			fail += 1
@@ -572,6 +575,22 @@ func _test_biome_structures() -> int:
 					% [d[0], got1, got2, d[6], d[7]]
 				)
 			)
+			fail += 1
+
+	on.terrain_stones = true
+	world.apply_map_params(on)
+	var terrain_cases := [
+		["dry_highland", 0.6, -0.1, 0.5, TileCatalog.STONES],
+		["open_grass", 0.34, -0.1, 0.5, NONE],
+		["rare_lowland_stone", 0.34, -0.1, 0.7, TileCatalog.STONES],
+		["lush_grass", 0.34, 0.2, 0.7, NONE],
+		["beach", 0.28, 0.2, 0.95, NONE],
+		["high_swamp", 0.6, -0.5, 0.95, NONE],
+	]
+	for c in terrain_cases:
+		var got: Vector2i = world.structure_tile(c[1], c[2], c[3], ocean)
+		if got != c[4]:
+			printerr("FAIL biome_structures terrain=%s got %s want %s" % [c[0], got, c[4]])
 			fail += 1
 
 	if fail == 0:

@@ -131,8 +131,8 @@ func _test_map_settings_covers_params() -> int:
 		):
 			continue
 		var key: String = prop["name"]
-		# The prototype width is serialized for peers, with no player control until rollout.
-		var needs_control := key != "boundary_falloff_tiles"
+		# Internal generation options are serialized for peers without a panel control.
+		var needs_control := key not in ["boundary_falloff_tiles", "terrain_stones"]
 		if (
 			not data.has(key)
 			or (
