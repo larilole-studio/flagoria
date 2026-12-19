@@ -1,9 +1,8 @@
-[gd_scene load_steps=5 format=3 uid="uid://ingamemenu01"]
+[gd_scene load_steps=4 format=3 uid="uid://ingamemenu01"]
 
 [ext_resource type="Script" path="res://Scripts/shell/ingame_menu.gd" id="1_menu"]
 [ext_resource type="Theme" path="res://art/ui/main_menu_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://Scripts/ui/hud_layout_edit.tscn" id="4_hud_edit"]
-[ext_resource type="PackedScene" path="res://Scripts/ui/tuning_panel.tscn" id="5_tuning"]
 
 [node name="InGameMenu" type="Control"]
 z_index = 10
@@ -81,11 +80,6 @@ text = "Customize HUD"
 layout_mode = 2
 text = "Settings"
 
-[node name="Admin" type="Button" parent="Pause/Panel/Margin/VBox"]
-visible = false
-layout_mode = 2
-text = "Admin"
-
 [node name="MainMenu" type="Button" parent="Pause/Panel/Margin/VBox"]
 layout_mode = 2
 text = "Main menu"
@@ -152,45 +146,13 @@ layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
+[node name="MapSettings" type="Button" parent="Pause/Panel/Margin/Settings"]
+visible = false
+layout_mode = 2
+text = "Map Settings"
+
 [node name="Back" type="Button" parent="Pause/Panel/Margin/Settings" groups=["ui_back"]]
 layout_mode = 2
 text = "Back"
 
-[node name="Admin" type="VBoxContainer" parent="Pause/Panel/Margin"]
-visible = false
-layout_mode = 2
-
-[node name="Title" type="Label" parent="Pause/Panel/Margin/Admin"]
-layout_mode = 2
-text = "Admin"
-horizontal_alignment = 1
-
-[node name="AddWood" type="Button" parent="Pause/Panel/Margin/Admin"]
-layout_mode = 2
-theme_override_constants/icon_max_width = 14
-text = "+100"
-accessibility_name = "Grant 100 wood"
-
-[node name="MaxResources" type="Button" parent="Pause/Panel/Margin/Admin"]
-layout_mode = 2
-text = "Max resources"
-
-[node name="MapSettings" type="Button" parent="Pause/Panel/Margin/Admin"]
-layout_mode = 2
-text = "Map Settings"
-
-[node name="Tuning" type="Button" parent="Pause/Panel/Margin/Admin"]
-layout_mode = 2
-text = "Tuning"
-
-[node name="AssetStudio" type="Button" parent="Pause/Panel/Margin/Admin"]
-layout_mode = 2
-text = "Asset studio"
-
-[node name="Back" type="Button" parent="Pause/Panel/Margin/Admin" groups=["ui_back"]]
-layout_mode = 2
-text = "Back"
-
 [node name="HudLayoutEdit" parent="." instance=ExtResource("4_hud_edit")]
-
-[node name="TuningPanel" parent="." instance=ExtResource("5_tuning")]

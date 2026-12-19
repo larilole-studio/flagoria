@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[node name="Admin" type="VBoxContainer"]
+visible = false
+layout_mode = 2
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+text = "Admin"
+horizontal_alignment = 1
+
+[node name="AddWood" type="Button" parent="."]
+layout_mode = 2
+theme_override_constants/icon_max_width = 14
+text = "+100"
+accessibility_name = "Grant 100 wood"
+
+[node name="MaxResources" type="Button" parent="."]
+layout_mode = 2
+text = "Max resources"
+
+[node name="MapSettings" type="Button" parent="."]
+layout_mode = 2
+text = "Map Settings"
+
+[node name="Tuning" type="Button" parent="."]
+layout_mode = 2
+text = "Tuning"
+
+[node name="AssetStudio" type="Button" parent="."]
+layout_mode = 2
+text = "Asset studio"
+
+[node name="Back" type="Button" parent="." groups=["ui_back"]]
+layout_mode = 2
+text = "Back"

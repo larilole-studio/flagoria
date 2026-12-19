@@ -5,4 +5,4 @@
 Scripts/world/tile_catalog.gd 646 gdformat baseline; shared data table mapping every tile name to its atlas coords; one entry per tile, little logic, stays whole by the docs/architecture.md rules
 Scripts/mechanics/mobs/mob_spawner.gd 535 gdformat baseline line wrapping
 Scripts/mechanics/trees/tree_sprouts.gd 526 gdformat baseline line wrapping
-flagoria_main.gd 518 gdformat baseline line wrapping and join tuning order
+flagoria_main.gd 523 startup options and debug extension loading

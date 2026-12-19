@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://Scripts/ui/studio_projectile_controls.gd" id="1_controls"]
+[ext_resource type="Script" path="res://dev_tools/studio_projectile_controls.gd" id="1_controls"]
 
 [node name="ProjectileControls" type="VBoxContainer"]
 custom_minimum_size = Vector2(108, 0)

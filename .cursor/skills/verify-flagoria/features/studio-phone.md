@@ -1,8 +1,8 @@
 Drive: drives/studio_phone.gd
 Source: Scripts/shell/ingame_menu.gd
-Source: Scripts/ui/asset_studio.gd
-Source: Scripts/ui/studio_phone_layout.gd
-Source: Scripts/ui/studio_timeline.gd
+Source: dev_tools/asset_studio.gd
+Source: dev_tools/studio_phone_layout.gd
+Source: dev_tools/studio_timeline.gd
 
 # Portrait asset studio
 

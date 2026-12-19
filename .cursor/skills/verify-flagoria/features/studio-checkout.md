@@ -1,5 +1,5 @@
 Drive: drives/studio_checkout.gd
-Source: Scripts/ui/studio_source_save.gd
+Source: dev_tools/studio_source_save.gd
 
 # Save a studio draft to the checkout
 

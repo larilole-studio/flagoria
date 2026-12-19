@@ -159,6 +159,7 @@ class PR:
     commits: list = field(default_factory=list)  # commit messages only
     added: list = field(default_factory=list)  # (path, line_no, text)
     numstat: list = field(default_factory=list)  # (added, removed, path); None for binary
+    size_numstat: list | None = None
     author: str = ""
     repo: str = ""
 
@@ -245,7 +246,7 @@ def check(pr: PR, allow: Allow, cap: int = CAP) -> list:
 
     _private_server_doc(out)
 
-    size, counted = counted_size(pr.numstat, allow)
+    size, counted = counted_size(pr.size_numstat if pr.size_numstat is not None else pr.numstat, allow)
     if size > cap:
         top = ", ".join(f"{p} ({n})" for n, p in counted[:5])
         if JUSTIFY_RE.search(pr.body or ""):
@@ -329,13 +330,34 @@ def parse_numstat(text: str) -> list:
     return rows
 
 
+def renamed_numstat(text: str, rows: list) -> list:
+    """Count edits through a rename while keeping both paths for the other checks."""
+    records = iter(text.removesuffix("\0").split("\0"))
+    by_path = {path: (added, removed, path) for added, removed, path in rows}
+    for record in records:
+        if not record:
+            continue
+        added, removed, path = record.split("\t", 2)
+        if path:
+            continue
+        source, destination = next(records), next(records)
+        # Each line keeps its own path for size exclusions.
+        if added != "-" and source in by_path and destination in by_path:
+            by_path[source] = (0, int(removed), source)
+            by_path[destination] = (int(added), 0, destination)
+    return list(by_path.values())
+
+
 def collect(base: str, head: str) -> PR:
     rng = f"{base}...{head}"
     msgs = _git("log", "--format=%B%x00", f"{base}..{head}").split("\0")
+    numstat = parse_numstat(_git("diff", "--numstat", "--no-renames", rng))
+    counts = _git("diff", "--numstat", "-z", "--find-renames=80%", rng)
     return PR(
         commits=[m.strip() for m in msgs if m.strip()],
         added=parse_added(_git("diff", "--no-color", "--no-ext-diff", "-U0", rng)),
-        numstat=parse_numstat(_git("diff", "--numstat", "--no-renames", rng)),
+        numstat=numstat,
+        size_numstat=renamed_numstat(counts, numstat),
     )
 
 
@@ -392,7 +414,7 @@ def main(argv=None) -> int:
 
     pr = collect(base, head)
     pr.title, pr.body, pr.author, pr.repo = title, body, author, args.repo
-    size, _ = counted_size(pr.numstat, allow)
+    size, _ = counted_size(pr.size_numstat if pr.size_numstat is not None else pr.numstat, allow)
     return report(check(pr, allow, args.cap), f"Counted size: {size} code lines (cap ~{args.cap}).")
 
 

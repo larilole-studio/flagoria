@@ -4,7 +4,7 @@ extends Node
 
 enum Edit { SET, STEP, RESET, RESET_ALL }
 
-@export var admins: AdminResourceGrants
+var admins: Node
 
 var _received_snapshot := false
 var _local_overrides: Dictionary
@@ -22,7 +22,7 @@ func _exit_tree() -> void:
 
 
 func can_edit() -> bool:
-	return admins.can_grant() and (multiplayer.is_server() or _received_snapshot)
+	return admins != null and admins.can_grant() and (multiplayer.is_server() or _received_snapshot)
 
 
 func set_value(key: StringName, value: float) -> void:
@@ -59,7 +59,7 @@ func _edit(operation: int, key: StringName = &"", value := 0.0) -> void:
 @rpc("any_peer", "reliable", "call_remote")
 func request_edit(operation: int, key: StringName, value: float) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if multiplayer.is_server() and sender > 1 and admins.is_admin(sender):
+	if admins != null and multiplayer.is_server() and sender > 1 and admins.is_admin(sender):
 		_apply_edit(operation, key, value)
 
 

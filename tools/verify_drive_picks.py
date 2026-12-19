@@ -28,7 +28,7 @@ DEFAULT_SMOKE = "smoke"
 FEATURE_PREFIX = ".cursor/skills/verify-flagoria/features/"
 DRIVE_LINE = re.compile(r"^Drive:[ \t]+drives/(_*[^\W_]\w*)\.gd[ \t]*$", re.MULTILINE)
 SOURCE_LINE = re.compile(
-    r"^Source:[ \t]+(Scripts/[^\s]+\.gd|flagoria_main\.gd)[ \t]*$", re.MULTILINE
+    r"^Source:[ \t]+((?:Scripts|dev_tools)/[^\s]+\.gd|flagoria_main\.gd)[ \t]*$", re.MULTILINE
 )
 
 
@@ -39,7 +39,7 @@ def feature_pages(root: Path) -> list[Path]:
 def collect_from_paths(paths: list[str], root: Path) -> tuple[list[str], list[str]]:
     changed = dict.fromkeys(root / path for path in paths if path.startswith(FEATURE_PREFIX))
     gameplay_paths = {
-        path for path in paths if path.startswith("Scripts/") or path == "flagoria_main.gd"
+        path for path in paths if path.startswith(("Scripts/", "dev_tools/")) or path == "flagoria_main.gd"
     }
     matched: set[str] = set()
     names: list[str] = []

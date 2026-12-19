@@ -3,7 +3,8 @@ extends PanelContainer
 
 signal close_requested
 
-const ProjectileStage := preload("res://Scripts/ui/studio_projectile_stage.gd")
+const ShadowEditor := preload("res://dev_tools/studio_shadows.gd")
+const ProjectileStage := preload("res://dev_tools/studio_projectile_stage.gd")
 
 const HERO_SHEET := preload("res://art/hero/sheets/flagbearer_sheet.png")
 const BOMB_POT := preload("res://art/items/bomb/pot_idle.png")
@@ -22,6 +23,8 @@ var _direction := 0
 var _mob_frame := AtlasTexture.new()
 var _source := ""
 var _draft: Resource
+var _shadow_editor: Control
+var _tabs: TabBar
 var _source_digests: Dictionary[String, String] = {}
 
 @onready var save: Button = $Margin/Rows/Header/Save
@@ -97,10 +100,47 @@ func _ready() -> void:
 	save.pressed.connect(_save_draft)
 	swing_duration.value_changed.connect(_resize_swing)
 	_populate("")
+	if StudioSourceSave.available() and FileAccess.file_exists(ShadowEditor.ANCHORS):
+		_tabs = TabBar.new()
+		_tabs.name = "Tabs"
+		_tabs.size_flags_horizontal = SIZE_EXPAND_FILL
+		_tabs.add_tab("Animation")
+		_tabs.add_tab("Shadows")
+		var navigation := HBoxContainer.new()
+		navigation.name = "Navigation"
+		$Margin/Rows.add_child(navigation)
+		$Margin/Rows.move_child(navigation, 1)
+		navigation.add_child(_tabs)
+		save_status.reparent(navigation)
+		save_status.size_flags_horizontal = SIZE_EXPAND_FILL
+		_tabs.tab_changed.connect(_switch_tab)
 
 
 func focus_filter() -> void:
-	filter.grab_focus()
+	if filter.is_visible_in_tree():
+		filter.grab_focus()
+	elif _tabs != null:
+		_shadow_editor.reload_assets()
+		_tabs.grab_focus()
+
+
+func _switch_tab(index: int) -> void:
+	var showing_shadows := index == 1
+	if _shadow_editor == null and showing_shadows:
+		_shadow_editor = ShadowEditor.new()
+		_shadow_editor.name = "Shadows"
+		_shadow_editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		$Margin/Rows.add_child(_shadow_editor)
+	elif showing_shadows:
+		_shadow_editor.reload_assets()
+	if _shadow_editor != null:
+		_shadow_editor.visible = showing_shadows
+	$Margin/Rows/Body.visible = not showing_shadows
+	timeline.visible = (
+		not showing_shadows and (hero.visible or mob_controls.visible or projectile_stage.visible)
+	)
+	save.visible = not showing_shadows and _draft != null
+	save_status.hide()
 
 
 func _populate(query: String) -> void:

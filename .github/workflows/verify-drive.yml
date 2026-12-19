@@ -103,6 +103,10 @@ jobs:
               failed=1
               continue
             fi
+            if [[ "${name}" == "studio_shadows" ]]; then
+              python_bin="$(./tools/ensure_gdtoolkit.sh)" || exit 1
+              export PATH="${python_bin}:${PATH}"
+            fi
             echo "::group::drive ${name} (--display)"
             out="$(mktemp)"
             "${skill}/bin/launch.sh" "drives/${name}.gd" --display | tee "${out}"
