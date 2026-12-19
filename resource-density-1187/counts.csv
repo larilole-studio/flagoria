@@ -1,0 +1,49 @@
+seed,biome,terrain,land,trees,bushes,stone_before,stone_after
+11,Oceanic,grass,10960,0,1086,494,1
+11,Oceanic,highland,63128,2255,0,3765,2569
+11,Oceanic,sand,25472,0,0,2344,0
+11,Oceanic,swamp,19687,0,0,1907,0
+11,Temperate,grass,23781,0,7975,0,0
+11,Temperate,highland,93325,8938,0,0,0
+11,Temperate,sand,15271,0,0,0,0
+11,Temperate,swamp,128093,0,0,0,0
+11,Continental,grass,49753,0,8810,1440,0
+11,Continental,highland,207242,76365,0,754,754
+11,Continental,sand,10031,0,0,604,0
+11,Continental,swamp,49972,0,0,3097,0
+11,Archipelago Dense,grass,9132,0,7205,0,0
+11,Archipelago Dense,highland,64323,1254,0,0,0
+11,Archipelago Dense,sand,29970,0,0,0,0
+11,Archipelago Dense,swamp,245935,8877,22134,0,0
+42,Oceanic,grass,10993,0,1363,369,0
+42,Oceanic,highland,60848,2378,0,3436,2095
+42,Oceanic,sand,22972,0,0,2146,0
+42,Oceanic,swamp,11361,0,0,1114,0
+42,Temperate,grass,29760,0,10151,0,0
+42,Temperate,highland,140024,13556,0,0,0
+42,Temperate,sand,19056,0,0,0,0
+42,Temperate,swamp,160332,0,0,0,0
+42,Continental,grass,58142,0,11086,1675,0
+42,Continental,highland,286542,106391,0,903,903
+42,Continental,sand,11738,0,0,669,0
+42,Continental,swamp,78852,0,0,4955,0
+42,Archipelago Dense,grass,7152,0,5615,0,0
+42,Archipelago Dense,highland,35067,716,0,0,0
+42,Archipelago Dense,sand,23736,0,0,0,0
+42,Archipelago Dense,swamp,181101,6528,16621,0,0
+99,Oceanic,grass,9581,0,1152,314,0
+99,Oceanic,highland,52145,2036,0,2852,1808
+99,Oceanic,sand,19237,0,0,1832,0
+99,Oceanic,swamp,10921,0,0,1059,0
+99,Temperate,grass,24468,0,7952,0,0
+99,Temperate,highland,96052,9045,0,0,0
+99,Temperate,sand,16057,0,0,0,0
+99,Temperate,swamp,126639,0,0,0,0
+99,Continental,grass,53366,0,10012,1458,1
+99,Continental,highland,255536,94820,0,761,761
+99,Continental,sand,11039,0,0,658,0
+99,Continental,swamp,58064,0,0,3695,0
+99,Archipelago Dense,grass,8122,0,6384,0,0
+99,Archipelago Dense,highland,55864,1089,0,0,0
+99,Archipelago Dense,sand,27486,0,0,0,0
+99,Archipelago Dense,swamp,213305,7594,19588,0,0
