@@ -156,10 +156,7 @@ func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:
 		return false
 	await snapshot("level-3-build-menu")
 	var menu_closed := _selection_closed(popup)
-	var tower := BuildToolRow.picker_tools().find(BuildPlacement.Tool.TOWER)
-	var tower_at := root.get_final_transform() * picker.option_position(tower)
-	await _touch_at(tower_at)
-	await _touch_at(tower_at)
+	await _choose_building(BuildPlacement.Tool.TOWER)
 	if not await wait_until(
 		func() -> bool:
 			return not picker.visible and interaction.build.tool == BuildPlacement.Tool.TOWER,

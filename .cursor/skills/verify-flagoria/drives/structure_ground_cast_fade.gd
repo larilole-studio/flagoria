@@ -3,7 +3,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const PORT := 9786
-## Both players, both gatehouses and the bastion.
+## Both players, both gatehouses and the tower.
 const PEER_LIGHTS := 5
 const LAYERS := ["GroundShadows"]
 const PLOTS := [

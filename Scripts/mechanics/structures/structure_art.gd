@@ -31,10 +31,10 @@ const MILL_FEET := [
 
 const TOWER := DefenseStats.WOOD
 const TOWER_ELEVATION := 16.0
-const TOWER_BLUE := preload("res://art/structures/tower_bastion_blue.png")
-const TOWER_RED := preload("res://art/structures/tower_bastion_red.png")
-const TOWER_NEUTRAL := preload("res://art/structures/tower_bastion_neutral.png")
-const TOWER_MOBS := preload("res://art/structures/tower_bastion_mobs.png")
+const TOWER_BLUE := preload("res://art/structures/tower_blue.png")
+const TOWER_RED := preload("res://art/structures/tower_red.png")
+const TOWER_NEUTRAL := preload("res://art/structures/tower_neutral.png")
+const TOWER_MOBS := preload("res://art/structures/tower_mobs.png")
 
 const MINE_BADGE := Vector2(6, 7)
 const MILL_BADGE := Vector2(11, 12)
@@ -243,7 +243,7 @@ func sync_wall_joins(walls: Dictionary) -> void:
 					var stone: bool = neighbor["family"] == WallSolver.STONE
 					joins.append([offset, step, stone, neighbor.get("gate", false)])
 		var at := _map.map_to_local(origin) - Vector2(8, 8)
-		_update_joins(id, "BastionFoundation", Transform2D(0.0, at), joins, _draw_foundation)
+		_update_joins(id, "TowerFoundation", Transform2D(0.0, at), joins, _draw_foundation)
 	for id: int in _castles:
 		var castle_transform := _castles[id].transform.translated_local(CASTLE_ELEVATION)
 		var joins := _castle_joins(castle_transform, walls)

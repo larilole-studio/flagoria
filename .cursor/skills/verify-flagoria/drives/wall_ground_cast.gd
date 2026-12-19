@@ -30,14 +30,14 @@ func run() -> void:
 	print("CAST drive default camera zoom ", root.get_camera_2d().zoom)
 	done(
 		(
-			await _walls_and_bastion()
+			await _walls_and_tower()
 			and await _enclosure(BuildCosts.BARRACKS, BuildPlacement.Tool.BARRACKS)
 		)
 	)
 
 
-func _walls_and_bastion() -> bool:
-	step("build a bastion and attach a straight palisade with a bend")
+func _walls_and_tower() -> bool:
+	step("build a tower and attach a straight palisade with a bend")
 	var anchor := await _site(BuildCosts.TOWER)
 	if anchor == Vector2i.MAX:
 		return false
@@ -63,7 +63,7 @@ func _walls_and_bastion() -> bool:
 		printerr("wall_ground_cast: extension refused ", _interaction.build.reasons)
 		return false
 	await tap_key(KEY_1)
-	await snapshot("wall-bastion-corner")
+	await snapshot("wall-tower-corner")
 	return await _gate_round_trip(gate) and await _break_wall(gate)
 
 

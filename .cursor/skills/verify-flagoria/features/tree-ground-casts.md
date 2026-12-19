@@ -4,7 +4,7 @@ Drive: drives/tree_ground_cast.gd
 Source: Scripts/mechanics/trees/tree_cuts.gd
 Source: Scripts/world/TileMap.gd
 
-Live tree trunks cast southeast in the same ground ink as bastions and
+Live tree trunks cast southeast in the same ground ink as towers and
 ballistas. Small pines and stumps have shorter casts. A multi-tile canopy
 shares the cast at its trunk. The ground pass clips the result at the island
 rim. Tree and stump footprint textures are reused across maps. A cut swaps the tree's cast for its stump's, and the same tile paint

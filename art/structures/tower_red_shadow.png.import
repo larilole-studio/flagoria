@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bj03doy8s450"
-path="res://.godot/imported/tower_bastion_blue_shadow.png-343f7ff20792239e6916b8d66b017892.ctex"
+uid="uid://b57hd1x2u467j"
+path="res://.godot/imported/tower_red_shadow.png-1be01043e2bac87f2e66130f56d8df8a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/structures/tower_bastion_blue_shadow.png"
-dest_files=["res://.godot/imported/tower_bastion_blue_shadow.png-343f7ff20792239e6916b8d66b017892.ctex"]
+source_file="res://art/structures/tower_red_shadow.png"
+dest_files=["res://.godot/imported/tower_red_shadow.png-1be01043e2bac87f2e66130f56d8df8a.ctex"]
 
 [params]
 

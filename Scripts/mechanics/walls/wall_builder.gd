@@ -29,7 +29,7 @@ var _hp: Dictionary = {}
 var _pieces: Dictionary = {}
 ## Free-form cell -> full CAP_COLLAR_* list (N, E, S, W order).
 var _caps: Dictionary = {}
-## Palisade cell -> collar names that belong behind a bastion roof.
+## Palisade cell -> collar names that belong behind a tower roof.
 var _rear_caps: Dictionary = {}
 var _map: _WorldMap
 var _abutments: Dictionary[Vector2i, int] = {}

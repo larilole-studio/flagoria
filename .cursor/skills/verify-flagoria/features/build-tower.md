@@ -4,7 +4,7 @@ Drive: drives/build_tower.gd
 Source: Scripts/mechanics/building/build_preview.gd
 Source: Scripts/mechanics/building/build_placement.gd
 
-The roofed bastion costs 24 wood (#273, #827). Tower sits in the inner Buildings ring and uses a pointed-roof pictogram. The tool previews the 3×3 `tower_wood` footprint and a translucent bastion at
+The [front-facing](../../../../docs/art/perspective.md) tower costs 24 wood (#273, #827). Tower sits in the inner Buildings ring and uses a pointed-roof pictogram. The tool previews the 3×3 `tower_wood` footprint and a translucent tower at
 the snapped screen center: all green and "24 wood" when `commit` will place, all red with a
 refusal reason otherwise. On release, placement goes through
 `ConstructionPlacer` (`BuildCosts.TOWER` → `StructurePlacer` writing
@@ -15,7 +15,7 @@ the tower and its team flag so
 players or mobs; unlimited count. The Tower icon stays visible in multiplayer;
 a client asks the host ([Conquest sync](./conquest-sync.md), #497). The solved
 `TOWER_STONE_*` ring supplies collision beneath the sprite and the center cell
-supplies the team flag. The bastion stays upright for all four footprint
+supplies the team flag. The tower stays upright for all four footprint
 rotations. The facing arrow follows the anchor and the banner takes the
 owner's color.
 
@@ -72,10 +72,10 @@ Staged screenshot harness about 3 s under xvfb.
   The same grass should reach the tower walls after placement and reload.
   The drive checks the drawn terrain, occupied cells, and owner exits in both states.
 - **Resource preview.** Run `bin/launch.sh drives/admin_grant_resources.gd --display`.
-  `tower-preview-refused.png` shows the bastion over the red plot and the wood
+  `tower-preview-refused.png` shows the tower over the red plot and the wood
   refusal. After granting wood from the Menu, `tower-preview.png` shows the
-  bastion over a green plot with the cost and a dithered stone range ring. `tower-placed.png` shows the solid
-  blue bastion and the remaining wood.
+  tower over a green plot with the cost and a dithered stone range ring. `tower-placed.png` shows the solid
+  blue tower and the remaining wood.
 - **Visual (staged).** Run
   `bin/drive-build-tower-screenshot.sh`: it sets up clear land and 24 wood,
   captures `docs/screenshots/build_tower_preview.png` (green footprint,
