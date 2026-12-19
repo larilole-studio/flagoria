@@ -49,11 +49,13 @@ func _mine_with_peers(host: Node, joiner: Node, peer: int) -> bool:
 	for map in maps:
 		map.set_process(false)
 		generate_seeded_chunk(map, 7, 1.0)
-		for cell in rocks:
+		for index in rocks.size():
+			var cell := rocks[index]
 			map.generate_chunk(map.map_to_local(cell))
 			map.set_cell(0, cell, TileCatalog.SOURCE_ID, TileCatalog.GRASS_A)
 			map.erase_cell(1, cell)
-			map.set_cell(map.GROUND_DECOR_LAYER, cell, TileCatalog.SOURCE_ID, TileCatalog.STONES)
+			var variant: Vector2i = RockVariants.ATLAS[index + 1]
+			map.set_cell(map.GROUND_DECOR_LAYER, cell, TileCatalog.SOURCE_ID, variant)
 
 	var host_actor := _mining_actor(host_it, "1")
 	var remote_actor := _mining_actor(host_it, str(peer))
@@ -152,7 +154,7 @@ func _mining_actor(interaction: Interaction, peer_name: String) -> Node2D:
 
 
 func _has_rock(map: TileMap, cell: Vector2i) -> bool:
-	return map.get_cell_atlas_coords(map.GROUND_DECOR_LAYER, cell) == TileCatalog.STONES
+	return map.mineable_rock(cell)
 
 
 func _mine_wait(predicate: Callable) -> bool:

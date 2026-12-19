@@ -51,6 +51,8 @@ func _test_mob_predict_matches_chunks() -> int:
 			var top: Vector2i = world.get_cell_atlas_coords(1, cell)
 			if top == world.NO_PLANT:
 				top = world.get_cell_atlas_coords(2, cell)
+				if RockVariants.has_atlas(top):
+					top = TileCatalog.STONES
 			var want := [world.get_cell_atlas_coords(0, cell), top]
 			var got: Array = world.predict_cell(cell)
 			checked += 1

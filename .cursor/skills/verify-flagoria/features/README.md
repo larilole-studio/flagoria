@@ -69,6 +69,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Player save](./player-save.md)
 - [Stone resource](./stone-resource.md)
 - [Mine walkable rocks](./hand-mine-stone.md)
+- [Seeded rock variants](./rock-variations.md)
 - [Map zoom](./map-zoom.md)
 - [Chopping trees and bushes](./chop-trees-and-bushes.md)
 - [Chop trees (live drive)](./chop-trees.md)

@@ -15,12 +15,15 @@ ROOT = Path(__file__).resolve().parents[2]
 ANCHORS = Path("data/shadows/anchors.json")
 SUN = Path("data/shadows/sun.json")
 TILE_ATLAS = Path("art/flagoria/flagoria_tiles_v4.png")
-TILE_CATALOG = Path("Scripts/world/tile_catalog.gd")
+TILE_CATALOGS = (
+    Path("Scripts/world/tile_catalog.gd"),
+    Path("Scripts/world/rock_variants.gd"),
+)
 TILE_SIZE = 16
 SLOT_SIZE = 64
 STATIC_TILE = re.compile(
     r"^(?:TREE(?:_|$)|WALL_|PALISADE_|PROP_|BARRACKS_|ROCK_FLOAT_|"
-    r"ARCHER_POST_PALISADE_|WATCHTOWER_|TOWER_WOOD_|(?:BUSH|STUMP|BUSH_STUMP|FLOWER)$)"
+    r"ARCHER_POST_PALISADE_|WATCHTOWER_|TOWER_WOOD_|STONE_|(?:BUSH|STUMP|BUSH_STUMP|FLOWER|STONES)$)"
 )
 
 
@@ -120,8 +123,9 @@ def tile_source(source, coordinates, spec):
 def tile_coordinates(root):
     return {
         key: (int(x), int(y))
+        for catalog in TILE_CATALOGS
         for key, x, y in re.findall(
-            r"^const (\w+) := Vector2i\((\d+), (\d+)\)", (root / TILE_CATALOG).read_text(), re.M
+            r"^const (\w+) := Vector2i\((\d+), (\d+)\)", (root / catalog).read_text(), re.M
         )
     }
 
@@ -137,11 +141,17 @@ def outputs(root, anchors, sun, tiles):
         for key, spec in anchors["tiles"].items():
             if spec is None:
                 continue
-            column, row = tiles[key]
-            crop = tile_source(source, tiles[key], spec)
+            coordinates = tiles[key]
+            crop = tile_source(source, coordinates, spec)
+            if sprite_path := spec.get("source"):
+                crop = crop.convert("RGBA")
+                with Image.open(root / sprite_path) as sprite:
+                    if sprite.size != crop.size or sprite.convert("RGBA").tobytes() != crop.tobytes():
+                        raise ValueError(f"{key} atlas pixels differ from {sprite_path}")
             texture = project(crop, spec["row"], sun)
             if max(texture.size) > SLOT_SIZE:
                 raise ValueError(f"{key} shadow exceeds its {SLOT_SIZE}px atlas slot")
+            column, row = coordinates
             atlas.paste(texture, (column * SLOT_SIZE, row * SLOT_SIZE))
         yield sibling(TILE_ATLAS), atlas
 

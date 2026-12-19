@@ -100,7 +100,7 @@ static func is_clear_ground(map, cell: Vector2i) -> bool:
 		return false
 	if map.get_cell_source_id(1, cell) != -1:
 		return false
-	return map.get_cell_atlas_coords(map.GROUND_DECOR_LAYER, cell) != TileCatalog.STONES
+	return not RockVariants.has_atlas(map.get_cell_atlas_coords(map.GROUND_DECOR_LAYER, cell))
 
 
 static func resolve_player_spawn(

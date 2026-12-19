@@ -109,6 +109,8 @@ static func set_tile_type_z1(
 		BirchTrees.paint_bottom(map, pos_vec)
 		return
 	if tile == TileCatalog.FLOWER or tile == TileCatalog.STONES:
+		if tile == TileCatalog.STONES:
+			tile = RockVariants.for_cell(map.archipelago_seed, pos_vec)
 		map.set_cell(map.GROUND_DECOR_LAYER, pos_vec, TileCatalog.SOURCE_ID, tile)
 	elif tile != map.NO_PLANT:
 		map.set_cell(1, pos_vec, TileCatalog.SOURCE_ID, tile)

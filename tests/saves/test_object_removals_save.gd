@@ -27,10 +27,10 @@ func _removal_scene(need_stones: bool) -> Array:
 					var top: Vector2i = world.predict_cell(cell)[1]
 					if flower == Vector2i.MAX and top == TileCatalog.FLOWER:
 						flower = cell
-					if need_stones and rocks.size() < 2 and top == TileCatalog.STONES:
+					if need_stones and rocks.size() < 3 and top == TileCatalog.STONES:
 						if not rocks.has(cell):
 							rocks.append(cell)
-					if flower != Vector2i.MAX and (not need_stones or rocks.size() == 2):
+					if flower != Vector2i.MAX and (not need_stones or rocks.size() == 3):
 						world.generate_chunk(world.map_to_local(flower))
 						for rock in rocks:
 							world.generate_chunk(world.map_to_local(rock))
@@ -59,13 +59,15 @@ func _test_object_removals_round_trip() -> int:
 	var params: MapGenParams = setup[2]
 	var flower: Vector2i = setup[3]
 	var rocks: Array = setup[4]
-	if scene == null or flower == Vector2i.MAX or rocks.size() != 2:
+	if scene == null or flower == Vector2i.MAX or rocks.size() != 3:
 		printerr("FAIL object_removals_round_trip: no flower %s or rocks %s" % [flower, rocks])
 		if scene:
 			scene.queue_free()
 		return 1
 	var mined: Vector2i = rocks[0]
 	var legacy: Vector2i = rocks[1]
+	var surviving: Vector2i = rocks[2]
+	var surviving_art: Vector2i = world.get_cell_atlas_coords(world.GROUND_DECOR_LAYER, surviving)
 	var it := scene.get_node("World/Interaction") as Interaction
 	var miner := Node2D.new()
 	it.get_parent().add_child(miner)
@@ -105,7 +107,7 @@ func _test_object_removals_round_trip() -> int:
 		)
 		scene.queue_free()
 		return fail + 1
-	scene._apply_params_to_world(params)
+	scene._apply_params_to_world(loaded["world"].params)
 	var restored: int = world.restore_object_changes(loaded["world"].object_changes)
 	if restored != 3 or world.object_changes() != want:
 		printerr(
@@ -114,6 +116,13 @@ func _test_object_removals_round_trip() -> int:
 				% [restored, world.object_changes(), want]
 			)
 		)
+		fail += 1
+	world.generate_chunk(world.map_to_local(surviving))
+	if (
+		not world.mineable_rock(surviving)
+		or world.get_cell_atlas_coords(world.GROUND_DECOR_LAYER, surviving) != surviving_art
+	):
+		printerr("FAIL object_removals_round_trip: surviving rock art changed at %s" % surviving)
 		fail += 1
 	for cell in [flower, mined, legacy]:
 		if _decor_gone(world, cell):

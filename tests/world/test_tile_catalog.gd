@@ -73,7 +73,7 @@ func _test_tile_catalog() -> int:
 		if not TileCatalog.TILES.has(n) or TileCatalog.TILES[n]["atlas"] != pinned[n]:
 			printerr("FAIL tile_catalog: %s moved from %s" % [n, pinned[n]])
 			fail += 1
-	## STONES reuses the small-rocks art cell and PINE the small pine on purpose.
+	## ROCK_FLOAT_S aliases STONES, and PINE aliases the small pine.
 	var aliases := {"STONES": "ROCK_FLOAT_S", "PINE": "TREE_PINE_SMALL"}
 	var cells := {}
 	for n in TileCatalog.TILES:

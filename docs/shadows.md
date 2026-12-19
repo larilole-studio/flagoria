@@ -5,6 +5,8 @@ Edit shadowless art and register its contact row in
 the source sprite, from the top of the selected crop for a sheet or multi-tile
 asset. Set an entry to `null` to opt out or to mark a tile that belongs to a
 multi-tile silhouette. Point a structure entry at its sprite or atlas tile.
+An atlas tile entry can name a `source` PNG to check that the packed pixels
+match the original sprite.
 
 The generator projects the alpha silhouette onto the ground. The contact row
 keeps its original coordinates and higher rows span the ground in the shared
