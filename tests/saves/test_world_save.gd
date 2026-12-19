@@ -248,6 +248,17 @@ func _test_world_save_version_check() -> int:
 			'{%s, %s, "world": {"tile_edits": {"0,0": 5}}}' % [header, params],
 			"world.tile_edits[0,0] is not an object",
 		],
+		"test_ws_bad_appearance":
+		[
+			(
+				(
+					'{%s, %s, "world": {"owner_appearances": {'
+					+ '"1":{"color":"red","emblem":"unknown"}, "bad":{"color":"blue","emblem":"none"}}}}'
+				)
+				% [header, params]
+			),
+			"",
+		],
 		"test_ws_bad_player": ['{%s, %s, "player": []}' % [header, params], "not an object"],
 		"test_ws_bad_game":
 		[
@@ -291,6 +302,8 @@ func _test_world_save_version_check() -> int:
 			if want == ""
 			else (result["world"] == null and want in result["error"])
 		)
+		if ok and want.is_empty():
+			ok = result["world"].owner_appearances.is_empty()
 		if save_name == "test_ws_current" and ok:
 			ok = (
 				result["version"] == 3
