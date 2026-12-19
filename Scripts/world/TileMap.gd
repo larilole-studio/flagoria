@@ -37,6 +37,7 @@ var archipelago_island_count: int = 0
 var boundary_falloff_tiles: int = 0
 # Biome-specific tree toggle copied with the other PlantPicker.PARAMS.
 var cay_trees: bool = false
+var terrain_stones: bool = false
 var mine_production := MineProduction.new(self)
 var sawmill_production := SawmillProduction.new(self)
 var starter_rock: Variant = null
@@ -176,9 +177,8 @@ func plant_tile(
 	return PlantPicker.plant_tile(self, alt, moist, chance, biome_id)
 
 
-func structure_tile(chance: float, biome_id: int = BiomeCatalog.TEMPERATE) -> Vector2i:
-	## Stones or NO_PLANT for one walkable cell with no plant (PlantPicker).
-	return PlantPicker.structure_tile(self, chance, biome_id)
+func structure_tile(alt: float, moist: float, chance: float, biome_id: int) -> Vector2i:
+	return PlantPicker.structure_tile(self, alt, moist, chance, biome_id)
 
 
 func predict_cell(cell: Vector2i) -> Array:

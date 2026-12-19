@@ -88,10 +88,11 @@ const PLANTS := {
 	},
 }
 
-## Per-biome structures: walkable stones on GROUND_DECOR_LAYER. A walkable land
-## cell without a plant (beaches included) gets stones where the items chance
-## is above stone_chance. Values above 1 mean never; TEMPERATE has none, so it
-## still matches the map with biomes off.
+const LOWLAND_STONE_CHANCE_PENALTY := 0.35
+const MOIST_STONE_CHANCE_PENALTY := 0.10
+
+## Base items-chance thresholds for walkable stones. PlantPicker raises these
+## on low or moist ground in new worlds. Values above 1 disable natural stones.
 const STRUCTURES := {
 	OCEANIC: {"stone_chance": 0.3},
 	TEMPERATE: {"stone_chance": 2.0},

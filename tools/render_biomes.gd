@@ -78,6 +78,7 @@ func _run() -> void:
 	match a["preset"]:
 		"sample":
 			p = MapGenParams.make_defaults()
+			p.terrain_stones = true
 			p.archipelago_spacing = 64
 			p.archipelago_island_radius = 22
 			p.archipelago_jitter = 0.35

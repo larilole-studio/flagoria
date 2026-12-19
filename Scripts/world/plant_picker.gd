@@ -24,6 +24,7 @@ const PARAMS := [
 	"birch_min_chance",
 	"swamp_trees",
 	"cay_trees",
+	"terrain_stones",
 ]
 
 
@@ -92,12 +93,24 @@ static func tree_chance_shift(map: _WorldMap, biome_id: int) -> float:
 
 
 static func structure_tile(
-	map: _WorldMap, chance: float, biome_id: int = BiomeCatalog.TEMPERATE
+	map: _WorldMap, alt: float, moist: float, chance: float, biome_id: int
 ) -> Vector2i:
-	## Stones for one walkable cell with no plant, or NO_PLANT. Only with biomes on
-	## (BiomeCatalog.STRUCTURES sets the chance per biome); off, the map is unchanged.
+	## Natural stones on an unoccupied cell, with foliage taking precedence.
 	if map.biome_frequency <= 0.0:
 		return _WorldMap.NO_PLANT
-	if chance > BiomeCatalog.structures(biome_id, "stone_chance"):
-		return TileCatalog.STONES
-	return _WorldMap.NO_PLANT
+	var threshold := BiomeCatalog.structures(biome_id, "stone_chance")
+	if map.terrain_stones:
+		if alt < map.tree_min_alt:
+			threshold += BiomeCatalog.LOWLAND_STONE_CHANCE_PENALTY
+		if moist > 0.0:
+			threshold += BiomeCatalog.MOIST_STONE_CHANCE_PENALTY
+	if chance <= threshold:
+		return _WorldMap.NO_PLANT
+	if map.terrain_stones:
+		var ground := map.ground_tile(alt, moist, chance, biome_id)
+		if (
+			ground
+			in [TileCatalog.WATER, TileCatalog.SAND, TileCatalog.SWAMP, TileCatalog.SWAMP_SPECIAL]
+		):
+			return _WorldMap.NO_PLANT
+	return TileCatalog.STONES
