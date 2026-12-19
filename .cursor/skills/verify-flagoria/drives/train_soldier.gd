@@ -1,6 +1,6 @@
 ## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
-## launch: --seed 11
+## launch: --seed 42
 ## Seed building supplies, then place and train through player input.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
@@ -8,6 +8,9 @@ const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.
 const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const TRAIN_POPUP := "CanvasLayer1/BarracksTrain"
 const TRAIN := TRAIN_POPUP + "/Rows/TrainButton"
+const TRAIN_FIVE := TRAIN_POPUP + "/Rows/Train5Button"
+const TRAIN_TEN := TRAIN_POPUP + "/Rows/Train10Button"
+const PRESET_COSTS := {1: Vector2i(8, 4), 5: Vector2i(40, 20), 10: Vector2i(80, 40)}
 const ORDER := "CanvasLayer1/SoldierOrderButton"
 
 
@@ -77,6 +80,22 @@ func run() -> void:
 		done(false)
 		return
 
+	step("check that only a single soldier is affordable")
+	BuildCosts.credit(inventory, Vector2i(9, 4))
+	await process_frame
+	await process_frame
+	if (
+		train.disabled
+		or not _train_button(5).disabled
+		or not _train_button(10).disabled
+		or _preset_status(5) != "Short 24 + 12"
+		or _preset_status(10) != "Short 64 + 32"
+	):
+		printerr("train_soldier: incorrect partial affordability")
+		done(false)
+		return
+	await snapshot("train-partial-resources")
+
 	await grant_resources()
 	route.reverse()
 	done(await _train_and_hold(inventory, requests, train, peer, map, route))
@@ -91,12 +110,12 @@ func _check_shortage(
 	await snapshot("train-short-of-" + label)
 	var popup: WorldTooltip = current_scene.get_node(TRAIN_POPUP)
 	var status: RichTextLabel = popup.get_node("Rows/Status")
-	var visible_text := " ".join(status.get_parsed_text().split(" ", false)).strip_edges()
+	var visible_text := _preset_status(1)
 	var visible_ok := (
 		train.disabled
 		and status.is_visible_in_tree()
 		and visible_text == expected
-		and Bounds.check(self, popup, 1)
+		and Bounds.check(self, popup, 3)
 	)
 	var before := BuildCosts.balance(inventory)
 	await _touch(train)
@@ -132,56 +151,113 @@ func _train_and_hold(
 	map: TileMap,
 	walk_back: Array[Vector2i]
 ) -> bool:
-	var before := BuildCosts.balance(inventory)
 	var seconds := Tuning.value(&"soldiers.train_seconds")
-	var cost := Vector2i(
-		Tuning.value(&"soldiers.training_wood"), Tuning.value(&"soldiers.training_stone")
-	)
 	var popup: WorldTooltip = current_scene.get_node(TRAIN_POPUP)
-	if (
-		train.disabled
-		or train.accessibility_name != "Train, %d wood, %d stone" % [cost.x, cost.y]
-		or train.size.y < 32.0
-		or not Bounds.check(self, popup, 1)
-	):
-		printerr("train_soldier: incorrect or disabled Train chip")
+	if not await _check_preset_layout(popup):
 		return false
+	for quantity: int in PRESET_COSTS:
+		var button := _train_button(quantity)
+		var cost: Vector2i = PRESET_COSTS[quantity]
+		if (
+			button.disabled
+			or (
+				button.accessibility_name
+				!= "Train %d, %d wood, %d stone" % [quantity, cost.x, cost.y]
+			)
+			or button.size.y < 32.0
+		):
+			printerr("train_soldier: incorrect or disabled preset ", quantity)
+			return false
 	await snapshot("train-ready")
 
-	step("pay wood and stone and wait for training")
-	Tuning.set_value(&"soldiers.cap_per_barracks", 1)
-	var started := Time.get_ticks_msec()
-	await _touch(train)
-	if (
-		BuildCosts.balance(inventory) != before - cost
-		or requests.pending_job_count() != 1
-		or not requests.soldiers().is_empty()
-		or not train.disabled
-		or train.accessibility_description != "barracks full"
-		or not Bounds.check(self, popup, 1)
-	):
-		printerr("train_soldier: training charge, pending job, or full chip did not match")
-		return false
-	await snapshot("training-paid")
-
-	step("walk away while training continues")
+	var expected := 0
 	var chip_hidden := func() -> bool: return not train.is_visible_in_tree()
+	for quantity: int in PRESET_COSTS:
+		step("train %d via its preset" % quantity)
+		var before := BuildCosts.balance(inventory)
+		var started := Time.get_ticks_msec()
+		await _touch(_train_button(quantity))
+		if (
+			BuildCosts.balance(inventory) != before - Vector2i(PRESET_COSTS[quantity])
+			or requests.pending_job_count() != quantity
+			or requests.soldiers().size() != expected
+		):
+			printerr("train_soldier: charge or pending jobs did not match preset ", quantity)
+			return false
+		if quantity == 10 and not await _walk_away_at_cap(popup, map, walk_back, chip_hidden):
+			return false
+		expected += quantity
+		var spawned := await wait_until(
+			func() -> bool: return requests.soldiers().size() == expected, seconds + 5.0
+		)
+		var elapsed := (Time.get_ticks_msec() - started) / 1000.0
+		if not spawned or elapsed < seconds - 0.15:
+			printerr("train_soldier: expected ", expected, " soldiers after ", seconds, " seconds")
+			return false
+
+	var owned_followers := func(soldier: Soldier) -> bool:
+		return soldier.owner_peer == peer and soldier.order == "follow"
+	await snapshot("train-all-presets-spawned")
+	return (
+		requests.soldiers().all(owned_followers)
+		and await _check_scores_at_gate(map, peer, walk_back.front(), chip_hidden)
+		and await _check_order_disc(train, requests.soldiers()[0])
+	)
+
+
+func _walk_away_at_cap(
+	popup: WorldTooltip, map: TileMap, walk_back: Array[Vector2i], chip_hidden: Callable
+) -> bool:
+	if (
+		_train_button(1).disabled
+		or not _train_button(5).disabled
+		or not _train_button(10).disabled
+		or _preset_status(5) != "4 slots left"
+		or _preset_status(10) != "4 slots left"
+		or not Bounds.check(self, popup, 3)
+	):
+		printerr("train_soldier: preset availability did not reflect the four open slots")
+		return false
+	await snapshot("train-partial-cap")
+	step("walk away while the ten soldiers are training")
 	if not await _walk_route(map, walk_back, chip_hidden) or not chip_hidden.call():
 		printerr("train_soldier: chip stayed visible after walking away")
 		return false
 	await snapshot("train-hidden-after-walk")
-	if not await wait_until(func() -> bool: return requests.soldiers().size() == 1, seconds + 5.0):
-		printerr("train_soldier: timed out waiting for the soldier")
-		return false
-	var soldier: Soldier = requests.soldiers()[0]
-	var elapsed := (Time.get_ticks_msec() - started) / 1000.0
-	if elapsed < seconds - 0.15 or soldier.owner_peer != peer or soldier.order != "follow":
-		printerr("train_soldier: unexpected trained soldier or wait of %.2f s" % elapsed)
-		return false
-	return (
-		await _check_scores_at_gate(map, peer, walk_back.front(), chip_hidden)
-		and await _check_order_disc(train, soldier)
-	)
+	return true
+
+
+func _check_preset_layout(popup: WorldTooltip) -> bool:
+	var original := root.size
+	var fits := true
+	step("check all preset buttons at desktop, wide, compact and portrait sizes")
+	for size in [
+		Vector2i(1920, 1080), Vector2i(2400, 1080), Vector2i(960, 540), Vector2i(1080, 1920)
+	]:
+		root.size = size
+		await process_frame
+		await process_frame
+		if root.size != size or not Bounds.check(self, popup, 3):
+			printerr("train_soldier: preset buttons exceed popup bounds at ", size)
+			fits = false
+			break
+		if size == Vector2i(1080, 1920):
+			await snapshot("train-ready-portrait")
+	root.size = original
+	await process_frame
+	await process_frame
+	return fits
+
+
+func _train_button(quantity: int) -> Button:
+	var paths := {1: TRAIN, 5: TRAIN_FIVE, 10: TRAIN_TEN}
+	return current_scene.get_node(paths[quantity])
+
+
+func _preset_status(quantity: int) -> String:
+	var suffix := "" if quantity == 1 else str(quantity)
+	var status: RichTextLabel = current_scene.get_node(TRAIN_POPUP + "/Rows/Status" + suffix)
+	return " ".join(status.get_parsed_text().split(" ", false)).strip_edges()
 
 
 func _check_scores_at_gate(map: TileMap, peer: int, gate: Vector2i, chip_hidden: Callable) -> bool:

@@ -6,6 +6,7 @@ signal map_order_result(sequence: int, accepted: bool)
 
 const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const REMOTE_TRAIN_SLACK := 4.0
+const TRAIN_QUANTITIES: Array[int] = [1, 5, 10]
 
 const NEIGHBOR_CLOCK := [
 	Vector2i(1, 0),
@@ -66,17 +67,17 @@ func advance(seconds: float) -> void:
 		_sync_pending(job["peer_id"], job["anchor"])
 
 
-func train(anchor: Vector2i) -> void:
+func train(anchor: Vector2i, quantity := 1) -> void:
 	if multiplayer.is_server():
-		host_train(multiplayer.get_unique_id(), anchor)
+		host_train(multiplayer.get_unique_id(), anchor, quantity)
 		return
 	var inventory := get_node_or_null("../../Inventory") as Inventory
 	if inventory != null:
-		request_train.rpc_id(1, anchor)
+		request_train.rpc_id(1, anchor, quantity)
 
 
-func host_train(peer_id: int, anchor: Vector2i) -> bool:
-	if not multiplayer.is_server():
+func host_train(peer_id: int, anchor: Vector2i, quantity := 1) -> bool:
+	if not multiplayer.is_server() or quantity not in TRAIN_QUANTITIES:
 		return false
 	var map := _map()
 	var body := get_parent().get_node_or_null(str(peer_id)) as Node2D
@@ -88,31 +89,28 @@ func host_train(peer_id: int, anchor: Vector2i) -> bool:
 	var slack := REMOTE_TRAIN_SLACK if peer_id != multiplayer.get_unique_id() else 0.0
 	if _proximity.distance(map, entry, body.global_position) > BarracksProximity.OPEN + slack:
 		return false
-	if _slots_used(peer_id, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks")):
+	if quantity > _slots_available(peer_id, anchor):
 		return false
 	var cost := _training_cost()
-	if not _charge(peer_id, cost):
+	if not _charge(peer_id, cost * quantity):
 		return false
-	(
-		_jobs
-		. append(
-			{
-				"peer_id": peer_id,
-				"anchor": anchor,
-				"left": Tuning.value(&"soldiers.train_seconds"),
-				"cost": cost,
-			}
-		)
-	)
+	var job := {
+		"peer_id": peer_id,
+		"anchor": anchor,
+		"left": Tuning.value(&"soldiers.train_seconds"),
+		"cost": cost,
+	}
+	for _index in quantity:
+		_jobs.append(job.duplicate())
 	_sync_pending(peer_id, anchor)
 	return true
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_train(anchor: Vector2i) -> void:
+func request_train(anchor: Vector2i, quantity := 1) -> void:
 	if not multiplayer.is_server():
 		return
-	host_train(multiplayer.get_remote_sender_id(), anchor)
+	host_train(multiplayer.get_remote_sender_id(), anchor, quantity)
 
 
 func host_set_order(peer_id: int, next := "") -> bool:
@@ -320,12 +318,12 @@ func _barracks_entry(peer_id: int, anchor: Vector2i) -> Dictionary:
 	return {}
 
 
-func _slots_used(peer_id: int, anchor: Vector2i) -> int:
+func _slots_available(peer_id: int, anchor: Vector2i) -> int:
 	var count := _pending_count(peer_id, anchor)
 	for soldier: Soldier in soldiers():
 		if soldier.is_owned_alive(peer_id):
 			count += soldier.member_anchors.count(anchor)
-	return count
+	return maxi(0, int(Tuning.value(&"soldiers.cap_per_barracks")) - count)
 
 
 func _pending_count(peer_id: int, anchor: Vector2i) -> int:
@@ -414,12 +412,15 @@ func training_offer() -> Dictionary:
 		return {}
 	var anchor: Vector2i = entry["anchor"]
 	var distance := _proximity.distance(map, entry, body.global_position)
-	var cost := _training_cost()
+	var unit_cost := _training_cost()
+	var slots := _slots_available(peer, anchor)
+	var inventory := get_node_or_null("../../Inventory") as Inventory
+	var presets: Array[Dictionary] = []
+	for quantity in TRAIN_QUANTITIES:
+		presets.append(_training_preset(quantity, unit_cost * quantity, slots, distance, inventory))
 	return {
 		"anchor": anchor,
-		"player_position": body.global_position,
-		"cost": cost,
-		"reason": _train_reason(peer, anchor, distance, cost),
+		"presets": presets,
 	}
 
 
@@ -434,16 +435,24 @@ func local_order() -> String:
 	return order
 
 
-func _train_reason(peer: int, anchor: Vector2i, distance: float, cost: Vector2i) -> String:
-	if _slots_used(peer, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks")):
-		return "barracks full"
-	var inventory := get_node_or_null("../../Inventory") as Inventory
-	if inventory == null:
-		return "unavailable"
-	var shortage := BuildCosts.shortage(BuildCosts.balance(inventory), cost)
-	if not shortage.is_empty():
-		return shortage
-	return "" if distance <= BarracksProximity.OPEN else "step closer"
+static func _training_preset(
+	quantity: int, cost: Vector2i, slots: int, distance: float, inventory: Inventory
+) -> Dictionary:
+	var reason := ""
+	var missing := Vector2i.ZERO
+	if slots == 0:
+		reason = "barracks full"
+	elif quantity > slots:
+		reason = "1 slot left" if slots == 1 else "%d slots left" % slots
+	elif inventory == null:
+		reason = "unavailable"
+	else:
+		var balance := BuildCosts.balance(inventory)
+		reason = BuildCosts.shortage(balance, cost)
+		missing = (cost - balance).max(Vector2i.ZERO)
+		if reason.is_empty() and distance > BarracksProximity.OPEN:
+			reason = "step closer"
+	return {"quantity": quantity, "cost": cost, "reason": reason, "missing": missing}
 
 
 func _owner_order(peer_id: int) -> String:
@@ -453,7 +462,9 @@ func _owner_order(peer_id: int) -> String:
 	return "follow"
 
 
-func train_at_current_barracks() -> void:
+func train_at_current_barracks(quantity: int) -> void:
+	if quantity not in TRAIN_QUANTITIES:
+		return
 	var peer := multiplayer.get_unique_id()
 	var map := _map()
 	var body := get_parent().get_node_or_null(str(peer)) as Node2D
@@ -464,8 +475,13 @@ func train_at_current_barracks() -> void:
 		return
 	var anchor: Vector2i = entry["anchor"]
 	var distance := _proximity.distance(map, entry, body.global_position)
-	if _train_reason(peer, anchor, distance, _training_cost()).is_empty():
-		train(anchor)
+	var slots := _slots_available(peer, anchor)
+	var inventory := get_node_or_null("../../Inventory") as Inventory
+	var preset := _training_preset(
+		quantity, _training_cost() * quantity, slots, distance, inventory
+	)
+	if preset["reason"].is_empty():
+		train(anchor, quantity)
 
 
 func choose_order(next: String) -> void:
