@@ -266,6 +266,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/world/bridge_junction_tiles.gd`
 - `Scripts/world/character_wall_draw.gd`
 - `Scripts/world/cloud_motion.gd`
+- `Scripts/world/contact_shadow.gd`
 - `Scripts/world/explored_map.gd`
 - `Scripts/world/map_gen.gd`
 - `Scripts/world/object_removals.gd`

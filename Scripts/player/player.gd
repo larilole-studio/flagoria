@@ -23,6 +23,7 @@ var _last_land_position := Vector2.INF
 @onready var health: PlayerHealth = $Health
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var chop_sprite: Sprite2D = $ChopSprite
+@onready var contact_shadow: Sprite2D = $ContactShadow
 @onready var sword: Area2D = $weapon/sword
 @onready var sword_shape: CollisionShape2D = $weapon/sword/CollisionShape2D
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
@@ -255,6 +256,7 @@ func _apply_dead_state():
 	# respawn, or a late copy's state reply): a dead player neither blocks
 	# movement nor hits until it respawns. The sprite hides in _process.
 	var dead := health.is_dead()
+	contact_shadow.visible = not dead
 	body_shape.set_deferred("disabled", dead or _respawn_ghost_ticks > 0)
 	if dead:
 		weapon.visible = false

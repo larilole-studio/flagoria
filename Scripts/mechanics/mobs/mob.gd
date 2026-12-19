@@ -142,6 +142,7 @@ func _process(delta: float) -> void:
 	var puffing := state == State.DYING and anim_time >= HURT_TIME
 	sprite.visible = not puffing
 	puff.visible = puffing
+	$ContactShadow.visible = not puffing and mob_type != MobCatalog.TRADER
 	if puffing:
 		z_index = 0
 		puff.frame = mini(

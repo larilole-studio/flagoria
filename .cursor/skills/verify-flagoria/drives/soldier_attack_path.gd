@@ -2,6 +2,8 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 49
 
+const WorldMap := preload("res://Scripts/world/TileMap.gd")
+
 const PEER_SOLDIER := "path_peer_soldier"
 const STRUCTURE_SOLDIER := "path_structure_soldier"
 const BARRACKS := "barracks"
@@ -72,7 +74,9 @@ func _stage_player(map: TileMap, origin: Vector2i, path: String) -> bool:
 	if obstacle == Vector2i.MAX:
 		printerr("soldier attack path: no player site away from enemy structures")
 		return false
-	map.tree_sprouts().add(obstacle)
+	if not map.tree_sprouts().add(obstacle):
+		printerr("soldier attack path: could not place the fixture tree at ", obstacle)
+		return false
 	var trunk := _center(map, obstacle)
 	var start := _center(map, obstacle + Vector2i.LEFT * 2)
 	var goal := _center(map, obstacle + Vector2i.RIGHT * 2)
@@ -269,6 +273,9 @@ func _site(map: TileMap, origin: Vector2i, structure: bool) -> Vector2i:
 			if structure:
 				if map.can_place_structure(barracks, cell + BARRACKS_OFFSET).is_empty():
 					return cell
-			elif buildings.nearest_enemy(_center(map, cell), 96.0, 1).is_empty():
+			elif (
+				map.tree_sprouts().sprout_tile(cell) != WorldMap.NO_PLANT
+				and buildings.nearest_enemy(_center(map, cell), 96.0, 1).is_empty()
+			):
 				return cell
 	return Vector2i.MAX

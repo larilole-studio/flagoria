@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Scripts/mechanics/mobs/mob.gd" id="1_mob"]
 [ext_resource type="Script" path="res://Scripts/audio/mob_sfx.gd" id="2_sfx"]
+[ext_resource type="PackedScene" path="res://Scripts/world/contact_shadow.tscn" id="shadow_oval"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
 size = Vector2(12, 9)
@@ -26,6 +27,8 @@ properties/4/replication_mode = 2
 [node name="Mob" type="Node2D"]
 texture_filter = 1
 script = ExtResource("1_mob")
+
+[node name="ContactShadow" parent="." instance=ExtResource("shadow_oval")]
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1

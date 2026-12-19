@@ -115,6 +115,8 @@ func strike_damage() -> int:
 
 func _set_sprite_art() -> void:
 	var count := member_count()
+	var shadow_width: float = STANDING_BODY_RECTS[count].size.x / 16.0
+	$ContactShadow.scale = Vector2(shadow_width, minf(shadow_width, 1.7))
 	var team := FORMATION_BLUE if owner_peer == 1 else FORMATION_RED
 	sprite.texture = team[count]
 	sprite.frame_coords = Vector2i.ZERO
