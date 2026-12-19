@@ -32,6 +32,7 @@ func _legacy_pixels_unchanged_in_v4() -> int:
 		TileCatalog.TREE_BUSHY: true,
 		TileCatalog.PINE: true,
 		TileCatalog.TREE_BIRCH_TOP: true,
+		TileCatalog.STONES: true,
 	}
 	var cleaned_tree_bases := [
 		TileCatalog.TREE_PINE_BOTTOM,

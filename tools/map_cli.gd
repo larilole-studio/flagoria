@@ -37,12 +37,13 @@ static func tile_names() -> Dictionary:
 		TileCatalog.TREE: "tree",
 		TileCatalog.BUSH: "bush",
 		TileCatalog.FLOWER: "flower",
-		TileCatalog.STONES: "stones",
 		TileCatalog.PINE: "pine",
 		TileCatalog.TREE_BUSHY: "bushy_tree",
 		TileCatalog.TREE_BIRCH_BOTTOM: "birch",
 		TileCatalog.TREE_BIRCH_TOP: "birch",
 	}
+	for variant in RockVariants.ATLAS:
+		out[variant] = "stones"
 	for tile_name in TileCatalog.TILES:
 		if str(tile_name).begins_with("ISLAND_BLOB_"):
 			out[TileCatalog.TILES[tile_name]["atlas"]] = "grass"

@@ -18,7 +18,9 @@ The map uses the in-house Flagoria tileset v3.1 (Solaria replacement, #97 / #100
 
 ## Map fill tiles (placed by the generator)
 
-The first 11 names kept their cells when the Solaria atlas was replaced. STONES (added with the per-biome structures) moved from the empty Solaria cell (6, 2) to the small-rocks cell (0, 7), which is also `ROCK_FLOAT_S`.
+The first 11 names kept their cells when the Solaria atlas was replaced. STONES is
+the logical ID for walkable rocks. Chunk painting picks one of five sprites from
+the world's altitude seed and the cell coordinates.
 
 | Name | Purpose | Layer | Cell | Size | Collision |
 |---|---|---|---|---|---|
@@ -35,7 +37,7 @@ The first 11 names kept their cells when the Solaria atlas was replaced. STONES 
 | PINE | Small pine on dry high ground (biomes on only, see `docs/biomes.md`) | 1 | (7, 2) | 1×1 | Same polygon as TREE, and the same alternative 1 |
 | TREE_BUSHY | Bushy broadleaf tree on wet land (biomes on only, see `docs/biomes.md`) | 1 | (7, 1) | 1×1 | Same polygon as TREE, and the same alternative 1 |
 | FLOWER | Walkable flower in the flower altitude band | 2 (`GROUND_DECOR_LAYER`) | (9, 3) | 1×1 | None |
-| STONES | Walkable stones on bare land and beaches in some biomes (`BiomeCatalog.STRUCTURES`, biomes on only) | 2 (`GROUND_DECOR_LAYER`) | (0, 7) | 1×1 | None |
+| STONES | Walkable rocks on bare land and beaches in some biomes (`BiomeCatalog.STRUCTURES`) and at the starter rock | 2 (`GROUND_DECOR_LAYER`) | (0, 7), (8–11, 7) | 1×1 | None |
 | STUMP | What a tree cut in interact mode leaves (`cut_choppable` in `Scripts/mechanics/trees/tree_cuts.gd`, called through `Scripts/world/TileMap.gd`); the map keeps it when the chunk is drawn again, until the tree regrows after its type's `regrow_delay` | 2 (`GROUND_DECOR_LAYER`) | (8, 2) | 1×1 | None |
 | BUSH_STUMP | What a bush cut in interact mode leaves; kept and regrown like STUMP | 2 (`GROUND_DECOR_LAYER`) | (8, 3) | 1×1 | None |
 

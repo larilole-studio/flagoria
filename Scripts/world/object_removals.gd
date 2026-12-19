@@ -34,7 +34,9 @@ func decor_at(cell: Vector2i) -> Vector2i:
 	## chunk is there, else what predict_cell would place on the decor layer.
 	if _map.is_drawn(cell):
 		var decor := _map.get_cell_atlas_coords(_WorldMap.GROUND_DECOR_LAYER, cell)
-		if decor == TileCatalog.FLOWER or decor == TileCatalog.STONES:
+		if RockVariants.has_atlas(decor):
+			return TileCatalog.STONES
+		if decor == TileCatalog.FLOWER:
 			return decor
 		if _map.get_cell_source_id(1, cell) != -1:
 			return _map.NO_PLANT
@@ -57,7 +59,7 @@ func mineable_rock(cell: Vector2i) -> bool:
 		return false
 	if _map.is_drawn(cell):
 		return (
-			_map.get_cell_atlas_coords(_WorldMap.GROUND_DECOR_LAYER, cell) == TileCatalog.STONES
+			RockVariants.has_atlas(_map.get_cell_atlas_coords(_WorldMap.GROUND_DECOR_LAYER, cell))
 			and _map.get_cell_source_id(1, cell) == -1
 			and _map.is_walkable_land(cell)
 		)
@@ -131,6 +133,7 @@ func _mark_removed(cell: Vector2i) -> void:
 	if _map.is_drawn(cell):
 		_map.erase_cell(1, cell)
 		_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
+		GroundShadows.refresh_at(_map, cell)
 
 
 func _would_remove(cell: Vector2i) -> bool:

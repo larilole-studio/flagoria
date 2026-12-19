@@ -230,7 +230,10 @@ func _test_biome_terrain() -> int:
 		world.set_tile_type_z1(d[1], d[2], 0.5, d[3], d[4])
 		var got1: Vector2i = world.get_cell_atlas_coords(1, d[1])
 		var got2: Vector2i = world.get_cell_atlas_coords(world.GROUND_DECOR_LAYER, d[1])
-		if got1 != d[5] or got2 != d[6]:
+		var decor_matches: bool = got2 == d[6]
+		if d[6] == TileCatalog.STONES:
+			decor_matches = world.mineable_rock(d[1])
+		if got1 != d[5] or not decor_matches:
 			printerr(
 				(
 					"FAIL biome_terrain decor=%s got l1=%s l2=%s want %s %s"
@@ -499,9 +502,11 @@ func _test_biome_structures() -> int:
 
 	# Stones never block movement.
 	var src: TileSetAtlasSource = world.tile_set.get_source(TileCatalog.SOURCE_ID)
-	if src.get_tile_data(TileCatalog.STONES, 0).get_collision_polygons_count(0) != 0:
-		printerr("FAIL biome_structures: STONES has a collision polygon")
-		fail += 1
+	for atlas: Vector2i in RockVariants.ATLAS:
+		var tile := src.get_tile_data(atlas, 0)
+		if tile == null or tile.get_collision_polygons_count(0) != 0:
+			printerr("FAIL biome_structures: missing or blocked stone tile %s" % atlas)
+			fail += 1
 
 	# Biomes off: no structures for any biome id.
 	world.apply_map_params(_biome_terrain_params(true))
@@ -557,7 +562,10 @@ func _test_biome_structures() -> int:
 		world.set_tile_type_z1(d[1], d[2], d[3], d[4], d[5])
 		var got1: Vector2i = world.get_cell_atlas_coords(1, d[1])
 		var got2: Vector2i = world.get_cell_atlas_coords(world.GROUND_DECOR_LAYER, d[1])
-		if got1 != d[6] or got2 != d[7]:
+		var decor_matches: bool = got2 == d[7]
+		if d[7] == TileCatalog.STONES:
+			decor_matches = world.mineable_rock(d[1])
+		if got1 != d[6] or not decor_matches:
 			printerr(
 				(
 					"FAIL biome_structures decor=%s got l1=%s l2=%s want %s %s"
