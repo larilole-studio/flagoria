@@ -16,10 +16,10 @@ func _test_admin_resource_menu() -> int:
 	print("-- test_admin_resource_menu")
 	var scene := load("res://flagoria_main.tscn").instantiate() as Node
 	var inventory: Inventory = scene.get_node("Inventory")
+	root.add_child(scene)
 	var grants := scene.get_node("AdminResourceGrants")
 	grants.set_script(GrantPolicy)
 	grants.inventory = inventory
-	root.add_child(scene)
 	var hud: CanvasLayer = scene.get_node("CanvasLayer1")
 	hud.show()
 	var menu: Control = hud.get_node("InGameMenu")

@@ -17,6 +17,9 @@ static func saved_owners(save: WorldSave) -> Array[int]:
 	for owner in _discovery_owners(save).values():
 		if _is_discovery_owner(owner) and int(owner) > 1:
 			owners.append(int(owner))
+	for owner in save.owner_appearances:
+		if owner > 1:
+			owners.append(owner)
 	return owners
 
 
@@ -36,6 +39,11 @@ static func replace_saved_owners(save: WorldSave, replacements: Dictionary) -> v
 		var owner = found[chunk]
 		if _is_discovery_owner(owner) and replacements.has(int(owner)):
 			found[chunk] = replacements[int(owner)]
+
+	var appearances: Dictionary[int, Dictionary] = {}
+	for owner in save.owner_appearances:
+		appearances[replacements.get(owner, owner)] = save.owner_appearances[owner]
+	save.owner_appearances = appearances
 
 
 static func _discovery_owners(save: WorldSave) -> Dictionary:

@@ -14,7 +14,7 @@ DOMAINS = ("audio", "mechanics", "net", "player", "saves", "shell", "ui", "world
 
 def render_inventory():
     paths = subprocess.check_output(
-        ["git", "ls-files", "-z", "--", "Scripts/", "flagoria_main.gd", "TouchScreenButton.gd"],
+        ["git", "ls-files", "-z", "--", "Scripts/", "dev_tools/", "flagoria_main.gd", "TouchScreenButton.gd"],
         cwd=ROOT,
     ).decode("utf-8").split("\0")
     groups = defaultdict(lambda: defaultdict(list))
@@ -22,15 +22,21 @@ def render_inventory():
         if not path.endswith(".gd"):
             continue
         parts = path.split("/")
-        domain = parts[1] if len(parts) >= 3 and parts[1] in DOMAINS else "Root and other"
+        domain = "Root and other"
+        if parts[0] == "dev_tools":
+            domain = "dev_tools"
+        elif len(parts) >= 3 and parts[1] in DOMAINS:
+            domain = parts[1]
         subfolder = parts[2] if domain == "mechanics" and len(parts) >= 4 else ""
         groups[domain][subfolder].append(f"- `{path}`")
 
     sections = []
-    for domain in (*DOMAINS, "Root and other"):
+    for domain in (*DOMAINS, "dev_tools", "Root and other"):
         if domain not in groups:
             continue
         heading = f"`Scripts/{domain}/`" if domain in DOMAINS else domain
+        if domain == "dev_tools":
+            heading = "`dev_tools/`"
         sections.append(f"### {heading}")
         for subfolder, entries in sorted(groups[domain].items()):
             if subfolder:

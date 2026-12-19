@@ -2,7 +2,7 @@
 """File size budget: keep each script small enough to read whole.
 
 Fails (exit 1) when a file is over its line budget:
-  * a .gd file under Scripts/ (any depth), or flagoria_main.gd: 500 lines;
+  * a .gd file under Scripts/ or dev_tools/ (any depth), or flagoria_main.gd: 500 lines;
   * a .gd file under tests/ (any depth): 1,500 lines.
 
 A file may go over its budget only when tools/file_budget_allow.txt lists it.
@@ -33,8 +33,9 @@ MIN_REASON_WORDS = 4
 def budgeted_files(root: Path) -> dict[str, int]:
     """Relative path -> budget for every file the check covers."""
     out: dict[str, int] = {}
-    for p in sorted((root / "Scripts").rglob("*.gd")):
-        out[p.relative_to(root).as_posix()] = SCRIPT_BUDGET
+    for folder in ("Scripts", "dev_tools"):
+        for p in sorted((root / folder).rglob("*.gd")):
+            out[p.relative_to(root).as_posix()] = SCRIPT_BUDGET
     if (root / "flagoria_main.gd").is_file():
         out["flagoria_main.gd"] = SCRIPT_BUDGET
     for p in sorted((root / "tests").rglob("*.gd")):

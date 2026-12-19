@@ -4,7 +4,7 @@
     "castle": "art/structures/castle_a_neutral.png",
     "mine": "art/structures/mine_cart_sheet.png",
     "sawmill": "art/structures/sawmill_sheet.png",
-    "tower_wood": "art/structures/tower_bastion_neutral.png"
+    "tower_wood": "art/structures/tower_neutral.png"
   },
   "sprites": {
     "art/structures/castle_a_blue.png": {"row": 126},
@@ -12,10 +12,10 @@
     "art/structures/castle_a_red.png": {"row": 126},
     "art/structures/mine_cart_sheet.png": {"row": 31, "crop": [576, 0, 48, 32]},
     "art/structures/sawmill_sheet.png": {"row": 31, "crop": [0, 0, 48, 32]},
-    "art/structures/tower_bastion_blue.png": {"row": 60},
-    "art/structures/tower_bastion_mobs.png": {"row": 60},
-    "art/structures/tower_bastion_neutral.png": {"row": 60},
-    "art/structures/tower_bastion_red.png": {"row": 60}
+    "art/structures/tower_blue.png": {"row": 60},
+    "art/structures/tower_mobs.png": {"row": 60},
+    "art/structures/tower_neutral.png": {"row": 60},
+    "art/structures/tower_red.png": {"row": 60}
   },
   "tiles": {
     "BUSH": {"row": 13},

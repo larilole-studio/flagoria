@@ -68,7 +68,7 @@ check_feature_sources() {
   local file="$1" name="$2" source count=0
   while IFS= read -r source; do
     count=$((count + 1))
-    if [[ ! "$source" =~ ^(Scripts/[^[:space:]]+\.gd|flagoria_main\.gd)$ ]]; then
+    if [[ ! "$source" =~ ^((Scripts|dev_tools)/[^[:space:]]+\.gd|flagoria_main\.gd)$ ]]; then
       problem "${name} has an invalid Source: '${source}' (want a production script path)"
     elif [[ ! -f "$source" ]] || ! env -u GH_TOKEN -u GITHUB_TOKEN git --literal-pathspecs ls-files -- "$source" | grep -qxF -- "$source"; then
       problem "${name} Source: ${source} is not an existing tracked file"

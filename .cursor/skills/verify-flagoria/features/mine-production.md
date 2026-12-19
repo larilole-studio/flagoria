@@ -15,7 +15,7 @@ Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/world/TileMap.gd
 Source: Scripts/world/world_chunks.gd
 
-Each player can place one mine. At Level 1, it sends four stone directly to
+At Level 1, a mine sends four stone directly to
 its owner every 30 seconds of host game time. Completed cycles
 are skipped while the owner is disconnected. Production continues after the
 adjacent rock is depleted and ends on demolition. Saves preserve the elapsed
@@ -55,7 +55,7 @@ saved with the world and sent to joining peers.
 - `drives/mine_production.gd` buys both upgrades through the building menu and
   checks the displayed prices and rates, the actual charges, and the Level 3
   marker. The level screenshots show the menu before and after each purchase.
-- `test_mine_production_save` checks the one-mine limit, the upgraded stone
+- `test_mine_production_save` checks the upgraded stone
   payouts, and Level 3 persistence through a world save and a join snapshot.
 
 The menu pairs HUD resource icons with the numeric upgrade price and production rates.

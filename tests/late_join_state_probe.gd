@@ -122,6 +122,9 @@ func save_cycle_host(main: Node) -> void:
 		write_result({"error": "first peer did not connect"}, true)
 		return
 	var peer := int(main.multiplayer.get_peers()[0])
+	var sessions := main.get_node("PlayerSessions")
+	sessions.set_appearance(1, "red", "none")
+	sessions.set_appearance(peer, "blue", "diamond")
 	var interaction: Interaction = main.get_node("World/Interaction")
 	Inventory.issue_yields(
 		interaction, peer, Vector2i.ZERO, {Inventory.WOOD: 17, Inventory.STONE: 9}
@@ -463,8 +466,12 @@ func _watch_owner_restore(main: Node) -> void:
 func saved_world_state(main: Node) -> Dictionary:
 	var digest := Digest.capture(main, clock(), true)
 	var health: Array = digest["health"]
+	var sessions := main.get_node("PlayerSessions")
+	var buildings: Array = digest["buildings"]
+	for row: Array in buildings:
+		row.append(sessions.appearance_for(int(row[1])))
 	return {
-		"buildings": digest["buildings"],
+		"buildings": buildings,
 		"production": digest["production"],
 		"planks": digest["planks"],
 		"walls": digest["walls"],

@@ -71,6 +71,58 @@ func _test_place_mine() -> int:
 	return fail
 
 
+func _test_producer_cap() -> int:
+	var scene := mount_main_scene()
+	var map: TileMap = scene.get_node("World/worldMap")
+	var inventory: Inventory = scene.get_node("Inventory")
+	var params := _inland_params(11)
+	params.water_max_alt = 2.0
+	map.apply_map_params(params)
+	inventory.restore_balance(Vector2i(999, 999))
+	var ok: bool = (
+		_check_producer_cap(map, inventory, BuildCosts.MINE, 0)
+		and _check_producer_cap(map, inventory, BuildCosts.SAWMILL, 5)
+		and map.placed_structures().size() == 40
+		and BuildCosts.balance(inventory) == Vector2i(699, 839)
+	)
+	scene.queue_free()
+	await process_frame
+	return 0 if ok else 1
+
+
+func _check_producer_cap(map: TileMap, inventory: Inventory, kind: StringName, row: int) -> bool:
+	var placer := ConstructionPlacer.new(map)
+	var rock := kind == BuildCosts.MINE
+	for i in range(21):
+		var anchor := Vector2i(100 + 4 * i, row)
+		var cells: Array[Vector2i] = [anchor]
+		for cell in placer.footprint_of(kind, anchor):
+			map.set_cell(0, cell, TileCatalog.SOURCE_ID, TileCatalog.GRASS_A)
+		var source := anchor + Vector2i.DOWN
+		map.set_cell(0, source, TileCatalog.SOURCE_ID, TileCatalog.GRASS_A)
+		if rock:
+			map.set_cell(map.GROUND_DECOR_LAYER, source, TileCatalog.SOURCE_ID, TileCatalog.STONES)
+		else:
+			map.set_cell(1, source, TileCatalog.SOURCE_ID, TileCatalog.TREE)
+		if not placer.can_place_geometry(kind, cells).is_empty():
+			printerr("FAIL producer cap: invalid fixture at ", cells)
+			return false
+		if i == 20:
+			var reasons := placer.can_place(kind, cells, inventory)
+			if (
+				reasons == ["kingdom cap reached (20)"]
+				and not placer.place(kind, cells, inventory)
+				and not placer.place_for_peer(kind, cells, 1, inventory)
+			):
+				return true
+			printerr("FAIL producer cap: ", kind, " refused at 21 with ", reasons)
+			return false
+		if not placer.place(kind, cells, inventory):
+			printerr("FAIL producer cap: ", kind, " refused at ", i + 1)
+			return false
+	return false
+
+
 func _check_northeast_wall(map: TileMap, placer: ConstructionPlacer, anchor: Vector2i) -> int:
 	var id: int = map.structure_placement_at(anchor)["id"]
 	var attachment := NodePath("ProductionAttachments%d" % id)

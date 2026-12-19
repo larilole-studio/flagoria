@@ -47,7 +47,6 @@ def project(source, row, sun):
         ground = row + round(height * dy)
         for x in range(bounds[0], bounds[2]):
             alpha = values[x, y]
-            # Ignore the legacy tower's translucent baked cast.
             if alpha < 64:
                 continue
             value = round(alpha * sun["opacity"])
@@ -105,27 +104,45 @@ def lint(root):
             raise ValueError(f"ad-hoc shadow in {relative}: {match[0]}")
 
 
+def sprite_source(root, path, spec):
+    with Image.open(root / path) as source:
+        if crop := spec.get("crop"):
+            x, y, width, height = crop
+            return source.crop((x, y, x + width, y + height))
+        return source.copy()
+
+
+def tile_source(source, coordinates, spec):
+    column, row = coordinates
+    above = spec.get("tiles_above", 0)
+    x, y = column * TILE_SIZE, (row - above) * TILE_SIZE
+    width = spec.get("tiles_wide", 1) * TILE_SIZE
+    return source.crop((x, y, x + width, (row + 1) * TILE_SIZE))
+
+
+def tile_coordinates(root):
+    return {
+        key: (int(x), int(y))
+        for catalog in TILE_CATALOGS
+        for key, x, y in re.findall(
+            r"^const (\w+) := Vector2i\((\d+), (\d+)\)", (root / catalog).read_text(), re.M
+        )
+    }
+
+
 def outputs(root, anchors, sun, tiles):
     for name, spec in anchors["sprites"].items():
-        if spec is None:
-            continue
-        path = Path(name)
-        with Image.open(root / path) as source:
-            if crop := spec.get("crop"):
-                x, y, width, height = crop
-                source = source.crop((x, y, x + width, y + height))
-            yield sibling(path), project(source, spec["row"], sun)
+        if spec is not None:
+            path = Path(name)
+            yield sibling(path), project(sprite_source(root, path, spec), spec["row"], sun)
 
     with Image.open(root / TILE_ATLAS) as source:
         atlas = Image.new("RGBA", tuple(side // TILE_SIZE * SLOT_SIZE for side in source.size))
         for key, spec in anchors["tiles"].items():
             if spec is None:
                 continue
-            column, row = tiles[key]
-            above = spec.get("tiles_above", 0)
-            x, y = column * TILE_SIZE, (row - above) * TILE_SIZE
-            width = spec.get("tiles_wide", 1) * TILE_SIZE
-            crop = source.crop((x, y, x + width, (row + 1) * TILE_SIZE))
+            coordinates = tiles[key]
+            crop = tile_source(source, coordinates, spec)
             if sprite_path := spec.get("source"):
                 crop = crop.convert("RGBA")
                 with Image.open(root / sprite_path) as sprite:
@@ -134,6 +151,7 @@ def outputs(root, anchors, sun, tiles):
             texture = project(crop, spec["row"], sun)
             if max(texture.size) > SLOT_SIZE:
                 raise ValueError(f"{key} shadow exceeds its {SLOT_SIZE}px atlas slot")
+            column, row = coordinates
             atlas.paste(texture, (column * SLOT_SIZE, row * SLOT_SIZE))
         yield sibling(TILE_ATLAS), atlas
 
@@ -156,13 +174,7 @@ def main():
     args = parser.parse_args()
     anchors = json.loads((ROOT / ANCHORS).read_text())
     sun = json.loads((ROOT / SUN).read_text())
-    tiles = {
-        key: (int(x), int(y))
-        for catalog in TILE_CATALOGS
-        for key, x, y in re.findall(
-            r"^const (\w+) := Vector2i\((\d+), (\d+)\)", (ROOT / catalog).read_text(), re.M
-        )
-    }
+    tiles = tile_coordinates(ROOT)
     try:
         coverage(ROOT, anchors, tiles)
         if args.check:

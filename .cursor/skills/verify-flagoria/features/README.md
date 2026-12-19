@@ -62,6 +62,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Biomes](./biomes.md)
 - [Reed Marsh](./reed-marsh.md) — connected swamp shallows, mossy banks and sparse rushes.
 - [Day and night](./day-night.md)
+- [Actor contact shadows](./actor-contact-shadows.md)
 - [Night lights](./night-lights.md)
 - [Map save files](./map-save.md)
 - [Object removals save](./object-removals-save.md)
@@ -96,6 +97,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build barracks](./build-barracks.md)
 - [Place a mine](./place-mine.md)
 - [Place a sawmill](./place-sawmill.md)
+- [Production building cap](./producer-cap.md)
 - [Produce wood at placed sawmills](./sawmill-production.md)
 - [Sawmill animation and sound](./sawmill-animation.md)
 - [Produce stone at placed mines](./mine-production.md)
@@ -139,6 +141,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Asset and animation studio](./asset-studio.md)
 - [Portrait asset studio](./studio-phone.md)
 - [Save a studio draft to the checkout](./studio-checkout.md)
+- [Studio shadow anchors](./studio-shadows.md)
 - [Tuning panel](./tuning-panel.md)
 - [Multiplayer tuning](./tuning-sync.md)
 - [Interact mode](./interact-mode.md)
@@ -159,7 +162,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Cities](./cities.md)
 - [Tower capture](./tower-capture.md)
 - [Defense towers](./defense-towers.md)
-- [Bastion and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
+- [Tower and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
 - [Mine and sawmill ground casts](./production-ground-casts.md) — shared cast footprints across plot rotations (#945).
 - [Stone Survey defense overlays](./stone-survey-defense.md) — stone range ticks and a silver-tipped bolt (#916).
 - [Defend a base against a raid wave](./wave-defense.md) — a displayed host, client and late-join defense check (#896).

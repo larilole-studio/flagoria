@@ -152,6 +152,7 @@ func _mob_stops(mobs: MobSpawner) -> bool:
 
 
 func _enemy_soldier_stops() -> bool:
+	var starting_hp := _map.wall_hp(_gate)
 	var requests: SoldierRequests = current_scene.get_node("World/Soldiers")
 	var start := _map.to_global(_map.map_to_local(_gate + Vector2i.DOWN))
 	var soldier := requests.spawn_saved(
@@ -160,7 +161,18 @@ func _enemy_soldier_stops() -> bool:
 	if soldier == null:
 		return false
 	step("the enemy soldier strikes the gate without passing through")
-	var attacked := await wait_until(func() -> bool: return _map.wall_hp(_gate) == 5, 4.0)
+	var attacked := await wait_until(
+		func() -> bool: return _map.wall_hp(_gate) == starting_hp - 1, 4.0
+	)
 	var blocked := attacked and soldier.global_position.y > _map.map_to_local(_gate).y
+	if not blocked:
+		printerr(
+			"gate_passage: gate HP ",
+			starting_hp,
+			" to ",
+			_map.wall_hp(_gate),
+			", soldier at ",
+			soldier.global_position
+		)
 	await snapshot("enemy-soldier-blocked")
 	return blocked

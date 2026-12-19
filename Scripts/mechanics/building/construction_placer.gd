@@ -20,7 +20,7 @@ const EMPTY_CELLS := "empty cells"
 const NOT_ENOUGH_WOOD := BuildCosts.NOT_ENOUGH_WOOD
 const MULTIPLAYER_ON := BuildCosts.MULTIPLAYER_ON
 const UNKNOWN_KIND := BuildCosts.UNKNOWN_KIND
-const BUILDING_LIMIT := "one per player"
+const PRODUCER_CAP := &"building.producer_cap"
 const TOWER_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.TOWER]
 
 const _REASON_ORDER := [
@@ -167,20 +167,18 @@ func apply_replica(
 func prerequisite_refusals(kind: StringName, owner: int) -> Array[String]:
 	if kind == BuildCosts.CASTLE:
 		return CastleProgression.refusals(_map, owner)
-	var reasons: Array[String] = []
-	if _placement_limit_reached(kind, owner):
-		reasons.append(BUILDING_LIMIT)
-	return reasons
-
-
-func _placement_limit_reached(kind: StringName, owner: int) -> bool:
+	if kind != BuildCosts.MINE and kind != BuildCosts.SAWMILL:
+		return []
 	var name := named_structure_file(kind)
-	if not BuildingLevels.supports(name):
-		return false
+	var cap := int(Tuning.value(PRODUCER_CAP))
+	# Each kingdom (owning player) has a separate cap for each producer kind.
+	var count := 0
 	for entry: Dictionary in _map.placed_structures().values():
 		if entry["owner"] == owner and entry["name"] == name:
-			return true
-	return false
+			count += 1
+			if count >= cap:
+				return ["kingdom cap reached (%d)" % cap]
+	return []
 
 
 func _purchase(

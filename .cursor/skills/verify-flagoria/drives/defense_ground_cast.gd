@@ -10,18 +10,18 @@ func after_place(map: TileMap, ballista: Vector2i) -> bool:
 	var from := map.local_to_map(map.to_local(player.global_position))
 	var center := root.get_visible_rect().get_center()
 	var origin := map.local_to_map(map.to_local(interaction.to_world(center)))
-	var anchor := bastion_site(map, interaction, origin)
+	var anchor := tower_site(map, interaction, origin)
 	if anchor == Vector2i.MAX:
 		var nearby := _walkable_site(map, from)
 		if nearby.is_empty():
-			printerr("defense ground cast: no reachable bastion site")
+			printerr("defense ground cast: no reachable tower site")
 			return false
 		step("walk to a clear second tower plot")
 		anchor = nearby.anchor
 		for cell: Vector2i in nearby.route:
 			if not await WalkCells.walk(self, map, player, cell):
 				return false
-	step("place the bastion beside the ballista")
+	step("place the tower beside the ballista")
 	await click("CanvasLayer1/BuildingsButton")
 	await _choose_building(BuildPlacement.Tool.TOWER)
 	origin = map.local_to_map(map.to_local(interaction.to_world(center)))
@@ -34,7 +34,7 @@ func after_place(map: TileMap, ballista: Vector2i) -> bool:
 		func() -> bool: return map.structure_placement_at(anchor).get("name") == DefenseStats.WOOD,
 		5.0
 	):
-		printerr("defense ground cast: bastion placement failed")
+		printerr("defense ground cast: tower placement failed")
 		return false
 	await snapshot("defenses-placed")
 
@@ -57,7 +57,7 @@ func after_place(map: TileMap, ballista: Vector2i) -> bool:
 	return map.structure_placement_at(anchor).get("name") == DefenseStats.WOOD
 
 
-func bastion_site(map: TileMap, interaction: Interaction, origin: Vector2i) -> Vector2i:
+func tower_site(map: TileMap, interaction: Interaction, origin: Vector2i) -> Vector2i:
 	var placer := ConstructionPlacer.new(map)
 	for x in [-3, -4, -5, -2, -1, 0, 1, 2, 3, 4, 5]:
 		for y in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]:

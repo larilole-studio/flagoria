@@ -2,11 +2,12 @@
 
 These 8 structures were picked for final art: archer post, neutral outpost, barracks, respawn camp, trading post, lumber mill, watchtower and sky dock. The castle keep was not picked.
 
+- **Projection:** See the [building perspective spec](../perspective.md) for new and replacement art.
 - **Art:** drawn in code on the 16 px grid with palette v1.1 and the #2a2238 outline, lit from the top-left. Materials match the v3 atlas:
   - stone blocks;
   - 3 px boards;
   - thatch;
-  - the T3 bastion hip roof (thatch rim, N facet wood_hi, W facet wood, E and S facets wood_dark, gold finial), used on the archer post and the watchtower.
+  - the T3 hip roof (thatch rim, N facet wood_hi, W facet wood, E and S facets wood_dark, gold finial), used on the archer post and the watchtower.
 - **Atlas:** `atlas/flagoria_tiles_v4.png` is 448x304, the same size as v3. It is v3 (main as of 825c8d3, which already holds the walls-junctions finals) plus **54 new pieces in cells that were empty in v3**. Every v3 cell is pixel-identical, and a test checks it.
 - **Drop-in:**
   1. Point source 0 of `flagoria_tiles_v3.tres` at v4.

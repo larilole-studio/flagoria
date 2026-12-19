@@ -1,11 +1,11 @@
 Drive: drives/asset_studio.gd
 Source: Scripts/shell/ingame_menu.gd
-Source: Scripts/ui/asset_studio.gd
-Source: Scripts/ui/studio_hero_preview.gd
-Source: Scripts/ui/studio_timeline.gd
-Source: Scripts/ui/studio_mob_preview.gd
-Source: Scripts/ui/studio_projectile_stage.gd
-Source: Scripts/ui/studio_projectile_controls.gd
+Source: dev_tools/asset_studio.gd
+Source: dev_tools/studio_hero_preview.gd
+Source: dev_tools/studio_timeline.gd
+Source: dev_tools/studio_mob_preview.gd
+Source: dev_tools/studio_projectile_stage.gd
+Source: dev_tools/studio_projectile_controls.gd
 
 # Asset and animation studio
 

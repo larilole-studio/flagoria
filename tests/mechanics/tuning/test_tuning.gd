@@ -14,6 +14,7 @@ func _test_tuning_defaults_and_live_price() -> int:
 		&"building.castle_stone": 70.0,
 		&"building.barracks_stone": 24.0,
 		&"building.refund_share": 0.5,
+		&"building.producer_cap": 20.0,
 		&"building_hp.castle": 60.0,
 		&"building_hp.barracks": 30.0,
 		&"building_hp.tower_wood": 40.0,
