@@ -1,5 +1,5 @@
 extends RefCounted
-## Atlas selection for the visual swamp layer.
+## Shared bank silhouettes for Reed Marsh and the two sand fringes.
 
 const SOURCE_ID := 1
 ## reed_marsh.png packs four variants per mask, in ascending mask order.
@@ -52,22 +52,30 @@ const _MASKS := [
 	224,
 	240,
 ]
-const _GRASS := [TileCatalog.GRASS_A, TileCatalog.GRASS_B, TileCatalog.GRASS_C, TileCatalog.GRASS_D]
-const _SIDES := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
-const _CORNER := [Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1)]
 
 
-static func atlas_for(cell: Vector2i, map, terrain) -> Vector2i:
-	# Use generated neighbors so edges are independent of chunk paint order.
+static func neighbor_mask(neighbors: Array[Vector2i], ground: Vector2i) -> int:
+	# Sides N/E/S/W first, then corners NE/SE/SW/NW.
 	var mask := 0
-	for i in _SIDES.size():
-		if terrain.logical_ground(map, cell + _SIDES[i]) in _GRASS:
+	for i in 4:
+		if neighbors[i] == ground:
 			mask |= 1 << i
-	for i in _CORNER.size():
-		var adjacent := (1 << i) | (1 << ((i + 1) % _SIDES.size()))
-		if (mask & adjacent) == 0 and terrain.logical_ground(map, cell + _CORNER[i]) in _GRASS:
+	for i in 4:
+		var adjacent := (1 << i) | (1 << ((i + 1) % 4))
+		if (mask & adjacent) == 0 and neighbors[i + 4] == ground:
 			mask |= 16 << i
+	return mask
 
+
+static func fringe_atlas(mask: int, marsh: bool) -> Vector2i:
+	# One bank silhouette per mask, appended after the four-variant marsh tiles.
+	var row := 15 if marsh else 12
+	var index := _MASKS.bsearch(mask)
+	@warning_ignore("integer_division")
+	return Vector2i(index % 16, row + index / 16)
+
+
+static func atlas_for(cell: Vector2i, mask: int) -> Vector2i:
 	var roll := hash(cell) % 100
 	var variant := 0
 	if roll >= 96:
