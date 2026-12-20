@@ -16,9 +16,11 @@ var redial_at := 0
 var closing := false
 
 
-func begin(main: Node, appearance: Dictionary) -> void:
+func begin(main: Node, appearance: Variant) -> void:
+	var menu := main.get_node("CanvasLayer2/MainMenu")
+	var choice: Dictionary = appearance if appearance is Dictionary else menu.join_appearance()
 	main.get_node("PlayerSessions").configure_client(
-		main._join_host, main._join_port, main.get_node("%JoinName").text, appearance
+		main._join_host, main._join_port, main.get_node("%JoinName").text, choice
 	)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS

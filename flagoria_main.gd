@@ -438,7 +438,7 @@ func add_player(peer_id):
 	world.player_spawned = true
 
 
-func add_player_joined(port: int = PORT, appearance := {}):
+func add_player_joined(port: int = PORT, appearance: Variant = null):
 	print("player_joined")
 	var parsed: Dictionary = JoinAddress.parse(address_entry.text if address_entry != null else "")
 	if not parsed["ok"]:

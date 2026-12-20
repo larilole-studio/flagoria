@@ -52,7 +52,7 @@ static func _on_join_button_pressed(menu: PanelContainer):
 	menu.close_for_match()
 	menu.ux_layer.show()
 	menu.get_node("/root/MusicPlayer").play(menu.get_node("/root/MusicPlayer").GAME_TRACK)
-	menu.emit_signal("new_player_joined", int(parsed["port"]), menu.join_appearance())
+	menu.emit_signal("new_player_joined", int(parsed["port"]))
 
 
 static func show_join_failed(menu: PanelContainer, address: String) -> void:

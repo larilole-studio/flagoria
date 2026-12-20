@@ -2,7 +2,7 @@ extends PanelContainer
 
 signal new_server_created
 signal new_player_added
-signal new_player_joined(port: int, appearance: Dictionary)
+signal new_player_joined(port: int)
 
 enum Page {
 	ROOT, MULTIPLAYER, SETTINGS, HUD, WORLDS, GAMEPLAY, MAP_SETTINGS, MATCH_MAP_SETTINGS, MATCH
