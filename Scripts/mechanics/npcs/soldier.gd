@@ -264,7 +264,7 @@ func _walk_order(goal: Vector2, delta: float, stop: float, target_id: int = 0) -
 		if _tree_blocks(at) if target_id == 0 else not can_stand_at(at):
 			_detour_retry_left = DETOUR_RETRY
 			_detour_goal = goal
-			_detour = _detour_to(goal, DETOUR_RADIUS)
+			_detour = MobChase.detour_to(self, goal, DETOUR_RADIUS)
 	return not _detour.is_empty()
 
 

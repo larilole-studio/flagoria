@@ -2,6 +2,8 @@
 
 Drive: drives/mob_progression.gd
 Source: Scripts/mechanics/mobs/mob_pressure.gd
+Source: Scripts/mechanics/mobs/mob_chase.gd
+Source: Scripts/mechanics/mobs/mob_opening_plan.gd
 
 Early mobs hit harder and pursue heroes from farther away. Ambient packs start
 at up to three mobs per spawn site and taper to single mobs over ten minutes.

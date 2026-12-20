@@ -36,9 +36,6 @@ const MIN_WANDER_TRAVEL := 8.0
 const CHASE_RADIUS := 5 * 16  ## px: start chasing a player this close
 const GIVE_UP_RADIUS := 8 * 16  ## px: stop once the target is this far
 const CHASE_LEASH := 12 * 16  ## px from home: stop chasing past this
-const CHASE_DETOUR_CELLS := 6
-const CHASE_DETOUR_RETRY := 0.5
-const CARDINAL_STEPS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT]
 const CALM_TIME := 2.0  ## s after giving up before chasing again
 const CONTACT_DAMAGE := 1  ## half-hearts per touch
 const PLAYER_SCENE := "res://Scripts/player/character_body_2d.tscn"  ## its CollisionShape2D is the default player box
@@ -392,82 +389,7 @@ static func _shape_box(node: Node) -> Rect2:
 
 
 func _chase(delta: float) -> void:
-	if (
-		not is_instance_valid(target)
-		or not is_alive(target)
-		or position.distance_to(target.position) > GIVE_UP_RADIUS
-		or position.distance_to(home) > CHASE_LEASH
-	):
-		target = null
-		_calm = CALM_TIME
-		_start_idle()
-		return
-	var to := target.position - position
-	if to.length() < 1.0:
-		return
-	var travel := float(MobCatalog.stat(mob_type, "chase_speed")) * delta
-	var motion := to.limit_length(travel)
-	if _chase_detour.is_empty() and not step(motion, false):
-		if _chase_detour_wait <= 0.0 and _world != null:
-			_chase_detour_wait = CHASE_DETOUR_RETRY
-			_chase_detour = _detour_to(target.global_position, CHASE_DETOUR_CELLS)
-		if _chase_detour.is_empty():
-			if not step(Vector2(motion.x, 0), false):
-				step(Vector2(0, motion.y), false)
-	elif _chase_detour.is_empty():
-		facing = MobCatalog.facing_for(motion)
-		return
-	if not _chase_detour.is_empty():
-		var offset := _chase_detour[0] - global_position
-		motion = offset.limit_length(travel)
-		if offset.length() <= 0.01 or step(motion, false):
-			if offset.length() <= travel:
-				_chase_detour.pop_front()
-		else:
-			_chase_detour.clear()
-	facing = MobCatalog.facing_for(motion)
-
-
-func _detour_to(goal: Vector2, radius: int) -> Array[Vector2]:
-	# Try a bounded grid around the blocked position. Each waypoint uses
-	# the same feet clearance and the same movement step as a direct walk.
-	var start := _world.local_to_map(_world.to_local(global_position))
-	var target := _world.local_to_map(_world.to_local(goal))
-	var frontier: Array[Vector2i] = [start]
-	var came_from: Dictionary[Vector2i, Vector2i] = {start: start}
-	var closest := start
-	var best := global_position.distance_squared_to(goal)
-	var cursor := 0
-	while cursor < frontier.size():
-		var cell := frontier[cursor]
-		cursor += 1
-		var distance := _cell_point(cell).distance_squared_to(goal)
-		if distance < best:
-			closest = cell
-			best = distance
-		if cell == target:
-			break
-		for step_dir: Vector2i in CARDINAL_STEPS:
-			var next := cell + step_dir
-			var offset := (next - start).abs()
-			if maxi(offset.x, offset.y) > radius or came_from.has(next):
-				continue
-			if can_stand_at(_cell_point(next)):
-				came_from[next] = cell
-				frontier.append(next)
-	var route: Array[Vector2] = []
-	if closest == start:
-		return route
-	while closest != start:
-		route.append(_cell_point(closest))
-		closest = came_from[closest]
-	route.append(_cell_point(start))
-	route.reverse()
-	return route
-
-
-func _cell_point(cell: Vector2i) -> Vector2:
-	return _world.to_global(_world.map_to_local(cell))
+	MobChase.step(self, delta)
 
 
 func step(motion: Vector2, leash: bool = true) -> bool:
