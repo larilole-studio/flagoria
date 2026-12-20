@@ -13,7 +13,9 @@ The training drive selects Medium before hosting to use its seeded barracks site
 
 An owned barracks shows the living hero an anchored Train tooltip within
 20 world pixels of the footprint. The chip stays pinned until the hero goes
-beyond 32 pixels or the barracks is removed. The host checks training range,
+beyond 32 pixels or the barracks is removed. A click or tap on the map outside
+the chip dismisses it in range. Click or tap the barracks to reopen it, or
+walk out of range and approach again. The host checks training range,
 ownership, slots, and payment before queuing the job. The tooltip shows the
 price with resource icons. If resources are short, Train stays visible and
 dimmed and the tooltip shows the missing amounts. Other disabled states show
@@ -40,6 +42,8 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 - `train-hidden-far` shows the new barracks before the hero approaches it.
 - `train-short-of-stone` and `train-short-of-wood` show the missing amount for the affected resource.
 - `train-short-of-both` shows both missing amounts. The Train action is dimmed in all three shortage states.
+- `train-dismissed-click` and `train-dismissed-tap` show the hero still at the gate with Train closed.
+- `train-reopened-click` and `train-reopened-tap` show Train open again after interacting with the barracks.
 - `train-ready` shows the same chip enabled after granting resources.
 - `training-paid` shows the two balances and the full-barracks reason after tapping Train.
 - `train-hidden-after-walk` shows the hero leaving while training continues.
@@ -62,7 +66,9 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
   late joiner see the same soldier and owner. The soldier survives destruction
   of its barracks on the host and despawns on every peer after a lethal hit.
 - **Drive.** `drives/train_soldier.gd` checks tooltip visibility before and after
-  walking. It checks the missing amounts for all three resource combinations
+  walking. It clicks and taps outside Train, checks it stays closed with the
+  hero still at the gate, then clicks and taps the barracks to reopen it. It
+  checks the missing amounts for all three resource combinations
   and taps each disabled action. `WorldTooltipBounds.check` verifies the actual
   Train button fits inside both the tooltip and viewport in the shortage,
   funded, and full-barracks states. The drive then
