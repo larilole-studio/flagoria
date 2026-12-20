@@ -73,6 +73,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Map zoom](./map-zoom.md)
 - [Chopping trees and bushes](./chop-trees-and-bushes.md)
 - [Chop trees (live drive)](./chop-trees.md)
+- [Hold to chop](./hold-to-chop.md) — chop nearby trees while walking with the action held.
 - [Cut sync (two-player)](./cut-sync.md)
 - [Regrowth sync messages](./regrow-sync.md)
 - [Tree sprouts](./tree-sprouts.md)
