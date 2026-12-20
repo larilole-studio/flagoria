@@ -54,6 +54,10 @@ func host_name_entry() -> LineEdit:
 	return _worlds_panel().get_node("Margin/VBox/Header/HostName") as LineEdit
 
 
+func host_appearance() -> Dictionary:
+	return _worlds_panel().get_node("Margin/VBox/Header/AppearancePicker").choice()
+
+
 func _worlds_list() -> ItemList:
 	return _worlds_panel().get_node("Margin/VBox/Body/ListInset/Scroll/List") as ItemList
 
@@ -96,6 +100,7 @@ func _worlds_panel() -> PanelContainer:
 	host_name.custom_minimum_size.x = 144.0
 	host_name.add_theme_font_size_override("font_size", 14)
 	header.add_child(host_name)
+	header.add_child(menu.AppearancePicker.new())
 	var body := HBoxContainer.new()
 	body.name = "Body"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL

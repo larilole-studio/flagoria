@@ -59,13 +59,27 @@ func run() -> void:
 				"Short 11",
 				[
 					[Vector2i(25, 15), "25 + 15", "16/min +8/min"],
-					[Vector2i(45, 25), "45 + 25", "24/min"],
+					[Vector2i(45, 25), "45 + 25", "24/min +8/min"],
+					[Vector2i(65, 35), "65 + 35", "32/min"],
 				]
 			)
 		)
 	)
 	var marker := map.get_node_or_null("MineCart_%d/LevelMarker" % mine["id"]) as Label
-	done(upgraded and marker != null and marker.text == "Lv 3")
+	if not upgraded or marker == null or marker.text != "Lv 4":
+		done(false)
+		return
+
+	var stone_before := inventory.count_of(Inventory.STONE)
+	step("observe the Level 4 mine credit 16 stone at 32 stone/min")
+	var paid := await wait_until(
+		func() -> bool: return _shows_stone(inventory, hud, stone_before + 16), 40.0
+	)
+	if paid:
+		await snapshot("mine-level-four-payout")
+	else:
+		printerr("mine production: expected sixteen more stone in the inventory and HUD")
+	done(paid)
 
 
 func _find_site(map: TileMap, interaction: Interaction, origin: Vector2i) -> Variant:
