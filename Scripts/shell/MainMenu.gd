@@ -2,12 +2,13 @@ extends PanelContainer
 
 signal new_server_created
 signal new_player_added
-signal new_player_joined(port: int)
+signal new_player_joined(port: int, appearance: Dictionary)
 
 enum Page {
 	ROOT, MULTIPLAYER, SETTINGS, HUD, WORLDS, GAMEPLAY, MAP_SETTINGS, MATCH_MAP_SETTINGS, MATCH
 }
 
+const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
@@ -16,6 +17,7 @@ var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
 var _page := Page.ROOT
 var _worlds := MenuWorlds.new(self)
+var _join_appearance := AppearancePicker.new(2)
 
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
@@ -31,6 +33,10 @@ var _worlds := MenuWorlds.new(self)
 
 
 func _ready() -> void:
+	var join_rows := multiplayer_panel.get_node("VBoxContainer")
+	join_rows.add_child(_join_appearance)
+	_join_appearance.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	join_rows.move_child(_join_appearance, join_rows.get_node("JoinName").get_index() + 1)
 	var music = get_node("/root/MusicPlayer")
 	music.play(music.MENU_TRACK)
 	MenuVolume.bind_controls(self)
@@ -70,6 +76,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func host_name_entry() -> LineEdit:
 	return _worlds.host_name_entry()
+
+
+func host_appearance() -> Dictionary:
+	return _worlds.host_appearance()
+
+
+func join_appearance() -> Dictionary:
+	return _join_appearance.choice()
 
 
 func _on_new_world_pressed() -> void:

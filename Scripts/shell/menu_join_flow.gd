@@ -29,6 +29,8 @@ static func _begin_host(menu: PanelContainer) -> void:
 	var map_gen = menu.get_node("/root/MapGen")
 	map_gen.save_to_disk()
 	menu.emit_signal("new_server_created", map_gen.params.duplicate_params())
+	var sessions := menu.get_node("/root/Flagoria/PlayerSessions")
+	sessions.choose_initial_appearance(1, menu.host_appearance())
 	menu.close_for_match()
 	menu.ux_layer.show()
 	menu.get_node("/root/MusicPlayer").play(menu.get_node("/root/MusicPlayer").GAME_TRACK)
@@ -50,7 +52,7 @@ static func _on_join_button_pressed(menu: PanelContainer):
 	menu.close_for_match()
 	menu.ux_layer.show()
 	menu.get_node("/root/MusicPlayer").play(menu.get_node("/root/MusicPlayer").GAME_TRACK)
-	menu.emit_signal("new_player_joined", int(parsed["port"]))
+	menu.emit_signal("new_player_joined", int(parsed["port"]), menu.join_appearance())
 
 
 static func show_join_failed(menu: PanelContainer, address: String) -> void:

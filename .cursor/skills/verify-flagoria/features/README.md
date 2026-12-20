@@ -33,6 +33,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Map characterization](./map-characterization.md)
 - [Map Settings panel](./map-settings-panel.md)
 - [Two-player Host/Join](./two-player-host-join.md)
+- [Player appearance picker](./appearance-picker.md)
 - [Player names](./player-names.md) — per-world host names and multiplayer usernames in Scores.
 - [Late-join world state](./late-join-state.md)
 - [Join failure returns to the main menu](./join-fail.md)

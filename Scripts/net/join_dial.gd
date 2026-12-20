@@ -16,9 +16,9 @@ var redial_at := 0
 var closing := false
 
 
-func begin(main: Node) -> void:
+func begin(main: Node, appearance: Dictionary) -> void:
 	main.get_node("PlayerSessions").configure_client(
-		main._join_host, main._join_port, main.get_node("%JoinName").text
+		main._join_host, main._join_port, main.get_node("%JoinName").text, appearance
 	)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS
