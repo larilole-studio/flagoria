@@ -115,6 +115,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	_stick.handle_mouse_press(self, event)
 	if mode != Mode.INTERACT or player == null or player_dead(player) or not build.tracks_pointer():
 		return
 	if event is InputEventScreenTouch:
@@ -180,8 +181,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and _touch != null and event.index == _touch.index:
 		_end = event.position
 		_refresh_build_preview()
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		_stick.handle(self, event)
+	_stick.handle(self, event)
 
 
 func to_world(viewport_pos: Vector2) -> Vector2:
@@ -327,7 +327,7 @@ func start_chop(cell: Vector2i) -> bool:
 
 
 func step_chop(delta: float) -> void:
-	_chop.step_chop(delta)
+	_chop.step_chop(delta, _stick.held(self, delta))
 
 
 func _cut(cell: Vector2i) -> bool:
