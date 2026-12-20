@@ -42,6 +42,7 @@ const CHUNK := 32  ## cells on a side, the grid generate_chunk draws
 ## DESPAWN_RADIUS, on a later tick, so nothing vanishes on screen.
 
 const GRASS := [TileCatalog.GRASS_A, TileCatalog.GRASS_B, TileCatalog.GRASS_C, TileCatalog.GRASS_D]
+var _ambient_spawn_index := 0
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 
 ## The band probe sets this to 0 and calls run_ambient_tick itself. The
@@ -120,7 +121,9 @@ static func plan_tick(
 	seed_value: int,
 	tick: int,
 	rate: float,
-	scale := 1.0
+	scale := 1.0,
+	pressure: MobPressure = null,
+	first_index := 0
 ) -> Dictionary:
 	## {spawn: [{name, type, cell}], despawn: [name]} for one ambient tick.
 	## Pure: the same arguments return the same dictionary. No spawn and no
@@ -191,28 +194,46 @@ static func plan_tick(
 	)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(seed_value, tick, 0))
-	var next_i := _next_ambient_index(existing)
+	var next_i := maxi(first_index, _next_ambient_index(existing))
 	for offer in offers:
 		var roll := rng.randi()
 		if global >= int(cap["total"]):
 			break
 		var cell: Vector2i = offer["cell"]
-		var owner := _nearest_player(cell, player_cells)
-		if per[owner] >= int(cap["per_player"]):
-			continue
-		(
-			spawn
-			. append(
-				{
-					"name": "mob_a_%d" % next_i,
-					"type": _type_for(int(offer["home"]), roll),
-					"cell": cell,
-				}
+		var home: int = offer["home"]
+		var pack := [cell]
+		if pressure != null:
+			for side in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+				if pack.size() >= pressure.pack_size:
+					break
+				var nearby: Vector2i = cell + side
+				if (
+					_chunk_of(nearby) == _chunk_of(cell)
+					and _beyond_everyone(nearby, player_cells, SPAWN_MIN_RADIUS)
+					and not _beyond_everyone(nearby, player_cells, SPAWN_MAX_RADIUS)
+					and is_home_cell(world, nearby, home)
+				):
+					pack.append(nearby)
+		for member: Vector2i in pack:
+			var owner := _nearest_player(member, player_cells)
+			if global >= int(cap["total"]):
+				break
+			if per[owner] >= int(cap["per_player"]):
+				continue
+			(
+				spawn
+				. append(
+					{
+						"name": "mob_a_%d" % next_i,
+						"type": _type_for(home, roll, pressure),
+						"cell": member,
+					}
+				)
 			)
-		)
-		next_i += 1
-		per[owner] += 1
-		global += 1
+			roll = rng.randi() if pack.size() > 1 else roll
+			next_i += 1
+			per[owner] += 1
+			global += 1
 	return {"spawn": spawn, "despawn": despawn}
 
 
@@ -336,10 +357,15 @@ static func _next_ambient_index(existing: Array) -> int:
 	return n
 
 
-static func _type_for(home: int, roll: int) -> String:
+static func _type_for(home: int, roll: int, pressure: MobPressure = null) -> String:
 	if home == MobCatalog.HOME_SAND:
 		return MobCatalog.CRAB
-	if posmod(roll, 13) == 0:
+	var tough := (
+		posmod(roll, 13) == 0
+		if pressure == null
+		else posmod(roll, 10000) < roundi(pressure.tough_share * 10000)
+	)
+	if tough:
 		return MobCatalog.SPITTER
 	return MobCatalog.SLIME if roll % 2 == 0 else MobCatalog.PIGLET
 
@@ -402,7 +428,13 @@ func spawn_for_world(
 func spawn_on_land(data: Dictionary) -> Mob:
 	var at := to_global(data["pos"])
 	if multiplayer.is_server() and WorldCellQueries.position_on_land(_world(), at, false):
-		return spawner.spawn(data) as Mob
+		var pressure := _pressure()
+		var spawn_data := data.duplicate()
+		spawn_data["damage"] = pressure.damage
+		spawn_data["chase_radius"] = pressure.chase_radius
+		if data["type"] in [MobCatalog.SLIME, MobCatalog.PIGLET]:
+			spawn_data["hp"] = pressure.routine_hp
+		return spawner.spawn(spawn_data) as Mob
 	return null
 
 
@@ -457,7 +489,9 @@ func run_ambient_tick() -> Dictionary:
 		_map_seed(),
 		_ambient_tick,
 		_rate(),
-		ambient_scale()
+		ambient_scale(),
+		_pressure(),
+		_ambient_spawn_index
 	)
 	_ambient_tick += 1
 	for mob_name in plan["despawn"]:
@@ -466,6 +500,7 @@ func run_ambient_tick() -> Dictionary:
 			node.queue_free()
 	for item in plan["spawn"]:
 		var index := int(str(item["name"]).trim_prefix("mob_a_"))
+		_ambient_spawn_index = index + 1
 		spawn_on_land(
 			{
 				"name": item["name"],
@@ -475,6 +510,11 @@ func run_ambient_tick() -> Dictionary:
 			}
 		)
 	return plan
+
+
+func _pressure() -> MobPressure:
+	var clock := get_node_or_null("/root/DayNight")
+	return MobPressure.at(float(clock.get("match_seconds")) if clock != null else 0.0)
 
 
 func _world() -> TileMap:
@@ -530,4 +570,7 @@ func _make_mob(data: Dictionary) -> Node:
 	var mob: Mob = load(path).instantiate()
 	mob.name = data["name"]
 	mob.setup(data["type"], data["pos"], data["seed"])
+	mob.hp = data.get("hp", mob.hp)
+	mob.attack_damage = data.get("damage", Mob.CONTACT_DAMAGE)
+	mob.chase_radius = data.get("chase_radius", Mob.CHASE_RADIUS)
 	return mob

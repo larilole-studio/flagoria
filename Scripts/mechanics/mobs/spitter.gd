@@ -67,7 +67,7 @@ func _chase(delta: float) -> void:
 			_cool_left = MobCatalog.TIMING.spitter_cooldown
 			var shots := get_node_or_null("../Projectiles") as MobProjectiles
 			if shots != null:
-				shots.fire(to_global(Vector2(0, -6)), _aim_at)
+				shots.fire(to_global(Vector2(0, -6)), _aim_at, attack_damage)
 				attacks += 1
 		return
 	var offset := target.position - position

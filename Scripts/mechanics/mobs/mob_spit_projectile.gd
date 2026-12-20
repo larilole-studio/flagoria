@@ -2,7 +2,6 @@ class_name MobSpitProjectile
 extends Node2D
 
 const TIMING: SpitTiming = preload("res://data/projectiles/spit.tres")
-const DAMAGE := 1
 const COLOR := Color("#d8a7de")
 
 @export var impacted := false:
@@ -11,6 +10,7 @@ const COLOR := Color("#d8a7de")
 		queue_redraw()
 
 var heading := Vector2.ZERO
+var damage := Mob.CONTACT_DAMAGE
 var _impact_left := TIMING.impact_seconds
 var _distance_left := TIMING.flight_range
 
@@ -35,7 +35,7 @@ func _physics_process(delta: float) -> void:
 	if player != null:
 		var health := player.get_node_or_null("Health") as PlayerHealth
 		if health != null:
-			health.take_damage(DAMAGE)
+			health.take_damage(damage)
 	_distance_left -= travel
 	if not hit.is_empty():
 		global_position = hit.position

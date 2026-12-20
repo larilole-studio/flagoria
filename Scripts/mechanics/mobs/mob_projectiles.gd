@@ -16,11 +16,11 @@ func _init() -> void:
 	add_child(_spawner)
 
 
-func fire(from: Vector2, aim: Vector2) -> void:
+func fire(from: Vector2, aim: Vector2, damage := Mob.CONTACT_DAMAGE) -> void:
 	if not multiplayer.is_server() or from.is_equal_approx(aim):
 		return
 	_shot_index += 1
-	_spawner.spawn([_shot_index, to_local(from), from.direction_to(aim)])
+	_spawner.spawn([_shot_index, to_local(from), from.direction_to(aim), damage])
 
 
 func clear() -> void:
@@ -35,4 +35,5 @@ func _make_shot(data: Array) -> Node:
 	shot.name = "spit_%d" % int(data[0])
 	shot.position = data[1]
 	shot.heading = data[2]
+	shot.damage = data[3]
 	return shot

@@ -52,6 +52,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Mob home wandering](./mob-home-wander.md)
 - [Trader NPC](./trader.md)
 - [Mob band](./mob-band.md)
+- [Mob progression](./mob-progression.md) — early packs, walls and late tower scoring.
 - [Night mobs](./night-mobs.md)
 - [Mob raids](./mob-raid.md)
 - [Player spawn](./player-spawn.md) — clear spawn spots and starter trees and mine access on fresh default Home Islands.

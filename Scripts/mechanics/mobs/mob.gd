@@ -36,6 +36,9 @@ const MIN_WANDER_TRAVEL := 8.0
 const CHASE_RADIUS := 5 * 16  ## px: start chasing a player this close
 const GIVE_UP_RADIUS := 8 * 16  ## px: stop once the target is this far
 const CHASE_LEASH := 12 * 16  ## px from home: stop chasing past this
+const CHASE_DETOUR_CELLS := 6
+const CHASE_DETOUR_RETRY := 0.5
+const CARDINAL_STEPS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT]
 const CALM_TIME := 2.0  ## s after giving up before chasing again
 const CONTACT_DAMAGE := 1  ## half-hearts per touch
 const PLAYER_SCENE := "res://Scripts/player/character_body_2d.tscn"  ## its CollisionShape2D is the default player box
@@ -54,6 +57,8 @@ const RAID_HIT_INTERVAL := 1.0  ## s between host_damage_wall calls
 		var from := state
 		if value != state:
 			anim_time = 0.0
+			if value != State.CHASE:
+				_chase_detour.clear()
 		state = value
 		# Sounds follow the state on every peer, once it is in play: values
 		# from the spawn packet arrive before the mob is ready.
@@ -76,11 +81,15 @@ var direction := Vector2.ZERO
 var anim_time := 0.0
 var rng := RandomNumberGenerator.new()
 var target: Node2D
+var attack_damage := CONTACT_DAMAGE
+var chase_radius := float(CHASE_RADIUS)
 var _timer := 0.0
 var _wander_target := Vector2.INF
 var _calm := 0.0
 var _pause := 0.0
 var hp := 1
+var _chase_detour: Array[Vector2] = []
+var _chase_detour_wait := 0.0
 var _struck := {}  ## instance ids of attackers whose current swing already hit
 var _world: TileMap
 var _wall_body_rect: Rect2
@@ -202,6 +211,7 @@ func think(delta: float) -> void:
 	_timer -= delta
 	_calm -= delta
 	_pause -= delta
+	_chase_detour_wait -= delta
 	if state == State.DYING:
 		if _timer <= 0.0:
 			queue_free()
@@ -219,7 +229,7 @@ func think(delta: float) -> void:
 	if state == State.CHASE:
 		_chase(delta)
 		return
-	var near := nearest_player(CHASE_RADIUS) if _calm <= 0.0 else null
+	var near := nearest_player(chase_radius) if _calm <= 0.0 else null
 	if near:
 		target = near
 		state = State.CHASE
@@ -355,7 +365,7 @@ func _touch_players() -> void:
 		var health := p.get_node_or_null("Health") as PlayerHealth
 		if health == null or health.is_dead():
 			continue
-		if box.intersects(player_box(p)) and health.take_damage(CONTACT_DAMAGE):
+		if box.intersects(player_box(p)) and health.take_damage(attack_damage):
 			_pause = MobCatalog.TIMING.contact_pause
 			attacks += 1
 
@@ -395,11 +405,69 @@ func _chase(delta: float) -> void:
 	var to := target.position - position
 	if to.length() < 1.0:
 		return
-	var motion := to.normalized() * float(MobCatalog.stat(mob_type, "chase_speed")) * delta
-	facing = MobCatalog.facing_for(to)
-	# Slide along the edge of home ground when the straight step is blocked.
-	if not step(motion, false) and not step(Vector2(motion.x, 0), false):
-		step(Vector2(0, motion.y), false)
+	var travel := float(MobCatalog.stat(mob_type, "chase_speed")) * delta
+	var motion := to.limit_length(travel)
+	if _chase_detour.is_empty() and not step(motion, false):
+		if _chase_detour_wait <= 0.0 and _world != null:
+			_chase_detour_wait = CHASE_DETOUR_RETRY
+			_chase_detour = _detour_to(target.global_position, CHASE_DETOUR_CELLS)
+		if _chase_detour.is_empty():
+			if not step(Vector2(motion.x, 0), false):
+				step(Vector2(0, motion.y), false)
+	elif _chase_detour.is_empty():
+		facing = MobCatalog.facing_for(motion)
+		return
+	if not _chase_detour.is_empty():
+		var offset := _chase_detour[0] - global_position
+		motion = offset.limit_length(travel)
+		if offset.length() <= 0.01 or step(motion, false):
+			if offset.length() <= travel:
+				_chase_detour.pop_front()
+		else:
+			_chase_detour.clear()
+	facing = MobCatalog.facing_for(motion)
+
+
+func _detour_to(goal: Vector2, radius: int) -> Array[Vector2]:
+	# Try a bounded grid around the blocked position. Each waypoint uses
+	# the same feet clearance and the same movement step as a direct walk.
+	var start := _world.local_to_map(_world.to_local(global_position))
+	var target := _world.local_to_map(_world.to_local(goal))
+	var frontier: Array[Vector2i] = [start]
+	var came_from: Dictionary[Vector2i, Vector2i] = {start: start}
+	var closest := start
+	var best := global_position.distance_squared_to(goal)
+	var cursor := 0
+	while cursor < frontier.size():
+		var cell := frontier[cursor]
+		cursor += 1
+		var distance := _cell_point(cell).distance_squared_to(goal)
+		if distance < best:
+			closest = cell
+			best = distance
+		if cell == target:
+			break
+		for step_dir: Vector2i in CARDINAL_STEPS:
+			var next := cell + step_dir
+			var offset := (next - start).abs()
+			if maxi(offset.x, offset.y) > radius or came_from.has(next):
+				continue
+			if can_stand_at(_cell_point(next)):
+				came_from[next] = cell
+				frontier.append(next)
+	var route: Array[Vector2] = []
+	if closest == start:
+		return route
+	while closest != start:
+		route.append(_cell_point(closest))
+		closest = came_from[closest]
+	route.append(_cell_point(start))
+	route.reverse()
+	return route
+
+
+func _cell_point(cell: Vector2i) -> Vector2:
+	return _world.to_global(_world.map_to_local(cell))
 
 
 func step(motion: Vector2, leash: bool = true) -> bool:

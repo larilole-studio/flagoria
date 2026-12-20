@@ -74,6 +74,18 @@ static func _static_init() -> void:
 		_add(
 			_plant_key(plant, "wood"), CHOPPING, name + " wood", plant.amount_of(&"wood"), 1, 100, 1
 		)
+	var mobs := "Mob progression"
+	_add(&"mobs.progression_seconds", mobs, "Time to late match (s)", 600, 1, 3600, 1)
+	_add(&"mobs.early_damage", mobs, "Early damage (half-hearts)", 2, 1, 6, 1)
+	_add(&"mobs.late_damage", mobs, "Late damage (half-hearts)", 1, 1, 6, 1)
+	_add(&"mobs.early_chase_radius", mobs, "Early chase range (px)", 112, 16, 128, 1)
+	_add(&"mobs.late_chase_radius", mobs, "Late chase range (px)", 64, 16, 128, 1)
+	_add(&"mobs.early_pack_size", mobs, "Early ambient pack size", 3, 1, 5, 1)
+	_add(&"mobs.late_pack_size", mobs, "Late ambient pack size", 1, 1, 5, 1)
+	_add(&"mobs.early_tough_share", mobs, "Early tough share on grass", 0.30, 0, 1, 0.01, false)
+	_add(&"mobs.late_tough_share", mobs, "Late tough share on grass", 0.03, 0, 1, 0.01, false)
+	_add(&"mobs.early_routine_hp", mobs, "Early routine mob health", 2, 1, 10, 1)
+	_add(&"mobs.late_routine_hp", mobs, "Late routine mob health", 1, 1, 10, 1)
 	_add(&"trader.wood_price", TRADER, "Wood price", 5, 1, 100, 1)
 	_add(&"trader.stone_yield", TRADER, "Stone received", 2, 1, 100, 1)
 	_add(&"trader.distance", TRADER, "Spawn distance (cells)", 5, 2, 10, 1)
