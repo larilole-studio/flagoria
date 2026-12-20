@@ -57,7 +57,6 @@ func _ready() -> void:
 		sessions.appearances_changed.connect(_refresh_colours)
 	if _map != null and _map.has_signal("ground_changed"):
 		_map.ground_changed.connect(_on_ground_changed)
-		_map._structures.flag_owner_changed.connect(_flags.queue_redraw)
 		_map._structures.health_display_changed.connect(_refresh_breached_flags)
 	_refresh_towers()
 	_refresh_breached_flags()
@@ -205,6 +204,7 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 
 func _capture(placer: StructurePlacer, id: int, owner: int, play_cue: bool) -> void:
 	placer.set_owner(id, owner)
+	_flags.queue_redraw()
 	if id in _castle_ids and placer.placement_details(id).get("start_castle", false):
 		placer.set_building_hp(id, Tuning.building_max_hp("castle"))
 	if play_cue:
