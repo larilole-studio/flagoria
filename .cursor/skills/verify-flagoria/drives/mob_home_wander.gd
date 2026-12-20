@@ -15,6 +15,8 @@ func run() -> void:
 	var spawner: MobSpawner = current_scene.get_node("World/Mobs")
 	spawner.set_physics_process(false)
 	spawner.clear_mobs()
+	# Sample wandering without tower fire removing members of the group.
+	current_scene.get_node("World/TowerGuns").set_physics_process(false)
 	var origin := map.local_to_map(map.to_local(hero().global_position))
 	var site := _grass_site(map, origin)
 	if site == Vector2i.MAX:
