@@ -3,6 +3,7 @@
 Drive: drives/building_appearance.gd
 Also driven by: drives/team_cloth_badges.gd
 Source: Scripts/mechanics/structures/structure_art.gd
+Source: Scripts/mechanics/structures/structure_owner_cloth.gd
 Source: Scripts/mechanics/structures/structure_placer.gd
 
 Owned castles, mines, sawmills, towers and ballistas show the owner’s cloth ramp and emblem. The emblem sits on the castle banner, rock face, beam or front of the defense through plot rotation. Ownership and roster updates refresh the display. Neutral buildings and creature towers keep their existing treatment.
