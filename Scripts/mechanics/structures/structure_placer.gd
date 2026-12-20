@@ -4,6 +4,7 @@ extends RefCounted
 
 signal health_display_changed
 signal flags_removed
+signal flag_owner_changed
 
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
@@ -21,9 +22,6 @@ const MULTIPLAYER_ON := "multiplayer on"
 ## mobs took.
 const OWNER_NEUTRAL := 0
 const OWNER_MOBS := -1
-## Owner -> flag tile for `team` legend entries. The host is blue, a neutral
-## tower grey, a mob tower purple, and every other peer red until more owner
-## colours exist.
 const OWNER_FLAGS := {
 	1: "PROP_FLAG_BLUE", OWNER_NEUTRAL: "PROP_FLAG_NEUTRAL", OWNER_MOBS: "PROP_FLAG_MOBS"
 }
@@ -482,6 +480,8 @@ func set_owner(id: int, owner: int) -> void:
 		_map._predict_cache.erase(cell)
 		if _map.get_cell_source_id(1, cell) != -1:
 			paint_object(cell)
+	if _flags.has(id):
+		flag_owner_changed.emit()
 	if _placed[id].has("hp"):
 		health_display_changed.emit()
 
