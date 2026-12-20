@@ -154,6 +154,26 @@ func _process(_delta: float) -> void:
 	_panel.place_at(merchant.get_global_transform_with_canvas() * TOOLTIP_ANCHOR)
 
 
+func _input(event: InputEvent) -> void:
+	if (
+		not _panel.visible
+		or event.device == InputEvent.DEVICE_ID_EMULATION
+		or not event.is_pressed()
+		or event.is_canceled()
+		or HudLayoutVisual.blocks_hud_actions()
+	):
+		return
+	if not (
+		event is InputEventScreenTouch
+		or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
+	):
+		return
+	if not is_instance_valid(_interaction.player) or _interaction.touch_on_hud(event.position):
+		return
+	if not claims_pointer_at(event.position):
+		_panel.hide()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenDrag and event.index == _finger:
 		if event.position.distance_to(_start) > Interaction.DRAG_START:
