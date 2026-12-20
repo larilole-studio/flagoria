@@ -8,16 +8,15 @@ extends RefCounted
 ## coverage and Map Settings do not move. The tile that is drawn, and that
 ## predict_cell reports for a land cell, is an island-edge piece where any
 ## neighbour is sea, and the logical tile inland. Sand and swamp never touch
-## the sky. Inland sand gets a sand fringe overlay on FRINGE_LAYER where it
-## meets grass, so sand and grass blend instead of meeting on a square seam.
+## the sky. Grass, sand and swamp use Reed Marsh bank shapes at their borders.
 
 signal clouds_painted(window: Rect2i)
 
 const SEA_LAYER := 8
 const CLOUD_LAYER := 9
 ## Same z as the ground (layer 0), later in layer order, so it draws over the
-## ground and under ground decor (z -1). Only the grass edge of a sand cell is
-## on it; layer 0 keeps the logical tile.
+## ground and under ground decor (z -1). Grass fringes sit below marsh
+## fringes where both reach the same sand tile. Layer 0 keeps the logical tile.
 const FRINGE_LAYER := CLOUD_LAYER + 1
 const MARSH_LAYER := FRINGE_LAYER + 1
 const ReedMarsh := preload("res://Scripts/world/reed_marsh.gd")
@@ -178,7 +177,6 @@ func paint_window(map, center: Vector2i, size: Vector2i) -> void:
 			map.items_chance.get_noise_2d(cell.x, cell.y),
 			b
 		)
-		_paint_fringe(map, cell)
 	if painted.has_area():
 		map.ground_changed.emit(painted)
 
@@ -186,7 +184,6 @@ func paint_window(map, center: Vector2i, size: Vector2i) -> void:
 func repaint_cell(map, cell: Vector2i) -> void:
 	_ensure_layers(map)
 	_paint_cell(map, cell)
-	_paint_fringe(map, cell)
 	_invalidate_window_at(cell)
 
 
@@ -202,7 +199,7 @@ func _paint_cell(map, cell: Vector2i) -> void:
 	_sea.erase(cell)
 	map.erase_cell(SEA_LAYER, cell)
 	map.set_cell(0, cell, TileCatalog.SOURCE_ID, shown)
-	_paint_marsh(map, cell, shown)
+	_paint_banks(map, cell, shown)
 	if _spawnable(logical) and map.spawn_point == Vector2i.ZERO:
 		map.spawn_point = cell
 
@@ -243,60 +240,52 @@ func _mask(map, cell: Vector2i) -> int:
 	return mask
 
 
-func fringe_mask(map, cell: Vector2i) -> int:
-	## Inland sand: mask of the neighbours that are not grass, in the island
-	## mask layout (255 = no grass around). -1 for any other cell.
-	if logical_ground(map, cell) != TileCatalog.SAND or touches_sky(map, cell):
-		return -1
-	var side_open: Array[bool] = []
-	var mask := 0
-	for i in _SIDES.size():
-		var open := not _shows_grass(map, cell + _SIDES[i])
-		side_open.append(open)
-		if open:
-			mask += _SIDE_BIT[i]
-	for i in _CORNER.size():
-		if (
-			side_open[_CORNER_SIDES[i * 2]]
-			and side_open[_CORNER_SIDES[i * 2 + 1]]
-			and not _shows_grass(map, cell + _CORNER[i])
-		):
-			mask += _CORNER_BIT[i]
-	return mask
-
-
-func _shows_grass(map, cell: Vector2i) -> bool:
-	## Drawn as grass: a grass cell, or any land cell drawn as an island piece.
-	var logical: Vector2i = logical_ground(map, cell)
+func _bank_ground(map, cell: Vector2i) -> Vector2i:
+	var logical := logical_ground(map, cell)
 	if logical == TileCatalog.WATER:
-		return false
-	if logical == TileCatalog.SAND:
-		return touches_sky(map, cell)
-	return logical != TileCatalog.SWAMP and logical != TileCatalog.SWAMP_SPECIAL
+		return logical
+	if (
+		logical == TileCatalog.SAND
+		or logical == TileCatalog.SWAMP
+		or logical == TileCatalog.SWAMP_SPECIAL
+	):
+		if not touches_sky(map, cell):
+			return TileCatalog.SAND if logical == TileCatalog.SAND else TileCatalog.SWAMP
+	return TileCatalog.GRASS_A
 
 
-func _paint_fringe(map, cell: Vector2i) -> void:
-	## Only a logical sand cell can carry a fringe; claim() clears a claimed one.
-	if logical_ground(map, cell) != TileCatalog.SAND:
-		return
-	var mask := -1
-	if map.get_cell_atlas_coords(0, cell) == TileCatalog.SAND:
-		mask = fringe_mask(map, cell)
-	var name := "SAND_FRINGE_%03d" % mask
-	if mask >= 0 and TileCatalog.TILES.has(name):
-		map.set_cell(FRINGE_LAYER, cell, TileCatalog.SOURCE_ID, TileCatalog.TILES[name]["atlas"])
-	elif map.get_cell_source_id(FRINGE_LAYER, cell) != -1:
-		map.erase_cell(FRINGE_LAYER, cell)
+func _paint_banks(map, cell: Vector2i, shown: Vector2i) -> void:
+	var grass := Vector2i(-1, -1)
+	var marsh := Vector2i(-1, -1)
+	if (
+		shown == TileCatalog.SAND
+		or shown == TileCatalog.SWAMP
+		or shown == TileCatalog.SWAMP_SPECIAL
+	):
+		# Sample generated terrain so streaming order cannot change a border.
+		var neighbors: Array[Vector2i] = []
+		for offset: Vector2i in _SIDES:
+			neighbors.append(_bank_ground(map, cell + offset))
+		for offset: Vector2i in _CORNER:
+			neighbors.append(_bank_ground(map, cell + offset))
+		var grass_mask := ReedMarsh.neighbor_mask(neighbors, TileCatalog.GRASS_A)
+		if shown == TileCatalog.SAND:
+			var marsh_mask := ReedMarsh.neighbor_mask(neighbors, TileCatalog.SWAMP)
+			if grass_mask != 0:
+				grass = ReedMarsh.fringe_atlas(grass_mask, false)
+			if marsh_mask != 0:
+				marsh = ReedMarsh.fringe_atlas(marsh_mask, true)
+		else:
+			marsh = ReedMarsh.atlas_for(cell, grass_mask)
+	_set_bank(map, FRINGE_LAYER, cell, grass)
+	_set_bank(map, MARSH_LAYER, cell, marsh)
 
 
-func _paint_marsh(map, cell: Vector2i, shown: Vector2i) -> void:
-	# Leave island edges and structure ground visible where they replace swamp.
-	if shown != TileCatalog.SWAMP and shown != TileCatalog.SWAMP_SPECIAL:
-		if map.get_cell_source_id(MARSH_LAYER, cell) != -1:
-			map.erase_cell(MARSH_LAYER, cell)
-		return
-
-	map.set_cell(MARSH_LAYER, cell, ReedMarsh.SOURCE_ID, ReedMarsh.atlas_for(cell, map, self))
+func _set_bank(map, layer: int, cell: Vector2i, atlas: Vector2i) -> void:
+	if atlas.x >= 0:
+		map.set_cell(layer, cell, ReedMarsh.SOURCE_ID, atlas)
+	elif map.get_cell_source_id(layer, cell) != -1:
+		map.erase_cell(layer, cell)
 
 
 func _edge_atlas(mask: int, cell: Vector2i) -> Vector2i:
@@ -323,6 +312,7 @@ func _edge_atlas(mask: int, cell: Vector2i) -> Vector2i:
 
 func _paint_sea(map, cell: Vector2i) -> void:
 	map.erase_cell(0, cell)
+	map.erase_cell(FRINGE_LAYER, cell)
 	map.erase_cell(MARSH_LAYER, cell)
 	map.set_cell(SEA_LAYER, cell, TileCatalog.SOURCE_ID, TileCatalog.WATER)
 	_sea[cell] = true
