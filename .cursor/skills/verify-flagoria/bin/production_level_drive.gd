@@ -85,7 +85,7 @@ static func upgrade(
 			return false
 		if not Bounds.check(drive, popup, 1 if button.is_visible_in_tree() else 0):
 			return false
-		await drive.snapshot("%s-level-%s" % [kind, ["two", "three"][i]])
+		await drive.snapshot("%s-level-%s" % [kind, ["two", "three", "four"][i]])
 	return true
 
 

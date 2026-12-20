@@ -47,14 +47,19 @@ automatically. Each completed cycle credits the owner directly.
 ## Mine levels
 
 Tap a nearby mine to see its level, stone per minute, and the next upgrade's
-price and gain. Level 2 costs 25 wood and 15 stone and pays eight stone per cycle.
-Level 3 costs 45 wood and 25 stone and pays twelve stone per cycle. The mine's
-marker shows its current level. The host applies upgrades, and the level is
-saved with the world and sent to joining peers.
+price and gain. Levels 1 through 4 pay 8, 16, 24 and 32 stone per minute.
+Level 2 costs 25 wood and 15 stone, Level 3 costs 45 wood and 25 stone, and
+Level 4 costs 65 wood and 35 stone. The mine's marker shows its current level.
+The host applies upgrades, and the level is saved with the world and sent to
+joining peers.
 
-- `drives/mine_production.gd` buys both upgrades through the building menu and
-  checks the displayed prices and rates, the actual charges, and the Level 3
-  marker. The level screenshots show the menu before and after each purchase.
+- `drives/mine_production.gd` buys all three upgrades through the building menu
+  and checks the displayed prices and rates, the actual charges, and the
+  Level 4 marker. The `mine-level-four` and `mine-level-four-payout` screens
+  show 32/min and the HUD before and after a 16-stone payout. The extra cycle
+  costs up to 30 seconds in the display drive.
+- `test_production_level_balance` checks the default rates and cap for both
+  producers through the public balance API (under 1 second in verify).
 - `test_mine_production_save` checks the upgraded stone
   payouts, and Level 3 persistence through a world save and a join snapshot.
 
