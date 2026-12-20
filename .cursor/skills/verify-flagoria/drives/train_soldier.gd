@@ -180,7 +180,7 @@ func _train_and_hold(
 		if (
 			BuildCosts.balance(inventory) != before - Vector2i(PRESET_COSTS[quantity])
 			or requests.pending_job_count() != quantity
-			or requests.soldiers().size() != expected
+			or _soldier_count(requests) != expected
 		):
 			printerr("train_soldier: charge or pending jobs did not match preset ", quantity)
 			return false
@@ -188,11 +188,16 @@ func _train_and_hold(
 			return false
 		expected += quantity
 		var spawned := await wait_until(
-			func() -> bool: return requests.soldiers().size() == expected, seconds + 5.0
+			func() -> bool: return _soldier_count(requests) == expected, seconds + 5.0
 		)
 		var elapsed := (Time.get_ticks_msec() - started) / 1000.0
 		if not spawned or elapsed < seconds - 0.15:
-			printerr("train_soldier: expected ", expected, " soldiers after ", seconds, " seconds")
+			printerr(
+				(
+					"train_soldier: expected %d soldiers after %.1f s, got %d after %.1f s"
+					% [expected, seconds, _soldier_count(requests), elapsed]
+				)
+			)
 			return false
 
 	var owned_followers := func(soldier: Soldier) -> bool:
@@ -203,6 +208,13 @@ func _train_and_hold(
 		and await _check_scores_at_gate(map, peer, walk_back.front(), chip_hidden)
 		and await _check_order_disc(train, requests.soldiers()[0])
 	)
+
+
+func _soldier_count(requests: SoldierRequests) -> int:
+	var count := 0
+	for soldier in requests.soldiers():
+		count += soldier.member_count()
+	return count
 
 
 func _walk_away_at_cap(

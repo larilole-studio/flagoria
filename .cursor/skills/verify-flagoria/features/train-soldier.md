@@ -6,6 +6,7 @@ Source: Scripts/ui/soldier_order_radial.gd
 Source: Scripts/mechanics/npcs/soldier_stats.gd
 Source: Scripts/ui/barracks_train_chip.gd
 Source: Scripts/ui/soldier_controls.gd
+Source: Scripts/ui/world_tooltip.gd
 
 The training drive selects Medium before hosting to use its seeded barracks site.
 
@@ -17,7 +18,8 @@ is removed. Its 1, 5 and 10 presets show the total price with resource icons.
 A preset stays visible and dimmed when the player is short on resources or the
 entire batch cannot fit. The reason shows the missing amounts or remaining
 slots. The host checks the preset, training range, ownership, slots and
-payment before queuing the full batch.
+payment before queuing the full batch. The tooltip can flip below its anchor
+to keep an open Scores panel clear.
 
 The Soldiers tuning group defaults to 8 wood, 4 stone, 4 seconds, and 20
 soldiers per barracks. Pending jobs and living soldiers count toward the cap.

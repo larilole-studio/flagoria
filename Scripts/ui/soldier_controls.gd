@@ -9,6 +9,7 @@ var _order_button: SoldierOrderRadial
 @onready var _requests: SoldierRequests = $"../../World/Soldiers"
 @onready var _map: TileMap = $"../../World/worldMap"
 @onready var _menu = $"../InGameMenu"
+@onready var _scores: ScoreboardPanel = $"../ScoreboardPanel"
 
 
 func _ready() -> void:
@@ -43,7 +44,8 @@ func _process(_delta: float) -> void:
 	if _training.visible:
 		_training.present(offer["presets"])
 		var canvas := _map.get_global_transform_with_canvas()
-		_training.place_at(canvas * _map.map_to_local(offer["anchor"]))
+		var avoid := _scores.get_global_rect() if _scores.visible else Rect2()
+		_training.place_at(canvas * _map.map_to_local(offer["anchor"]), avoid)
 
 	var order := _requests.local_order()
 	_order_button.visible = not order.is_empty()

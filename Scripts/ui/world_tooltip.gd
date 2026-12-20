@@ -29,7 +29,7 @@ func register_action(button: BaseButton) -> void:
 	button.add_to_group(&"world_tooltip_actions")
 
 
-func place_at(target: Vector2) -> void:
+func place_at(target: Vector2, avoid := Rect2()) -> void:
 	if not is_inside_tree():
 		return
 	size = get_combined_minimum_size()
@@ -47,6 +47,16 @@ func place_at(target: Vector2) -> void:
 		area.end.y - size.y - (TAIL_DEPTH if tail_down else 0.0)
 	)
 	var x := clampf(anchor.x - size.x * 0.5, area.position.x, area.end.x - size.x)
+	var alternate := below if tail_down else above
+	if (
+		avoid.has_area()
+		and alternate >= area.position.y
+		and alternate + size.y <= area.end.y
+		and Rect2(Vector2(x, y), size).intersects(avoid)
+		and not Rect2(Vector2(x, alternate), size).intersects(avoid)
+	):
+		tail_down = not tail_down
+		y = alternate
 	position = Vector2(x, y).round()
 	var tip_x := anchor.x - position.x
 	var base_x := clampf(tip_x, TAIL_HALF_WIDTH + 3.0, size.x - TAIL_HALF_WIDTH - 3.0)
