@@ -26,15 +26,12 @@ const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.
 const BAR_SIZE := Vector2(16, 3)  ## px, drawn above the flag cell
 const BAR_OFFSET := Vector2(-8, -14)  ## px from the flag cell's centre
 const BAR_BACK := Color(0.08, 0.07, 0.12, 0.85)
-const BAR_COLOURS := {
-	1: Color(0.23, 0.44, 0.88), StructurePlacer.OWNER_MOBS: Color(0.61, 0.33, 0.77)
-}
-const BAR_OTHER := Color(0.88, 0.29, 0.29)
+const FLAG_ATLAS := preload("res://art/flagoria/flagoria_tiles_v4.png")
+const ROOF_FLAG_OFFSET := Vector2(0, -StructureArt.TOWER_ELEVATION - 30)
 const FLAG_OUTLINE := Color("#2a2238")
 const FLAG_POLE := Color("#b06f3c")
-const FLAG_MOBS := Color("#3d3a5c")
-const FLAG_BLUE := Color("#3b6fe0")
-const FLAG_RED := Color("#e04a4a")
+const MOB_COLOUR := Color("#9c54c4")
+const NEUTRAL_COLOUR := Color("#c4c4cc")
 
 ## Placement id -> {"side": the side the progress belongs to, "progress": s}.
 ## Only towers with progress above 0 are listed.
@@ -43,12 +40,21 @@ var progress: Dictionary = {}
 var _towers: Dictionary = {}
 var _castle_ids: Array[int] = []
 var _breached := {}
+var _flags := Node2D.new()
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 @onready var _mobs: Node = get_node_or_null("../Mobs")
 
 
 func _ready() -> void:
 	z_index = 10  # over the flag and wall layers
+	# Progress changes every tick. Redraw cloth only on structure or roster changes.
+	_flags.z_index = 2  # Above the breach cracks drawn at world z = 11.
+	_flags.texture_filter = TEXTURE_FILTER_NEAREST
+	_flags.draw.connect(_draw_flags)
+	add_child(_flags)
+	var sessions := PlayerAppearance.sessions_for(self)
+	if sessions != null:
+		sessions.appearances_changed.connect(_refresh_colours)
 	if _map != null and _map.has_signal("ground_changed"):
 		_map.ground_changed.connect(_on_ground_changed)
 		_map._structures.health_display_changed.connect(_refresh_breached_flags)
@@ -87,6 +93,11 @@ func _refresh_breached_flags() -> void:
 		if not castle.get("start_castle", false) or castle.get("hp", 1) != 0:
 			continue
 		_breached[id] = _towers[id]
+	_refresh_colours()
+
+
+func _refresh_colours() -> void:
+	_flags.queue_redraw()
 	queue_redraw()
 
 
@@ -193,6 +204,7 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 
 func _capture(placer: StructurePlacer, id: int, owner: int, play_cue: bool) -> void:
 	placer.set_owner(id, owner)
+	_flags.queue_redraw()
 	if id in _castle_ids and placer.placement_details(id).get("start_castle", false):
 		placer.set_building_hp(id, Tuning.building_max_hp("castle"))
 	if play_cue:
@@ -246,36 +258,78 @@ func _centre(cell: Vector2i) -> Vector2:
 func _draw() -> void:
 	if _map == null:
 		return
-	for id: int in _breached:
-		for cell: Vector2i in _breached[id]:
-			if _map.is_drawn(cell):
-				_draw_dropped_flag(to_local(_centre(cell)), _map._structures.owner_of(id))
 	for id: int in progress:
 		if not _towers.has(id):
 			continue
 		var at := to_local(_centre(_towers[id][0])) + BAR_OFFSET
 		if _map._structures.placement_details(id).get("name") == StructureArt.TOWER:
 			# Clear the roof and leave space below for the building health bar.
-			at.y -= StructureArt.TOWER_ELEVATION + 24.0
+			at += ROOF_FLAG_OFFSET
 		var part: float = progress[id]["progress"] / CAPTURE_TIME
 		draw_rect(Rect2(at - Vector2.ONE, BAR_SIZE + Vector2(2, 2)), BAR_BACK)
 		draw_rect(
-			Rect2(at, Vector2(BAR_SIZE.x * part, BAR_SIZE.y)),
-			BAR_COLOURS.get(progress[id]["side"], BAR_OTHER)
+			Rect2(at, Vector2(BAR_SIZE.x * part, BAR_SIZE.y)), _side_colour(progress[id]["side"])
 		)
 
 
+func _side_colour(side: int) -> Color:
+	if side <= 0:
+		return MOB_COLOUR if side == StructurePlacer.OWNER_MOBS else NEUTRAL_COLOUR
+	return PlayerAppearance.cloth(PlayerAppearance.for_node(self, side)["color"])[1]
+
+
+func _draw_flags() -> void:
+	for id: int in _towers:
+		if id in _castle_ids and not _breached.has(id):
+			continue
+		var owner: int = _map._structures.owner_of(id)
+		for cell: Vector2i in _towers[id]:
+			var at := to_local(_centre(cell))
+			if _breached.has(id):
+				if _map.is_drawn(cell):
+					_draw_dropped_flag(at, owner)
+				continue
+			# The tower sprite hides the collision tile. Stamp it on the finial.
+			if _map._structures.placement_details(id).get("name") == StructureArt.TOWER:
+				at += ROOF_FLAG_OFFSET
+				var tile: Vector2i = _map._structures.object_at(cell)
+				_flags.draw_texture_rect_region(
+					FLAG_ATLAS,
+					Rect2(at - Vector2(8, 8), Vector2(16, 16)),
+					Rect2(tile * 16, Vector2(16, 16))
+				)
+			elif not _map.is_drawn(cell):
+				continue
+			if owner > 0:
+				_draw_cloth(at + Vector2(0, -6), owner)
+
+
 func _draw_dropped_flag(at: Vector2, owner: int) -> void:
-	var cloth := FLAG_RED
-	if owner == 1:
-		cloth = FLAG_BLUE
-	elif owner == StructurePlacer.OWNER_MOBS:
-		cloth = FLAG_MOBS
-	draw_line(at + Vector2(-7, 4), at + Vector2(6, 1), FLAG_OUTLINE, 3.0)
-	draw_line(at + Vector2(-7, 4), at + Vector2(6, 1), FLAG_POLE, 1.0)
+	_flags.draw_line(at + Vector2(-7, 4), at + Vector2(6, 1), FLAG_OUTLINE, 3.0)
+	_flags.draw_line(at + Vector2(-7, 4), at + Vector2(6, 1), FLAG_POLE, 1.0)
+	if owner > 0:
+		_draw_cloth(at + Vector2(-2, -1), owner)
+		return
 	var polygon := PackedVector2Array(
 		[at + Vector2(-2, 2), at + Vector2(6, 0), at + Vector2(7, 4), at + Vector2(0, 5)]
 	)
-	draw_colored_polygon(polygon, cloth)
+	_flags.draw_colored_polygon(
+		polygon, Color("#3d3a5c") if owner == StructurePlacer.OWNER_MOBS else NEUTRAL_COLOUR
+	)
 	polygon.append(polygon[0])
-	draw_polyline(polygon, FLAG_OUTLINE, 1.0)
+	_flags.draw_polyline(polygon, FLAG_OUTLINE, 1.0)
+
+
+func _draw_cloth(at: Vector2, owner: int) -> void:
+	var appearance := PlayerAppearance.for_node(self, owner)
+	var ramp := PlayerAppearance.cloth(appearance["color"])
+	var mask := PlayerAppearance.emblem_mask(appearance["emblem"])
+	_flags.draw_rect(Rect2(at, Vector2(11, 11)), FLAG_OUTLINE)
+	_flags.draw_rect(Rect2(at + Vector2.ONE, Vector2(9, 9)), ramp[0])
+	_flags.draw_rect(Rect2(at + Vector2.ONE, Vector2(8, 1)), ramp[2])
+	_flags.draw_rect(Rect2(at + Vector2(1, 2), Vector2(8, 7)), ramp[1])
+	var ink := FLAG_OUTLINE if ramp[1].get_luminance() > 0.3 else Color("#fff5d6")
+	for bit in PlayerAppearance.PIXEL_COUNT:
+		if mask & (1 << bit):
+			var pixel := Vector2(bit % 7, floori(bit / 7.0))
+			_flags.draw_rect(Rect2(at + Vector2(2, 2) + pixel, Vector2.ONE), ink)
