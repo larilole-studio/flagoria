@@ -178,18 +178,32 @@ static func _finite_number(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value)
 
 
-func host_move(peer_id: int, names: PackedStringArray, target: Vector2, next := "move") -> bool:
+func host_move(
+	peer_id: int,
+	names: PackedStringArray,
+	target: Vector2,
+	next := "move",
+	send_count := 0,
+	expected_count := 0
+) -> bool:
 	if not multiplayer.is_server():
 		return false
-	return SoldierFormations.order_at(self, peer_id, names, target, next)
+	return _formations.order_at(self, peer_id, names, target, next, send_count, expected_count)
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_move(names: PackedStringArray, target: Vector2, next := "move", sequence := 0) -> void:
+func request_move(
+	names: PackedStringArray,
+	target: Vector2,
+	next := "move",
+	sequence := 0,
+	send_count := 0,
+	expected_count := 0
+) -> void:
 	if not multiplayer.is_server():
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	var accepted := host_move(sender, names, target, next)
+	var accepted := host_move(sender, names, target, next, send_count, expected_count)
 	if sequence > 0:
 		receive_map_order_result.rpc_id(sender, sequence, accepted)
 

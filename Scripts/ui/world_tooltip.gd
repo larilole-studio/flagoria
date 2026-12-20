@@ -29,7 +29,7 @@ func register_action(button: BaseButton) -> void:
 	button.add_to_group(&"world_tooltip_actions")
 
 
-func place_at(target: Vector2) -> void:
+func place_at(target: Vector2, beside := false) -> void:
 	if not is_inside_tree():
 		return
 	size = get_combined_minimum_size()
@@ -38,6 +38,8 @@ func place_at(target: Vector2) -> void:
 	var viewport_to_canvas := canvas_to_viewport.affine_inverse()
 	var area := (viewport_to_canvas * viewport).abs().grow(-EDGE)
 	var anchor := (viewport_to_canvas * target).clamp(area.position, area.end)
+	if beside and _place_beside(anchor, area):
+		return
 	var above := anchor.y - size.y - TAIL_DEPTH - TARGET_GAP
 	var below := anchor.y + TAIL_DEPTH + TARGET_GAP
 	var tail_down := above >= area.position.y or below + size.y > area.end.y
@@ -59,6 +61,40 @@ func place_at(target: Vector2) -> void:
 			Vector2(base_x + TAIL_HALF_WIDTH, base_y)
 		]
 	)
+	_set_tail(tail)
+
+
+func _place_beside(anchor: Vector2, area: Rect2) -> bool:
+	var gap := TAIL_DEPTH + TARGET_GAP + 10.0
+	var right := anchor.x + gap
+	var left := anchor.x - gap - size.x
+	var on_right := right + size.x <= area.end.x
+	if not on_right and left < area.position.x:
+		return false
+	position = (
+		Vector2(
+			right if on_right else left,
+			clampf(anchor.y - size.y * 0.65, area.position.y, area.end.y - size.y)
+		)
+		. round()
+	)
+	var tip_y := anchor.y - position.y
+	var base_y := clampf(tip_y, TAIL_HALF_WIDTH + 3.0, size.y - TAIL_HALF_WIDTH - 3.0)
+	var base_x := 1.0 if on_right else size.x - 1.0
+	var tip_x := base_x + TAIL_DEPTH * (-1.0 if on_right else 1.0)
+	_set_tail(
+		PackedVector2Array(
+			[
+				Vector2(base_x, base_y - TAIL_HALF_WIDTH),
+				Vector2(tip_x, tip_y),
+				Vector2(base_x, base_y + TAIL_HALF_WIDTH)
+			]
+		)
+	)
+	return true
+
+
+func _set_tail(tail: PackedVector2Array) -> void:
 	if _tail != tail:
 		_tail = tail
 		queue_redraw()

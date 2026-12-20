@@ -9,22 +9,7 @@ const RETURN_STOP := 1.0
 const DETOUR_RADIUS := 8
 const DETOUR_RETRY := 0.3
 const CARDINAL_STEPS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT]
-const FORMATION_BLUE := {
-	1: preload("res://art/soldiers/soldier_sheet.png"),
-	5: preload("res://art/soldiers/squad_5.png"),
-	20: preload("res://art/soldiers/company_20.png"),
-}
-const FORMATION_RED := {
-	1: preload("res://art/soldiers/soldier_sheet_red.png"),
-	5: preload("res://art/soldiers/squad_5_red.png"),
-	20: preload("res://art/soldiers/company_20_red.png"),
-}
-# Visible idle bounds relative to the formation origin, including the art offsets.
-const STANDING_BODY_RECTS := {
-	1: Rect2(-8, -14, 16, 15),
-	SoldierFormations.SQUAD: Rect2(-13, -16, 26, 28),
-	SoldierFormations.COMPANY: Rect2(-18, -30, 37, 40),
-}
+const Art := preload("res://Scripts/mechanics/npcs/soldier_art.gd")
 const ANIMATION_FPS := 8.0
 const FACING_ROWS := [0, 2, 3, 1]
 
@@ -86,7 +71,7 @@ func setup_from_save(row: Dictionary) -> void:
 static func read_members(data: Dictionary) -> Array[Vector2i]:
 	var members: Array[Vector2i] = []
 	var source: Variant = data.get("members", [])
-	if source is Array and source.size() in [SoldierFormations.SQUAD, SoldierFormations.COMPANY]:
+	if source is Array and source.size() >= 1 and source.size() <= SoldierFormations.COMPANY:
 		for anchor in source:
 			if anchor is Vector2i or (anchor is Array and anchor.size() == 2):
 				members.append(Vector2i(int(anchor[0]), int(anchor[1])))
@@ -114,26 +99,23 @@ func strike_damage() -> int:
 
 
 func _set_sprite_art() -> void:
-	var count := member_count()
-	var shadow_width: float = STANDING_BODY_RECTS[count].size.x / 16.0
-	$ContactShadow.scale = Vector2(shadow_width, minf(shadow_width, 1.7))
-	var team := FORMATION_BLUE if owner_peer == 1 else FORMATION_RED
-	sprite.texture = team[count]
-	sprite.frame_coords = Vector2i.ZERO
-	sprite.hframes = 9 if count == 1 else 3
-	sprite.vframes = 4 if count == 1 else 1
-	match count:
-		SoldierFormations.SQUAD:
-			sprite.position.y = -2
-		SoldierFormations.COMPANY:
-			sprite.position.y = -8
-		_:
-			sprite.position.y = -7
+	Art.apply(self, sprite, $ContactShadow, owner_peer, member_count())
 	_displayed_strikes = attacks
 
 
+func map_hit(at: Vector2) -> bool:
+	return is_visible_in_tree() and _standing_body_rect().grow(4.0).has_point(to_local(at))
+
+
+func retain_order_context(source: Soldier) -> void:
+	_hold_pos = source._hold_pos
+	_attack_acquired = source._attack_acquired
+	_unit_target = source._unit_target
+	_building_target = source._building_target.duplicate()
+
+
 func _standing_body_rect() -> Rect2:
-	return STANDING_BODY_RECTS[member_count()]
+	return Art.body_rect(member_count())
 
 
 func _set_sprite_frame() -> void:
