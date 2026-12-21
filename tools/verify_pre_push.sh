@@ -13,15 +13,23 @@ fi
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 base="$(git merge-base "${1:-origin/main}" HEAD)"
 scratch="$(mktemp -d)"
-trap 'rm -rf "$scratch"' EXIT
 skill=.cursor/skills/verify-flagoria
 export GODOT="${GODOT:-godot}"
+export VERIFY_RUN_PARENT="$scratch"
+
+cleanup() {
+  if [[ -d "$scratch/.run" ]]; then
+    "$skill/bin/cleanup.sh" || true
+  fi
+  rm -rf "$scratch"
+}
+trap cleanup EXIT
 
 # Include the branch, index and working tree so this can run before committing.
 {
   git diff --name-only "$base" --
   git ls-files --others --exclude-standard
-} | sort -u > "$scratch/paths"
+} | LC_ALL=C sort -u > "$scratch/paths"
 classify=(--files "$scratch/paths")
 if grep -qx 'project.godot' "$scratch/paths"; then
   git show "$base:project.godot" > "$scratch/base.godot"
