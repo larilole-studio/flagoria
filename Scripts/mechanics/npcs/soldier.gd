@@ -2,6 +2,7 @@ class_name Soldier
 extends Mob
 ## A trained unit that follows or holds, engaging nearby enemies on the host.
 
+const UnitAppearance := preload("res://Scripts/player/unit_appearance.gd")
 const SOLDIER_SCENE := "res://Mobs/soldier.tscn"
 const BUILDING_REACH := 17.0
 const SCAN_INTERVAL := 0.2
@@ -14,11 +15,6 @@ const FORMATION_BLUE := {
 	5: preload("res://art/soldiers/squad_5.png"),
 	20: preload("res://art/soldiers/company_20.png"),
 }
-const FORMATION_RED := {
-	1: preload("res://art/soldiers/soldier_sheet_red.png"),
-	5: preload("res://art/soldiers/squad_5_red.png"),
-	20: preload("res://art/soldiers/company_20_red.png"),
-}
 # Visible idle bounds relative to the formation origin, including the art offsets.
 const STANDING_BODY_RECTS := {
 	1: Rect2(-8, -14, 16, 15),
@@ -28,7 +24,11 @@ const STANDING_BODY_RECTS := {
 const ANIMATION_FPS := 8.0
 const FACING_ROWS := [0, 2, 3, 1]
 
-@export var owner_peer: int = 0
+@export var owner_peer: int = 0:
+	set(value):
+		owner_peer = value
+		if is_node_ready():
+			sprite.get_node(UnitAppearance.BADGE_NAME).set_owner_peer(value)
 @export var order: String = "follow"
 @export var move_target := Vector2.ZERO
 @export var barracks_anchor: Vector2i = Vector2i.ZERO
@@ -117,8 +117,7 @@ func _set_sprite_art() -> void:
 	var count := member_count()
 	var shadow_width: float = STANDING_BODY_RECTS[count].size.x / 16.0
 	$ContactShadow.scale = Vector2(shadow_width, minf(shadow_width, 1.7))
-	var team := FORMATION_BLUE if owner_peer == 1 else FORMATION_RED
-	sprite.texture = team[count]
+	sprite.texture = FORMATION_BLUE[count]
 	sprite.frame_coords = Vector2i.ZERO
 	sprite.hframes = 9 if count == 1 else 3
 	sprite.vframes = 4 if count == 1 else 1
@@ -130,6 +129,7 @@ func _set_sprite_art() -> void:
 		_:
 			sprite.position.y = -7
 	_displayed_strikes = attacks
+	UnitAppearance.for_soldier(sprite, owner_peer, _standing_body_rect().position.y)
 
 
 func _standing_body_rect() -> Rect2:
