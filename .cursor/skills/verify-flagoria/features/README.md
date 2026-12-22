@@ -112,6 +112,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier sight and pursuit](./soldier-sight.md)
 - [Soldier formations](./soldier-formations.md)
 - [Soldier and Command visuals](./soldier-visuals.md)
+- [Owner appearance on units](./unit-appearance.md)
 - [Soldier fight](./soldier-fight.md)
 - [Soldier routes toward mobs](./soldier-mob-path.md)
 - [Soldier routes around trees](./soldier-tree-path.md)
