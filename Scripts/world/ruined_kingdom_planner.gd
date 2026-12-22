@@ -1,7 +1,6 @@
 extends RefCounted
 ## Ordered, read-only site proposals for a fresh authoritative world.
 
-const WORLD_CHUNKS := preload("res://Scripts/world/world_chunks.gd")
 const EARLY := "early"
 const ABANDONED := "abandoned"
 const VERSION := 1
@@ -321,7 +320,7 @@ static func _plot_rejection(
 	for y in range(apron.position.y, apron.end.y, 4):
 		for x in range(apron.position.x, apron.end.x, 4):
 			var cell := Vector2i(x, y)
-			if WORLD_CHUNKS.predict_terrain(map, cell) not in DRY_GROUND:
+			if _logical_ground(map, cell) not in DRY_GROUND:
 				return "terrain"
 			if plot.has_point(cell):
 				var altitude: float = map.cell_altitude(cell, map.biome_at(cell))
@@ -334,7 +333,7 @@ static func _plot_rejection(
 	for y in range(apron.position.y, apron.end.y):
 		for x in range(apron.position.x, apron.end.x):
 			var cell := Vector2i(x, y)
-			if WORLD_CHUNKS.predict_terrain(map, cell) not in DRY_GROUND:
+			if _logical_ground(map, cell) not in DRY_GROUND:
 				return "terrain"
 			if (
 				map.has_bridge(cell)
@@ -455,7 +454,7 @@ static func _land_access(
 			if seen.has(next) or not window.has_point(next):
 				continue
 			seen[next] = true
-			if WORLD_CHUNKS.predict_terrain(map, next) == TileCatalog.WATER:
+			if _logical_ground(map, next) == TileCatalog.WATER:
 				if not shore and tried_bridges < 16:
 					tried_bridges += 1
 					shore = _bridge_landing(map, next, step, window)
@@ -476,7 +475,7 @@ static func _bridge_landing(map, first: Vector2i, step: Vector2i, window: Rect2i
 		var cell := first + step * distance
 		if not window.has_point(cell) or map.has_bridge(cell):
 			return false
-		if WORLD_CHUNKS.predict_terrain(map, cell) != TileCatalog.WATER:
+		if _logical_ground(map, cell) != TileCatalog.WATER:
 			return (
 				not map.has_wall(cell)
 				and map.structure_placement_at(cell).is_empty()
@@ -488,12 +487,8 @@ static func _bridge_landing(map, first: Vector2i, step: Vector2i, window: Rect2i
 static func _walkable(map, cell: Vector2i, gate: Variant, occupied: Dictionary) -> bool:
 	if occupied.has(cell) and cell != gate:
 		return false
-	var terrain: Array = map.predict_cell(cell)
-	return (
-		map.ground_is_walkable(terrain[0])
-		and (
-			terrain[1] == Vector2i(-1, -1)
-			or terrain[1] == TileCatalog.FLOWER
-			or InteractableCatalog.is_leftover(terrain[1])
-		)
-	)
+	return map.predicted_clear(cell)
+
+
+static func _logical_ground(map, cell: Vector2i) -> Vector2i:
+	return map._sky.logical_ground(map, cell)

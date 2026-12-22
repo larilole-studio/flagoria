@@ -118,11 +118,6 @@ static func set_tile_type_z1(
 		map.set_cell(1, pos_vec, TileCatalog.SOURCE_ID, tile)
 
 
-static func predict_terrain(map, cell: Vector2i) -> Vector2i:
-	## Base terrain before painted shore transitions, structures and bridges.
-	return map._sky.logical_ground(map, cell)
-
-
 static func predict_cell(map, cell: Vector2i) -> Array:
 	## [ground atlas, plant or structure atlas or NO_PLANT] that generate_chunk puts at `cell`,
 	## from the noise alone (no tiles placed), so code away from players can read terrain.
