@@ -27,13 +27,13 @@ func _test_soldier_train_two_players() -> int:
 		ok = await wait_until(_barracks_state_agrees.bind(read, 1, soldiers), 10000)
 	var command: String = session["outs"][0] + ".step"
 	if ok:
-		stage = "soldier survives host destruction of the barracks"
+		stage = "soldiers survive host destruction of the barracks"
 		ok = (
 			publish_probe_command(command, "destroy")
 			and await wait_until(_barracks_state_agrees.bind(read, 0, soldiers), 5000)
 		)
 	if ok:
-		stage = "host kills soldier and all peers despawn it"
+		stage = "host kills soldiers and all peers despawn them"
 		ok = (
 			publish_probe_command(command, "kill")
 			and await wait_until(_barracks_state_agrees.bind(read, 0, []), 5000)
@@ -129,13 +129,13 @@ func _trained(read: Callable, host_balance: Array) -> bool:
 	var rows: Array = host.get("soldiers", [])
 	return (
 		client.get("training_complete", false)
-		and client.get("training_charge") == [8.0, 5.0]
+		and client.get("training_charge") == [40.0, 25.0]
 		# The host ledger includes the 42 wood and 24 stone spent on construction.
-		and charges == {builder: [50.0, 29.0]}
+		and charges == {builder: [82.0, 49.0]}
 		and host.get("balance") == host_balance
 		and host.get("pending_jobs") == 0
-		and rows.size() == 1
-		and int(rows[0][1]) == int(builder)
+		and rows.size() == 5
+		and rows.all(func(row: Array) -> bool: return int(row[1]) == int(builder))
 		and rows == client.get("soldiers")
 	)
 
@@ -150,7 +150,7 @@ func _open(mode := "place") -> Dictionary:
 	var world := WorldSave.new(params)
 	world.tuning_overrides = {"soldiers.training_stone": 5}
 	if mode == "place":
-		world.tuning_overrides["soldiers.cap_per_barracks"] = 1
+		world.tuning_overrides["soldiers.cap_per_barracks"] = 6
 	var saved := MapSave.save_world(world, "test_soldier_sync_%d_%d" % [OS.get_process_id(), port])
 	if saved["error"] != "":
 		printerr("FAIL soldier sync could not save the map: %s" % saved["error"])
