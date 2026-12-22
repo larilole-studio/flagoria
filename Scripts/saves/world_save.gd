@@ -11,6 +11,7 @@ extends RefCounted
 
 ## Change sections inside "world", in file order.
 const WORLD_SECTIONS: Array[String] = ["tile_edits", "object_changes", "structures"]
+const RUIN_SITES_VERSION := 1
 ## Side of a save chunk in cells. Chunk keys in the change sections use this
 ## fixed grid, not the map's chunk_width and chunk_height (draw sizes that
 ## the map params can change).
@@ -24,6 +25,8 @@ var tile_edits: Dictionary[String, Dictionary] = {}
 var object_changes: Dictionary[String, Dictionary] = {}
 ## Placed structures (#42): chunk -> {cell: structure}.
 var structures: Dictionary[String, Dictionary] = {}
+## Pending settlement memberships keyed by anchors and cells in the live structures.
+var ruined_sites: Array = []
 ## The player's own progress (#197). PlayerSave reads it. Empty, or absent
 ## in an older file, means the default player (spawn, full health, no wood,
 ## no score, nothing charted).
@@ -62,6 +65,8 @@ func world_to_dict() -> Dictionary:
 	var out := {}
 	for section in WORLD_SECTIONS:
 		out[section] = get(section)
+	if not ruined_sites.is_empty():
+		out["ruined_sites"] = {"version": RUIN_SITES_VERSION, "sites": ruined_sites}
 	out["soldiers"] = soldiers
 	if not host_display_name.is_empty():
 		out["host_display_name"] = host_display_name
@@ -89,6 +94,12 @@ func world_from_dict(data: Dictionary) -> String:
 			if not chunks[chunk] is Dictionary:
 				return "world.%s[%s] is not an object" % [section, chunk]
 		(get(section) as Dictionary).assign(chunks)
+	ruined_sites = []
+	var ruins: Variant = data.get("ruined_sites")
+	if ruins is Dictionary and ruins.get("version") == RUIN_SITES_VERSION:
+		var sites: Variant = ruins.get("sites")
+		if sites is Array:
+			ruined_sites = sites.duplicate(true)
 	var host_name: Variant = data.get("host_display_name", "")
 	host_display_name = host_name if host_name is String else ""
 	owner_appearances.clear()

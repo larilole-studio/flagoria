@@ -6,6 +6,7 @@ signal health_display_changed
 signal flags_removed
 
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const _FootprintOrientation := preload("res://Scripts/mechanics/building/footprint_orientation.gd")
 
@@ -17,13 +18,8 @@ const OVERLAPS_STRUCTURE := "overlaps another structure"
 const OVERLAPS_PLAYER := "overlaps a player"
 const OVERLAPS_MOB := "overlaps a mob"
 const MULTIPLAYER_ON := "multiplayer on"
-## Owners that are not a peer id (#274): a tower nobody holds, and one the
-## mobs took.
 const OWNER_NEUTRAL := 0
 const OWNER_MOBS := -1
-## Owner -> flag tile for `team` legend entries. The host is blue, a neutral
-## tower grey, a mob tower purple, and every other peer red until more owner
-## colours exist.
 const OWNER_FLAGS := {
 	1: "PROP_FLAG_BLUE", OWNER_NEUTRAL: "PROP_FLAG_NEUTRAL", OWNER_MOBS: "PROP_FLAG_MOBS"
 }
@@ -136,10 +132,11 @@ func mark_start_castle(id: int, home_owner := 0) -> void:
 		_placed[id]["home_owner"] = home_owner if home_owner > 0 else _placed[id]["owner"]
 
 
-func remove(id: int) -> bool:
+func remove(id: int, publish := true) -> bool:
 	if not _placed.has(id) or _placed[id].get("start_castle", false):
 		return false
 	var cells: Array[Vector2i] = _footprints[id]
+	RuinedSites.for_map(_map).forget_placement(id)
 	_placed.erase(id)
 	_art.erase(id)
 	if _production_sprites.has(id):
@@ -149,7 +146,7 @@ func remove(id: int) -> bool:
 	_map.mine_production.remove_mine(id)
 	_map.sawmill_production.remove_sawmill(id)
 	_footprints.erase(id)
-	if _flags.erase(id):
+	if _flags.erase(id) and publish:
 		flags_removed.emit()
 	var marker := _markers.get(id) as Sprite2D
 	if is_instance_valid(marker):
@@ -167,8 +164,9 @@ func remove(id: int) -> bool:
 			_map.repaint_ground_cell(cell)
 		_map.invalidate_painted_cell(cell)
 		bounds = bounds.expand(cell)
-	_map._walls.resolve()
-	_map.ground_changed.emit(bounds)
+	if publish:
+		_map._walls.resolve()
+		_map.ground_changed.emit(bounds)
 	return true
 
 
@@ -295,11 +293,7 @@ func can_place(
 
 
 func place(structure: Structure, anchor_cell: Vector2i, owner: int, quarter_turns: int = 0) -> int:
-	## Write `structure` with its anchor on `anchor_cell` for peer `owner`:
-	## ground cells, then object cells. Auto walls and tower rings are solved
-	## with every other wall (an `open` gate drawn open). The owner's flag
-	## colour is applied. Plants, decor and stumps under it are removed.
-	## Returns the placement ID, or -1 if the footprint is refused.
+	## Returns the placement ID, or -1 if its footprint is refused.
 	if not can_place(structure, anchor_cell, quarter_turns).is_empty():
 		return -1
 	return _write(structure, anchor_cell, owner, quarter_turns)
@@ -310,12 +304,13 @@ func place_from_host(
 	anchor_cell: Vector2i,
 	owner: int,
 	quarter_turns: int = 0,
-	placement_id: int = 0
+	placement_id: int = 0,
+	publish := true
 ) -> int:
 	## Apply a host-approved footprint without the local multiplayer gate.
 	if not can_place(structure, anchor_cell, quarter_turns, true).is_empty():
 		return -1
-	return _write(structure, anchor_cell, owner, quarter_turns, placement_id)
+	return _write(structure, anchor_cell, owner, quarter_turns, placement_id, publish)
 
 
 func to_sync(include_identity := false) -> Array:
@@ -371,7 +366,8 @@ func _write(
 	anchor_cell: Vector2i,
 	owner: int,
 	quarter_turns: int,
-	placement_id: int = 0
+	placement_id: int = 0,
+	publish := true
 ) -> int:
 	var id := placement_id if placement_id > 0 else _next_id
 	_next_id = maxi(_next_id, id + 1)
@@ -431,8 +427,9 @@ func _write(
 		_flags[id] = flags
 	if not is_mine and not is_sawmill:
 		_FootprintOrientation.sync_sprite(_map, _markers, id, anchor_cell, turns)
-	_map._walls.resolve()
-	_map.ground_changed.emit(Rect2i(anchor_cell - placed.anchor, placed.size))
+	if publish:
+		_map._walls.resolve()
+		_map.ground_changed.emit(Rect2i(anchor_cell - placed.anchor, placed.size))
 	return id
 
 
@@ -468,7 +465,7 @@ func owner_of(id: int) -> int:
 	return _placed[id]["owner"] if _placed.has(id) else 0
 
 
-func set_owner(id: int, owner: int) -> void:
+func set_owner(id: int, owner: int, publish := true) -> void:
 	## Hand placement `id` to `owner` (a captured tower, #274).
 	if not _placed.has(id):
 		return
@@ -482,7 +479,7 @@ func set_owner(id: int, owner: int) -> void:
 		_map._predict_cache.erase(cell)
 		if _map.get_cell_source_id(1, cell) != -1:
 			paint_object(cell)
-	if _placed[id].has("hp"):
+	if publish and _placed[id].has("hp"):
 		health_display_changed.emit()
 
 

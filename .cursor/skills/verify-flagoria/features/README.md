@@ -165,6 +165,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Biome overlay](./biome-overlay.md) — F3 shows the biome, tile coordinates and distance to the edge where the world is bounded.
 - [Starting castle](./start-castle.md)
 - [Early ruins](./early-ruins.md)
+- [Abandoned citadels](./abandoned-citadels.md)
 - [Castle elevation](./castle-lineup.md)
 - [Cities](./cities.md)
 - [Tower capture](./tower-capture.md)

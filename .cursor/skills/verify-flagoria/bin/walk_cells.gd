@@ -4,6 +4,24 @@ extends RefCounted
 const DIRECTIONS := [["ui_left", "ui_right"], ["ui_up", "ui_down"]]
 
 
+static func follow(tree: SceneTree, map: TileMap, hero: CharacterBody2D, cell: Vector2i) -> bool:
+	var feet := hero.get_node("CollisionShape2D") as Node2D
+	var start := map.local_to_map(map.to_local(feet.global_position))
+	var path := route(map, start, cell, int(str(hero.name)))
+	if path.is_empty():
+		return false
+	var i := 1
+	while i < path.size():
+		var direction := path[i] - path[i - 1]
+		var last := i
+		while last + 1 < path.size() and last - i < 8 and path[last + 1] - path[last] == direction:
+			last += 1
+		if not await walk(tree, map, hero, path[last]):
+			return false
+		i = last + 1
+	return true
+
+
 static func walk(tree: SceneTree, map: TileMap, hero: CharacterBody2D, cell: Vector2i) -> bool:
 	var feet := hero.get_node("CollisionShape2D") as CollisionShape2D
 	var target := map.to_global(map.map_to_local(cell))

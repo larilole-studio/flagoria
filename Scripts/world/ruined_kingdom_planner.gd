@@ -25,7 +25,8 @@ static func plan(
 	spawn: Vector2i,
 	enabled := false,
 	opening_cells: Array[Vector2i] = [],
-	shells_only := false
+	shells_only := false,
+	upright := false
 ) -> Dictionary:
 	## Pass the resolved map seeds and reserve any opening homes or alternate spawn cells.
 	var sites: Array[Dictionary] = []
@@ -78,7 +79,7 @@ static func plan(
 				if remaining[tier] == 0:
 					continue
 				for variant in 4:
-					var turns := 0 if shells_only else posmod(rotation + variant, 4)
+					var turns := 0 if shells_only or upright else posmod(rotation + variant, 4)
 					var center := anchor + _turn(Vector2i(3, -2) * (variant % 2), turns)
 					var layout_half := _layout_half(tier, half, variant)
 					var plot_half := _turn(layout_half, turns).abs()
