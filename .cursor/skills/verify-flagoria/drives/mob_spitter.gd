@@ -41,8 +41,8 @@ func _watch_hit(health: PlayerHealth) -> bool:
 	):
 		return _fail("spitter: no clear view of the projectile in flight")
 	await snapshot("spit-in-flight")
-	if not await wait_until(func() -> bool: return health.health == before - 1, 4.5):
-		return _fail("spitter: projectile did not take a half-heart")
+	if not await wait_until(func() -> bool: return health.health == before - 2, 4.5):
+		return _fail("spitter: early projectile did not take one heart")
 	await snapshot("spit-hit")
 	return true
 

@@ -3,7 +3,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 
 func _test_mob_contact() -> int:
-	## Touching a mob costs a living player CONTACT_DAMAGE half-hearts; the
+	## Touching a mob costs a living player two half-hearts at the start of a match; the
 	## player's invulnerability spaces out repeat hits; the mob pauses after a
 	## hit; dead players take no damage and are not chased.
 	print("-- test_mob_contact")
@@ -35,7 +35,7 @@ func _test_mob_contact() -> int:
 	# Touching: one hit, then the mob stands still for 0.6 seconds.
 	player.position = mob.position
 	mob.think(dt)
-	if health.health != full - Mob.CONTACT_DAMAGE:
+	if health.health != full - 2:
 		printerr("FAIL mob_contact touch left health at %s of %s" % [health.health, full])
 		fail += 1
 	player.position = mob.position + Vector2(0, 40)
@@ -55,14 +55,14 @@ func _test_mob_contact() -> int:
 		health.advance(dt)
 		mob.think(dt)
 		player.position = mob.position
-	if health.health != full - Mob.CONTACT_DAMAGE:
+	if health.health != full - 2:
 		printerr("FAIL mob_contact hit again during invulnerability (health %s)" % health.health)
 		fail += 1
 	for tick in range(int(health.invulnerable_time / dt) + 2):
 		health.advance(dt)
 		mob.think(dt)
 		player.position = mob.position
-	if health.health != full - 2 * Mob.CONTACT_DAMAGE:
+	if health.health != full - 4:
 		printerr("FAIL mob_contact no second hit after invulnerability (health %s)" % health.health)
 		fail += 1
 	# Dead: no damage, no chase.
@@ -131,7 +131,7 @@ func _test_mob_contact_two_players() -> int:
 			player.position = mob.position
 			player.velocity = Vector2.ZERO
 			await process_frame
-		if health.health != full - Mob.CONTACT_DAMAGE:
+		if health.health != full - 2:
 			printerr(
 				(
 					"FAIL mob_contact_two_players client health %s of %s after touching %s"

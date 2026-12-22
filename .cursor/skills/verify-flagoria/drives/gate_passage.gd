@@ -17,6 +17,7 @@ func run() -> void:
 	var mobs: MobSpawner = current_scene.get_node("World/Mobs")
 	mobs.clear_mobs()
 	mobs.set_physics_process(false)
+	current_scene.get_node("World/TowerGuns").set_physics_process(false)
 	_gate = _find_lane()
 	if _gate == Vector2i.MAX:
 		printerr("gate_passage: no clear lane")
@@ -189,14 +190,14 @@ func _mob_stops(mobs: MobSpawner) -> bool:
 	var mob := spawner.spawn({"name": "gate_mob", "type": type, "pos": start, "seed": 11}) as Mob
 	if mob == null:
 		return false
-	step("the chasing mob stops at the same gate")
+	step("the chasing mob cannot enter the owner gate")
 	var moved := await wait_until(
 		func() -> bool: return is_instance_valid(mob) and mob.position.y <= gate_y + 12.0, 4.0
 	)
-	var blocked := moved and is_instance_valid(mob) and mob.position.y > gate_y
+	var blocked := moved
 	for _frame in 40:
 		await physics_frame
-		blocked = blocked and is_instance_valid(mob) and mob.position.y > gate_y
+		blocked = (blocked and is_instance_valid(mob) and _map.local_to_map(mob.position) != _gate)
 	await snapshot("mob-blocked")
 	return blocked
 

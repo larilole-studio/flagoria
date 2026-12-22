@@ -8,7 +8,6 @@ const SCAN_INTERVAL := 0.2
 const RETURN_STOP := 1.0
 const DETOUR_RADIUS := 8
 const DETOUR_RETRY := 0.3
-const CARDINAL_STEPS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT]
 const FORMATION_BLUE := {
 	1: preload("res://art/soldiers/soldier_sheet.png"),
 	5: preload("res://art/soldiers/squad_5.png"),
@@ -265,7 +264,7 @@ func _walk_order(goal: Vector2, delta: float, stop: float, target_id: int = 0) -
 		if _tree_blocks(at) if target_id == 0 else not can_stand_at(at):
 			_detour_retry_left = DETOUR_RETRY
 			_detour_goal = goal
-			_find_detour(goal)
+			_detour = MobChase.detour_to(self, goal, DETOUR_RADIUS)
 	return not _detour.is_empty()
 
 
@@ -278,46 +277,6 @@ func _tree_blocks(at: Vector2) -> bool:
 		if _world.has_tree(cell, true) and not _world.predicted_clear(cell):
 			return true
 	return false
-
-
-func _find_detour(goal: Vector2) -> void:
-	# Try a bounded grid around the blocked position. Each waypoint uses
-	# the same feet clearance and the same movement step as a direct walk.
-	var start := _world.local_to_map(_world.to_local(global_position))
-	var target := _world.local_to_map(_world.to_local(goal))
-	var frontier: Array[Vector2i] = [start]
-	var came_from: Dictionary[Vector2i, Vector2i] = {start: start}
-	var closest := start
-	var best := global_position.distance_squared_to(goal)
-	var cursor := 0
-	while cursor < frontier.size():
-		var cell := frontier[cursor]
-		cursor += 1
-		var distance := _cell_point(cell).distance_squared_to(goal)
-		if distance < best:
-			closest = cell
-			best = distance
-		if cell == target:
-			break
-		for step_dir: Vector2i in CARDINAL_STEPS:
-			var next := cell + step_dir
-			var offset := (next - start).abs()
-			if maxi(offset.x, offset.y) > DETOUR_RADIUS or came_from.has(next):
-				continue
-			if can_stand_at(_cell_point(next)):
-				came_from[next] = cell
-				frontier.append(next)
-	if closest == start:
-		return
-	while closest != start:
-		_detour.append(_cell_point(closest))
-		closest = came_from[closest]
-	_detour.append(_cell_point(start))
-	_detour.reverse()
-
-
-func _cell_point(cell: Vector2i) -> Vector2:
-	return _world.to_global(_world.map_to_local(cell))
 
 
 func _step_command(delta: float) -> void:
