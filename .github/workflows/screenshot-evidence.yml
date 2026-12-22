@@ -1,0 +1,29 @@
+name: screenshot-evidence
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, labeled, unlabeled, reopened]
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: screenshot-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  screenshot:
+    name: Screenshot evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test screenshot evidence rules
+        run: python3 tools/screenshot_gate_test.py
+      - name: Check PR description
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/screenshot_gate.py
