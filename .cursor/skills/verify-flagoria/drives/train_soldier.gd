@@ -58,8 +58,7 @@ func run() -> void:
 	await snapshot("train-hidden-far")
 
 	step("walk up to the gate with too little stone")
-	var feet := hero().get_node("CollisionShape2D") as CollisionShape2D
-	var start := map.local_to_map(map.to_local(feet.global_position))
+	var start := WalkCells.cell_at(map, hero() as CharacterBody2D)
 	var route := WalkCells.route(map, start, anchor + Vector2i(1, 1), peer)
 	if (
 		route.is_empty()
