@@ -60,11 +60,18 @@ func run() -> void:
 	var player := hero() as CharacterBody2D
 	var start := map.local_to_map(map.to_local(player.global_position))
 	var route := WalkCells.route(map, start, anchor + Vector2i(1, 1), peer)
-	if route.is_empty() or not await _walk_route(map, route):
+	if (
+		route.is_empty()
+		or not await WalkCells.walk(self, map, player, start)
+		or not await _walk_route(map, route)
+	):
 		printerr("train_soldier: could not walk to the gate")
 		done(false)
 		return
 	var shortages_ok := await _check_shortage(train, inventory, requests, "stone", "Short 4")
+	if not shortages_ok or not await _check_dismissal(map, anchor):
+		done(false)
+		return
 	inventory.spend(Inventory.WOOD, 13)
 	shortages_ok = (
 		await _check_shortage(train, inventory, requests, "both", "Short 1 + 4") and shortages_ok
@@ -113,10 +120,43 @@ func _check_shortage(
 	return true
 
 
+func _check_dismissal(map: TileMap, anchor: Vector2i) -> bool:
+	var popup: WorldTooltip = current_scene.get_node(TRAIN_POPUP)
+	var before := hero().global_position
+	var outside := (
+		root.get_final_transform() * (root.get_visible_rect().get_center() + Vector2(90, 0))
+	)
+	var gate := to_window(map, map.map_to_local(anchor))
+	for mouse in [true, false]:
+		var pointer := "click" if mouse else "tap"
+		step(pointer + " the map outside Train while staying at the gate")
+		await _press_at(outside, mouse)
+		if popup.is_visible_in_tree() or not hero().global_position.is_equal_approx(before):
+			printerr("train_soldier: outside ", pointer, " did not dismiss Train in place")
+			return false
+		await snapshot("train-dismissed-" + pointer)
+		step(pointer + " the barracks to reopen Train")
+		await _press_at(gate, mouse)
+		if not popup.is_visible_in_tree() or not hero().global_position.is_equal_approx(before):
+			printerr("train_soldier: barracks ", pointer, " did not reopen Train in place")
+			return false
+		await snapshot("train-reopened-" + pointer)
+	return true
+
+
 func _touch(control: Control) -> void:
-	var at := to_window(control, control.size / 2.0)
+	await _press_at(to_window(control, control.size / 2.0), false)
+
+
+func _press_at(at: Vector2, mouse: bool) -> void:
 	for pressed in [true, false]:
-		var event := InputEventScreenTouch.new()
+		var event: InputEvent
+		if mouse:
+			event = InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.global_position = at
+		else:
+			event = InputEventScreenTouch.new()
 		event.position = at
 		event.pressed = pressed
 		Input.parse_input_event(event)

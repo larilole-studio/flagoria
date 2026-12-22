@@ -36,24 +36,11 @@ const TOWER_RED := preload("res://art/structures/tower_red.png")
 const TOWER_NEUTRAL := preload("res://art/structures/tower_neutral.png")
 const TOWER_MOBS := preload("res://art/structures/tower_mobs.png")
 
+const OwnerCloth := preload("res://Scripts/mechanics/structures/structure_owner_cloth.gd")
+
 const MINE_BADGE := Vector2(6, 7)
 const MILL_BADGE := Vector2(11, 12)
 const TOWER_BADGE := Vector2(17, 34)
-const BADGE_ROWS := [
-	".IIIIIIII.",
-	"ILLLLLLDDI",
-	"ILLLLLLDDI",
-	"ILLLLLLDDI",
-	"ILLLLLLDDI",
-	"ILLLLLLDDI",
-	"ILLLLIDDDI",
-	"ILLLI.IDDI",
-	"ILII...IDI",
-	".I......I.",
-]
-
-static var _badge_textures: Dictionary[bool, Texture2D] = {}
-
 var _map: TileMap
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
@@ -61,6 +48,7 @@ var _castles: Dictionary[int, Sprite2D] = {}
 var _production: Dictionary[int, Dictionary] = {}
 var _attachments: Dictionary[int, Node2D] = {}
 var _wall_joins: Dictionary[int, Array] = {}
+var _presentations: Dictionary[int, Array] = {}
 
 
 func _init(map: TileMap) -> void:
@@ -140,62 +128,45 @@ func attach_production(id: int, kind: String, owner: int, sprite: AnimatedSprite
 	var shadows := GroundShadows.for_map(_map)
 	if shadows != null:
 		shadows.place_sprite(id, sprite, source.resource_path, sprite.offset)
-	_update_badge(id, kind, owner, sprite)
-
-
-func _update_badge(id: int, kind: String, owner: int, production: AnimatedSprite2D) -> void:
-	var sprite: Node2D
-	var mount: Vector2
-	if production != null:
-		sprite = production
-		mount = production.offset + (MINE_BADGE if kind == "mine" else MILL_BADGE)
-	elif kind == TOWER:
-		sprite = _sprites.get(id)
-		mount = TOWER_BADGE
-	else:
-		return
-	var badge := sprite.get_node_or_null("TeamClothBadge") as Sprite2D
-	if owner <= 0:
-		if badge != null:
-			badge.hide()
-		return
-	if badge == null:
-		badge = Sprite2D.new()
-		badge.name = "TeamClothBadge"
-		badge.centered = false
-		badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		badge.position = mount
-		sprite.add_child(badge)
-	badge.texture = _badge_texture(owner == 1)
-	badge.show()
-
-
-static func _badge_texture(blue: bool) -> Texture2D:
-	if not _badge_textures.has(blue):
-		var palette := {
-			"I": Color("#2a2238"),
-			"L": Color("#3b6fe0") if blue else Color("#e04a4a"),
-			"D": Color("#26439a") if blue else Color("#992e3e"),
-		}
-		var image := Image.create_empty(10, BADGE_ROWS.size(), false, Image.FORMAT_RGBA8)
-		for y in BADGE_ROWS.size():
-			var row: String = BADGE_ROWS[y]
-			for x in row.length():
-				if row[x] in palette:
-					image.set_pixel(x, y, palette[row[x]])
-		_badge_textures[blue] = ImageTexture.create_from_image(image)
-	return _badge_textures[blue]
+	update_owner(id, owner, kind, sprite)
 
 
 func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2D = null) -> void:
-	_update_badge(id, kind, owner, production)
-	if not _sprites.has(id):
+	if not _sprites.has(id) and production == null:
+		return
+	var sessions := PlayerAppearance.sessions_for(_map)
+	if sessions != null and not sessions.appearances_changed.is_connected(_refresh_appearances):
+		sessions.appearances_changed.connect(_refresh_appearances)
+	_presentations[id] = [owner, kind, production]
+	_apply_appearance(id, owner, kind, production)
+
+
+func _refresh_appearances() -> void:
+	for id in _presentations:
+		var placement := _presentations[id]
+		_apply_appearance(id, placement[0], placement[1], placement[2])
+
+
+func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSprite2D) -> void:
+	var appearance := PlayerAppearance.for_node(_map, owner)
+	if production != null:
+		var mount := production.offset + (MINE_BADGE if kind == "mine" else MILL_BADGE)
+		OwnerCloth.update_badge(kind, appearance, production, mount)
 		return
 	var sprite := _sprites[id]
-	sprite.texture = tower_texture(owner) if DefenseStats.TYPES.has(kind) else castle_texture(owner)
+	OwnerCloth.update_badge(kind, appearance, sprite, TOWER_BADGE)
+	var color: String = appearance.get("color", "")
+	var art_owner := owner if owner <= 0 else (2 if color == "red" else 1)
+	var texture := (
+		tower_texture(art_owner) if DefenseStats.TYPES.has(kind) else castle_texture(art_owner)
+	)
+	sprite.material = OwnerCloth.material_for(color)
+	if sprite.texture == texture:
+		return
+	sprite.texture = texture
 	var shadows := GroundShadows.for_map(_map)
 	if shadows != null:
-		shadows.place_sprite(id, sprite, sprite.texture.resource_path)
+		shadows.place_sprite(id, sprite, texture.resource_path)
 
 
 static func castle_texture(owner: int) -> Texture2D:
@@ -452,6 +423,7 @@ func erase(id: int) -> void:
 		shadows.erase_sprite(id)
 	_erase_attachment(id)
 	_wall_joins.erase(id)
+	_presentations.erase(id)
 	_production.erase(id)
 	_tower_origins.erase(id)
 	_castles.erase(id)

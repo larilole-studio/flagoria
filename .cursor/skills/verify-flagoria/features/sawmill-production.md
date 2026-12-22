@@ -49,9 +49,17 @@ automatically. Each completed cycle credits the owner directly.
 
 ## Sawmill levels
 
-Tap a nearby sawmill to see its level, output per minute, and the next upgrade's price and increase. Level 2 costs 20 wood and 10 stone, and Level 3 costs 40 wood and 20 stone. They pay two and three times the base output. The host charges the purchase and shares the level with peers. Legacy sawmills begin at Level 1, and upgrades survive save and reload.
+Tap a nearby sawmill to see its level, output per minute, and the next
+upgrade's price and increase. Levels 1 through 4 pay 12, 24, 36 and 48 wood
+per minute. Level 2 costs 20 wood and 10 stone, Level 3 costs 40 wood and
+20 stone, and Level 4 costs 60 wood and 30 stone. The host charges the
+purchase and shares the level with peers. Legacy sawmills begin at Level 1,
+and upgrades survive save and reload.
 
 The sawmill production drive opens the menu, buys Level 2, and captures `sawmill-level-one` and `sawmill-level-two`. The save test restores an upgraded join snapshot, saves it again, and verifies the level and increased payout after reload.
+
+`test_production_level_balance` checks the default rates and cap for both
+producers through the public balance API (under 1 second in verify).
 
 The menu pairs HUD resource icons with the numeric upgrade price and production rates.
 

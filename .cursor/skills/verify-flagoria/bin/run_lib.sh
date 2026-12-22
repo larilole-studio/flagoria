@@ -4,7 +4,7 @@
 # and XDG_DATA_HOME is the run's scratch dir; for "xvfb-run" and "verify"
 # <path> is an argument of the command line.
 SKILL="${ROOT}/.cursor/skills/verify-flagoria"
-RUN_ROOT="${SKILL}/.run"
+RUN_ROOT="${VERIFY_RUN_PARENT:-${SKILL}}/.run"
 PIDS="${RUN_ROOT}/pids"
 # Per-run evidence, kept through cleanup (artifacts/out/ is gitignored).
 EVIDENCE_ROOT="${SKILL}/artifacts/out/runs"

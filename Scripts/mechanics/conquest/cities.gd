@@ -16,7 +16,6 @@ const STEPS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1),
 const CHECK_FRAMES := 15
 const MAX_FLOOD := 8000
 const TINT := {
-	1: Color(0.23, 0.44, 0.88, 0.35),
 	StructurePlacer.OWNER_MOBS: Color(0.61, 0.33, 0.77, 0.35),
 	StructurePlacer.OWNER_NEUTRAL: Color(0.55, 0.55, 0.6, 0.35),
 }
@@ -28,6 +27,7 @@ const TILE_SIZE := Vector2(16, 16)
 ## tower id -> {"walls": Dictionary cell->true, "interior": Dictionary cell->true}
 var cities: Dictionary = {}
 var _stone_trim_cells := {}
+var _trim_by_color := {"blue": TRIM_BLUE, "red": TRIM_RED}
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 var _frames := 0
 var _stamp := 0
@@ -35,6 +35,9 @@ var _stamp := 0
 
 func _ready() -> void:
 	z_index = 9  # under capture bars (10), over walls
+	var sessions := PlayerAppearance.sessions_for(self)
+	if sessions != null:
+		sessions.appearances_changed.connect(queue_redraw)
 	for tile_name: String in TileCatalog.TILES:
 		if tile_name.begins_with("WALL_") or tile_name.begins_with("ARCHER_POST_STONE_"):
 			_stone_trim_cells[TileCatalog.TILES[tile_name]["atlas"]] = true
@@ -238,6 +241,21 @@ func _cities_differ(a: Dictionary, b: Dictionary) -> bool:
 	return false
 
 
+func _trim_atlas(color: String) -> Texture2D:
+	if not _trim_by_color.has(color):
+		# The blue atlas contains only the dark and base bands on transparent pixels.
+		var image := TRIM_BLUE.get_image()
+		var dark: Color = PlayerAppearance.cloth("blue")[0]
+		var ramp := PlayerAppearance.cloth(color)
+		for y in image.get_height():
+			for x in image.get_width():
+				var pixel := image.get_pixel(x, y)
+				if pixel.a > 0:
+					image.set_pixel(x, y, ramp[0] if pixel.is_equal_approx(dark) else ramp[1])
+		_trim_by_color[color] = ImageTexture.create_from_image(image)
+	return _trim_by_color[color]
+
+
 func _draw() -> void:
 	if _map == null:
 		return
@@ -245,7 +263,11 @@ func _draw() -> void:
 	for id: int in cities:
 		var owner: int = placed.get(id, {}).get("owner", 0)
 		var colour: Color = TINT.get(owner, TINT_OTHER)
-		var trim := TRIM_BLUE if owner == 1 else TRIM_RED
+		var trim: Texture2D
+		if owner > 0:
+			var color: String = PlayerAppearance.for_node(self, owner)["color"]
+			trim = _trim_atlas(color)
+			colour = Color(PlayerAppearance.cloth(color)[1], 0.35)
 		var walls: Dictionary = cities[id]["walls"]
 		for cell: Vector2i in walls:
 			if _map.get_cell_alternative_tile(1, cell) == StructurePlacer.INVISIBLE_COLLISION_TILE:

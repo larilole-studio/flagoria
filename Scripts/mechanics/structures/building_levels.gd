@@ -7,13 +7,13 @@ const TOWER_COSTS := [Vector2i(10, 8), Vector2i(20, 16)]
 const PROFILES := {
 	"mine":
 	{
-		"costs": [Vector2i(25, 15), Vector2i(45, 25)],
+		"costs": [Vector2i(25, 15), Vector2i(45, 25), Vector2i(65, 35)],
 		"cycle": &"mine.cycle_seconds",
 		"output": &"mine.stone_per_cycle",
 	},
 	"sawmill":
 	{
-		"costs": [Vector2i(20, 10), Vector2i(40, 20)],
+		"costs": [Vector2i(20, 10), Vector2i(40, 20), Vector2i(60, 30)],
 		"cycle": &"sawmill.cycle_seconds",
 		"output": &"sawmill.wood_per_cycle",
 	},

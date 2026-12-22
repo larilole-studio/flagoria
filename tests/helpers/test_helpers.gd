@@ -798,7 +798,7 @@ static func mark_host_listening(out_path: String) -> void:
 	_write_mark(_host_listen_path(out_path))
 
 
-static func join_when_host_listening(main, port: int, out_path: String) -> void:
+static func join_when_host_listening(main, port: int, out_path: String, appearance := {}) -> void:
 	## Dial after a probe host in this directory has marked, or once when no
 	## probe host arms. A dial nobody answers still fails on that try.
 	var listen := _host_listen_path(out_path)
@@ -811,7 +811,7 @@ static func join_when_host_listening(main, port: int, out_path: String) -> void:
 				await main.get_tree().process_frame
 			break
 		if Time.get_ticks_msec() >= grace:
-			var result := await _dial_and_wait(main, port, 4000)
+			var result := await _dial_and_wait(main, port, 4000, appearance)
 			if result == "ok" and not FileAccess.file_exists(pending):
 				return
 			if result == "ok":
@@ -820,10 +820,10 @@ static func join_when_host_listening(main, port: int, out_path: String) -> void:
 				await main.get_tree().process_frame
 			break
 		await main.get_tree().process_frame
-	await _dial_and_wait(main, port, 4000)
+	await _dial_and_wait(main, port, 4000, appearance)
 
 
-static func _dial_and_wait(main, port: int, budget_ms: int) -> String:
+static func _dial_and_wait(main, port: int, budget_ms: int, appearance: Dictionary) -> String:
 	var mp = main.multiplayer
 	var state := {"v": ""}
 	var on_ok := func() -> void:
@@ -837,7 +837,7 @@ static func _dial_and_wait(main, port: int, budget_ms: int) -> String:
 	var menu = main.get_node_or_null("CanvasLayer2/MainMenu")
 	if menu:
 		menu.hide()
-	main.add_player_joined(port)
+	main.add_player_joined(port, appearance)
 	var budget := WaitBudget.new(budget_ms)
 	while budget.has_time() and state.v == "":
 		await main.get_tree().process_frame

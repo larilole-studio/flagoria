@@ -49,7 +49,7 @@ func open_game(hosting: bool) -> Node:
 	return current_scene
 
 
-func fund_fixture(main: Node, amount: Vector2i) -> void:
+func fund_fixture(main: Node, amount: Vector2i) -> bool:
 	# The test runner shares a scratch directory with its host.
 	if not main.multiplayer.is_server():
 		var path := FixtureCredit.credit_path(
@@ -58,7 +58,7 @@ func fund_fixture(main: Node, amount: Vector2i) -> void:
 		var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 		if file == null:
 			push_error("could not write fixture credit")
-			return
+			return false
 		file.store_32(amount.x)
 		file.store_32(amount.y)
 		file.close()
@@ -70,8 +70,9 @@ func fund_fixture(main: Node, amount: Vector2i) -> void:
 			)
 		):
 			push_error("host did not record fixture credit")
-			return
+			return false
 	BuildCosts.credit(main.get_node("Inventory"), amount)
+	return true
 
 
 func host_game(main, params: MapGenParams) -> Error:
