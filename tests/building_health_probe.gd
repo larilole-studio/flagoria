@@ -5,7 +5,8 @@ const WorldMap := preload("res://Scripts/world/TileMap.gd")
 const TOWER := Vector2i(-2, -32)
 const HOST_MARK := Vector2(88, -472)
 const CLIENT_MARK := Vector2(-24, -488)
-const RAID_CLIENT_MARK := Vector2(-24, -392)
+const RAID_HOST_MARK := Vector2(152, -472)
+const RAID_CLIENT_MARK := Vector2(-24, -336)
 const RAIDER := "tower_raid_probe"
 
 var _command := ""
@@ -60,7 +61,10 @@ func _run() -> void:
 		var ready: bool = main.world_params != null and me != null
 		if ready and not watch:
 			me.set_physics_process(false)
-			me.position = HOST_MARK if host else (RAID_CLIENT_MARK if _raid else CLIENT_MARK)
+			if host:
+				me.position = RAID_HOST_MARK if _raid else HOST_MARK
+			else:
+				me.position = RAID_CLIENT_MARK if _raid else CLIENT_MARK
 			var path := probe_out + ".attack"
 			var command := (
 				FileAccess.get_file_as_string(path).strip_edges()
@@ -103,7 +107,10 @@ func _start_raid(main: Node, map: WorldMap, id: int) -> void:
 	var at := Vector2.INF
 	for direction: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2.RIGHT]:
 		var target := centre + direction * 32.0
-		if target.distance_to(HOST_MARK) <= 80.0 or target.distance_to(RAID_CLIENT_MARK) <= 80.0:
+		if (
+			target.distance_to(RAID_HOST_MARK) <= 112.0
+			or target.distance_to(RAID_CLIENT_MARK) <= 112.0
+		):
 			continue
 		if (
 			WorldCellQueries.position_on_land(map, target, false)

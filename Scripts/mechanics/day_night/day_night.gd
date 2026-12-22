@@ -68,6 +68,8 @@ const PHASE_HOLD := {
 
 ## Seconds into the cycle, in [0, CYCLE_SECONDS).
 var elapsed := 0.0
+## Host-only match age, independent of tint, phase seeks and cycle wraps.
+var match_seconds := 0.0
 ## Map Settings switch. Off keeps the tint at day.
 var enabled := true
 ## True once this peer has the host clock (the host itself, or a received sync).
@@ -96,11 +98,12 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 
 
-func begin(params: MapGenParams, at: float) -> void:
+func begin(params: MapGenParams, at: float, match_at := 0.0) -> void:
 	## A match is starting. `at` is the saved elapsed time, or 0 for a new
 	## world and for an older save that has no clock.
 	enabled = params.day_night_cycle
 	elapsed = cycle_wrap(at)
+	match_seconds = match_at
 	_running = true
 	_following = false
 	synced = true
@@ -116,6 +119,7 @@ func stop() -> void:
 	synced = false
 	enabled = true
 	elapsed = 0.0
+	match_seconds = 0.0
 	_pending_peers.clear()
 	_apply_tint()
 
@@ -179,6 +183,8 @@ func report() -> Dictionary:
 func _process(delta: float) -> void:
 	if not _running:
 		return
+	if multiplayer.is_server() and not _following:
+		match_seconds += delta
 	if _hosting():
 		tick(delta)
 		_flush_pending()

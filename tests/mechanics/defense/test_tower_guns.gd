@@ -423,3 +423,49 @@ func _test_tower_guns() -> int:
 	if fail == 0:
 		print("PASS test_tower_guns")
 	return fail
+
+
+func _test_tower_ambient_kill_points() -> int:
+	print("-- test_tower_ambient_kill_points")
+	var t := _guns("tower_ambient_kill_points")
+	if t.is_empty():
+		return 1
+	_body(t, 1, t["dir"] * 8.0)
+	var mobs: MobSpawner = t["scene"].get_node("World/Mobs")
+	var points: Points = t["scene"].get_node("Points")
+	var guns: TowerGuns = t["guns"]
+	var settings = root.get_node("GameSettings")
+	var previous_damage: int = settings.tower_damage
+	settings.tower_damage = 3
+	var awards: Array[Vector2i] = []
+	points.total_changed.connect(
+		func(peer: int, _total: int, amount: int, reason: String) -> void:
+			if reason == "mob_kill":
+				awards.append(Vector2i(peer, amount))
+	)
+	var expected: Array[Vector2i] = []
+	var worth := {"slime": 5, "crab": 8, "piglet": 10, "spitter": 8}
+	var passed := true
+	for wave in 2:
+		mobs.run_ambient_tick()
+		var roster := mobs.mobs()
+		if roster.is_empty():
+			passed = false
+			break
+		var mob: Mob = roster.pop_front()
+		for other: Mob in roster:
+			other.queue_free()
+		mob.set_physics_process(false)
+		mob.global_position = t["centre"] + t["dir"] * 48.0
+		await physics_frame
+		guns.tick(2.0)
+		guns.tick(0.35)
+		expected.append(Vector2i(1, worth[mob.mob_type]))
+		passed = mob.state == Mob.State.DYING and passed
+		mobs.clear_mobs()
+	passed = passed and awards == expected
+	settings.tower_damage = previous_damage
+	t["scene"].queue_free()
+	if not passed:
+		printerr("FAIL tower_ambient_kill_points: awards %s, expected %s" % [awards, expected])
+	return 0 if passed else 1

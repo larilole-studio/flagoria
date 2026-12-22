@@ -75,7 +75,7 @@ static func _strike_defense(mob: Mob, delta: float) -> bool:
 	if not nearest.is_finite():
 		return false
 	if _ready_to_strike(mob, nearest, delta):
-		health.host_damage(id, 1, StructurePlacer.OWNER_MOBS)
+		health.host_damage(id, mob.attack_damage, StructurePlacer.OWNER_MOBS)
 	return true
 
 
