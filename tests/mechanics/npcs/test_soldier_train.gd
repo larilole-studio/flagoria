@@ -90,15 +90,16 @@ func _test_soldier_train() -> int:
 		scene.queue_free()
 		await process_frame
 		return fail + 1
-	requests.advance(3.75)
-	if not requests.soldiers().is_empty():
-		printerr("FAIL soldier_train: soldier spawned before four seconds")
+	# Binary fractions keep the two advances exact, with no physics frame between them.
+	requests.advance(3.984375)
+	if requests.pending_job_count() != 1 or not requests.soldiers().is_empty():
+		printerr("FAIL soldier_train: expected one pending job just before four seconds")
 		fail += 1
-	requests.advance(0.25)
-	await process_frame
+	requests.advance(0.015625)
 	var troops := requests.soldiers()
 	if (
-		troops.size() != 1
+		requests.pending_job_count() != 0
+		or troops.size() != 1
 		or str(troops[0].name) != "soldier_%d_0" % peer
 		or troops[0].owner_peer != peer
 		or troops[0].order != "follow"
