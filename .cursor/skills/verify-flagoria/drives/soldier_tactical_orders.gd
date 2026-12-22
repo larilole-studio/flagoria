@@ -79,7 +79,16 @@ func _prepare_squad(requests: SoldierRequests, map: TileMap) -> Array[Vector2i]:
 	if not await wait_until(func() -> bool: return hero().velocity.is_zero_approx(), 3.0):
 		return []
 	var origin := map.local_to_map(map.to_local(hero().global_position))
-	var layout := _layout(map, origin)
+	var owner := get_multiplayer().get_unique_id()
+	var sight := float(Tuning.value(&"soldiers.sight_range"))
+	# Guard will leave its assigned position to engage threats in sight.
+	var layout := _layout(
+		map,
+		origin,
+		func(cell: Vector2i) -> bool:
+			var at := map.to_global(map.map_to_local(cell))
+			return SoldierTarget.at_point(map.get_parent(), at, owner, sight).is_empty()
+	)
 	if layout.is_empty() or not _fixture("squad", map, layout.slice(0, 2)):
 		printerr("tactical orders: could not place walkable fixture")
 		return []
@@ -87,9 +96,7 @@ func _prepare_squad(requests: SoldierRequests, map: TileMap) -> Array[Vector2i]:
 		printerr("tactical orders: no replicated squad")
 		return []
 	_squad.assign(requests.soldiers())
-	if not _squad.all(
-		func(unit: Soldier) -> bool: return unit.is_owned_alive(get_multiplayer().get_unique_id())
-	):
+	if not _squad.all(func(unit: Soldier) -> bool: return unit.is_owned_alive(owner)):
 		return []
 	return layout
 
@@ -165,6 +172,15 @@ func _guard(map: TileMap, field: Vector2i) -> bool:
 		field, func() -> void: await wait_until(func() -> bool: return _all_order("guard"), 2.0)
 	)
 	if not await wait_until(func() -> bool: return _at_destinations("guard"), 6.0):
+		for unit in _squad:
+			var enemy := SoldierTarget.at_point(
+				map.get_parent(),
+				unit.move_target,
+				unit.owner_peer,
+				Tuning.value(&"soldiers.sight_range")
+			)
+			if not enemy.is_empty():
+				printerr("tactical orders: hostile near Guard destination ", enemy["position"])
 		printerr(
 			"tactical orders: Guard at ",
 			field,
