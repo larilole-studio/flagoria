@@ -29,7 +29,8 @@ func run() -> void:
 	_stage_gate()
 	step("walk the owning hero across the gate")
 	await snapshot("owner-approaches")
-	var passed := await Walk.walk(self, _map, hero(), _gate + Vector2i.UP)
+	var north := _gate + Vector2i.UP
+	var passed := await Walk.walk(self, _map, hero(), north) and Walk.cell_at(_map, hero()) == north
 	await snapshot("owner-through" if passed else "owner-blocked")
 	if not passed or not await _mob_stops(mobs):
 		done(false)
@@ -77,8 +78,7 @@ func _find_lane() -> Vector2i:
 
 
 func _reach_approach() -> bool:
-	var feet := hero().get_node("CollisionShape2D") as CollisionShape2D
-	var start := _map.local_to_map(_map.to_local(feet.global_position))
+	var start := Walk.cell_at(_map, hero())
 	var path := Walk.route(_map, start, _gate + Vector2i.DOWN, 1)
 	for cell in path:
 		if not await Walk.walk(self, _map, hero(), cell):
@@ -166,11 +166,14 @@ func _command_soldier() -> bool:
 		return false
 	var destination := _gate + Vector2i(0, -2)
 	await tap_cell(destination)
-	var goal := _map.to_global(_map.map_to_local(destination))
 	if not await wait_until(
-		func() -> bool: return soldier.global_position.distance_to(goal) < 2, 5.0
+		func() -> bool:
+			return _map.local_to_map(_map.to_local(soldier.global_position)) == destination,
+		5.0
 	):
-		printerr("gate_passage: soldier stopped at ", soldier.global_position, ", goal ", goal)
+		printerr(
+			"gate_passage: soldier stopped at ", soldier.global_position, ", cell ", destination
+		)
 		return false
 	await snapshot("soldier-through")
 	soldier.queue_free()

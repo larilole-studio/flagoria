@@ -58,14 +58,14 @@ func run() -> void:
 
 	step("walk up to the gate with too little stone")
 	var player := hero() as CharacterBody2D
-	var start := map.local_to_map(map.to_local(player.global_position))
+	var start := WalkCells.cell_at(map, player)
 	var route := WalkCells.route(map, start, anchor + Vector2i(1, 1), peer)
 	if (
 		route.is_empty()
-		or not await WalkCells.walk(self, map, player, start)
 		or not await _walk_route(map, route)
+		or not await wait_until(train.is_visible_in_tree, 1.0)
 	):
-		printerr("train_soldier: could not walk to the gate")
+		printerr("train_soldier: Train did not appear at the gate")
 		done(false)
 		return
 	var shortages_ok := await _check_shortage(train, inventory, requests, "stone", "Short 4")
@@ -225,7 +225,7 @@ func _train_and_hold(
 
 
 func _check_scores_at_gate(map: TileMap, peer: int, gate: Vector2i, chip_hidden: Callable) -> bool:
-	var here := map.local_to_map(map.to_local(hero().global_position))
+	var here := WalkCells.cell_at(map, hero())
 	var gate_route := WalkCells.route(map, here, gate, peer)
 	if gate_route.is_empty() or not await _walk_route(map, gate_route):
 		printerr("train_soldier: could not return to the gate for the Scores check")
