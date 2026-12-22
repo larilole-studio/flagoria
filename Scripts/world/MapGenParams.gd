@@ -31,6 +31,8 @@ const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 @export_storage var cay_trees: bool = true
 # Saves without this flag keep their original stone placement.
 @export_storage var terrain_stones: bool = false
+# Fresh-world generation option. Saved worlds use their recorded placements.
+@export_storage var ruined_kingdoms: bool = false
 
 # Seeds (0 means "pick a random seed when applied", matching prior randi() behaviour)
 @export_group("Seeds")
@@ -284,6 +286,7 @@ func set_biome_size(choice: int) -> void:
 func duplicate_params() -> MapGenParams:
 	var copy = MapGenParams.new()
 	copy.from_dict(to_dict())
+	copy.ruined_kingdoms = ruined_kingdoms
 	return copy
 
 

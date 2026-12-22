@@ -4,6 +4,7 @@ Drive: drives/map_settings_random.gd
 Source: Scripts/ui/MapAdminPanel.gd
 Source: Scripts/world/MapGenParams.gd
 Source: Scripts/world/map_gen.gd
+Source: Scripts/world/ruined_kingdom_planner.gd
 
 Main Menu → **Worlds** → **Map Settings** opens the Map Generation panel. In a match, **Menu → Admin → Map Settings** opens the same panel with **Host with these** disabled.
 
@@ -22,6 +23,7 @@ Main Menu → **Worlds** → **Map Settings** opens the Map Generation panel. In
 - `-- test_map_settings_simple_choices` checks the common view, presets, and spawn-biome input. `-- test_map_settings_bottom_buttons_visible` checks the 480×270 layout. `-- test_map_settings_covers_params`, `-- test_map_settings_water_reopen`, `-- test_map_settings_number_pad_touch_tap`, `-- test_map_settings_number_pad_spin_boxes`, and `-- test_random_specs_panel_button` cover the raw controls.
 - `-- test_spawn_presets_and_starter_wood` hosts with all island sizes and named biomes, verifies wood for seeds 11, 42, and 99, and verifies a fallback grove on a map without natural wood. See [issue evidence](../../../../docs/evidence/map-settings-664/coverage.md) for the biome render results.
 - `-- test_random_specs_playable` covers the raw randomization ranges, and `-- test_random_seed_unchanged_by_specs_contract` covers seed-only randomization.
+- `-- test_ruin_planner_disabled` checks that the dormant fresh-world planner makes no map queries by default. `-- test_ruin_planner_seed_matrix` covers ordered proposals, plot and approach clearance, spacing, and chunk-paint independence through the planner API.
 
 During a match, Map Settings edits a draft. Preset buttons leave the clock alone.
 Back applies the clock switch through the host and saves the generation draft.
