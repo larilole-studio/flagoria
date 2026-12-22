@@ -125,11 +125,9 @@ Android build.
 
 ## In-game check: `tools/audio_check.gd`
 
-`tools/verify.sh` runs it, locally and in CI:
-
-```sh
-godot --headless --audio-driver Dummy --path . --script res://tools/audio_check.gd
-```
+Default local verification includes the mixer check. In CI it has its own
+step so a failing test suite still yields an audio result. To run it by itself
+from a fresh checkout, use `./tools/verify_audio.sh --import`.
 
 It resets the volumes to their defaults without saving, loads the real main
 and player scenes, and runs a timeline: idle, walk on
@@ -174,7 +172,10 @@ Outputs go to `artifacts/out/`. CI uploads them as the `audio-check`
 artifact.
 
 - `audio_check.wav`: the Master mix.
-- `audio_check_events.json`: the event log, step windows and failures.
+- `audio_check_events.json` contains the events, step windows and failures.
+  Silence failures include the peak mixer sample, the last source event,
+  process frames lasting at least 50 ms, and any dropped mixer frames.
+- `audio_check.log` contains the console output, including silence diagnostics.
 - `audio_check.png`: the waveform. Sound steps are green, silent windows are
   grey, and logged starts are red ticks.
 
