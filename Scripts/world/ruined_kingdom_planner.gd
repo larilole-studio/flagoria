@@ -21,13 +21,17 @@ const ABANDONED_HALVES := [Vector2i(8, 7), Vector2i(9, 7), Vector2i(9, 8)]
 
 
 static func plan(
-	map, params: MapGenParams, spawn: Vector2i, opening_cells: Array[Vector2i] = []
+	map,
+	params: MapGenParams,
+	spawn: Vector2i,
+	enabled := false,
+	opening_cells: Array[Vector2i] = []
 ) -> Dictionary:
 	## Pass the resolved map seeds and reserve any opening homes or alternate spawn cells.
 	var sites: Array[Dictionary] = []
 	var rejected := {}
 	var result := {"sites": sites, "probed": 0, "rejected": rejected}
-	if not params.ruined_kingdoms:
+	if not enabled:
 		return result
 
 	var extent := params.archipelago_world_extent
@@ -147,11 +151,10 @@ static func _anchors(
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var out: Array[Vector2i] = []
-	# Check the likely home component first. Then alternate the distance bands.
+	# Check the likely home component first.
 	for i in mini(32, home.size()):
 		out.append(_sample(home, rng))
-	# Use most of the budget near generated island centers, where the island
-	# falloff is gentler. Keep broad samples for land between the centers.
+	# Sample gentler island centers first and alternate distance bands.
 	_append_bands(out, near_islands, far_islands, rng, 320)
 	_append_bands(out, near, far, rng, ANCHOR_LIMIT)
 	while out.size() < ANCHOR_LIMIT and not home.is_empty():
@@ -431,8 +434,7 @@ static func _land_access(
 	var shore := false
 	var tried_bridges := 0
 	var expanded := 0
-	# Walk from the approach toward the home when nearby. A clear bank next
-	# to the sky gap also qualifies as a landing for the existing plank bridge.
+	# Prefer a route toward the home. A clear bridge landing also qualifies.
 	while not todo.is_empty() and expanded < ACCESS_BUDGET:
 		var cell: Vector2i = todo.pop_back()
 		expanded += 1

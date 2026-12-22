@@ -18,10 +18,10 @@ func _test_ruin_planner_disabled() -> int:
 	var params := MapGenParams.make_world_defaults()
 	# A null map makes any attempt to send a terrain query fail the test.
 	var result := Planner.plan(null, params, Vector2i.ZERO)
-	if result.sites.is_empty() and result.probed == 0 and result.rejected.is_empty():
-		return 0
-	printerr("FAIL ruined kingdoms: default planner queried the map")
-	return 1
+	if not result.sites.is_empty() or result.probed != 0 or not result.rejected.is_empty():
+		printerr("FAIL ruined kingdoms: default planner queried the map")
+		return 1
+	return 0
 
 
 func _test_ruin_planner_seed_matrix() -> int:
@@ -34,7 +34,7 @@ func _test_ruin_planner_seed_matrix() -> int:
 		map.apply_map_params(params)
 		var spawn: Vector2i = map.resolve_player_spawn() if fixture != "Marine" else Vector2i.ZERO
 		var started := Time.get_ticks_usec()
-		var result := Planner.plan(map, params, spawn)
+		var result := Planner.plan(map, params, spawn, true)
 		var elapsed_ms := (Time.get_ticks_usec() - started) / 1000.0
 		durations_ms.append(elapsed_ms)
 		print(
@@ -90,7 +90,6 @@ func _fixture_params(fixture: String) -> MapGenParams:
 	params.temperature_seed = 44
 	params.items_seed = 45
 	params.biome_seed = 46
-	params.ruined_kingdoms = true
 	return params
 
 
@@ -133,14 +132,14 @@ func _check_paint_order(map: TileMap, params: MapGenParams, spawn: Vector2i, sit
 		painted.append(site.center)
 	for cell in painted:
 		map.generate_chunk(map.map_to_local(cell))
-	var forward := Planner.plan(map, params, spawn)
+	var forward := Planner.plan(map, params, spawn, true)
 	var scene := mount_main_scene()
 	var other: TileMap = scene.get_node("World/worldMap")
 	other.apply_map_params(params)
 	painted.reverse()
 	for cell in painted:
 		other.generate_chunk(other.map_to_local(cell))
-	var reverse := Planner.plan(other, params, spawn)
+	var reverse := Planner.plan(other, params, spawn, true)
 	scene.queue_free()
 	await process_frame
 	if forward.sites != sites or reverse.sites != sites:
@@ -160,7 +159,7 @@ func _check_obstructed_footprint(
 	if not map.place_wall_cells(obstruction, 1):
 		printerr("FAIL ruined kingdoms: could not place the fixture wall")
 		return 1
-	var result := Planner.plan(map, params, spawn)
+	var result := Planner.plan(map, params, spawn, true)
 	for site: Dictionary in result.sites:
 		if site.plot.has_point(obstructed):
 			printerr("FAIL ruined kingdoms: accepted an obstructed footprint at ", obstructed)
