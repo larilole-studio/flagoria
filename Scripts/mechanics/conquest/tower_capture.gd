@@ -193,7 +193,12 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 	else:
 		state["progress"] = maxf(0.0, before - delta)
 	if state["progress"] >= CAPTURE_TIME:
-		_capture(placer, id, state["side"], true)
+		var conqueror: int = state["side"]
+		_capture(placer, id, conqueror, true)
+		if conqueror > 0 and id in _castle_ids:
+			var points := get_node_or_null("../../Points") as Points
+			if points != null:
+				points.award_conquest(conqueror, placer.placement_details(id)["anchor"])
 		progress.erase(id)
 	elif state["progress"] <= 0.0:
 		progress.erase(id)

@@ -14,6 +14,9 @@ func run() -> void:
 	var health: BuildingHealth = current_scene.get_node("World/BuildingHealth")
 	var soldiers: SoldierRequests = current_scene.get_node("World/Soldiers")
 	var mobs: MobSpawner = current_scene.get_node("World/Mobs")
+	current_scene.get_node("Discovery").set_physics_process(false)
+	current_scene.get_node("FlagsHeldPoints").set_physics_process(false)
+	current_scene.get_node("World/LandScore").set_physics_process(false)
 	mobs.clear_mobs()
 	mobs.set_physics_process(false)
 	current_scene.get_node("World/TowerGuns").set_physics_process(false)
@@ -79,6 +82,8 @@ func _siege(map: WorldMap, health: BuildingHealth, id: int, anchor: Vector2i) ->
 		return false
 	await snapshot("castle-flag-dropped")
 
+	var points: Points = current_scene.get_node("Points")
+	var before := points.total_of(1)
 	step("push against the closed gate and capture from outside")
 	await hold("ui_up", 32)
 	var feet := map.local_to_map(map.to_local(hero().global_position))
@@ -97,4 +102,8 @@ func _siege(map: WorldMap, health: BuildingHealth, id: int, anchor: Vector2i) ->
 	for frame in Cities.CHECK_FRAMES:
 		await physics_frame
 	await snapshot("castle-captured")
-	return health.hp(id) == 60 and not map.is_clear_ground(anchor)
+	return (
+		health.hp(id) == 60
+		and not map.is_clear_ground(anchor)
+		and points.total_of(1) == before + 25
+	)

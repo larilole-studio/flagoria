@@ -22,6 +22,7 @@ func _test_tuning_defaults_and_live_price() -> int:
 		&"building_hp.sawmill": 25.0,
 		&"building_hp.default": 25.0,
 		&"building_damage.sword": 1.0,
+		&"points.castle_conquest": 25.0,
 		&"mine.cycle_seconds": 30.0,
 		&"mine.stone_per_cycle": 4.0,
 		&"sawmill.cycle_seconds": 30.0,

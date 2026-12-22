@@ -75,7 +75,7 @@ The JSON inside the gzip, shown with line breaks:
 | `world.tile_edits` | Changed tiles (#41). |
 | `world.object_changes` | Changed world objects such as felled trees or picked items (#198). |
 | `world.owner_appearances` | Optional object keyed by owner ID as a decimal string. Each value carries a curated `color` ID and an `emblem` ID. Custom emblems use `custom:` followed by 13 lowercase hex digits encoding a row-major 7×7 mask, with the top-left pixel in the least significant bit. The host uses ID 1 and remote choices follow the same dormant owner IDs as their structures. Missing or unknown choices use the existing blue host and red remote colors with no emblem. |
-| `world.client_progress` | Optional host records for authenticated returning profiles. Each record holds position, wood, stone, earned score, charted ground in the same format as `player.charted`, and an owner ID outside the ENet peer range. Saved structures, walls, soldiers and discovery credits refer to that owner ID. The host rebinds them to the active peer ID when the profile reconnects. Legacy records can omit the score and chart, and remote owners without a matching profile stay dormant. |
+| `world.client_progress` | Optional host records for authenticated returning profiles. Each record holds position, wood, stone, earned score, credited castle sites in the same format as `player.conquest_sites`, charted ground in the same format as `player.charted`, and an owner ID outside the ENet peer range. Saved structures, walls, soldiers and discovery credits refer to that owner ID. The host rebinds them to the active peer ID when the profile reconnects. Legacy records can omit the score, castle sites, and chart, and remote owners without a matching profile stay dormant. |
 | `world.structures` | Placed structures (#42). |
 | `world.soldier_training` | Host training queue. Optional array of rows containing peer ID, barracks cell x and y, remaining seconds, paid wood, and paid stone. Missing means no pending jobs. |
 | `world.soldiers` | Living trained soldiers (#553). Optional array on format version 3; missing means none. |
@@ -239,7 +239,8 @@ for the whole world in `player.discovered`.
   "health": 4,
   "wood": 3,
   "stone": 7,
-  "score": 2,
+  "score": 27,
+  "conquest_sites": ["18,24"],
   "charted": {"0,0": "<base64 of 128 bytes>"},
   "discovered": {"0,0": 1}
 }
@@ -251,7 +252,8 @@ for the whole world in `player.discovered`.
 | `health` | Half-hearts, from 0 up to the player's maximum. Missing, or not a whole number in that range: full health. |
 | `wood` | Wood in the inventory. Missing, or not a nonnegative whole number: 0. |
 | `stone` | Stone in the inventory. Missing, or not a nonnegative whole number: 0. |
-| `score` | This peer's point total. Missing, or negative: 0. |
+| `score` | This peer's earned points. The live land contribution is recalculated. Missing, or negative: 0. |
+| `conquest_sites` | Castle anchor keys (`x,y`) that already paid this player. Missing means no sites have paid. |
 | `charted` | Explored ground (#247). Chunk key -> base64 of that chunk's 128-byte bitset, the same 32-cell grid as the chart. A bad chunk is dropped. Missing: nothing charted. |
 | `discovered` | World-wide ledger of chunks that already paid discovery points, `"cx,cy"` -> owner ID. The host uses its peer ID and each returning client's persistent owner ID. Each chunk can pay only once. A bad entry is dropped. Missing means no chunk has paid. |
 

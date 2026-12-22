@@ -2,7 +2,7 @@ class_name PlayerSave
 extends RefCounted
 ## The player section of a world save (#197): where this peer is, their
 ## health, wood, stone, score, charted ground and the chunks that already paid
-## discovery points. Held items are not stored; there are none yet.
+## discovery points and the castle sites that already paid this player.
 ##
 ## An empty section, or a section a file does not have, is the default
 ## player: the map's spawn, full health, no resources, no score, nothing charted.
@@ -18,8 +18,8 @@ static func capture(game: Node) -> Dictionary:
 	var out := {
 		"wood": _resource_count(game, Inventory.WOOD),
 		"stone": _resource_count(game, Inventory.STONE),
-		"score": score_of(game, who),
 	}
+	out.merge(capture_points(game, who))
 	out.merge(capture_map(game))
 	if body is Node2D:
 		out["position"] = [body.position.x, body.position.y]
@@ -59,7 +59,7 @@ static func apply(game: Node, body: Node, data: Dictionary) -> void:
 	_apply_chart(game, data.get("charted", {}))
 	_apply_resource(game, Inventory.WOOD, data.get("wood", 0))
 	_apply_resource(game, Inventory.STONE, data.get("stone", 0))
-	apply_score(game, who, data.get("score", 0))
+	apply_points(game, who, data)
 	_apply_found(game, data.get("discovered", {}))
 	if body is Node2D:
 		var map := game.get_node_or_null("World/worldMap") as TileMap
@@ -152,21 +152,19 @@ static func _apply_resource(game: Node, resource: StringName, value: Variant) ->
 		inventory.spend(resource, have - want)
 
 
-static func score_of(game: Node, who: int) -> int:
-	## Earned points only. The live land count is derived from the city and
-	## applied again on load, so a save does not add it twice.
-	var points := game.get_node_or_null("Points")
+static func capture_points(game: Node, who: int) -> Dictionary:
+	## Land is derived from the city and applied again on load.
+	var points := game.get_node_or_null("Points") as Points
 	if points == null:
-		return 0
-	if points.has_method("earned_of"):
-		return int(points.earned_of(who))
-	return int(points.total_of(who))
+		return {"score": 0}
+	return {"score": points.earned_of(who), "conquest_sites": points.conquest_sites(who)}
 
 
-static func apply_score(game: Node, who: int, value) -> void:
-	var points := game.get_node_or_null("Points")
-	if points and points.has_method("restore_total"):
-		points.restore_total(who, maxi(_whole(value, 0), 0))
+static func apply_points(game: Node, who: int, data: Dictionary) -> void:
+	var points := game.get_node_or_null("Points") as Points
+	if points != null:
+		points.restore_conquests(who, data.get("conquest_sites"))
+		points.restore_total(who, maxi(_whole(data.get("score", 0), 0), 0))
 
 
 static func _found(game: Node) -> Dictionary:
