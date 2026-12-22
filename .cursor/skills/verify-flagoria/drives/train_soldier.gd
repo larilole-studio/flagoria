@@ -89,9 +89,12 @@ func run() -> void:
 	var walk_back := _return_route(map, route, placement)
 	if walk_back.is_empty():
 		printerr("train_soldier: no return waypoint beyond barracks close range")
-		done(false)
-		return
-	done(await _train_and_hold(inventory, requests, train, peer, map, walk_back))
+	done(
+		(
+			not walk_back.is_empty()
+			and await _train_and_hold(inventory, requests, train, peer, map, walk_back)
+		)
+	)
 
 
 func _check_shortage(
@@ -195,18 +198,13 @@ func _train_and_hold(
 	step("pay wood and stone and wait for training")
 	Tuning.set_value(&"soldiers.cap_per_barracks", 1)
 	await _touch(train)
-	if not await wait_until(func() -> bool: return requests.pending_job_count() == 1, 2.0):
-		printerr("train_soldier: Train did not queue a job")
-		return false
-	if not await wait_until(
-		func() -> bool:
-			return train.disabled and train.accessibility_description == "barracks full",
-		2.0
-	):
-		printerr("train_soldier: Train did not show a full barracks with a pending job")
-		return false
+	var pending := func() -> bool: return requests.pending_job_count() == 1
+	var full := func() -> bool:
+		return train.disabled and train.accessibility_description == "barracks full"
 	if (
-		BuildCosts.balance(inventory) != before - cost
+		not await wait_until(pending, 2.0)
+		or not await wait_until(full, 2.0)
+		or BuildCosts.balance(inventory) != before - cost
 		or not requests.soldiers().is_empty()
 		or not Bounds.check(self, popup, 1)
 	):
