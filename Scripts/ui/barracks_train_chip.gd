@@ -24,7 +24,7 @@ func _ready() -> void:
 	_status.add_theme_color_override("default_color", WorldTooltip.SHORTAGE)
 
 	var soldier := AtlasTexture.new()
-	soldier.atlas = Soldier.FORMATION_BLUE[1]
+	soldier.atlas = preload("res://Scripts/mechanics/npcs/soldier_art.gd").BLUE[1]
 	soldier.region = Rect2(0, 0, 16, 16)
 	_train = Button.new()
 	_train.name = "TrainButton"

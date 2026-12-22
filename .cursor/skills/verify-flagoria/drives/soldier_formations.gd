@@ -85,11 +85,37 @@ func _click_train(button: Button) -> bool:
 
 
 func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
-	var command: SoldierCommand = hero().get_node("SoldierCommand")
+	var player = hero()
+	var command: SoldierCommand = player.get_node("SoldierCommand")
+	var aim: AttackAim = player.get_node("AttackAim")
+	var wheel: ToolWheel = current_scene.get_node("CanvasLayer1/ToolWheel")
 	step("select the squad and point to its destination")
 	await tap_key(KEY_4)
-	await tap("attack")
-	if command.selected_names != PackedStringArray([str(squad.name)]):
+	if not await wait_until(
+		func() -> bool:
+			var attack = aim.attack_button()
+			return (
+				player.command_armed()
+				and aim.can_aim()
+				and not wheel.is_open()
+				and not HudLayoutVisual.blocks_hud_actions()
+				and attack != null
+				and attack.is_visible_in_tree()
+				and attack.hits(attack.aim_center())
+			),
+		2.0
+	):
+		printerr("soldier_formations: Command HUD did not become ready")
+		return false
+	var at: Vector2 = root.get_final_transform() * aim.attack_button().aim_center()
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.position = at
+		touch.pressed = pressed
+		Input.parse_input_event(touch)
+		await process_frame
+	var expected := PackedStringArray([str(squad.name)])
+	if not await wait_until(func() -> bool: return command.selected_names == expected, 2.0):
 		printerr("soldier_formations: Command did not select the squad")
 		return false
 	var start := squad.position

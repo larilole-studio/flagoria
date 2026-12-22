@@ -133,6 +133,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/npcs/barracks_proximity.gd`
 - `Scripts/mechanics/npcs/soldier.gd`
+- `Scripts/mechanics/npcs/soldier_art.gd`
 - `Scripts/mechanics/npcs/soldier_formations.gd`
 - `Scripts/mechanics/npcs/soldier_requests.gd`
 - `Scripts/mechanics/npcs/soldier_saves.gd`
@@ -258,6 +259,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/soldier_controls.gd`
 - `Scripts/ui/soldier_move_mode.gd`
 - `Scripts/ui/soldier_order_radial.gd`
+- `Scripts/ui/soldier_split_popover.gd`
 - `Scripts/ui/status_plate_hud.gd`
 - `Scripts/ui/tool_wheel.gd`
 - `Scripts/ui/trader_panel.gd`

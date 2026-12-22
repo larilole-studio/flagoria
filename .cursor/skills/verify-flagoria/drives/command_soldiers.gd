@@ -100,7 +100,7 @@ func _touch(pos: Vector2, pressed: bool) -> void:
 	Input.parse_input_event(event)
 
 
-func _layout(map: TileMap, origin: Vector2i) -> Array[Vector2i]:
+func _layout(map: TileMap, origin: Vector2i, destination_ok := Callable()) -> Array[Vector2i]:
 	var starts: Array[Vector2i] = []
 	var outside: Array[Vector2i] = []
 	for y in range(-4, 5):
@@ -123,6 +123,11 @@ func _layout(map: TileMap, origin: Vector2i) -> Array[Vector2i]:
 				if map.predicted_clear(target + dir):
 					neighbors.append(target + dir)
 			if neighbors.is_empty():
+				continue
+			if (
+				destination_ok.is_valid()
+				and (not destination_ok.call(target) or not neighbors.all(destination_ok))
+			):
 				continue
 			var supports: Array[Vector2i] = []
 			for from in starts:

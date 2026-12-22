@@ -44,6 +44,10 @@ func _test_soldier_command_host_rules() -> int:
 		requests.spawn_saved(
 			{"name": row[0], "owner": row[1], "hp": row[2], "pos": pos, "order": "hold"}
 		)
+	var anchors: Array[Vector2i] = [start, start, start, start, start]
+	var company := requests.spawn_saved(
+		{"name": "company", "owner": 1, "pos": pos, "order": "hold", "members": anchors, "hp": 20}
+	)
 	var own := requests.get_node("own") as Soldier
 	var foreign := requests.get_node("foreign") as Soldier
 	var fallen := requests.get_node("fallen") as Soldier
@@ -52,6 +56,13 @@ func _test_soldier_command_host_rules() -> int:
 	ok = ok and requests.host_move(1, PackedStringArray(["own", "own", "foreign"]), pos)
 	ok = ok and own.order == "move" and own.move_target == pos
 	ok = ok and foreign.order == "hold" and fallen.order == "hold"
+	var company_names := PackedStringArray(["company"])
+	ok = ok and not requests.host_move(1, company_names, pos, "move", 0, 5)
+	ok = ok and not requests.host_move(1, company_names, pos, "move", 6, 5)
+	ok = ok and not requests.host_move(1, company_names, pos, "move", 2, 4)
+	ok = ok and not requests.host_move(1, company_names, Vector2.INF, "move", 2, 5)
+	ok = ok and not requests.host_move(1, PackedStringArray(["foreign"]), pos, "move", 1, 1)
+	ok = ok and requests.soldiers().size() == 4 and company.order == "hold" and company.hp == 20
 	var saved := SoldierSaves.capture(scene)
 	ok = ok and saved[0]["order"] == "hold" and saved[0]["pos"] == [pos.x, pos.y]
 	requests.host_set_order(1)
