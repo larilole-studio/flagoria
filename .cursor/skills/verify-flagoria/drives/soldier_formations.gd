@@ -88,9 +88,12 @@ func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
 	var command: SoldierCommand = hero().get_node("SoldierCommand")
 	step("select the squad and point to its destination")
 	await tap_key(KEY_4)
-	await tap("attack")
-	if command.selected_names != PackedStringArray([str(squad.name)]):
-		printerr("soldier_formations: Command did not select the squad")
+	await tap_key(KEY_SPACE)
+	var expected := PackedStringArray([str(squad.name)])
+	if not await wait_until(func() -> bool: return command.selected_names == expected, 1.0):
+		printerr(
+			"soldier_formations: Command selected ", command.selected_names, ", expected ", expected
+		)
 		return false
 	var start := squad.position
 	await tap_cell(destination)
