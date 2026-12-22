@@ -3,21 +3,22 @@ extends RefCounted
 ## Geometry shared by host resolution and the pot drawn on each peer.
 
 const VERTICAL_SCALE := 0.6
-const FLIGHT_SPEED := 400.0
-const ARC_HEIGHT := 28.0
+const TIMING: BombTiming = preload("res://data/projectiles/bomb.tres")
 
 
 static func landing(origin: Vector2, reach: Vector2, max_range: float) -> Vector2:
 	return origin + reach.limit_length(max_range)
 
 
-static func travel_seconds(distance: float) -> float:
-	return clampf(distance / FLIGHT_SPEED, 0.25, 0.65)
+static func travel_seconds(distance: float, timing: BombTiming = TIMING) -> float:
+	return clampf(distance / timing.speed, timing.min_flight_seconds, timing.max_flight_seconds)
 
 
-static func arc_point(origin: Vector2, end: Vector2, progress: float) -> Vector2:
+static func arc_point(
+	origin: Vector2, end: Vector2, progress: float, timing: BombTiming = TIMING
+) -> Vector2:
 	var t := clampf(progress, 0.0, 1.0)
-	return origin.lerp(end, t) + Vector2.UP * (4.0 * ARC_HEIGHT * t * (1.0 - t))
+	return origin.lerp(end, t) + Vector2.UP * (4.0 * timing.arc_height * t * (1.0 - t))
 
 
 static func radii(radius: float) -> Vector2:

@@ -48,7 +48,7 @@ func run() -> void:
 
 func _capture_night() -> bool:
 	step("capture host and late joiner at night")
-	var casts := _map.get_node("TreeCasts") as Node2D
+	var casts := _map.get_node("GroundShadows") as Node2D
 	var clock := root.get_node("DayNight")
 	var lights := clock.get_node("NightLights")
 	if not await wait_until(
@@ -56,7 +56,7 @@ func _capture_night() -> bool:
 			return (
 				clock.synced
 				and clock.phase() == "night"
-				and casts.self_modulate.a == 0.25
+				and casts.modulate.a == 0.25
 				and lights.active_count() > 0
 			),
 		8.0

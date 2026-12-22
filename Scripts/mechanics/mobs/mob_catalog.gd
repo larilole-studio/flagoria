@@ -99,13 +99,7 @@ const LEFT := 1
 const RIGHT := 2
 const UP := 3
 
-## First row, frame count and fps of each animation block.
-const ANIMS := {
-	"walk": {"row": 0, "frames": 4, "fps": 5.0},
-	"attack": {"row": 4, "frames": 4, "fps": 5.0},
-	"idle": {"row": 8, "frames": 2, "fps": 2.5},
-	"hurt": {"row": 12, "frames": 2, "fps": 10.0},
-}
+const TIMING: MobTiming = preload("res://data/mobs/mob_timing.tres")
 
 
 static func names() -> Array:
@@ -125,11 +119,11 @@ static func sheet(type: String) -> Texture2D:
 	return load(stat(type, "sheet"))
 
 
-static func frame(anim: String, facing: int, time: float) -> Vector2i:
+static func frame(anim: String, facing: int, time: float, timing: MobTiming = TIMING) -> Vector2i:
 	## Sheet cell (col, row) for `anim` facing `facing`, `time` seconds in. Loops.
-	var a: Dictionary = ANIMS[anim]
-	var col := int(floor(time * float(a["fps"]))) % int(a["frames"])
-	return Vector2i(col, int(a["row"]) + clampi(facing, DOWN, UP))
+	var cadence: MobAnimationCadence = timing.animations[anim]
+	var col := int(floor(time * cadence.fps)) % cadence.frames
+	return Vector2i(col, cadence.row + clampi(facing, DOWN, UP))
 
 
 static func facing_for(direction: Vector2) -> int:

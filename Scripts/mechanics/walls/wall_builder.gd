@@ -4,7 +4,6 @@ extends RefCounted
 ## Pieces on layer 1. Each stone side draws its own CAP_COLLAR_* on the next
 ## cap layer, in N, E, S, W order. Caps add no collision.
 
-const WallCasts := preload("res://Scripts/mechanics/walls/wall_casts.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 const CAP_LAYER := 3
@@ -14,8 +13,8 @@ const CAP_LAYER_4 := 6
 const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
 ## Alternatives 2–5 lower a rear collar to wall height on cap layers 3–6.
 const FIRST_REAR_CAP_ALT := 2
-const MAX_HP := 3
-const STONE_HP := 6
+const MAX_HP := 6
+const STONE_HP := 9
 const ABUTMENT_RINGS := ["barracks"]
 const ABUTMENT_STONE := Color("#8e97a3")
 const ABUTMENT_LIGHT := Color("#c9cfd6")
@@ -30,13 +29,12 @@ var _hp: Dictionary = {}
 var _pieces: Dictionary = {}
 ## Free-form cell -> full CAP_COLLAR_* list (N, E, S, W order).
 var _caps: Dictionary = {}
-## Palisade cell -> collar names that belong behind a bastion roof.
+## Palisade cell -> collar names that belong behind a tower roof.
 var _rear_caps: Dictionary = {}
 var _map: _WorldMap
 var _abutments: Dictionary[Vector2i, int] = {}
 var _abutment_trim: Dictionary[Vector2i, Vector2i] = {}
 var _abutment_art: Node2D
-var _wall_casts: WallCasts
 
 
 func _init(map: _WorldMap) -> void:
@@ -86,8 +84,6 @@ func cap_names(cell: Vector2i) -> Array:
 
 
 func clear() -> void:
-	if _wall_casts != null:
-		_wall_casts.clear()
 	_wall_cells.clear()
 	_pieces.clear()
 	_caps.clear()
@@ -180,6 +176,22 @@ func toggle_gate(cell: Vector2i, owner: int) -> bool:
 	return true
 
 
+static func rebind_world_owner(map: TileMap, from: int, to: int) -> bool:
+	var api := map.multiplayer
+	if not api.is_server() and api.get_remote_sender_id() != 1:
+		return false
+	var changed := false
+	var placements: Dictionary = map.placed_structures()
+	for id: int in placements:
+		if placements[id]["owner"] == from:
+			map._structures.set_owner(id, to)
+			changed = true
+		if placements[id].get("home_owner", 0) == from:
+			map._structures.mark_start_castle(id, to)
+			changed = true
+	return map._walls._rebind_owner(from, to) or changed
+
+
 func _rebind_owner(from: int, to: int) -> bool:
 	var changed := false
 	for entry: Dictionary in _wall_cells.values():
@@ -241,6 +253,7 @@ func paint_cell(cell: Vector2i) -> void:
 	## Redraw one free-form wall after a chunk draw. has_wall must be true.
 	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, _display_atlas(cell))
 	_paint_caps(cell)
+	GroundShadows.refresh_at(_map, cell)
 
 
 func resolve() -> void:
@@ -253,11 +266,6 @@ func resolve() -> void:
 	var capmap := WallSolver.caps(all)
 	var rings := _enclosure_walls()
 	_resolve_abutments(all, rings)
-	if _wall_casts == null and (not _wall_cells.is_empty() or not rings.is_empty()):
-		_wall_casts = WallCasts.new(_map)
-		_map.add_child(_wall_casts)
-	if _wall_casts != null:
-		_wall_casts.sync(all, solved, outside, rings)
 	_map._structures.sync_wall_art(all)
 	for cell: Vector2i in _wall_cells:
 		var name: String = solved.get(cell, "PALISADE_POST")
@@ -291,9 +299,9 @@ func resolve() -> void:
 			_map._structures.apply_solved(cell, solved[cell])
 
 
-func stone_abutment_trim(cell: Vector2i, atlas: Vector2i) -> Vector2i:
+static func stone_abutment_trim(map: TileMap, cell: Vector2i, atlas: Vector2i) -> Vector2i:
 	## At a joined ring, trace its original wall path through the shared masonry.
-	return _abutment_trim.get(cell, atlas)
+	return map._walls._abutment_trim.get(cell, atlas)
 
 
 func _enclosure_walls() -> Dictionary[Vector2i, int]:
@@ -387,6 +395,7 @@ func _paint_free(cell: Vector2i) -> void:
 	_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
 	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, _display_atlas(cell))
 	_paint_caps(cell)
+	GroundShadows.refresh_at(_map, cell)
 
 
 func _paint_caps(cell: Vector2i) -> void:
@@ -449,6 +458,11 @@ func _tile_blocks(atlas: Vector2i) -> bool:
 	if src == null or not src.has_tile(atlas):
 		return false
 	return src.get_tile_data(atlas, 0).get_collision_polygons_count(0) > 0
+
+
+static func is_structure_wall(atlas: Vector2i) -> bool:
+	var name := atlas_wall_name(atlas)
+	return name.begins_with("WALL_") or name.begins_with("PALISADE_")
 
 
 static func _atlas_wall_name(atlas: Vector2i) -> String:

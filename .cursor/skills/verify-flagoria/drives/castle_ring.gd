@@ -255,7 +255,7 @@ func _enemy_stops(gate: Vector2i) -> bool:
 	var goal := _map.to_global(_map.map_to_local(gate + Vector2i(0, 3)))
 	soldier.move_to(goal)
 	var gate_y := _map.map_to_local(gate).y
-	var struck := await wait_until(func() -> bool: return _map.wall_hp(gate) == 2, 4.0)
+	var struck := await wait_until(func() -> bool: return _map.wall_hp(gate) == 5, 4.0)
 	var blocked: bool = struck and soldier.global_position.y < gate_y
 	await snapshot("enemy-blocked" if blocked else "enemy-entered")
 	return blocked

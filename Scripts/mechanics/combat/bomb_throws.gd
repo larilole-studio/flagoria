@@ -6,7 +6,6 @@ extends Node2D
 enum Phase { FLIGHT, FUSE, BLAST }
 
 const ORIGIN_LIMIT := 24.0
-const BURST_SECONDS := 0.28
 const POT_IDLE := preload("res://art/items/bomb/pot_idle.png")
 const POT_FUSE := preload("res://art/items/bomb/pot_fuse.png")
 const POT_SIZE := Vector2(16, 16)
@@ -176,7 +175,7 @@ func _process(_delta: float) -> void:
 					_blast(pot)
 					show_blast.rpc(id, pot.radius)
 			Phase.BLAST:
-				if age >= BURST_SECONDS:
+				if age >= BombShot.TIMING.blast_seconds:
 					_pots.erase(id)
 	queue_redraw()
 
@@ -189,35 +188,42 @@ func _draw() -> void:
 		match pot.phase:
 			Phase.FLIGHT:
 				point = to_local(BombShot.arc_point(pot.origin, pot.end, age / pot.travel))
-				draw_texture_rect(POT_IDLE, Rect2(point - POT_SIZE / 2.0, POT_SIZE), false)
+				draw_pot(self, point, false)
 			Phase.FUSE:
-				_draw_warning(point, pot.radius)
-				draw_texture_rect(POT_FUSE, Rect2(point - POT_SIZE / 2.0, POT_SIZE), false)
+				draw_warning(self, point, pot.radius)
+				draw_pot(self, point, true)
 			Phase.BLAST:
-				_draw_burst(point, pot.radius, clampf(age / BURST_SECONDS, 0.0, 1.0))
+				draw_burst(
+					self, point, pot.radius, clampf(age / BombShot.TIMING.blast_seconds, 0.0, 1.0)
+				)
 
 
-func _draw_warning(center: Vector2, radius: float) -> void:
+static func draw_pot(canvas: Node2D, point: Vector2, fused: bool) -> void:
+	var texture := POT_FUSE if fused else POT_IDLE
+	canvas.draw_texture_rect(texture, Rect2(point - POT_SIZE / 2.0, POT_SIZE), false)
+
+
+static func draw_warning(canvas: Node2D, center: Vector2, radius: float) -> void:
 	# A dashed red-orange ring, same flattened ellipse as the blast, distinct
 	# from the thrower's filled orange aim preview.
 	var radii := BombShot.radii(radius)
-	var zoom := get_global_transform_with_canvas().get_scale().x
+	var zoom := canvas.get_global_transform_with_canvas().get_scale().x
 	var px := 1.0 / zoom if zoom > 0.0 else 1.0
 	var segments := 20
 	var color := Color(1.0, 0.22, 0.08, 0.92)
 	for i in segments:
 		var from := center + Vector2.from_angle(TAU * i / segments) * radii
 		var to := center + Vector2.from_angle(TAU * (i + 0.55) / segments) * radii
-		draw_line(from, to, color, 2.0 * px, true)
+		canvas.draw_line(from, to, color, 2.0 * px, true)
 
 
-func _draw_burst(center: Vector2, radius: float, t: float) -> void:
+static func draw_burst(canvas: Node2D, center: Vector2, radius: float, t: float) -> void:
 	var spread := BombShot.radii(radius) * lerpf(0.2, 0.85, t)
 	for i in 12:
 		var point := center + Vector2.from_angle(TAU * i / 12.0) * spread
 		var color := Color(1.0, 0.52 if i % 2 == 0 else 0.82, 0.16, 1.0 - t)
-		draw_rect(Rect2(point.round() - Vector2.ONE * 2.0, Vector2(4, 4)), color)
-	draw_circle(center, lerpf(8.0, 2.0, t), Color(1.0, 0.84, 0.34, 1.0 - t))
+		canvas.draw_rect(Rect2(point.round() - Vector2.ONE * 2.0, Vector2(4, 4)), color)
+	canvas.draw_circle(center, lerpf(8.0, 2.0, t), Color(1.0, 0.84, 0.34, 1.0 - t))
 
 
 func _valid_landing(point: Vector2) -> bool:

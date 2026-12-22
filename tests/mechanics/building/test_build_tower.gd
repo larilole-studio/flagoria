@@ -197,7 +197,7 @@ func _test_legacy_ballista_restores_as_upgraded_tower() -> int:
 
 
 func _test_build_tower_preview_matches_commit() -> int:
-	## Green footprint and cost 10 match what commit places; red when refused.
+	## Green footprint and cost 24 match what commit places; red when refused.
 	## Time cost: about 0.5 s in tools/verify.sh (~2.2 s alone with --only=).
 	print("-- test_build_tower_preview_matches_commit")
 	var fail := 0
@@ -211,7 +211,7 @@ func _test_build_tower_preview_matches_commit() -> int:
 	var interaction: Interaction = ctx["interaction"]
 	var inventory: Inventory = ctx["inventory"]
 	var world = ctx["world"]
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
 	var vp := _cell_vp(interaction, world, anchor)
@@ -221,7 +221,7 @@ func _test_build_tower_preview_matches_commit() -> int:
 	if (
 		interaction.build.cells.size() != foot.size()
 		or not interaction.build.cell_ok.all(func(ok: bool) -> bool: return ok)
-		or interaction.build.cost != 10
+		or interaction.build.cost != 24
 		or not interaction.build.reasons.is_empty()
 	):
 		printerr(
@@ -295,7 +295,7 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 	var inventory: Inventory = ctx["inventory"]
 	var world = ctx["world"]
 	var scene = ctx["scene"]
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
 	var viewport: Viewport = scene.get_viewport()
@@ -314,7 +314,7 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 		if (
 			canceled
 			and (
-				not world.placed_structures().is_empty() or inventory.count_of(Inventory.WOOD) != 10
+				not world.placed_structures().is_empty() or inventory.count_of(Inventory.WOOD) != 24
 			)
 		):
 			printerr("FAIL tower drag: cancel placed a tower or spent wood")
@@ -333,7 +333,7 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 		printerr("FAIL demolish tap: selecting the tool showed a preview")
 		fail += 1
 	_tower_touch(viewport, target, true)
-	if not interaction.build.cells.has(anchor) or interaction.build.cost != 5:
+	if not interaction.build.cells.has(anchor) or interaction.build.cost != 12:
 		printerr("FAIL demolish tap: expected the tapped tower and its refund")
 		fail += 1
 	drag.position = target + Vector2(30, 0)
@@ -345,8 +345,8 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 		fail += 1
 	_tower_touch(viewport, target, true)
 	_tower_touch(viewport, target, false)
-	if not world.placed_structures().is_empty() or inventory.count_of(Inventory.WOOD) != 5:
-		printerr("FAIL demolish tap: the tap did not remove the tower and refund 5 wood")
+	if not world.placed_structures().is_empty() or inventory.count_of(Inventory.WOOD) != 12:
+		printerr("FAIL demolish tap: the tap did not remove the tower and refund 12 wood")
 		fail += 1
 	scene.queue_free()
 	await process_frame
@@ -380,7 +380,7 @@ func _test_build_tower_out_of_reach() -> int:
 	var player = ctx["player"]
 	var anchor: Vector2i = ctx["anchor"]
 	var near: Vector2 = player.position
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
 	# Keep terrain and inventory valid: only the anchor's reach changes.
@@ -402,7 +402,7 @@ func _test_build_tower_out_of_reach() -> int:
 		fail += 1
 	if (
 		interaction.build.commit()
-		or inventory.count_of(Inventory.WOOD) != 10
+		or inventory.count_of(Inventory.WOOD) != 24
 		or not world.placed_structures().is_empty()
 	):
 		printerr("FAIL build_tower_out_of_reach: refused tower placed or spent wood")
@@ -412,7 +412,7 @@ func _test_build_tower_out_of_reach() -> int:
 	interaction.build.update_preview(vp, vp)
 	if (
 		not interaction.build.reasons.is_empty()
-		or interaction.build.cost != 10
+		or interaction.build.cost != 24
 		or not interaction.build.cell_ok.all(func(ok: bool) -> bool: return ok)
 	):
 		printerr(
@@ -426,10 +426,9 @@ func _test_build_tower_out_of_reach() -> int:
 	return fail
 
 
-func _test_construction_tower_cached() -> int:
-	## Footprint, geometry check and placement reuse the same parsed tower
-	## across anchor changes; none mutates the cached definition (#386).
-	print("-- test_construction_tower_cached")
+func _test_construction_tower_footprint_stable() -> int:
+	## Moving the preview across anchors preserves the footprint used to place the tower.
+	print("-- test_construction_tower_footprint_stable")
 	var fail := 0
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
@@ -437,44 +436,36 @@ func _test_construction_tower_cached() -> int:
 	world.set_process(false)
 	var anchor: Variant = _clear_tower_site(world).get("anchor")
 	if anchor == null:
-		printerr("FAIL construction_tower_cached: no clear anchor")
+		printerr("FAIL construction_tower_footprint_stable: no clear anchor")
 		scene.queue_free()
 		await process_frame
 		return 1
 	var placer := ConstructionPlacer.new(world)
 	var foot := placer.tower_footprint(anchor)
-	var cached: Structure = placer.get("_named").get(BuildCosts.TOWER)
-	if cached == null:
-		printerr("FAIL construction_tower_cached: footprint did not cache the tower")
+	for offset in [Vector2i.LEFT, Vector2i.UP]:
+		var at: Vector2i = anchor + offset
+		var translated: Array[Vector2i] = []
+		for cell: Vector2i in foot:
+			translated.append(cell + offset)
+		if placer.tower_footprint(at) != translated:
+			printerr(
+				"FAIL construction_tower_footprint_stable: footprint did not follow its anchor"
+			)
+			fail += 1
+	var inventory: Inventory = scene.get_node("Inventory")
+	inventory.add(Inventory.WOOD, 24)
+	if (
+		not placer.place(BuildCosts.TOWER, [anchor], inventory)
+		or world.structure_placement_at(anchor).get("name") != "tower_wood"
+		or inventory.count_of(Inventory.WOOD) != 0
+		or foot != placer.tower_footprint(anchor)
+	):
+		printerr(
+			"FAIL construction_tower_footprint_stable: placement or footprint changed after preview"
+		)
 		fail += 1
-	else:
-		var original: Dictionary = StructurePlacer.footprint(cached, Vector2i.ZERO).duplicate(true)
-		for offset in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.UP]:
-			var at: Vector2i = anchor + offset
-			var cells: Array[Vector2i] = [at]
-			placer.tower_footprint(at)
-			placer.can_place_geometry(BuildCosts.TOWER, cells)
-			if placer.get("_named").get(BuildCosts.TOWER) != cached:
-				printerr("FAIL construction_tower_cached: anchor change replaced the cached tower")
-				fail += 1
-		var inventory: Inventory = scene.get_node("Inventory")
-		inventory.add(Inventory.WOOD, 10)
-		var one: Array[Vector2i] = [anchor]
-		if (
-			not placer.place(BuildCosts.TOWER, one, inventory)
-			or placer.get("_named").get(BuildCosts.TOWER) != cached
-			or inventory.count_of(Inventory.WOOD) != 0
-		):
-			printerr("FAIL construction_tower_cached: placement did not reuse the cached tower")
-			fail += 1
-		if (
-			original != StructurePlacer.footprint(cached, Vector2i.ZERO)
-			or foot != placer.tower_footprint(anchor)
-		):
-			printerr("FAIL construction_tower_cached: preview or placement mutated the definition")
-			fail += 1
 	scene.queue_free()
 	await process_frame
 	if fail == 0:
-		print("PASS test_construction_tower_cached")
+		print("PASS test_construction_tower_footprint_stable")
 	return fail

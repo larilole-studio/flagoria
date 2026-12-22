@@ -46,10 +46,13 @@ func _test_bomb_shot() -> int:
 	if (
 		BombShot.contains(Vector2.ZERO, 40.0, Vector2(0.0, -40.0))
 		or not BombShot.contains(Vector2.ZERO, 40.0, Vector2(40.0, 0.0))
+		or not is_equal_approx(BombShot.travel_seconds(80.0), 0.25)
 		or not is_equal_approx(BombShot.travel_seconds(160.0), 0.4)
+		or not is_equal_approx(BombShot.travel_seconds(400.0), 0.65)
+		or not is_equal_approx(BombShot.TIMING.blast_seconds, 0.28)
 		or BombShot.arc_point(Vector2.ZERO, Vector2(160.0, 0.0), 0.5) != Vector2(80.0, -28.0)
 	):
-		printerr("FAIL bomb_shot: ellipse axes or default flight")
+		printerr("FAIL bomb_shot: ellipse axes or default projectile timing")
 		fail += 1
 
 	map.archipelago_spacing = 10
@@ -77,7 +80,7 @@ func _test_bomb_shot() -> int:
 	if not await wait_until(func() -> bool: return bombs.has_phase(BombThrows.Phase.FUSE), 1500):
 		printerr("FAIL bomb_shot: pot did not land")
 		fail += 1
-	elif target.health.health != 6 or enemy.hp != 5 or map.wall_hp(blast_wall) != 3:
+	elif target.health.health != 6 or enemy.hp != 5 or map.wall_hp(blast_wall) != 6:
 		printerr("FAIL bomb_shot: applied damage before the fuse elapsed")
 		fail += 1
 	if not await wait_until(func() -> bool: return target.health.health == 4, 2000):
@@ -93,9 +96,9 @@ func _test_bomb_shot() -> int:
 		)
 		fail += 1
 	if (
-		map.wall_hp(flight_wall) != 3
-		or map.wall_hp(blast_wall) != 1
-		or map.wall_hp(outside_wall) != 3
+		map.wall_hp(flight_wall) != 6
+		or map.wall_hp(blast_wall) != 4
+		or map.wall_hp(outside_wall) != 6
 	):
 		printerr("FAIL bomb_shot: walls did not receive exactly two hits inside the ellipse")
 		fail += 1

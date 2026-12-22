@@ -49,11 +49,13 @@ func _mine_with_peers(host: Node, joiner: Node, peer: int) -> bool:
 	for map in maps:
 		map.set_process(false)
 		generate_seeded_chunk(map, 7, 1.0)
-		for cell in rocks:
+		for index in rocks.size():
+			var cell := rocks[index]
 			map.generate_chunk(map.map_to_local(cell))
 			map.set_cell(0, cell, TileCatalog.SOURCE_ID, TileCatalog.GRASS_A)
 			map.erase_cell(1, cell)
-			map.set_cell(map.GROUND_DECOR_LAYER, cell, TileCatalog.SOURCE_ID, TileCatalog.STONES)
+			var variant: Vector2i = RockVariants.ATLAS[index + 1]
+			map.set_cell(map.GROUND_DECOR_LAYER, cell, TileCatalog.SOURCE_ID, variant)
 
 	var host_actor := _mining_actor(host_it, "1")
 	var remote_actor := _mining_actor(host_it, str(peer))
@@ -64,12 +66,12 @@ func _mine_with_peers(host: Node, joiner: Node, peer: int) -> bool:
 	if not host_it.start_chop(rocks[0]):
 		printerr("FAIL mine_sync: host could not start mining a rock in reach")
 		return false
-	host_it.step_chop(0.65)
+	host_it.step_chop(1.3)
 	if not await _mine_wait(func() -> bool: return not _has_rock(maps[1], rocks[0])):
 		printerr("FAIL mine_sync: host depletion did not reach joiner")
 		return false
 	if (
-		host_inventory.count_of(Inventory.STONE) != 2
+		host_inventory.count_of(Inventory.STONE) != 1
 		or join_inventory.count_of(Inventory.STONE) != 0
 	):
 		printerr("FAIL mine_sync: host depletion awarded the wrong inventory")
@@ -77,15 +79,15 @@ func _mine_with_peers(host: Node, joiner: Node, peer: int) -> bool:
 
 	remote_actor.global_position = host_it.cell_center(rocks[1])
 	join_actor.global_position = join_it.cell_center(rocks[1])
-	# The valid mining requests follow both invalid hits on the same reliable channel.
+	# The valid mining requests follow all four invalid hits on the same reliable channel.
 	var far := rocks[3]
-	maps[1].request_mine_hit.rpc_id(1, far)
-	maps[1].request_mine_hit.rpc_id(1, far)
+	for _i in 4:
+		maps[1].request_mine_hit.rpc_id(1, far)
 	if not join_it.start_chop(rocks[1]):
 		return false
-	join_it.step_chop(0.65)
+	join_it.step_chop(1.3)
 	if (
-		not await _mine_wait(func() -> bool: return join_inventory.count_of(Inventory.STONE) == 2)
+		not await _mine_wait(func() -> bool: return join_inventory.count_of(Inventory.STONE) == 1)
 		or _has_rock(maps[0], rocks[1])
 		or _has_rock(maps[1], rocks[1])
 	):
@@ -128,15 +130,15 @@ func _race_rock(
 		return false
 	host_it.step_chop(0.15)
 	join_it.step_chop(0.15)
-	host_it.step_chop(0.5)
+	host_it.step_chop(1.15)
 	if not await _mine_wait(func() -> bool: return not _has_rock(maps[1], shared)):
 		return false
 	var ok := (
 		not _has_rock(maps[0], shared)
 		and _has_rock(maps[0], far)
 		and _has_rock(maps[1], far)
-		and host_inventory.count_of(Inventory.STONE) == 4
-		and join_inventory.count_of(Inventory.STONE) == 2
+		and host_inventory.count_of(Inventory.STONE) == 2
+		and join_inventory.count_of(Inventory.STONE) == 1
 	)
 	if not ok:
 		printerr("FAIL mine_sync: contested depletion or out-of-reach hit credited incorrectly")
@@ -152,7 +154,7 @@ func _mining_actor(interaction: Interaction, peer_name: String) -> Node2D:
 
 
 func _has_rock(map: TileMap, cell: Vector2i) -> bool:
-	return map.get_cell_atlas_coords(map.GROUND_DECOR_LAYER, cell) == TileCatalog.STONES
+	return map.mineable_rock(cell)
 
 
 func _mine_wait(predicate: Callable) -> bool:

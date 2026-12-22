@@ -2,9 +2,12 @@
 
 Drive: drives/defense_tower.gd
 Source: Scripts/mechanics/defense/tower_guns.gd
+Source: Scripts/mechanics/defense/bolt_timing.gd
 Source: Scripts/mechanics/structures/structure_art.gd
 
-A player-owned flag tower shoots enemy players (#37), hostile mobs (#882) and enemy soldiers (#887). Wooden towers and castles place and capture. The host runs targeting and damage in `World/TowerGuns`. A tower picks the nearest living target in range, excluding its owner, friendly soldiers and neutral traders, then checks line of sight. A silver-tipped pixel bolt starts at the tower flag, follows the living target at 150 px/s and snaps to the closest of eight headings as it travels. On arrival the host applies damage through `PlayerHealth.take_damage` or `Mob.take_hit` and sends the impact point to peers for a brief spark. A late joiner receives bolts and sparks that are still active. Neutral (`0`) and mob (`-1`) owners do not shoot. The owner is read live, so a captured tower shoots for the new peer on the next tick. Existing replication carries player health, mob health and mob despawns to peers. Cooldown stays local to the host.
+The bolt flight test checks the 150 px/s speed, 3 s chase limit, and 0.16 s impact effect.
+
+A player-owned flag tower shoots enemy players (#37), hostile mobs (#882) and enemy soldiers (#887). Wooden towers and castles place and capture. The host runs targeting and damage in `World/TowerGuns`. A tower picks the nearest living target in range that it can hit with a clear shot, excluding its owner, friendly soldiers and neutral traders. A silver-tipped pixel bolt starts at the tower flag, follows the living target at 150 px/s and snaps to the closest of eight headings as it travels. On arrival the host applies damage through `PlayerHealth.take_damage` or `Mob.take_hit` and sends the impact point to peers for a brief spark. A late joiner receives bolts and sparks that are still active. Neutral (`0`) and mob (`-1`) owners do not shoot. The owner is read live, so a captured tower shoots for the new peer on the next tick. Existing replication carries player health, mob health and mob despawns to peers. Cooldown stays local to the host.
 
 The sight ray starts 12 px out from the flag toward the target. A ray that starts on the flag hits the tower ring. The target's own body is not cover. A wall on the ray does not spend the cooldown.
 
@@ -34,7 +37,7 @@ cracks. At zero health the sprite clears with the plot.
 
 1. In Worlds, the tower range, damage and cooldown rows sit under Mob spawns. They are saved with the other gameplay settings. Only the host's values are used.
 2. Host a match. The starting castle is a flag tower you own. When another player or a hostile mob enters its range with a clear line out of the ring, watch for the arrow in flight and the target's hurt animation.
-3. Build a bastion from the build picker. It shoots for you. After someone captures it, it shoots for them.
+3. Build a tower from the build picker. It shoots for you. After someone captures it, it shoots for them.
 
 ## Driving it with verify-flagoria helpers
 
@@ -45,7 +48,7 @@ The [wave defense drive](./wave-defense.md) shows a two-tower base during a raid
 - **Drive (live).** `./.cursor/skills/verify-flagoria/bin/launch.sh drives/defense_tower.gd --display`. On seed 49, the offline host castle shoots a body named `2` on clear land south of the gate. The drive then moves that body to clear land beyond the firing range.
 - **Look.** `tower-in-range.png` shows the second body at the gate and a bolt in flight from the castle flag before damage. `tower-impact.png` shows the spark and the hit at the gate. `tower-out-of-range.png` shows that body further south, with no new arrow, and its health unchanged.
 - **Peer capture.** With scratch XDG data, config and cache directories, run `LP_NUM_THREADS=2 FLAGORIA_TOWER_ARROW_SHOTS=<existing-output-directory> xvfb-run -a godot --headless --max-fps 60 --path . --script res://tests/run_tests.gd -- --only=tower_gun_two_players`. The host and first client render their first arrow to `host.png` and `place.png`. Substitute `FLAGORIA_TOWER_SOLDIER_SHOTS` to capture the shot at the soldier instead.
-- **Bastion art.** The [build](./build-tower.md), [capture](./tower-capture.md)
+- **Tower art.** The [build](./build-tower.md), [capture](./tower-capture.md)
   and [building health](./building-health.md) drives show the preview, red and
   blue banners before and after capture, and the intact, cracked and cleared
   states.

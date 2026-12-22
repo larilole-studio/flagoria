@@ -23,9 +23,9 @@ fx_sheet = ExtResource("fx_pine")
 script = ExtResource("1_type")
 id = "pine"
 variants = Array[ExtResource("sprites")]([SubResource("pine_sprites")])
-hits = 2
+hits = 3
 yields = Dictionary[StringName, int]({
-&"wood": 3
+&"wood": 2
 })
 leaves = "STUMP"
 save_key = "pine"

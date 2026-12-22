@@ -2,10 +2,14 @@
 
 Drive: drives/ranged_bow.gd
 Source: Scripts/mechanics/combat/bomb_shot.gd
+Source: Scripts/mechanics/combat/bomb_timing.gd
 Source: Scripts/mechanics/combat/bomb_throws.gd
+Source: Scripts/mechanics/tuning/tuning.gd
 Source: Scripts/player/attack_aim.gd
 Source: Scripts/player/player.gd
 Source: Scripts/player/player_combat.gd
+
+The bomb timing resource sets 400 px/s flight, a 0.25–0.65 s flight clamp, a 28 px arc, and a 0.28 s blast effect. It also supplies the Tuning defaults for range, fuse, and cooldown. The host seam checks flight and blast timing. The Tuning test checks the range, fuse, and cooldown defaults.
 
 Arm the bomb in the middle tool-wheel slot with key 2. Hold Attack and aim to see a faint dashed lob and an orange blast ellipse. The preview is visible only to the thrower. With a mouse, the landing follows the cursor up to the maximum throw range from the hero's aim origin. On touch, drag from the Attack button to set direction and distance. A 120-screen-pixel drag from its center reaches full range, and shorter drags scale proportionally. Drag back inside the 8-viewport-pixel dead zone to cancel. Sword mode still shows the swing cone. Interact mode does not aim a throw.
 

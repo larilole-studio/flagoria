@@ -102,13 +102,13 @@ func _do_place(main, world, me: Node2D, mode: String) -> String:
 		if error.is_empty() and mode == "upgrade":
 			return await _upgrade_wall(main, world, inventory, requests)
 		return error
-	return await _place_city(main, world, me, inventory, requests, interaction, mode)
+	return await _place_city(main, world, me, requests, interaction, mode)
 
 
 func _place_one_wall(
 	main, world, me: Node2D, inventory: Inventory, requests, interaction: Interaction
 ) -> String:
-	inventory.add(Inventory.WOOD, 4)
+	await fund_fixture(main, Vector2i(4, 0))
 	var shore := _find_shore(world)
 	if shore.is_empty():
 		return "no reachable water cell"
@@ -160,11 +160,11 @@ func _stage_wall_upgrade_save(main: Node, world: TileMap, save: String) -> Strin
 	if walls.is_empty():
 		return ""
 	var target: Vector2i = walls[0]
-	if world.wall_hp(target) == 3:
+	if world.wall_hp(target) == 6:
 		var requests: StructureRequests = main.get_node("World/StructureRequests")
 		if not requests.host_damage_wall(target):
 			return "could not damage the wooden wall"
-	elif world.wall_hp(target) == 5:
+	elif world.wall_hp(target) == 8:
 		main.save_name = save.get_file().get_basename()
 		var menu: Node = main.get_node("CanvasLayer1/InGameMenu")
 		var result: Dictionary = menu.save_world()
@@ -179,7 +179,7 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 		not requests.toggle_wall_gate(target)
 		or not await wait_for_state(
 			func() -> bool:
-				return world.wall_hp(target) == 2 and world.wall_state(target).get("gate", false),
+				return world.wall_hp(target) == 5 and world.wall_state(target).get("gate", false),
 			5000
 		)
 	):
@@ -187,36 +187,36 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 	if (
 		not requests.place(BuildCosts.WALL_UPGRADE, [target])
 		or not await wait_for_round_trip(main)
-		or world.wall_hp(target) != 2
+		or world.wall_hp(target) != 5
 		or inventory.count_of(Inventory.STONE) != 0
 	):
 		return "unaffordable upgrade did not preserve the damaged wall and stone"
-	inventory.add(Inventory.STONE, 4)
+	await fund_fixture(main, Vector2i(0, 4))
 	if (
 		not requests.place(BuildCosts.WALL_UPGRADE, [target])
 		or not await wait_for_state(
 			func() -> bool:
-				return world.wall_hp(target) == 5 and inventory.count_of(Inventory.STONE) == 0,
+				return world.wall_hp(target) == 8 and inventory.count_of(Inventory.STONE) == 0,
 			5000
 		)
 	):
 		return "the host did not upgrade and charge the wall"
-	inventory.add(Inventory.STONE, 4)
+	await fund_fixture(main, Vector2i(0, 4))
 	if not requests.place(BuildCosts.WALL_UPGRADE, [target]) or not await wait_for_round_trip(main):
 		return "could not send a repeat upgrade request"
-	if world.wall_hp(target) != 5 or inventory.count_of(Inventory.STONE) != 4:
+	if world.wall_hp(target) != 8 or inventory.count_of(Inventory.STONE) != 4:
 		return "repeat upgrade altered the wall or charged stone"
 	return ""
 
 
 func _place_city(
-	main, world, me: Node2D, inventory: Inventory, requests, interaction: Interaction, mode: String
+	main, world, me: Node2D, requests, interaction: Interaction, mode: String
 ) -> String:
 	## Map seed is fixed by the test (seed 11). Each place waits until the host
 	## has this body, then until that place is on the map. No wall-clock sleep:
 	## a short sleep raced the position sync and a rejected place then burned
 	## the 8 s apply bound.
-	inventory.add(Inventory.WOOD, 50)
+	await fund_fixture(main, Vector2i(80, 0))
 	var spot: Dictionary = _ring_spot(world)
 	if spot.is_empty():
 		return "no 5x5 clear ring"

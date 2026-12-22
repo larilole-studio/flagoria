@@ -8,6 +8,7 @@ enum Page {
 	ROOT, MULTIPLAYER, SETTINGS, HUD, WORLDS, GAMEPLAY, MAP_SETTINGS, MATCH_MAP_SETTINGS, MATCH
 }
 
+const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
@@ -16,6 +17,7 @@ var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
 var _page := Page.ROOT
 var _worlds := MenuWorlds.new(self)
+var _join_appearance := AppearancePicker.new(2)
 
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
@@ -31,6 +33,10 @@ var _worlds := MenuWorlds.new(self)
 
 
 func _ready() -> void:
+	var join_rows := multiplayer_panel.get_node("VBoxContainer")
+	join_rows.add_child(_join_appearance)
+	_join_appearance.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	join_rows.move_child(_join_appearance, join_rows.get_node("JoinName").get_index() + 1)
 	var music = get_node("/root/MusicPlayer")
 	music.play(music.MENU_TRACK)
 	MenuVolume.bind_controls(self)
@@ -70,6 +76,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func host_name_entry() -> LineEdit:
 	return _worlds.host_name_entry()
+
+
+func host_appearance() -> Dictionary:
+	return _worlds.host_appearance()
+
+
+func join_appearance() -> Dictionary:
+	return _join_appearance.choice()
 
 
 func _on_new_world_pressed() -> void:
@@ -125,7 +139,11 @@ func open_settings_over_match() -> bool:
 	## Host, during a match: show the same Map Settings panel with Host disabled.
 	if admin_panel == null or not admin_panel.is_inside_tree():
 		return false
-	admin_panel.load_from_params(get_node("/root/MapGen").params)
+	var game := get_parent().get_parent()
+	var draft := MapGen.draft_snapshot()
+	if game.world_params != null:
+		draft.day_night_cycle = DayNight.enabled
+	admin_panel.load_from_params(draft)
 	admin_panel.get_node("Margin/VBox/Buttons2/Start").disabled = true
 	_show_page(Page.MATCH_MAP_SETTINGS)
 	_focus_map_back()
@@ -216,12 +234,21 @@ func _focus_map_back() -> void:
 
 
 func _on_admin_host_requested() -> void:
+	_store_admin_settings()
 	_on_host_button_pressed()
 
 
+func _store_admin_settings() -> MapGenParams:
+	var applied: MapGenParams = admin_panel.applied_settings(MapGen.draft_snapshot())
+	MapGen.store_draft(applied)
+	return applied
+
+
 func _on_admin_closed() -> void:
+	var applied := _store_admin_settings()
 	admin_panel.get_node("Margin/VBox/Buttons2/Start").disabled = false
 	if _page == Page.MATCH_MAP_SETTINGS:
+		DayNight.set_match_enabled(applied.day_night_cycle, get_parent().get_parent().world_params)
 		_show_page(Page.MATCH)
 		ux_layer.get_node("InGameMenu").return_from_map_settings()
 	else:

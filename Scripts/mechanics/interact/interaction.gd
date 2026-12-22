@@ -80,9 +80,12 @@ func set_mode(value: Mode) -> void:
 	_cancel()
 	build.on_mode_changed(mode)
 	mode_changed.emit(mode)
-	var wheel := get_node_or_null("/root/Flagoria/CanvasLayer1/ToolWheel")
-	if wheel != null and wheel.has_method("follow_mode"):
-		wheel.follow_mode(mode)
+
+
+func set_interact_enabled(enabled: bool) -> void:
+	var next := Mode.INTERACT if enabled else Mode.COMBAT
+	if next != mode:
+		set_mode(next)
 
 
 static func multiplayer_on(api: MultiplayerAPI) -> bool:
@@ -112,6 +115,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	_stick.handle_mouse_press(self, event)
 	if mode != Mode.INTERACT or player == null or player_dead(player) or not build.tracks_pointer():
 		return
 	if event is InputEventScreenTouch:
@@ -177,8 +181,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and _touch != null and event.index == _touch.index:
 		_end = event.position
 		_refresh_build_preview()
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		_stick.handle(self, event)
+	_stick.handle(self, event)
 
 
 func to_world(viewport_pos: Vector2) -> Vector2:
@@ -324,7 +327,7 @@ func start_chop(cell: Vector2i) -> bool:
 
 
 func step_chop(delta: float) -> void:
-	_chop.step_chop(delta)
+	_chop.step_chop(delta, _stick.held(self, delta))
 
 
 func _cut(cell: Vector2i) -> bool:
@@ -450,18 +453,16 @@ func apply_bridge_removed(cells: Array[Vector2i]) -> void:
 
 func issue_charge(peer_id: int, amount: Vector2i) -> void:
 	var inventory := get_node_or_null(INVENTORY_PATH) as Inventory
-	if inventory != null:
+	if multiplayer.is_server() and inventory != null:
 		inventory.record_charge(peer_id, amount)
-	receive_charge.rpc_id(peer_id, amount.x, amount.y)
+		receive_spending_balance.rpc_id(peer_id, inventory.peer_balance(peer_id))
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_charge(wood: int, stone: int = 0) -> void:
+func receive_spending_balance(balance: Vector2i) -> void:
 	var inventory := get_node_or_null(INVENTORY_PATH) as Inventory
 	if inventory != null:
-		var amount := Vector2i(wood, stone)
-		BuildCosts.charge(inventory, amount)
-		inventory.processed_charges += amount
+		inventory.restore_balance(balance)
 
 
 @rpc("authority", "reliable", "call_remote")

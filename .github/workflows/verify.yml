@@ -39,11 +39,15 @@ jobs:
           python3 tools/verify_fast_path.py --files "${paths_file}"
 
       - name: Install Godot 4.7.2
+        id: godot_install
         if: steps.path.outputs.fast_path != 'true'
         uses: ./.github/actions/install-godot
 
       - name: Verify
+        id: verify
         if: steps.path.outputs.fast_path != 'true'
+        env:
+          FLAGORIA_CI_VERIFY: "1"
         run: ./tools/verify.sh
 
       - name: Docs-only fast path
@@ -54,8 +58,19 @@ jobs:
           python3 tools/required_checks_test.py
           python3 tools/required_checks.py
 
+      - name: Audio check
+        if: ${{ !cancelled() && steps.godot_install.outcome == 'success' }}
+        env:
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          if [[ "$VERIFY_OUTCOME" == success ]]; then
+            ./tools/verify_audio.sh
+          else
+            ./tools/verify_audio.sh --import
+          fi
+
       - name: Upload audio check recording
-        if: always() && steps.path.outputs.fast_path != 'true'
+        if: always() && steps.godot_install.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: audio-check

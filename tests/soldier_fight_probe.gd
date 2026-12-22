@@ -57,7 +57,6 @@ func _run() -> void:
 func _do_place(main, world, me: Node2D, requests: SoldierRequests) -> String:
 	var interaction: Interaction = main.get_node("World/Interaction")
 	var structure_requests = main.get_node("World/StructureRequests")
-	var inventory: Inventory = main.get_node("Inventory")
 	var land: Variant = _search(
 		world, func(cell: Vector2i) -> bool: return _barracks_ok(world, cell, 0)
 	)
@@ -67,18 +66,31 @@ func _do_place(main, world, me: Node2D, requests: SoldierRequests) -> String:
 	if err != "":
 		return err
 	var one: Array[Vector2i] = [land]
-	inventory.add(Inventory.WOOD, 20)
-	inventory.add(Inventory.STONE, 10)
+	var price := BuildCosts.price(BuildCosts.BARRACKS)
+	if not await fund_fixture(main, price):
+		return "could not fund barracks on the host"
+	interaction.build.set_tool(BuildPlacement.Tool.BARRACKS)
+	interaction.build.clear_preview()
 	if not structure_requests.place(BuildCosts.BARRACKS, one, 0):
 		return "place was not sent"
 	var builder: int = main.multiplayer.get_unique_id()
-	if not await _until(func() -> bool: return _barracks_count(world, builder) >= 1, 8000):
+	if not await wait_for_state(
+		func() -> bool:
+			return _barracks_count(world, builder) >= 1 or not interaction.build.reasons.is_empty(),
+		8000
+	):
 		return "built barracks was not applied"
+	if not interaction.build.reasons.is_empty():
+		var refusal := (
+			"host refused barracks at %s: %s" % [land, ", ".join(interaction.build.reasons)]
+		)
+		printerr("soldier_fight_probe: ", refusal)
+		return refusal
 	err = await _ready_to_build(main, me, interaction.cell_center(land) + Vector2(0, 24))
 	if err != "":
 		return err
-	inventory.add(Inventory.WOOD, 8)
-	inventory.add(Inventory.STONE, 4)
+	if not await fund_fixture(main, Vector2i(8, 4)):
+		return "could not fund training on the host"
 	requests.train(land)
 	if not await _until(func() -> bool: return _soldier_rows(requests).size() >= 1, 15000):
 		return "soldier did not spawn"

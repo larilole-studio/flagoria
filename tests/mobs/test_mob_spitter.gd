@@ -22,17 +22,26 @@ func _test_mob_spitter_shots() -> int:
 	spawner.add_child(mob)
 	mob.set_physics_process(false)
 	var fail := 0
+	var timing := MobSpitProjectile.TIMING
+	if (
+		not is_equal_approx(timing.step_distance(0.25, 88.0), 14.0)
+		or not is_equal_approx(timing.step_distance(0.25, 7.0), 7.0)
+		or not is_equal_approx(timing.flight_range, 88.0)
+		or not is_equal_approx(timing.impact_seconds, 0.2)
+	):
+		printerr("FAIL mob_spitter_shots default projectile timing")
+		fail += 1
 	mob.think(0.1)
 	if mob.spit_winding:
 		printerr("FAIL mob_spitter_shots wound up outside attack range")
 		fail += 1
 	player.global_position = centre + Vector2(-24, 3)
 	mob.think(0.1)
-	mob.think(0.55)
+	mob.think(0.699)
 	if not mob.spit_winding or shots.get_child_count() != 1:
 		printerr("FAIL mob_spitter_shots fired before its wind-up")
 		fail += 1
-	mob.think(0.2)
+	mob.think(0.002)
 	if mob.spit_winding or shots.get_child_count() != 2:
 		printerr("FAIL mob_spitter_shots wind-up did not produce one projectile")
 		fail += 1
@@ -48,7 +57,14 @@ func _test_mob_spitter_shots() -> int:
 	world.place_wall_cells(cover, 1)
 	await physics_frame
 	await physics_frame
-	mob.think(1.2)
+	mob.think(1.099)
+	if mob.spit_winding:
+		printerr("FAIL mob_spitter_shots began winding up before cooldown expired")
+		fail += 1
+	mob.think(0.002)
+	if not mob.spit_winding:
+		printerr("FAIL mob_spitter_shots did not wind up after cooldown expired")
+		fail += 1
 	mob.think(0.8)
 	for frame in 40:
 		await physics_frame

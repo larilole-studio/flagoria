@@ -37,7 +37,7 @@ kind on it (#498).
 
 1. Host a game and join from a second peer.
 2. On the joiner, open Buildings. Tower is shown; Wall is not.
-3. With 10 wood, place a tower on clear land. Both peers see it in the
+3. With 24 wood, place a tower on clear land. Both peers see it in the
    builder's colour. The builder's wood drops by 10. A bad footprint does not.
 4. The other player stands on the flag alone. The bar fills on both peers and
    the flag changes hands after 5 s. The score on both peers counts the flags
@@ -52,8 +52,8 @@ job's tier (5 or 20). The drive is about 20–40 s under xvfb. The picker and
 placer tests already in `tools/verify.sh` add nothing new there.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=tower_place_two_players,tower_capture_two_players`.
-- **Proof.** `PASS test_tower_place_two_players` and `PASS test_tower_capture_two_players`, with no `FAIL` after them. The place test fails unless the refused request leaves the client on 10 wood, the accepted tower is owned by the builder's peer id on every peer including a late joiner, the host's total is one point for its castle, and the builder's total is one point for their castle plus one for the tower. The capture test fails unless 8 ticks of 0.5 s leave progress 4 and the builder as owner on the host, the client and a late joiner, and 2 further ticks make the owner the host and the progress 0 on all three.
-- **Drive (live).** `bin/launch.sh drives/tower_capture.gd --seed 7 --display`. It hosts, a client builds a tower through the request path and steps aside, the host runs one capture, and the drive snapshots `tower-tool` (Tower visible with a peer connected) and `host-captured` (the flag now the host's). The client writes `client-captured.png` in the same evidence directory.
+- **Proof.** `PASS test_tower_place_two_players` and `PASS test_tower_capture_two_players`, with no `FAIL` after them. The place test fails unless the refused request leaves the client on 24 wood, the accepted tower is owned by the builder's peer id on every peer including a late joiner, the host's total is one point for its castle, and the builder's total is one point for their castle plus one for the tower. The capture test fails unless 8 ticks of 0.5 s leave progress 4 and the builder as owner on the host, the client and a late joiner, and 2 further ticks make the owner the host and the progress 0 on all three.
+- **Two-peer fixture drive.** [Tower capture](./tower-capture.md) checks the build tool, capture and recapture with both peers connected, then the dormant owner after disconnect.
 
 - **Client breach and capture.** `test_castle_siege_two_players` checks the
   host's blue flag dropping and returning red after the client's attack and
@@ -65,4 +65,4 @@ placer tests already in `tools/verify.sh` add nothing new there.
 - Inventories stay local. The host charges the placer with `receive_charge` after it accepts, the same as a plank. It does not spend the host's wood for a client's tower.
 - `StructurePlacer.can_place` still says `multiplayer on`. Clients must not call `place_structure` for a tower. The host uses `place_from_host`.
 - Walls are a request on `StructureRequests`, not a new pipeline (#498).
-- The drive parks mobs and calls `TowerCapture.tick` for exactly 5 s so a wanderer cannot contest the flag and the capture does not depend on the body staying inside the ring.
+- The fixture parks mobs. Both players move into capture range by input and wait for the host to transfer ownership on the live clock.

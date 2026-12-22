@@ -61,12 +61,12 @@ func _check_owner_delivery(
 	var host_inventory := host_requests.inventory
 	var joiner_inventory := joiner_requests.inventory
 	host_inventory.add(Inventory.WOOD, 15)
-	joiner_inventory.add(Inventory.WOOD, 15)
+	joiner_inventory.add(Inventory.WOOD, 17)
 	_add_body(host_requests, 1, HOST_SITE)
 	_add_body(host_requests, joiner_id, JOINER_SITE)
-	if not host_requests.host_place(BuildCosts.MINE, [JOINER_SITE], joiner_id, 0, Vector2i(15, 0)):
+	if not _buy_joiner_mine(host_requests, joiner_id):
 		return false
-	WorldChunks.refresh(host_map, 30.0)
+	WorldChunks.refresh(host_map, 15.0)
 	if (
 		not host_requests.host_place(BuildCosts.MINE, [HOST_SITE], 1)
 		or not await wait_until(
@@ -77,27 +77,43 @@ func _check_owner_delivery(
 
 	WorldChunks.refresh(joiner_map, 120.0)
 	var client_stone := joiner_inventory.count_of(Inventory.STONE)
-	WorldChunks.refresh(host_map, 30.0)
+	WorldChunks.refresh(host_map, 15.0)
 	if (
 		client_stone != 0
 		or not await wait_until(
-			func() -> bool: return joiner_inventory.count_of(Inventory.STONE) == 1, 5000
+			func() -> bool: return joiner_inventory.count_of(Inventory.STONE) == 4, 5000
 		)
 		or host_inventory.count_of(Inventory.STONE) != 0
 	):
 		return false
-	WorldChunks.refresh(host_map, 30.0)
-	if host_inventory.count_of(Inventory.STONE) != 1:
-		return false
-
+	WorldChunks.refresh(host_map, 15.0)
+	var host_paid := host_inventory.count_of(Inventory.STONE) == 4
+	joiner.process_mode = Node.PROCESS_MODE_DISABLED
 	client_peer.disconnect_peer(1)
-	if not await wait_until(func() -> bool: return server.get_peers().is_empty(), 5000):
+	if (
+		not host_paid
+		or not await wait_until(func() -> bool: return server.get_peers().is_empty(), 5000)
+	):
 		return false
-	WorldChunks.refresh(host_map, 30.0)
+	WorldChunks.refresh(host_map, 15.0)
 	return (
-		host_inventory.count_of(Inventory.STONE) == 1
-		and joiner_inventory.count_of(Inventory.STONE) == 1
+		host_inventory.count_of(Inventory.STONE) == 4
+		and joiner_inventory.count_of(Inventory.STONE) == 4
 	)
+
+
+func _buy_joiner_mine(requests: StructureRequests, joiner_id: int) -> bool:
+	if requests.host_place(BuildCosts.MINE, [JOINER_SITE], joiner_id):
+		printerr("mine production: empty ledger approved a purchase")
+		return false
+	requests.inventory.set_peer_balance(joiner_id, Vector2i(17, 0))
+	if (
+		not requests.host_place(BuildCosts.MINE, [JOINER_SITE], joiner_id)
+		or requests.inventory.peer_balance(joiner_id) != Vector2i(2, 0)
+	):
+		printerr("mine production: funded ledger did not approve and debit the purchase")
+		return false
+	return true
 
 
 func _add_body(requests: StructureRequests, peer: int, site: Vector2i) -> void:
@@ -161,7 +177,7 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 
 	var late_requests: StructureRequests = late.get_node("World/StructureRequests")
 	var replicas := [host_requests, requests, late_requests]
-	if not _chain_balances(replicas, 0):
+	if not _chain_balances(replicas, Vector2i(2, 1)):
 		printerr("production chains: starting balances differ after placement")
 		return false
 	WorldChunks.refresh(map, 24.0)
@@ -171,31 +187,68 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 	if (
 		not await _join_production_world(host, late, port)
 		or not await wait_until(_chain_phase.bind(replicas, sites, 24.0), 5000)
-		or not _chain_balances(replicas, 0)
+		or not _chain_balances(replicas, Vector2i(2, 1))
 	):
 		printerr("production chains: late replica must join at 24 seconds with no output")
 		return false
 
-	return await _finish_production_chains(replicas, sites)
+	if not await _finish_production_chains(replicas, sites):
+		return false
+	return await _check_buyer_rejoin(host, client, port)
+
+
+func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
+	var original_peer := client.multiplayer.get_unique_id()
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	client.multiplayer.multiplayer_peer.disconnect_peer(1)
+	if not await wait_until(
+		func() -> bool: return original_peer not in host.multiplayer.get_peers(), 5000
+	):
+		printerr("mine production: buyer did not disconnect")
+		return false
+	var returning := mount_main_scene()
+	var path := returning.get_path()
+	set_multiplayer(SceneMultiplayer.new(), path)
+	returning.get_node("World/worldMap").set_process(false)
+	var inventory: Inventory = returning.get_node("Inventory")
+	var host_inventory: Inventory = host.get_node("Inventory")
+	var ok := (
+		await _join_production_world(host, returning, port)
+		and await wait_until(
+			func() -> bool: return BuildCosts.balance(inventory) == Vector2i(8, 5), 5000
+		)
+		and host_inventory.peer_balance(returning.multiplayer.get_unique_id()) == Vector2i(8, 5)
+	)
+	returning.process_mode = Node.PROCESS_MODE_DISABLED
+	var peer := returning.multiplayer.multiplayer_peer
+	if peer != null:
+		peer.close()
+	returning.queue_free()
+	await process_frame
+	set_multiplayer(null, path)
+	if not ok:
+		printerr("mine production: buyer rejoined with the wrong ledger balance")
+	return ok
 
 
 func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
 	var map: TileMap = replicas[0].map
 	for replica: StructureRequests in replicas.slice(1):
 		WorldChunks.refresh(replica.map, 120.0)
-	if not _chain_phase(replicas, sites, 24.0) or not _chain_balances(replicas, 0):
+	if not _chain_phase(replicas, sites, 24.0) or not _chain_balances(replicas, Vector2i(2, 1)):
 		printerr("production chains: client clocks changed phase or granted output")
 		return false
-	WorldChunks.refresh(map, 35.5)
+	WorldChunks.refresh(map, 5.5)
 	if (
-		not await wait_until(_chain_phase.bind(replicas, sites, 59.5), 5000)
-		or not _chain_balances(replicas, 0)
+		not await wait_until(_chain_phase.bind(replicas, sites, 29.5), 5000)
+		or not _chain_balances(replicas, Vector2i(2, 1))
 	):
 		printerr("production chains: output arrived before the cycle completed or phase stalled")
 		return false
 	WorldChunks.refresh(map, 0.5)
 	var paid := await wait_until(
-		func() -> bool: return _chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, 1),
+		func() -> bool:
+			return _chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, Vector2i(8, 5)),
 		5000
 	)
 	if not paid:
@@ -213,8 +266,8 @@ func _place_client_chains(
 	var saw_site := sites[1]
 	map.generate_chunk(map.map_to_local(saw_site))
 	map.set_cell(1, saw_site + Vector2i.DOWN, TileCatalog.SOURCE_ID, TileCatalog.TREE)
-	requests.inventory.add(Inventory.WOOD, 15)
-	requests.inventory.add(Inventory.STONE, 15)
+	host_requests.inventory.set_peer_balance(int(str(builder.name)), Vector2i(17, 9))
+	requests.inventory.restore_balance(Vector2i(17, 9))
 	for i in sites.size():
 		var site := sites[i]
 		var kind: StringName = [BuildCosts.MINE, BuildCosts.SAWMILL][i]
@@ -261,13 +314,13 @@ func _chain_phase(peers: Array, sites: Array[Vector2i], elapsed: float) -> bool:
 	return true
 
 
-func _chain_balances(peers: Array, owner_output: int) -> bool:
+func _chain_balances(peers: Array, owner_output: Vector2i) -> bool:
 	for i in peers.size():
 		var inventory: Inventory = peers[i].inventory
-		var expected := owner_output if i == 1 else 0
+		var expected := owner_output if i == 1 else Vector2i.ZERO
 		if (
-			inventory.count_of(Inventory.STONE) != expected
-			or inventory.count_of(Inventory.WOOD) != expected
+			inventory.count_of(Inventory.WOOD) != expected.x
+			or inventory.count_of(Inventory.STONE) != expected.y
 		):
 			return false
 	return true

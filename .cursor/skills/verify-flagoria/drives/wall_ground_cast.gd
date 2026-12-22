@@ -30,14 +30,14 @@ func run() -> void:
 	print("CAST drive default camera zoom ", root.get_camera_2d().zoom)
 	done(
 		(
-			await _walls_and_bastion()
+			await _walls_and_tower()
 			and await _enclosure(BuildCosts.BARRACKS, BuildPlacement.Tool.BARRACKS)
 		)
 	)
 
 
-func _walls_and_bastion() -> bool:
-	step("build a bastion and attach a straight palisade with a bend")
+func _walls_and_tower() -> bool:
+	step("build a tower and attach a straight palisade with a bend")
 	var anchor := await _site(BuildCosts.TOWER)
 	if anchor == Vector2i.MAX:
 		return false
@@ -63,7 +63,7 @@ func _walls_and_bastion() -> bool:
 		printerr("wall_ground_cast: extension refused ", _interaction.build.reasons)
 		return false
 	await tap_key(KEY_1)
-	await snapshot("wall-bastion-corner")
+	await snapshot("wall-tower-corner")
 	return await _gate_round_trip(gate) and await _break_wall(gate)
 
 
@@ -91,14 +91,14 @@ func _break_wall(gate: Vector2i) -> bool:
 	step("damage and break the palisade with the sword")
 	await tap_key(KEY_1)
 	var button: Node = current_scene.get_node("CanvasLayer1/TouchScreenButton")
-	for hp in [2, 1, -1]:
+	for hp in [5, 4, 3, 2, 1, -1]:
 		var press := root.get_final_transform() * Vector2(button.aim_center())
 		var aim := _cell_window(gate) - to_window(hero(), Vector2.ZERO)
 		await BuildDrag.drag_touch(self, press, press + aim.normalized() * 64.0)
 		if not await wait_until(func() -> bool: return _map.wall_hp(gate) == hp, 2.0):
 			printerr("wall_ground_cast: sword expected HP ", hp, " got ", _map.wall_hp(gate))
 			return false
-		if hp == 2:
+		if hp == 5:
 			await snapshot("wall-damaged")
 		await wait_until(func() -> bool: return not hero().isAttacking, 2.0)
 		for i in 8:

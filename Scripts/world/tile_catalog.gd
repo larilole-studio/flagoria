@@ -20,8 +20,8 @@ const GRASS_D := Vector2i(6, 1)
 const BUSH := Vector2i(7, 3)
 const TREE := Vector2i(7, 0)
 const FLOWER := Vector2i(9, 3)
-## Walkable small stones (ground decor, no collision). Same art cell as ROCK_FLOAT_S.
-const STONES := Vector2i(0, 7)
+## Logical ID for walkable rocks. The first variant shares the ROCK_FLOAT_S cell.
+const STONES := RockVariants.STONES
 ## Small pine on dry high ground (biomes on only): TREE_PINE_SMALL's cell, TREE's collision.
 const PINE := Vector2i(7, 2)
 
@@ -634,7 +634,7 @@ static var TILES := SandFringe.with_pieces(_with_junctions(_CORE), SOURCE_ID)
 
 
 static func _with_junctions(core: Dictionary) -> Dictionary:
-	var t := BridgeJunctionTiles.with_pieces(core, SOURCE_ID)
+	var t := BridgeJunctionTiles.with_pieces(RockVariants.with_pieces(core, SOURCE_ID), SOURCE_ID)
 	for i in 4:
 		t["CAP_COLLAR_" + "NESW"[i]] = {"source_id": SOURCE_ID, "atlas": Vector2i(8 + i, 4)}
 	var arms := (

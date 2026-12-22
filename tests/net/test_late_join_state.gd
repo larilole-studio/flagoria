@@ -72,6 +72,19 @@ func run_save_restart(session: Dictionary) -> int:
 	var original_owner: int = int(read.call(1)["before_peer"])
 	var parked := parked_owner(saved["state"], reloaded["loaded"], original_owner)
 	var failures := 0
+	var expected_appearances := {
+		1: {"color": "red", "emblem": "none"},
+		original_owner: {"color": "blue", "emblem": "custom:0000000000081"},
+	}
+	for row: Array in saved["state"]["buildings"]:
+		var owner := int(row[1])
+		if row[5] and row.back() == expected_appearances.get(owner):
+			expected_appearances.erase(owner)
+	if not expected_appearances.is_empty():
+		printerr(
+			"FAIL save/restart: the starting castles did not receive their selected appearances"
+		)
+		failures += 1
 	if parked <= 2147483647:
 		printerr(
 			"FAIL save/restart: the returning castle is claimable by a live peer while offline"
@@ -99,6 +112,9 @@ func run_save_restart(session: Dictionary) -> int:
 		)
 		failures += 1
 	var late: Dictionary = read.call(3)
+	if late.get("appearance") != {"color": "gold", "emblem": "none"}:
+		printerr("FAIL save/restart: unsupported appearance did not use the free default")
+		failures += 1
 	failures += compare_saved_rows("late client", read.call(2)["late"], late["late"])
 	if not reloaded["loaded"]["buildings"].all(
 		func(row: Array) -> bool: return row in late["late"]["buildings"]

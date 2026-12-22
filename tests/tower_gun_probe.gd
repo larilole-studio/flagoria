@@ -162,9 +162,8 @@ func _run() -> void:
 				else:
 					_place_error = "no tower spot far from the castles"
 			elif not _placed and FileAccess.file_exists(probe_out + ".go"):
-				var inventory: Inventory = main.get_node("Inventory")
-				inventory.add(Inventory.WOOD, 10)
 				var one: Array[Vector2i] = [_anchor]
+				await fund_fixture(main, Vector2i(24, 0))
 				if not main.get_node("World/StructureRequests").place(kind, one):
 					_place_error = "place was not sent"
 				else:
@@ -268,7 +267,7 @@ func _stage_raider(world: TileMap, me: Node2D) -> void:
 	world.generate_chunk(world.to_local(start))
 	var one: Array[Vector2i] = [anchor]
 	_pin(me, world.to_global(world.map_to_local(anchor)) + Vector2(0, 40))
-	current_scene.get_node("Inventory").add(Inventory.WOOD, 10)
+	current_scene.get_node("Inventory").add(Inventory.WOOD, 24)
 	if not world.get_node("../StructureRequests").place(BuildCosts.TOWER, one):
 		_place_error = "host tower request rejected"
 		return
@@ -315,8 +314,8 @@ func _stage_soldier(world: TileMap, me: Node2D) -> String:
 	var parked := me.global_position
 	_pin(me, centre + Vector2(0, 48))
 	var inventory: Inventory = current_scene.get_node("Inventory")
-	inventory.add(Inventory.WOOD, 30)
-	inventory.add(Inventory.STONE, 20)
+	inventory.add(Inventory.WOOD, 52)
+	inventory.add(Inventory.STONE, 34)
 	var structures := world.get_node("../StructureRequests") as StructureRequests
 	if not structures.place(BuildCosts.BARRACKS, [anchor]):
 		return (

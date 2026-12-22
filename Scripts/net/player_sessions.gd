@@ -1,8 +1,9 @@
 extends Node
-## Matches a returning client to host-owned progress using a signed join challenge.
 
 signal names_changed
+signal appearances_changed
 
+const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const CHALLENGE_BYTES := 32
 const SIGNATURE_BYTES := 256
@@ -15,6 +16,7 @@ const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
+var local_chart := ExploredMap.new()
 var _crypto := Crypto.new()
 var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
@@ -22,9 +24,12 @@ var _identities: Dictionary[int, String] = {}
 var _offline := {}
 var _progress_slots: Dictionary[int, String] = {}
 var _names: Dictionary[int, String] = {}
+var _appearances: Dictionary[int, Dictionary] = {}
 var _admin_profiles: Array[String] = []
 var _admin_peers := PackedInt32Array()
 var _join_name := ""
+var _join_appearance := {}
+var _pending_appearances: Dictionary[int, Dictionary] = {}
 var _owners: Dictionary[int, int] = {}
 var _peer_charts: Dictionary[int, ExploredMap] = {}
 var _joining_chart := {}
@@ -36,7 +41,12 @@ var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 
 
 func _ready() -> void:
+	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+
+
+func restore_local_chart(chunks: Dictionary) -> void:
+	_chart.restore_chart(chunks)
 
 
 func listen(peer: ENetMultiplayerPeer, port: int) -> Error:
@@ -47,9 +57,10 @@ func listen(peer: ENetMultiplayerPeer, port: int) -> Error:
 	return peer.create_server(port)
 
 
-func configure_client(host: String, port: int, username := "") -> void:
+func configure_client(host: String, port: int, username := "", appearance := {}) -> void:
 	var api := multiplayer as SceneMultiplayer
 	_join_name = clean_name(username)
+	_join_appearance = appearance.duplicate()
 	_key = _load_key(host.to_lower(), port)
 	api.auth_callback = _respond_to_challenge
 
@@ -120,7 +131,7 @@ func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 		named.append_array(name_bytes)
 		named.append_array(proof)
 		proof = named
-	if api.send_auth(peer_id, proof) == OK:
+	if api.send_auth(peer_id, JoinAppearance.wrap(proof, _join_appearance)) == OK:
 		api.complete_auth(peer_id)
 
 
@@ -128,6 +139,11 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	var api := multiplayer as SceneMultiplayer
 	var challenge: PackedByteArray = _challenges.get(peer_id, PackedByteArray())
 	_challenges.erase(peer_id)
+	var message := JoinAppearance.unwrap(proof)
+	if message.is_empty():
+		api.disconnect_peer(peer_id)
+		return
+	proof = message["proof"]
 	var username := ""
 	if proof.size() > 1 and proof[0] == NAMED_PROOF:
 		var name_end := 2 + proof[1]
@@ -144,6 +160,7 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 		return
 	if not username.is_empty():
 		_names[peer_id] = username
+	_pending_appearances[peer_id] = message["choice"]
 	api.complete_auth(peer_id)
 
 
@@ -186,6 +203,32 @@ func name_for(peer_id: int) -> String:
 	return _names.get(peer_id, "")
 
 
+func appearance_for(owner: int) -> Dictionary:
+	if _appearances.has(owner):
+		return _appearances[owner].duplicate()
+	return PlayerAppearance.fallback(owner)
+
+
+func set_appearance(owner: int, color: String, emblem: String) -> bool:
+	if not multiplayer.is_server() or (owner != 1 and not _owners.has(owner)):
+		return false
+	var choice := PlayerAppearance.validated({"color": color, "emblem": emblem})
+	if choice.is_empty():
+		return false
+	if choice != _appearances.get(owner):
+		_appearances[owner] = choice
+		publish_roster()
+		appearances_changed.emit()
+	return true
+
+
+func choose_initial_appearance(owner: int, requested: Dictionary) -> void:
+	if owner <= 0 or not multiplayer.is_server() or _appearances.has(owner):
+		return
+	var choice := JoinAppearance.resolve(owner, requested, _appearances)
+	set_appearance(owner, choice["color"], choice["emblem"])
+
+
 func is_admin(peer_id: int) -> bool:
 	if peer_id == 1:
 		return true
@@ -204,25 +247,29 @@ func set_admin(peer_id: int, enabled: bool) -> bool:
 		_admin_profiles.append(profile)
 	elif not enabled:
 		_admin_profiles.erase(profile)
-	publish_names(true)
+	publish_roster(true)
 	return true
 
 
-func publish_names(force := false) -> void:
-	if _names.is_empty() and _admin_profiles.is_empty() and not force:
+func publish_roster(force := false) -> void:
+	if _names.is_empty() and _admin_profiles.is_empty() and _appearances.is_empty() and not force:
 		return
 	var admins := PackedInt32Array()
 	for peer_id in multiplayer.get_peers():
 		if is_admin(peer_id):
 			admins.append(peer_id)
-	_receive_names.rpc(_names, admins)
+	if not multiplayer.get_peers().is_empty():
+		_receive_roster.rpc(_names, admins, _appearances)
 	names_changed.emit()
 
 
 @rpc("authority", "reliable", "call_remote")
-func _receive_names(names: Dictionary, admins: PackedInt32Array) -> void:
+func _receive_roster(names: Dictionary, admins: PackedInt32Array, appearances: Dictionary) -> void:
 	_names.assign(names)
 	_admin_peers = admins
+	if _appearances != appearances:
+		_appearances.assign(appearances)
+		appearances_changed.emit()
 	names_changed.emit()
 
 
@@ -235,6 +282,7 @@ func load_progress(save: WorldSave) -> void:
 	_admin_profiles.clear()
 	if save != null:
 		_admin_profiles.assign(save.admin_profiles)
+	_appearances.clear()
 	_owners.clear()
 	_peer_charts.clear()
 	_joining_chart.clear()
@@ -253,6 +301,7 @@ func load_progress(save: WorldSave) -> void:
 		if owner < OwnedState.FIRST_DORMANT_OWNER and not legacy.has(owner):
 			legacy[owner] = _reserve_owner()
 	OwnedState.replace_saved_owners(save, legacy)
+	_appearances.assign(save.owner_appearances)
 	var found: Variant = save.player.get("discovered")
 	_discovery.restore_found(found if found is Dictionary else {})
 
@@ -265,6 +314,8 @@ func place_starting_castle(peer_id: int) -> Variant:
 		_owners[peer_id] = owner
 		if previous == owner:
 			_rebind_owner(owner, peer_id)
+		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
+		_pending_appearances.erase(peer_id)
 	return StartCastle.place_for_peer(_world.get_node("worldMap"), peer_id)
 
 
@@ -275,18 +326,24 @@ func _reserve_owner() -> int:
 
 
 func _rebind_owner(from: int, to: int) -> void:
+	var moved_appearance := _appearances.has(from)
+	if moved_appearance:
+		_appearances[to] = _appearances[from]
+		_appearances.erase(from)
 	var map := _world.get_node("worldMap") as TileMap
-	var changed := OwnedState.rebind_map(map, from, to)
+	var changed: bool = WallBuilder.rebind_world_owner(map, from, to)
 	var soldiers := _world.get_node("Soldiers") as SoldierRequests
-	soldiers._rebind_owner(from, to)
+	soldiers.rebind_owner(from, to)
 	_discovery.rebind_owner(from, to)
 	if changed and not multiplayer.get_peers().is_empty():
 		_receive_ownership.rpc(from, to)
+	if moved_appearance:
+		appearances_changed.emit()
 
 
 @rpc("authority", "reliable", "call_remote")
 func _receive_ownership(from: int, to: int) -> void:
-	OwnedState.rebind_map(_world.get_node("worldMap"), from, to)
+	WallBuilder.rebind_world_owner(_world.get_node("worldMap"), from, to)
 
 
 func _bind_progress_slot(peer_id: int) -> void:
@@ -395,6 +452,7 @@ func capture_save(save: WorldSave) -> void:
 	if not multiplayer.is_server():
 		return
 	save.host_display_name = name_for(1)
+	save.owner_appearances.assign(_appearances)
 	save.admin_profiles.assign(_admin_profiles)
 	var progress := _offline.duplicate(true)
 	for peer_id in _progress_slots:
@@ -407,6 +465,7 @@ func capture_save(save: WorldSave) -> void:
 
 func remember_disconnect(peer_id: int, body: Node2D) -> void:
 	var slot := str(_progress_slots.get(peer_id, ""))
+	var had_appearance := _appearances.has(peer_id)
 	if _owners.has(peer_id):
 		if body != null and not slot.is_empty():
 			_offline[slot] = _capture_peer(peer_id, body)
@@ -414,12 +473,13 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 	_inventory.forget_peer_balance(peer_id)
 	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
 	_forget_peer(peer_id)
-	if had_role_or_name and not multiplayer.get_peers().is_empty():
-		publish_names(true)
+	if (had_role_or_name or had_appearance) and not multiplayer.get_peers().is_empty():
+		publish_roster(true)
 
 
 func _forget_peer(peer_id: int) -> void:
 	_challenges.erase(peer_id)
+	_pending_appearances.erase(peer_id)
 	_names.erase(peer_id)
 	_progress_slots.erase(peer_id)
 	_identities.erase(peer_id)

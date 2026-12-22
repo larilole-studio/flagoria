@@ -31,14 +31,14 @@ func _test_sawmill_production_save() -> int:
 
 
 func _check_cycles(scene: Node, world: TileMap, inventory: Inventory) -> bool:
-	WorldChunks.refresh(world, 59.75)
+	WorldChunks.refresh(world, 29.75)
 	if inventory.count_of(Inventory.WOOD) != 0:
 		return false
 	WorldChunks.refresh(world, 0.25)
-	if inventory.count_of(Inventory.WOOD) != 1:
+	if inventory.count_of(Inventory.WOOD) != 6:
 		return false
-	WorldChunks.refresh(world, 60.0)
-	return inventory.count_of(Inventory.WOOD) == 2 and _check_reload(scene, world, inventory)
+	WorldChunks.refresh(world, 30.0)
+	return inventory.count_of(Inventory.WOOD) == 12 and _check_reload(scene, world, inventory)
 
 
 func _check_reload(scene: Node, world: TileMap, inventory: Inventory) -> bool:
@@ -54,17 +54,17 @@ func _check_reload(scene: Node, world: TileMap, inventory: Inventory) -> bool:
 	world.apply_map_params(loaded.params)
 	if StructureSaves.restore(loaded.structures, world) != 1:
 		return false
-	WorldChunks.refresh(world, 44.5)
-	if inventory.count_of(Inventory.WOOD) != 2:
+	WorldChunks.refresh(world, 14.5)
+	if inventory.count_of(Inventory.WOOD) != 12:
 		return false
 	WorldChunks.refresh(world, 0.25)
 	if (
-		inventory.count_of(Inventory.WOOD) != 3
+		inventory.count_of(Inventory.WOOD) != 18
 		or ConstructionRemover.new(world).remove(SITE, 1, inventory).is_empty()
 	):
 		return false
 	WorldChunks.refresh(world, 120.0)
-	return inventory.count_of(Inventory.WOOD) == 3 and _legacy_cycle(world, inventory)
+	return inventory.count_of(Inventory.WOOD) == 18 and _legacy_cycle(world, inventory)
 
 
 func _legacy_cycle(world: TileMap, inventory: Inventory) -> bool:
@@ -80,11 +80,11 @@ func _legacy_cycle(world: TileMap, inventory: Inventory) -> bool:
 	}
 	if StructureSaves.restore(legacy, world) != 1:
 		return false
-	WorldChunks.refresh(world, 59.75)
-	if inventory.count_of(Inventory.WOOD) != 3:
+	WorldChunks.refresh(world, 29.75)
+	if inventory.count_of(Inventory.WOOD) != 18:
 		return false
 	WorldChunks.refresh(world, 0.25)
-	return inventory.count_of(Inventory.WOOD) == 4 and _check_level_round_trip(world, inventory)
+	return inventory.count_of(Inventory.WOOD) == 24 and _check_level_round_trip(world, inventory)
 
 
 func _check_level_round_trip(world: TileMap, inventory: Inventory) -> bool:
@@ -95,8 +95,8 @@ func _check_level_round_trip(world: TileMap, inventory: Inventory) -> bool:
 	var saved := StructureSaves.to_changes(world)
 	if StructureSaves.restore(saved, world) != 1:
 		return false
-	WorldChunks.refresh(world, 60.0)
+	WorldChunks.refresh(world, 30.0)
 	return (
 		world.structure_placement_at(SITE).get("upgrade_level") == 1
-		and inventory.count_of(Inventory.WOOD) == 6
+		and inventory.count_of(Inventory.WOOD) == 36
 	)

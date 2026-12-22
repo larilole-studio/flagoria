@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BombTiming" format=3]
+
+[ext_resource type="Script" path="res://Scripts/mechanics/combat/bomb_timing.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed = 400.0
+max_range = 160.0
+min_flight_seconds = 0.25
+max_flight_seconds = 0.65
+arc_height = 28.0
+fuse_seconds = 1.0
+cooldown_seconds = 1.5
+blast_seconds = 0.28

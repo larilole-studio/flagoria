@@ -15,7 +15,7 @@ extends SceneTree
 ## time, so this runs on CI without a sound card or display.
 ##
 ## Checks, per timeline step (see TIMELINE and docs/audio.md):
-## - the event log (rising edge of `playing` on each sound player) has
+## - the event log (play counters for UI, playback edges elsewhere) has
 ##   exactly the expected sounds;
 ## - each logged sound is heard on its probe bus right after it starts;
 ## - the step's Master window is audible (RMS within RMS_RANGE_DB) when
@@ -79,8 +79,8 @@ const TIMELINE := [
 		"action": "chop_tree",
 		"duration": 1.0,
 		"expect":
-		{"tree_chop": 2, "leaf_rustle": 2, "tree_crack": 1, "tree_fall": 1, "wood_pickup": 1}
-		# This peer's own player chops a two-hit tree through Interaction (#265).
+		{"tree_chop": 3, "leaf_rustle": 3, "tree_crack": 1, "tree_fall": 1, "wood_pickup": 1}
+		# This peer's own player chops a three-hit tree through Interaction (#265).
 	},
 	# SFX slider at 0: the swing still starts, but nothing reaches Master.
 	{
@@ -182,6 +182,7 @@ const IDLE_GAP := 0.9
 ## Only the tail of each idle gap must be silent (clips are under 0.5 s).
 const SILENT_TAIL := 0.35
 const SILENCE_DB := -60.0
+const SLOW_FRAME_MS := 50.0
 const RMS_RANGE_DB := Vector2(-50.0, -6.0)
 ## A logged sound must reach this RMS on its probe bus within ONSET_WINDOW s.
 const ONSET_DB := -50.0
@@ -208,6 +209,7 @@ var _rate := 44100.0
 var _master_cap: AudioEffectCapture
 var _master := PackedVector2Array()
 var _probes := {}  # node path -> {"cap": AudioEffectCapture, "data": PackedFloat32Array, "node": Node}
+var _ui_plays: Dictionary
 var _was_playing := {}
 var _last_pos := {}
 var _events: Array = []
@@ -217,6 +219,10 @@ var _step_start := 0.0
 var _in_gap := false
 var _strip_origin := {}
 var _failures: Array[String] = []
+var _capture_gaps: Array[Dictionary] = []
+var _silence_failures: Array[Dictionary] = []
+var _last_tick_usec := 0
+var _discarded_frames := 0
 
 
 func _initialize() -> void:
@@ -261,8 +267,15 @@ func _setup() -> void:
 		_add_probe(node)
 	for node in _sound_players(_scene.get_node("World/Interaction")):
 		_add_probe(node)
-	for node in root.get_node("UiSfx").players().values():
+	var ui = root.get_node("UiSfx")
+	_ui_plays = ui.plays
+	var ui_players: Dictionary = ui.players()
+	for event in ui_players:
+		var node: AudioStreamPlayer = ui_players[event]
 		_add_probe(node)
+		var probe: Dictionary = _probes[str(node.get_path())]
+		probe["ui_event"] = event
+		probe["ui_starts"] = _ui_plays[event]
 	_ui_menu = Control.new()
 	_ui_menu.add_to_group(&"ui_menu")
 	_ui_menu.visible = false
@@ -333,7 +346,26 @@ func _now() -> float:
 
 
 func _tick() -> void:
+	var now := Time.get_ticks_usec()
+	var gap_ms := (now - _last_tick_usec) / 1000.0 if _last_tick_usec != 0 else 0.0
+	_last_tick_usec = now
+	var start_sample := _master.size()
 	_drain()
+	var discarded := _master_cap.get_discarded_frames()
+	var dropped := discarded - _discarded_frames
+	_discarded_frames = discarded
+	if gap_ms >= SLOW_FRAME_MS or dropped > 0:
+		(
+			_capture_gaps
+			. append(
+				{
+					"start_sample": start_sample,
+					"end_sample": _master.size(),
+					"frame_ms": snappedf(gap_ms, 0.1),
+					"dropped_mixer_frames": dropped,
+				}
+			)
+		)
 	_log_starts()
 	var t := _now()
 	if _step == -1:
@@ -552,8 +584,16 @@ func _drain() -> void:
 func _log_starts() -> void:
 	## A sound player that starts (or restarts) playing is one logged sound.
 	for key in _probes:
-		var node = _probes[key]["node"]
+		var probe: Dictionary = _probes[key]
+		var node = probe["node"]
 		if not is_instance_valid(node):
+			continue
+		if probe.has("ui_event"):
+			# A short UI clip can finish before its button handler returns.
+			var starts: int = _ui_plays[probe["ui_event"]]
+			for _start in range(probe["ui_starts"], starts):
+				_log_start(node, key)
+			probe["ui_starts"] = starts
 			continue
 		var playing: bool = node.playing
 		var pos: float = node.get_playback_position() if playing else 0.0
@@ -561,23 +601,26 @@ func _log_starts() -> void:
 			playing and _was_playing.get(key, false) and pos < _last_pos.get(key, 0.0)
 		)
 		if playing and (not _was_playing.get(key, false) or restarted):
-			var file: String = (
-				node.stream.resource_path.get_file() if node.stream else "<no stream>"
-			)
-			(
-				_events
-				. append(
-					{
-						"t": snappedf(_now(), 0.001),
-						"sound": _sound_name(file),
-						"file": file,
-						"player": _owner_name(node),
-						"probe": key,
-					}
-				)
-			)
+			_log_start(node, key)
 		_was_playing[key] = playing
 		_last_pos[key] = pos
+
+
+func _log_start(node, key: String) -> void:
+	var file: String = node.stream.resource_path.get_file() if node.stream else "<no stream>"
+	(
+		_events
+		. append(
+			{
+				"t": snappedf(_now(), 0.001),
+				"sample": _master.size(),
+				"sound": _sound_name(file),
+				"file": file,
+				"player": _owner_name(node),
+				"probe": key,
+			}
+		)
+	)
 
 
 static func _owner_name(node: Node) -> String:
@@ -655,6 +698,7 @@ func _finish() -> void:
 		if w["kind"] == "silent":
 			if _db(s.x) > SILENCE_DB:
 				_fail("%s should be silent, peak %.1f dBFS" % [w["name"], _db(s.x)])
+				_log_silence_failure(w)
 		else:
 			var rms := _db(s.y)
 			var floor_db := RMS_RANGE_DB.x - _step_quiet_db(w["name"])
@@ -714,6 +758,47 @@ func _finish() -> void:
 		quit(1)
 
 
+func _log_silence_failure(window: Dictionary) -> void:
+	var start := clampi(int(window["start"] * _rate), 0, _master.size())
+	var end := clampi(int(window["end"] * _rate), start, _master.size())
+	var peak_sample := start
+	var peak := 0.0
+	for i in range(start, end):
+		var frame := _master[i]
+		var level := maxf(absf(frame.x), absf(frame.y))
+		if level > peak:
+			peak = level
+			peak_sample = i
+	var last_event: Dictionary = {}
+	for event in _events:
+		if event["sample"] > end:
+			break
+		last_event = event
+	var slow_frames := 0
+	var dropped_frames := 0
+	var longest_gap := 0.0
+	for gap in _capture_gaps:
+		if gap["end_sample"] < start or gap["start_sample"] >= end:
+			continue
+		if gap["frame_ms"] >= SLOW_FRAME_MS:
+			slow_frames += 1
+		dropped_frames += int(gap["dropped_mixer_frames"])
+		longest_gap = maxf(longest_gap, gap["frame_ms"])
+	var diagnostics := {
+		"window": window["name"],
+		"start_sample": start,
+		"end_sample": end,
+		"peak_mixer_sample": peak_sample,
+		"last_source_event": last_event,
+		"slow_frames": slow_frames,
+		"slow_frame_threshold_ms": SLOW_FRAME_MS,
+		"longest_capture_gap_ms": longest_gap,
+		"dropped_mixer_frames": dropped_frames,
+	}
+	_silence_failures.append(diagnostics)
+	printerr("Silence diagnostics: ", JSON.stringify(diagnostics))
+
+
 func _write_outputs() -> void:
 	DirAccess.make_dir_recursive_absolute(_out.get_base_dir())
 	# WAV of the Master mix, 16-bit stereo.
@@ -730,8 +815,24 @@ func _write_outputs() -> void:
 	wav.data = bytes
 	wav.save_to_wav(_out + ".wav")
 	var f := FileAccess.open(_out + "_events.json", FileAccess.WRITE)
-	f.store_string(
-		JSON.stringify({"events": _events, "windows": _windows, "failures": _failures}, "  ")
+	(
+		f
+		. store_string(
+			(
+				JSON
+				. stringify(
+					{
+						"events": _events,
+						"windows": _windows,
+						"failures": _failures,
+						"mix_rate_hz": _rate,
+						"capture_gaps": _capture_gaps,
+						"silence_failures": _silence_failures,
+					},
+					"  "
+				)
+			)
+		)
 	)
 	f.close()
 	_write_plot()

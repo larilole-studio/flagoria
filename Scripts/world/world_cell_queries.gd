@@ -21,6 +21,31 @@ static func player_on_cell(map, cell: Vector2i) -> bool:
 	return false
 
 
+static func player_rects(map: TileMap) -> Array[Rect2]:
+	## Body boxes of every player next to the map, once per can_place.
+	var rects: Array[Rect2] = []
+	var parent := map.get_parent()
+	if parent == null:
+		return rects
+	for node in parent.get_children():
+		if not node is CharacterBody2D:
+			continue
+		var body := node.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if body and body.shape:
+			rects.append(body.global_transform * body.shape.get_rect())
+	return rects
+
+
+static func overlaps_player(map: TileMap, players: Array[Rect2], cell: Vector2i) -> bool:
+	var cell_rect := Rect2(
+		map.to_global(map.map_to_local(cell) - Vector2(8, 8)), Vector2(16, 16) * map.global_scale
+	)
+	for rect in players:
+		if rect.intersects(cell_rect):
+			return true
+	return false
+
+
 static func mob_cells(map) -> Dictionary:
 	## The cells under any mob's feet box (Mob.cells_under World/Mobs, next to
 	## this map): a plant regrowing on one would trap that mob (#232).
@@ -75,7 +100,7 @@ static func is_clear_ground(map, cell: Vector2i) -> bool:
 		return false
 	if map.get_cell_source_id(1, cell) != -1:
 		return false
-	return map.get_cell_atlas_coords(map.GROUND_DECOR_LAYER, cell) != TileCatalog.STONES
+	return not RockVariants.has_atlas(map.get_cell_atlas_coords(map.GROUND_DECOR_LAYER, cell))
 
 
 static func resolve_player_spawn(

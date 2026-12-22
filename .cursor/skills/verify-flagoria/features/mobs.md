@@ -9,8 +9,8 @@ Slimes, crabs, piglets and [spitters](./mob-spitter.md) are placed from the worl
 - `mob-plan` seeded placement (`Scripts/mechanics/mobs/mob_spawner.gd`): at 1x one mob per `CELLS_PER_MOB` (300) island cells, up to `MAX_PER_ISLAND` (3) per island and `MAX_MOBS` (10) in all, none within `SAFE_RADIUS` (6) cells of the player spawn, crabs only on beaches.
 - `mob-rate` the host's Mob spawns slider (`GameSettings.mob_rate`, default 2.0, see [Main menu](./main-menu.md)) divides `CELLS_PER_MOB` and multiplies both caps; a client never spawns mobs from its own rate.
 - `mob-wander` idle and walk around home (`Scripts/mechanics/mobs/mob.gd`).
-- `mob-chase` chase within `CHASE_RADIUS`, give up past `GIVE_UP_RADIUS` or the home leash.
-- `mob-contact` touching a mob costs `CONTACT_DAMAGE` half-hearts.
+- `mob-chase` chase within the spawn-time range, give up past `GIVE_UP_RADIUS` or the home leash.
+- `mob-contact` touching a mob costs the spawn-time damage in half-hearts. See [Mob progression](./mob-progression.md).
 - `mob-sword` a swing costs a mob 1 HP once per swing, with a hurt window; a second attacker's swing in that window is not used up.
 - `mob-art` one sheet path per type in `MobCatalog.TYPES` (`Scripts/mechanics/mobs/mob_catalog.gd`): 8x16 grid of 16x16 frames.
 - `mob-sync` mobs replicate to a joining client of a dedicated server.
@@ -26,6 +26,9 @@ Slimes, crabs, piglets and [spitters](./mob-spitter.md) are placed from the worl
 ## Driving it with verify-flagoria helpers
 
 - **Proof.** Each header `-- test_mob_predict_matches_chunks`, `-- test_mob_plan`, `-- test_mob_wander`, `-- test_mob_sheet_swap`, `-- test_mobs_sync_to_peer`, `-- test_mob_chase`, `-- test_mob_chase_two_players`, `-- test_mob_contact`, `-- test_mob_contact_two_players`, `-- test_mob_sword`, `-- test_mob_sword_two_players`, `-- test_mob_sword_two_attackers`, `-- test_mob_spawn_rate`, `-- test_mob_hidden_on_uncharted`, `-- test_mob_shown_when_ground_drawn`, `-- test_mob_sfx_clips`, `-- test_mob_sfx_events` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
+
+- **Timing.** The gameplay test `test_mob_contact` checks that chase resumes across the 0.6 s contact pause. The catalog test `test_mob_frame_cadence` checks the first frame advance and loop boundary of each animation block.
+- `MobCatalog.TIMING` loads `data/mobs/mob_timing.tres`. A preview can read the typed animation blocks (first row, frame count and FPS) and contact pause from the same resource gameplay uses.
 
 ## Gotchas
 

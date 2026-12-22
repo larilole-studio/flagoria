@@ -122,11 +122,14 @@ func play_joiner() -> bool:
 	if target == null:
 		return false
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
-	inventory.add(Inventory.WOOD, 100 if is_mine() else 999)
-	if not is_mine():
-		inventory.add(Inventory.STONE, 999)
 	var input := Inventory.WOOD if is_mine() else Inventory.STONE
+	var grant := 100 if is_mine() else 999
+	await grant_resources("AddWood" if is_mine() else "MaxResources")
+	if not await wait_until(func() -> bool: return inventory.count_of(input) >= grant, 5.0):
+		printerr("production: host grant did not reach the joiner")
+		return false
 	var starting_input := inventory.count_of(input)
+	var price := 15 if is_mine() else 8
 	var output := inventory.count_of(output_resource())
 	await click(BUILDINGS)
 	await snapshot("client-picker")
@@ -136,7 +139,7 @@ func play_joiner() -> bool:
 		func() -> bool:
 			return (
 				placement(map).get("owner") == get_multiplayer().get_unique_id()
-				and inventory.count_of(input) == starting_input - 15
+				and inventory.count_of(input) == starting_input - price
 			),
 		5.0
 	):
@@ -164,11 +167,12 @@ func collect_output(sprite: AnimatedSprite2D, inventory: Inventory, output: int)
 	if inventory.count_of(output_resource()) != output or label.text != str(output):
 		return false
 	await snapshot("client-before-payout")
+	var paid_balance := output + (4 if is_mine() else 6)
 	if not await wait_until(
 		func() -> bool:
 			return (
-				inventory.count_of(output_resource()) == output + 1
-				and label.text == str(output + 1)
+				inventory.count_of(output_resource()) == paid_balance
+				and label.text == str(paid_balance)
 			),
 		120.0
 	):

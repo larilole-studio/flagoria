@@ -53,8 +53,7 @@ func _act(action: String, main: Node, map: TileMap, me: CharacterBody2D) -> Stri
 	var ok := false
 	match action:
 		"start bridge":
-			var inventory: Inventory = main.get_node("Inventory")
-			inventory.add(Inventory.WOOD, 50)
+			await fund_fixture(main, Vector2i(50, 0))
 			ok = (
 				await _stand(main, map, me, Fixture.SHORE)
 				and interaction.place_planks(Fixture.WEST_RUN)
@@ -81,9 +80,9 @@ func _act(action: String, main: Node, map: TileMap, me: CharacterBody2D) -> Stri
 		"cross gate":
 			ok = await GatePassage.cross_gate(self, map, me, Fixture.GATE)
 		"damage wall":
-			ok = await _strike_wall(main, map, me, [2])
+			ok = await _strike_wall(main, map, me, [5])
 		"break wall":
-			ok = await _strike_wall(main, map, me, [1, -1])
+			ok = await _strike_wall(main, map, me, [4, 3, 2, 1, -1])
 	return "" if ok else "could not " + action
 
 

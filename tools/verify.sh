@@ -85,20 +85,35 @@ fi
 echo "== GDScript lint (gdlint) =="
 python3 "$ROOT/tools/check_gdlint.py" "$gdtoolkit_bin/gdlint" "${gdscript_files[@]}"
 
+python3 "$ROOT/tools/structure_wall_lint.py"
+"$gdtoolkit_bin/python" "$ROOT/tools/art/generate_shadows.py" --check
+
 echo "== Drive picks (tools/verify_drive_picks.py) =="
 python3 "$ROOT/tools/verify_drive_picks.py" --self-test
+
+python3 "$ROOT/tools/host_spending_lint.py"
 
 echo "== Player-path drive lint (tools/drive_lint.py) =="
 python3 "$ROOT/tools/drive_lint.py" --self-test
 python3 "$ROOT/tools/drive_lint.py"
 
+python3 "$ROOT/tools/save_boundary_lint.py"
+
+python3 "$ROOT/tools/presentation_boundary_lint.py"
+
+python3 "$ROOT/tools/dev_tools_boundary_lint.py"
+
 echo "== Architecture inventory (tools/architecture_inventory.py) =="
 python3 "$ROOT/tools/architecture_inventory.py" --self-test
 python3 "$ROOT/tools/architecture_inventory.py" --check
 
+python3 "$ROOT/tools/world_boundary_lint.py"
+
 echo "== Banned patterns (tools/banned_patterns.py) =="
 python3 "$ROOT/tools/banned_patterns.py" --self-test
 python3 "$ROOT/tools/banned_patterns.py"
+
+python3 "$ROOT/tools/map_settings_lint.py"
 
 echo "== File size budget (tools/file_budget.py) =="
 # Fast and needs no Godot. Budgets and the allowlist are in
@@ -271,13 +286,15 @@ if ! python3 "$ROOT/tools/stress_scenario_lint.py"; then
 fi
 echo "Stress scenario lint: ok"
 
-echo "== Known-flaky exemption (tools/stress_exempt.py) =="
-python3 "$ROOT/tools/stress_exempt.py" --self-test
-
 echo "== Tests (godot --headless --script res://tests/run_tests.gd) =="
 test_log="$(mktemp -p "${verify_tmp}")"
+test_args=()
+if [[ "${FLAGORIA_CI_VERIFY:-}" == 1 ]]; then
+  stress_tests="$(python3 "$ROOT/tools/stress_netcode.py" --list)"
+  test_args=(-- "--exclude=$(paste -sd , <<< "$stress_tests"),dedicated_session_smoke")
+fi
 set +e
-"$GODOT" --headless --path "$ROOT" --script res://tests/run_tests.gd >"${test_log}" 2>&1
+"$GODOT" --headless --path "$ROOT" --script res://tests/run_tests.gd "${test_args[@]}" >"${test_log}" 2>&1
 test_status=$?
 set -e
 cat "${test_log}"
@@ -310,20 +327,9 @@ fi
 rm -f "${biome_log}"
 echo "Biome coverage: ok"
 
-echo "== Audio check (res://tools/audio_check.gd, Dummy audio driver) =="
-audio_log="$(mktemp -p "${verify_tmp}")"
-set +e
-"$GODOT" --headless --audio-driver Dummy --path "$ROOT" --script res://tools/audio_check.gd >"${audio_log}" 2>&1
-audio_status=$?
-set -e
-cat "${audio_log}"
-if [[ "${audio_status}" -ne 0 ]] || log_has_project_error "${audio_log}" || ! grep -q 'AUDIO_CHECK_OK' "${audio_log}"; then
-  echo "error: audio check failed (exit ${audio_status}); see artifacts/out/audio_check.png" >&2
-  rm -f "${audio_log}"
-  exit 1
+if [[ "${FLAGORIA_CI_VERIFY:-}" != 1 ]]; then
+  "$ROOT/tools/verify_audio.sh"
 fi
-rm -f "${audio_log}"
-echo "Audio check: ok"
 
 echo "== Generator smoke (res://tools/generator_smoke.gd) =="
 gen_log="$(mktemp -p "${verify_tmp}")"

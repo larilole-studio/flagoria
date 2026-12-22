@@ -96,10 +96,8 @@ static func _who(body: Node) -> int:
 
 
 static func _chart(game: Node) -> ExploredMap:
-	var panel := game.get_node_or_null("CanvasLayer1/MapChart")
-	if panel == null:
-		return null
-	return panel.explored
+	var sessions := game.get_node_or_null("PlayerSessions")
+	return sessions.local_chart if sessions != null else null
 
 
 static func encode_chart(chart: ExploredMap) -> Dictionary:
@@ -132,9 +130,9 @@ static func decode_chart(data) -> Dictionary:
 
 
 static func _apply_chart(game: Node, data) -> void:
-	var panel := game.get_node_or_null("CanvasLayer1/MapChart")
-	if panel and panel.has_method("restore_chart"):
-		panel.restore_chart(decode_chart(data))
+	var sessions := game.get_node_or_null("PlayerSessions")
+	if sessions != null:
+		sessions.restore_local_chart(decode_chart(data))
 
 
 static func _resource_count(game: Node, resource: StringName) -> int:

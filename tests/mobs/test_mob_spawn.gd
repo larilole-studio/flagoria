@@ -2,6 +2,37 @@ extends "res://tests/helpers/test_helpers.gd"
 ## Mob placement, spawn rate, wandering and sprite sheets (Scripts/mechanics/mobs/mob_spawner.gd, Scripts/mechanics/mobs/mob.gd).
 
 
+func _test_mob_frame_cadence() -> int:
+	print("-- test_mob_frame_cadence")
+	var cases := [
+		["walk", 0.199, Vector2i(0, 0)],
+		["walk", 0.201, Vector2i(1, 0)],
+		["walk", 0.799, Vector2i(3, 0)],
+		["walk", 0.801, Vector2i(0, 0)],
+		["attack", 0.199, Vector2i(0, 4)],
+		["attack", 0.201, Vector2i(1, 4)],
+		["attack", 0.799, Vector2i(3, 4)],
+		["attack", 0.801, Vector2i(0, 4)],
+		["idle", 0.399, Vector2i(0, 8)],
+		["idle", 0.401, Vector2i(1, 8)],
+		["idle", 0.799, Vector2i(1, 8)],
+		["idle", 0.801, Vector2i(0, 8)],
+		["hurt", 0.099, Vector2i(0, 12)],
+		["hurt", 0.101, Vector2i(1, 12)],
+		["hurt", 0.199, Vector2i(1, 12)],
+		["hurt", 0.201, Vector2i(0, 12)],
+	]
+	var fail := 0
+	for sample in cases:
+		var actual := MobCatalog.frame(sample[0], MobCatalog.DOWN, sample[1])
+		if actual != sample[2]:
+			printerr("FAIL mob_frame_cadence %s at %s s: %s" % [sample[0], sample[1], actual])
+			fail += 1
+	if fail == 0:
+		print("PASS test_mob_frame_cadence")
+	return fail
+
+
 func _test_mob_predict_matches_chunks() -> int:
 	## TileMap.predict_cell gives the same ground and plant/structure as
 	## generate_chunk, with biomes off, on, and archipelago, so mobs can read
@@ -20,6 +51,8 @@ func _test_mob_predict_matches_chunks() -> int:
 			var top: Vector2i = world.get_cell_atlas_coords(1, cell)
 			if top == world.NO_PLANT:
 				top = world.get_cell_atlas_coords(2, cell)
+				if RockVariants.has_atlas(top):
+					top = TileCatalog.STONES
 			var want := [world.get_cell_atlas_coords(0, cell), top]
 			var got: Array = world.predict_cell(cell)
 			checked += 1
@@ -274,7 +307,7 @@ func _test_mob_wander() -> int:
 				printerr("FAIL mob_wander %s left its wander radius" % m.name)
 				fail += 1
 			var row: int = m.sprite.frame_coords.y
-			var block: int = MobCatalog.ANIMS[m.anim_name()]["row"]
+			var block := 8 if m.state == Mob.State.IDLE else 0
 			if row != block + m.facing:
 				printerr(
 					(

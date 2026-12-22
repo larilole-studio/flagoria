@@ -8,12 +8,16 @@ extends Node
 ## the HUD CanvasLayers stay at full brightness. Clients and a late joiner
 ## are sent the host's elapsed time.
 
+signal shadow_opacity_changed(opacity: float)
+
 const _NightLights := preload("res://Scripts/mechanics/day_night/night_lights.gd")
 
 const CYCLE_SECONDS := 600.0
 ## How often the host repeats the elapsed time. A peer coasts between
 ## messages, so it stays within one tint step of the host.
 const SYNC_SECONDS := 0.25
+const SHADOW_NIGHT_OPACITY := 0.25
+const SHADOW_WEIGHT_STEP := 1.0 / 64.0
 
 const TINT_DAY := "#ffffff"
 const TINT_DUSK := "#eba684"
@@ -64,6 +68,8 @@ const PHASE_HOLD := {
 
 ## Seconds into the cycle, in [0, CYCLE_SECONDS).
 var elapsed := 0.0
+## Host-only match age, independent of tint, phase seeks and cycle wraps.
+var match_seconds := 0.0
 ## Map Settings switch. Off keeps the tint at day.
 var enabled := true
 ## True once this peer has the host clock (the host itself, or a received sync).
@@ -72,6 +78,7 @@ var synced := false
 var _running := false
 var _following := false
 var _sync_wait := 0.0
+var _last_shadow_opacity := 1.0
 var _modulate: CanvasModulate
 ## Peers that connected inside the peer_connected signal. The clock is sent
 ## on the next frame, after the host has finished spawning that peer.
@@ -91,11 +98,12 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 
 
-func begin(params: MapGenParams, at: float) -> void:
+func begin(params: MapGenParams, at: float, match_at := 0.0) -> void:
 	## A match is starting. `at` is the saved elapsed time, or 0 for a new
 	## world and for an older save that has no clock.
 	enabled = params.day_night_cycle
 	elapsed = cycle_wrap(at)
+	match_seconds = match_at
 	_running = true
 	_following = false
 	synced = true
@@ -111,6 +119,7 @@ func stop() -> void:
 	synced = false
 	enabled = true
 	elapsed = 0.0
+	match_seconds = 0.0
 	_pending_peers.clear()
 	_apply_tint()
 
@@ -152,6 +161,13 @@ func displayed_tint() -> Color:
 	return tint_at(elapsed)
 
 
+func shadow_opacity() -> float:
+	if not enabled or not synced:
+		return 1.0
+	var weight := snappedf(night_weight(elapsed), SHADOW_WEIGHT_STEP)
+	return lerpf(1.0, SHADOW_NIGHT_OPACITY, weight)
+
+
 func report() -> Dictionary:
 	## What a peer is showing, for the sync probe.
 	var tint := _modulate.color if _modulate != null else displayed_tint()
@@ -167,8 +183,9 @@ func report() -> Dictionary:
 func _process(delta: float) -> void:
 	if not _running:
 		return
+	if multiplayer.is_server() and not _following:
+		match_seconds += delta
 	if _hosting():
-		_read_switch()
 		tick(delta)
 		_flush_pending()
 		_sync_wait += delta
@@ -181,20 +198,12 @@ func _process(delta: float) -> void:
 		_apply_tint()
 
 
-func _read_switch() -> void:
-	## Map Settings writes the live params. Follow that switch on the host.
-	var map_gen := get_node_or_null("/root/MapGen")
-	if map_gen == null:
-		return
-	var on := bool(map_gen.params.day_night_cycle)
-	if on == enabled:
+func set_match_enabled(on: bool, world: MapGenParams) -> void:
+	if world == null or not _running or not _hosting() or on == enabled:
 		return
 	enabled = on
-	var game := get_node_or_null("/root/Flagoria")
-	if game != null:
-		var live: Variant = game.get("world_params")
-		if live is MapGenParams:
-			(live as MapGenParams).day_night_cycle = on
+	world.day_night_cycle = on
+	_apply_tint()
 	_broadcast()
 
 
@@ -242,6 +251,10 @@ func receive_clock(at: float, cycle_on: bool) -> void:
 
 
 func _apply_tint() -> void:
+	var opacity := shadow_opacity()
+	if opacity != _last_shadow_opacity:
+		_last_shadow_opacity = opacity
+		shadow_opacity_changed.emit(opacity)
 	## Setting the colour every frame dirties the canvas. Headless hosts that
 	## do that from _process stop polling the network, so a join never finishes.
 	## Day holds one colour for minutes; write only when it changes.

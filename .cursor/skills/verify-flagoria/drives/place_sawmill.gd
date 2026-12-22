@@ -89,49 +89,19 @@ func run() -> void:
 		first,
 		func() -> void:
 			priced[0] = (
-				build.price == Vector2i(0, 15)
+				build.price == Vector2i(0, 8)
 				and build.reasons.is_empty()
 				and not build.cell_ok.has(false)
 			)
 			await snapshot("sawmill-ready-preview")
 	)
 	await snapshot("sawmill-placed")
-	if not priced[0] or not _placed(map, hud, first, "984"):
+	if not priced[0] or not _placed(map, hud, first, "991"):
 		printerr("place sawmill: valid preview, owner or charge failed")
 		done(false)
 		return
 
-	done(await _refuse_second_sawmill(map, interaction, hud, first))
-
-
-func _refuse_second_sawmill(
-	map: TileMap, interaction: Interaction, hud: ResourceHud, first: Vector2i
-) -> bool:
-	step("refuse a second sawmill on different generated ground")
-	var first_ground: Vector2i = map.get_cell_atlas_coords(0, first)
-	var second: Variant = _site_on_other_ground(map, interaction, first_ground)
-	for action in ["ui_down", "ui_right", "ui_up", "ui_left", "ui_left", "ui_down"]:
-		if second != null:
-			break
-		await _walk(action)
-		second = _site_on_other_ground(map, interaction, first_ground)
-	if second == null:
-		printerr("place sawmill: no reachable site on a different ground tile")
-		return false
-	var limit_shown := [false]
-	await _drag(
-		map,
-		interaction,
-		second,
-		func() -> void:
-			limit_shown[0] = interaction.build.reasons.has(ConstructionPlacer.BUILDING_LIMIT)
-			await snapshot("sawmill-limit-refused")
-	)
-	return (
-		limit_shown[0]
-		and map.structure_placement_at(second).is_empty()
-		and _placed(map, hud, first, "984")
-	)
+	done(true)
 
 
 func _sites(map: TileMap, interaction: Interaction) -> Dictionary:
@@ -151,20 +121,6 @@ func _sites(map: TileMap, interaction: Interaction) -> Dictionary:
 			):
 				return {"good": good, "diagonal": diagonal}
 	return {}
-
-
-func _site_on_other_ground(
-	map: TileMap, interaction: Interaction, first_ground: Vector2i
-) -> Variant:
-	var placer := ConstructionPlacer.new(map)
-	for cell in _nearby_cells(map, interaction):
-		if (
-			map.get_cell_atlas_coords(0, cell) != first_ground
-			and map.has_tree(cell + Vector2i.DOWN)
-			and placer.can_place_geometry(BuildCosts.SAWMILL, [cell]).is_empty()
-		):
-			return cell
-	return null
 
 
 func _walk(action: String) -> void:

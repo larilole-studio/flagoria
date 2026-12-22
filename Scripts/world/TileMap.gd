@@ -37,6 +37,7 @@ var archipelago_island_count: int = 0
 var boundary_falloff_tiles: int = 0
 # Biome-specific tree toggle copied with the other PlantPicker.PARAMS.
 var cay_trees: bool = false
+var terrain_stones: bool = false
 var mine_production := MineProduction.new(self)
 var sawmill_production := SawmillProduction.new(self)
 var starter_rock: Variant = null
@@ -104,13 +105,9 @@ const SPAWN_CLEARANCE := SpawnFinder.SPAWN_CLEARANCE
 
 
 func _ready():
-	# Keep individual foliage bodies addressable for hero exits.
-	if get_layers_count() > 1:
-		var foliage := get_node_or_null(NodePath(get_layer_name(1))) as TileMapLayer
-		if foliage:
-			foliage.physics_quadrant_size = 1
-	if DisplayServer.get_name() != "headless" and tile_set != null and get_layers_count() > 2:
-		add_child(TreeCasts.new(self))
+	WORLD_CHUNKS.configure_object_layer(self, _structures.restore_objects)
+	if tile_set != null and get_layers_count() > 2:
+		add_child(GroundShadows.new(self))
 	apply_map_params(get_node("/root/MapGen").params)
 
 
@@ -120,7 +117,7 @@ func apply_map_params(p: MapGenParams) -> void:
 
 func invalidate_painted_cell(cell: Vector2i) -> void:
 	WORLD_CHUNKS.invalidate_painted_cell(self, cell)
-	TreeCasts.refresh_at(self, cell)
+	GroundShadows.refresh_at(self, cell, true)
 
 
 func _process(delta):
@@ -180,9 +177,8 @@ func plant_tile(
 	return PlantPicker.plant_tile(self, alt, moist, chance, biome_id)
 
 
-func structure_tile(chance: float, biome_id: int = BiomeCatalog.TEMPERATE) -> Vector2i:
-	## Stones or NO_PLANT for one walkable cell with no plant (PlantPicker).
-	return PlantPicker.structure_tile(self, chance, biome_id)
+func structure_tile(alt: float, moist: float, chance: float, biome_id: int) -> Vector2i:
+	return PlantPicker.structure_tile(self, alt, moist, chance, biome_id)
 
 
 func predict_cell(cell: Vector2i) -> Array:
@@ -305,7 +301,7 @@ func set_bridge_cell(cell: Vector2i, atlas: Vector2i) -> void:
 func forget_cut(cell: Vector2i) -> void:
 	## Drop stump/sprout on `cell` without regrowing (structure or wall covers it).
 	_tree_cuts.forget(cell)
-	TreeCasts.refresh_at(self, cell)
+	GroundShadows.refresh_at(self, cell, true)
 
 
 func has_cut(cell: Vector2i) -> bool:
@@ -321,7 +317,7 @@ func tree_sprouts() -> TreeSprouts:
 
 
 func place_wall_cells(cells: Array[Vector2i], owner := 0) -> bool:
-	return _walls.place_cells(cells, owner)
+	return multiplayer.is_server() and _walls.place_cells(cells, owner)
 
 
 func has_wall(cell: Vector2i) -> bool:
@@ -333,7 +329,7 @@ func free_wall_cells(include_state := false) -> Array:
 
 
 func upgrade_wall_cell(cell: Vector2i) -> bool:
-	return _walls.upgrade(cell)
+	return multiplayer.is_server() and _walls.upgrade(cell)
 
 
 func wall_state(cell: Vector2i) -> Dictionary:
@@ -345,11 +341,11 @@ func wall_hp(cell: Vector2i) -> int:
 
 
 func damage_wall_cell(cell: Vector2i) -> int:
-	return _walls.damage(cell)
+	return _walls.damage(cell) if multiplayer.is_server() else -1
 
 
 func erase_wall_cells(cells: Array[Vector2i]) -> bool:
-	return _walls.erase_cells(cells)
+	return multiplayer.is_server() and _walls.erase_cells(cells)
 
 
 func replace_wall_cells_from_host(cells: Array) -> void:
@@ -361,7 +357,11 @@ func auto_structure_cells() -> Array:
 
 
 func structure_object_at(cell: Vector2i) -> Vector2i:
-	return _structures.object_at(cell)
+	return _structures.object_at(cell) if _structures.has_cell(cell) else NO_PLANT
+
+
+func is_castle_foundation(cell: Vector2i) -> bool:
+	return _structures.is_castle_foundation(cell)
 
 
 func apply_solved_auto_junction(cell: Vector2i, tile_name: String) -> void:
@@ -401,11 +401,15 @@ func remove_structure(id: int) -> bool:
 
 
 func place_start_castle(owner: int) -> bool:
-	## Peer `owner`'s starting castle by the spawn (StartCastle); false when none fits.
 	_castle_front = StartCastle.place(self, owner)
 	if _castle_front != null:
 		spawn_point = _castle_front
 	return _castle_front != null
+
+
+func set_castle_spawn(front: Vector2i) -> void:
+	_castle_front = front
+	spawn_point = front
 
 
 func structures_for_sync(include_identity := false) -> Array:
@@ -450,7 +454,7 @@ func is_open_sea(cell: Vector2i) -> bool:
 
 func repaint_ground_cell(cell: Vector2i) -> void:
 	WORLD_CHUNKS.repaint_ground_cell(self, cell)
-	TreeCasts.refresh_at(self, cell, true)
+	GroundShadows.refresh_at(self, cell)
 
 
 func sea_cells() -> Array:
@@ -459,7 +463,7 @@ func sea_cells() -> Array:
 
 func claim_ground(cell: Vector2i, atlas: Vector2i) -> void:
 	_sky.claim(self, cell, atlas)
-	TreeCasts.refresh_at(self, cell, true)
+	GroundShadows.refresh_at(self, cell)
 
 
 func is_walkable_land(cell: Vector2i) -> bool:

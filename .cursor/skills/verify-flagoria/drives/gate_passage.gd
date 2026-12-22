@@ -17,6 +17,7 @@ func run() -> void:
 	var mobs: MobSpawner = current_scene.get_node("World/Mobs")
 	mobs.clear_mobs()
 	mobs.set_physics_process(false)
+	current_scene.get_node("World/TowerGuns").set_physics_process(false)
 	_gate = _find_lane()
 	if _gate == Vector2i.MAX:
 		printerr("gate_passage: no clear lane")
@@ -106,12 +107,62 @@ func _command_soldier() -> bool:
 	)
 	if soldier == null:
 		return false
-	var command: SoldierCommand = hero().get_node("SoldierCommand")
+	var player = hero()
+	var command: SoldierCommand = player.get_node("SoldierCommand")
+	var aim: AttackAim = player.get_node("AttackAim")
+	var wheel: ToolWheel = current_scene.get_node("CanvasLayer1/ToolWheel")
 	step("select the soldier and command it through the gate")
 	await tap_key(KEY_4)
-	await tap("attack")
-	if str(soldier.name) not in command.selected_names:
-		printerr("gate_passage: Command did not select the soldier")
+	var ready := await wait_until(
+		func() -> bool:
+			var attack = aim.attack_button()
+			return (
+				player.command_armed()
+				and aim.can_aim()
+				and not HudLayoutVisual.blocks_hud_actions()
+				and not wheel.is_open()
+				and attack != null
+				and attack.is_visible_in_tree()
+				and attack.hits(attack.aim_center())
+			),
+		2.0
+	)
+	var attack = aim.attack_button()
+	if ready:
+		var at: Vector2 = root.get_final_transform() * attack.aim_center()
+		for pressed in [true, false]:
+			var touch := InputEventScreenTouch.new()
+			touch.position = at
+			touch.pressed = pressed
+			Input.parse_input_event(touch)
+			await process_frame
+	if (
+		not ready
+		or not await wait_until(
+			func() -> bool: return str(soldier.name) in command.selected_names, 2.0
+		)
+	):
+		printerr(
+			(
+				"gate_passage: selection failed (ready=%s armed=%s aim=%s HUD blocked=%s wheel open=%s "
+				+ (
+					"Attack visible=%s owner=%d peer=%d distance=%.1f range=%.1f selected=%s)"
+					% [
+						ready,
+						player.command_armed(),
+						aim.can_aim(),
+						HudLayoutVisual.blocks_hud_actions(),
+						wheel.is_open(),
+						attack != null and attack.is_visible_in_tree(),
+						soldier.owner_peer,
+						player.multiplayer.get_unique_id(),
+						command.global_position.distance_to(soldier.global_position),
+						Tuning.value(&"command.select_max_px"),
+						command.selected_names,
+					]
+				)
+			)
+		)
 		return false
 	var destination := _gate + Vector2i(0, -2)
 	await tap_cell(destination)
@@ -139,19 +190,20 @@ func _mob_stops(mobs: MobSpawner) -> bool:
 	var mob := spawner.spawn({"name": "gate_mob", "type": type, "pos": start, "seed": 11}) as Mob
 	if mob == null:
 		return false
-	step("the chasing mob stops at the same gate")
+	step("the chasing mob cannot enter the owner gate")
 	var moved := await wait_until(
 		func() -> bool: return is_instance_valid(mob) and mob.position.y <= gate_y + 12.0, 4.0
 	)
-	var blocked := moved and is_instance_valid(mob) and mob.position.y > gate_y
+	var blocked := moved
 	for _frame in 40:
 		await physics_frame
-		blocked = blocked and is_instance_valid(mob) and mob.position.y > gate_y
+		blocked = (blocked and is_instance_valid(mob) and _map.local_to_map(mob.position) != _gate)
 	await snapshot("mob-blocked")
 	return blocked
 
 
 func _enemy_soldier_stops() -> bool:
+	var starting_hp := _map.wall_hp(_gate)
 	var requests: SoldierRequests = current_scene.get_node("World/Soldiers")
 	var start := _map.to_global(_map.map_to_local(_gate + Vector2i.DOWN))
 	var soldier := requests.spawn_saved(
@@ -160,7 +212,18 @@ func _enemy_soldier_stops() -> bool:
 	if soldier == null:
 		return false
 	step("the enemy soldier strikes the gate without passing through")
-	var attacked := await wait_until(func() -> bool: return _map.wall_hp(_gate) == 2, 4.0)
+	var attacked := await wait_until(
+		func() -> bool: return _map.wall_hp(_gate) == starting_hp - 1, 4.0
+	)
 	var blocked := attacked and soldier.global_position.y > _map.map_to_local(_gate).y
+	if not blocked:
+		printerr(
+			"gate_passage: gate HP ",
+			starting_hp,
+			" to ",
+			_map.wall_hp(_gate),
+			", soldier at ",
+			soldier.global_position
+		)
 	await snapshot("enemy-soldier-blocked")
 	return blocked

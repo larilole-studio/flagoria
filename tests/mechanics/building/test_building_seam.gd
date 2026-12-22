@@ -7,9 +7,9 @@ const _CASTLE := Vector2i(4, -46)
 const _BLOCKED_TOWER := Vector2i(-32, -35)
 const _WALL_SUPPORT := Vector2i(-20, -28)
 const _NAMED := [
-	[&"tower", "tower_wood", _TOWER, 1, 10, Vector2i(2, -1), 0],
+	[&"tower", "tower_wood", _TOWER, 1, 24, Vector2i(2, -1), 0],
 	[&"castle", "castle", _CASTLE, 1, 95, Vector2i(3, -4), 70],
-	[&"barracks", "barracks", Vector2i(-3, -34), 3, 20, Vector2i(-3, 2), 10],
+	[&"barracks", "barracks", Vector2i(-3, -34), 3, 42, Vector2i(-3, 2), 24],
 ]
 const _SPEND_FAIL := preload("res://tests/mechanics/building/spend_fail_inventory.gd")
 
@@ -24,11 +24,11 @@ func _test_building_seam_placement() -> int:
 	var inventory := scene.get_node("Inventory") as Inventory
 	var placer := ConstructionPlacer.new(world)
 	var fail := 0
-	inventory.add(Inventory.WOOD, 60)
+	inventory.add(Inventory.WOOD, 74)
 	fail += await _actor_refusals(scene, world, placer, inventory)
 	inventory.spend(Inventory.WOOD, 50)
 	fail += _refused(placer, world, inventory, &"tower", [_BLOCKED_TOWER], 1, "occupied")
-	inventory.spend(Inventory.WOOD, 10)
+	inventory.spend(Inventory.WOOD, 24)
 	fail += _stage_castle_progress(scene, world, placer, inventory)
 	for row in _NAMED:
 		var kind: StringName = row[0]
@@ -165,7 +165,7 @@ func _test_building_seam_runs() -> int:
 	fail += _refused(placer, world, inventory, &"wall_block", [_SHORE], 0, "wrong ground")
 	fail += _refused(placer, world, inventory, &"wall_block", bent_walls, 0, "not straight")
 	for row in [
-		[&"plank", planks, 18, world.has_bridge], [&"wall_block", walls, 12, world.has_wall]
+		[&"plank", planks, 18, world.has_bridge], [&"wall_block", walls, 9, world.has_wall]
 	]:
 		var cells: Array[Vector2i] = row[1]
 		if (
@@ -204,28 +204,28 @@ func _test_building_seam_refund() -> int:
 		printerr("FAIL building seam: could not seed rollback wall support")
 		scene.queue_free()
 		return 1
-	stub.add(Inventory.WOOD, 10)
+	stub.add(Inventory.WOOD, 24)
 	for row in [[&"plank", _SHORE], [&"wall_block", wall], [&"tower", _TOWER]]:
 		if (
 			placer.place(row[0], [row[1]], stub, 1)
-			or stub.count_of(Inventory.WOOD) != 10
+			or stub.count_of(Inventory.WOOD) != 24
 			or world.has_bridge(_SHORE)
 			or world.has_wall(wall)
 			or not world.placed_structures().is_empty()
 		):
 			printerr("FAIL %s: failed charge changed the world or wood" % row[0])
 			fail += 1
-	inventory.add(Inventory.WOOD, 13)
+	inventory.add(Inventory.WOOD, 27)
 	var charged: Array[int] = []
 	inventory.changed.connect(func(_resource: StringName, wood: int) -> void: charged.append(wood))
 	if (
 		placer.place_for_peer(&"tower", [_BLOCKED_TOWER], 1, inventory, 1)
-		or charged != [3, 13]
-		or inventory.count_of(Inventory.WOOD) != 13
+		or charged != [3, 27]
+		or inventory.count_of(Inventory.WOOD) != 27
 		or not world.placed_structures().is_empty()
 	):
 		printerr(
-			"FAIL building seam: refused tower should refund 10 wood, balances were %s" % [charged]
+			"FAIL building seam: refused tower should refund 24 wood, balances were %s" % [charged]
 		)
 		fail += 1
 	scene.queue_free()
@@ -252,9 +252,17 @@ func _test_building_seam_connecting() -> int:
 	var api := SceneMultiplayer.new()
 	api.multiplayer_peer = peer
 	set_multiplayer(api, scene.get_path())
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	var fail := 0
 	var wall := _WALL_SUPPORT + Vector2i.RIGHT
+	if (
+		world.place_wall_cells([wall])
+		or world.upgrade_wall_cell(_WALL_SUPPORT)
+		or world.damage_wall_cell(_WALL_SUPPORT) >= 0
+		or world.erase_wall_cells([_WALL_SUPPORT])
+	):
+		printerr("FAIL building seam: a connecting client mutated authoritative walls")
+		fail += 1
 	for row in [[&"tower", _TOWER, 1], [&"wall_block", wall, 0]]:
 		var cells: Array[Vector2i] = [row[1]]
 		if (
@@ -266,7 +274,7 @@ func _test_building_seam_connecting() -> int:
 			)
 			fail += 1
 	if (
-		inventory.count_of(Inventory.WOOD) != 10
+		inventory.count_of(Inventory.WOOD) != 24
 		or world.has_wall(wall)
 		or not world.placed_structures().is_empty()
 	):
@@ -275,7 +283,7 @@ func _test_building_seam_connecting() -> int:
 	if (
 		not placer.place(&"plank", [_SHORE], inventory)
 		or not world.has_bridge(_SHORE)
-		or inventory.count_of(Inventory.WOOD) != 9
+		or inventory.count_of(Inventory.WOOD) != 23
 	):
 		printerr("FAIL building seam: local plank transaction failed while connecting")
 		fail += 1

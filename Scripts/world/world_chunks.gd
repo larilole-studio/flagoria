@@ -2,6 +2,16 @@ extends RefCounted
 ## Refreshes, paints and predicts generated map chunks.
 
 
+static func configure_object_layer(map: TileMap, restore_objects: Callable) -> void:
+	# Keep individual foliage bodies addressable for hero exits.
+	if map.get_layers_count() > 1:
+		var foliage := map.get_node_or_null(NodePath(map.get_layer_name(1))) as TileMapLayer
+		if foliage:
+			foliage.physics_quadrant_size = 1
+			foliage.set_script(StructureObjectLayer)
+			(foliage as StructureObjectLayer).restore_objects = restore_objects
+
+
 static func refresh(map, delta):
 	map.play_time += delta
 	map.mine_production.advance(delta)
@@ -94,11 +104,15 @@ static func set_tile_type_z1(
 	elif pos_vec == map.starter_rock:
 		tile = TileCatalog.STONES
 	if tile == map.NO_PLANT:
-		tile = map._tree_cuts.sprouts.tile_or(pos_vec, map.structure_tile(chance, biome_id))
+		tile = map._tree_cuts.sprouts.tile_or(
+			pos_vec, map.structure_tile(alt, moist, chance, biome_id)
+		)
 	if tile != map.NO_PLANT and BirchTrees.is_tree_tile(tile):
 		BirchTrees.paint_bottom(map, pos_vec)
 		return
 	if tile == TileCatalog.FLOWER or tile == TileCatalog.STONES:
+		if tile == TileCatalog.STONES:
+			tile = RockVariants.for_cell(map.archipelago_seed, pos_vec)
 		map.set_cell(map.GROUND_DECOR_LAYER, pos_vec, TileCatalog.SOURCE_ID, tile)
 	elif tile != map.NO_PLANT:
 		map.set_cell(1, pos_vec, TileCatalog.SOURCE_ID, tile)
@@ -138,7 +152,7 @@ static func predict_cell(map, cell: Vector2i) -> Array:
 		elif cell == map.starter_rock:
 			top = TileCatalog.STONES
 		if top == map.NO_PLANT:
-			top = map._tree_cuts.sprouts.tile_or(cell, map.structure_tile(chance, b))
+			top = map._tree_cuts.sprouts.tile_or(cell, map.structure_tile(alt, moist, chance, b))
 		if map._tree_cuts.has_cut(cell):
 			top = map._tree_cuts.leftover(cell)
 	var out := [ground, top]
@@ -159,3 +173,12 @@ static func predicted_clear(map, cell: Vector2i) -> bool:
 static func repaint_ground_cell(map, cell: Vector2i) -> void:
 	map._predict_cache.erase(cell)
 	map._sky.repaint_cell(map, cell)
+
+
+class StructureObjectLayer:
+	extends TileMapLayer
+	var restore_objects: Callable
+
+	func _update_cells(cells: Array[Vector2i], forced_cleanup: bool) -> void:
+		if not forced_cleanup and not cells.is_empty():
+			restore_objects.call_deferred(cells)

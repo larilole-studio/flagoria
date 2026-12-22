@@ -28,7 +28,7 @@ static var _overrides: Dictionary[StringName, float] = {}
 
 static func _static_init() -> void:
 	_add(&"building.plank_wood", BUILDING, "Bridge wood", 1, 0, 100, 1)
-	_add(&"building.wall_block_wood", BUILDING, "Palisade wall block wood", 2, 0, 100, 1)
+	_add(&"building.wall_block_wood", BUILDING, "Palisade wall block wood", 3, 0, 100, 1)
 	_add(
 		&"building.tower_wood",
 		BUILDING,
@@ -39,12 +39,13 @@ static func _static_init() -> void:
 		1
 	)
 	_add(&"building.castle_wood", BUILDING, "Castle wood", 95, 0, 100, 1)
-	_add(&"building.barracks_wood", BUILDING, "Barracks wood", 20, 0, 100, 1)
+	_add(&"building.barracks_wood", BUILDING, "Barracks wood", 42, 0, 100, 1)
 	_add(&"building.mine_wood", BUILDING, "Mine wood", 15, 0, 100, 1)
 	_add(&"building.castle_stone", BUILDING, "Castle stone", 70, 0, 100, 1)
-	_add(&"building.barracks_stone", BUILDING, "Barracks stone", 10, 0, 100, 1)
-	_add(&"building.sawmill_stone", BUILDING, "Sawmill stone", 15, 0, 100, 1)
+	_add(&"building.barracks_stone", BUILDING, "Barracks stone", 24, 0, 100, 1)
+	_add(&"building.sawmill_stone", BUILDING, "Sawmill stone", 8, 0, 100, 1)
 	_add(&"building.refund_share", BUILDING, "Demolish refund share", 0.5, 0, 1, 0.05, false)
+	_add(&"building.producer_cap", BUILDINGS, "Mines or sawmills per kingdom", 20, 1, 100, 1)
 	_add(&"building_hp.castle", BUILDINGS, "Castle health", 60, 1, 300, 1)
 	_add(&"building_hp.barracks", BUILDINGS, "Barracks health", 30, 1, 300, 1)
 	_add(
@@ -61,12 +62,12 @@ static func _static_init() -> void:
 	_add(&"building_hp.default", BUILDINGS, "Other buildings health", 25, 1, 300, 1)
 	_add(&"building_damage.sword", BUILDINGS, "Sword damage", 1, 1, 10, 1)
 	_add(&"points.castle_conquest", "Points", "Castle conquest", 25, 0, 1000, 1)
-	_add(&"mine.cycle_seconds", MINE, "Production cycle (s)", 60, 1, 600, 0.5, false)
-	_add(&"mine.stone_per_cycle", MINE, "Stone per cycle", 1, 1, 100, 1)
-	_add(&"sawmill.cycle_seconds", SAWMILL, "Production cycle (s)", 60, 1, 600, 0.5, false)
-	_add(&"sawmill.wood_per_cycle", SAWMILL, "Wood per cycle", 1, 1, 100, 1)
-	_add(&"hand_mining.rock_hits", HAND_MINING, "Hits per rock", 2, 1, 10, 1)
-	_add(&"hand_mining.rock_stone", HAND_MINING, "Stone per rock", 2, 1, 100, 1)
+	_add(&"mine.cycle_seconds", MINE, "Production cycle (s)", 30, 1, 600, 0.5, false)
+	_add(&"mine.stone_per_cycle", MINE, "Stone per cycle", 4, 1, 100, 1)
+	_add(&"sawmill.cycle_seconds", SAWMILL, "Production cycle (s)", 30, 1, 600, 0.5, false)
+	_add(&"sawmill.wood_per_cycle", SAWMILL, "Wood per cycle", 6, 1, 100, 1)
+	_add(&"hand_mining.rock_hits", HAND_MINING, "Hits per rock", 4, 1, 10, 1)
+	_add(&"hand_mining.rock_stone", HAND_MINING, "Stone per rock", 1, 1, 100, 1)
 	for id in ["tree", "pine", "bush"]:
 		var plant := InteractableCatalog.by_id(id)
 		var name := plant.id.capitalize()
@@ -74,6 +75,18 @@ static func _static_init() -> void:
 		_add(
 			_plant_key(plant, "wood"), CHOPPING, name + " wood", plant.amount_of(&"wood"), 1, 100, 1
 		)
+	var mobs := "Mob progression"
+	_add(&"mobs.progression_seconds", mobs, "Time to late match (s)", 600, 1, 3600, 1)
+	_add(&"mobs.early_damage", mobs, "Early damage (half-hearts)", 2, 1, 6, 1)
+	_add(&"mobs.late_damage", mobs, "Late damage (half-hearts)", 1, 1, 6, 1)
+	_add(&"mobs.early_chase_radius", mobs, "Early chase range (px)", 112, 16, 128, 1)
+	_add(&"mobs.late_chase_radius", mobs, "Late chase range (px)", 64, 16, 128, 1)
+	_add(&"mobs.early_pack_size", mobs, "Early ambient pack size", 3, 1, 5, 1)
+	_add(&"mobs.late_pack_size", mobs, "Late ambient pack size", 1, 1, 5, 1)
+	_add(&"mobs.early_tough_share", mobs, "Early tough share on grass", 0.30, 0, 1, 0.01, false)
+	_add(&"mobs.late_tough_share", mobs, "Late tough share on grass", 0.03, 0, 1, 0.01, false)
+	_add(&"mobs.early_routine_hp", mobs, "Early routine mob health", 2, 1, 10, 1)
+	_add(&"mobs.late_routine_hp", mobs, "Late routine mob health", 1, 1, 10, 1)
 	_add(&"trader.wood_price", TRADER, "Wood price", 5, 1, 100, 1)
 	_add(&"trader.stone_yield", TRADER, "Stone received", 2, 1, 100, 1)
 	_add(&"trader.distance", TRADER, "Spawn distance (cells)", 5, 2, 10, 1)
@@ -89,10 +102,11 @@ static func _static_init() -> void:
 	_add(
 		&"movement.joystick_speed", MOVEMENT, "Joystick speed (px/s)", 60, 1, PLAYER_SPEED_LIMIT, 1
 	)
-	_add(&"bomb.max_range", BOMB, "Throw range (px)", 160, 40, 400, 8)
+	var bomb := preload("res://data/projectiles/bomb.tres") as BombTiming
+	_add(&"bomb.max_range", BOMB, "Throw range (px)", bomb.max_range, 40, 400, 8)
 	_add(&"bomb.blast_radius", BOMB, "Blast radius (px)", 40, 8, 128, 4)
-	_add(&"bomb.fuse_seconds", BOMB, "Fuse (s)", 1.0, 0.2, 5, 0.1, false)
-	_add(&"bomb.cooldown_seconds", BOMB, "Cooldown (s)", 1.5, 0.2, 10, 0.1, false)
+	_add(&"bomb.fuse_seconds", BOMB, "Fuse (s)", bomb.fuse_seconds, 0.2, 5, 0.1, false)
+	_add(&"bomb.cooldown_seconds", BOMB, "Cooldown (s)", bomb.cooldown_seconds, 0.2, 10, 0.1, false)
 	_add(&"bomb.damage", BOMB, "Damage (half-hearts)", 2, 1, 10, 1)
 	_add(&"command.select_max_px", COMMAND, "Selection range (px)", 160, 24, 400, 1)
 	_add(&"command.blocked_seconds", COMMAND, "Blocked timeout (s)", 2, 0.5, 10, 0.1, false)

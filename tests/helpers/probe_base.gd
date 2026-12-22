@@ -2,6 +2,7 @@ extends SceneTree
 ## Lifecycle for headless peers that publish live JSON snapshots.
 
 const HostListen = preload("res://tests/helpers/test_helpers.gd")
+const FixtureCredit := preload("res://tests/helpers/fixture_credit.gd")
 const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
 
 var probe_port: int
@@ -41,7 +42,37 @@ func open_game(hosting: bool) -> Node:
 		return null
 	await process_frame
 	await process_frame
+	if hosting:
+		process_frame.connect(
+			FixtureCredit.apply_pending.bind(current_scene, probe_out.get_base_dir())
+		)
 	return current_scene
+
+
+func fund_fixture(main: Node, amount: Vector2i) -> bool:
+	# The test runner shares a scratch directory with its host.
+	if not main.multiplayer.is_server():
+		var path := FixtureCredit.credit_path(
+			probe_out.get_base_dir(), main.multiplayer.get_unique_id()
+		)
+		var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+		if file == null:
+			push_error("could not write fixture credit")
+			return false
+		file.store_32(amount.x)
+		file.store_32(amount.y)
+		file.close()
+		var sent := DirAccess.rename_absolute(path + ".tmp", path) == OK
+		if (
+			not sent
+			or not await wait_for_state(
+				func() -> bool: return not FileAccess.file_exists(path), 5000
+			)
+		):
+			push_error("host did not record fixture credit")
+			return false
+	BuildCosts.credit(main.get_node("Inventory"), amount)
+	return true
 
 
 func host_game(main, params: MapGenParams) -> Error:

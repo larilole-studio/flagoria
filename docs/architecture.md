@@ -25,6 +25,15 @@ Where each part of the game lives today, how data moves between the parts, and w
 - **Saves.** `Scripts/saves/map_save.gd` reads and writes versioned saves in `user://saves/` (gzip of one JSON document; older plain JSON still loads), written by the in-game menu's Save through `MapGen.save_world`. Each match has its own file: the main menu lists them and loads one, and Save replaces that file. `Scripts/saves/world_save.gd` is one save in memory: the generation inputs plus the world's changes. The dedicated server loads one with `--params`. The day/night elapsed time is the `clock` object (#558). See `docs/world-saves.md`.
 - **Audio.** Buses are in `default_bus_layout.tres` and volumes in `Scripts/audio/audio_settings.gd`. Music comes from `Scripts/audio/music_player.gd` and UI sounds from `Scripts/audio/ui_sfx.gd`. Per-instance sounds come from `Scripts/audio/combat_sfx.gd`, `Scripts/audio/footsteps.gd` and `Scripts/audio/mob_sfx.gd`, with files in `art/audio/` (made by `tools/audio/`). See `docs/audio.md`.
 
+## Developer tools
+
+Debug builds load `dev_tools/install.gd` to add the pause menu's Admin page,
+resource grants, Tuning and the Asset & Animation Studio. The Android release
+preset excludes `dev_tools/`. The [debug APK workflow](android-apk.md) includes
+it for on-device testing. `tools/dev_tools_boundary_lint.py` checks the release
+filter and guards against gameplay dependencies on the directory. Hosts can
+open Map Settings from the pause menu's Settings page in release builds.
+
 ## Exits and gates
 
 The Compact Gatehouse fills the starting castle's footprint. The land in front of its closed gate is the spawn and provides access to the capture point. The owner's hero can cross the marked approaches on other buildings (`Scripts/player/player_input.gd`). A short tap on an owned palisade turns that segment into a gate and back (`Scripts/mechanics/walls/wall_builder.gd`, asked through `Scripts/mechanics/building/structure_requests.gd`). The owner and that owner's soldiers pass the open palisade gate. Enemies and mobs stop on it and can strike it. The castle-ring drive shows the owner passing the ring gate, taking the path around the castle, and an enemy soldier staying outside the ring.
@@ -50,7 +59,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 #### `building/`
 
-- `Scripts/mechanics/building/admin_resource_grants.gd`
 - `Scripts/mechanics/building/build_costs.gd`
 - `Scripts/mechanics/building/build_placement.gd`
 - `Scripts/mechanics/building/build_placement_rotate.gd`
@@ -68,6 +76,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/combat/bomb_shot.gd`
 - `Scripts/mechanics/combat/bomb_throws.gd`
+- `Scripts/mechanics/combat/bomb_timing.gd`
 
 #### `conquest/`
 
@@ -85,6 +94,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 #### `defense/`
 
+- `Scripts/mechanics/defense/bolt_timing.gd`
 - `Scripts/mechanics/defense/defense_stats.gd`
 - `Scripts/mechanics/defense/defense_survey_art.gd`
 - `Scripts/mechanics/defense/defense_upgrades.gd`
@@ -105,12 +115,18 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 #### `mobs/`
 
 - `Scripts/mechanics/mobs/mob.gd`
+- `Scripts/mechanics/mobs/mob_animation_cadence.gd`
 - `Scripts/mechanics/mobs/mob_catalog.gd`
+- `Scripts/mechanics/mobs/mob_chase.gd`
+- `Scripts/mechanics/mobs/mob_opening_plan.gd`
+- `Scripts/mechanics/mobs/mob_pressure.gd`
 - `Scripts/mechanics/mobs/mob_projectiles.gd`
 - `Scripts/mechanics/mobs/mob_spawner.gd`
 - `Scripts/mechanics/mobs/mob_spit_projectile.gd`
+- `Scripts/mechanics/mobs/mob_timing.gd`
 - `Scripts/mechanics/mobs/raid_director.gd`
 - `Scripts/mechanics/mobs/raid_step.gd`
+- `Scripts/mechanics/mobs/spit_timing.gd`
 - `Scripts/mechanics/mobs/spitter.gd`
 
 #### `npcs/`
@@ -128,22 +144,24 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/run/run_control.gd`
 
+#### `shadows/`
+
+- `Scripts/mechanics/shadows/ground_shadows.gd`
+
 #### `structures/`
 
 - `Scripts/mechanics/structures/building_health.gd`
 - `Scripts/mechanics/structures/building_levels.gd`
-- `Scripts/mechanics/structures/castle_casts.gd`
-- `Scripts/mechanics/structures/defense_casts.gd`
-- `Scripts/mechanics/structures/ground_cast.gd`
 - `Scripts/mechanics/structures/mine_cart.gd`
 - `Scripts/mechanics/structures/mine_production.gd`
 - `Scripts/mechanics/structures/placement_production.gd`
-- `Scripts/mechanics/structures/production_casts.gd`
 - `Scripts/mechanics/structures/production_upgrades.gd`
 - `Scripts/mechanics/structures/sawmill_anim.gd`
 - `Scripts/mechanics/structures/sawmill_production.gd`
 - `Scripts/mechanics/structures/structure.gd`
 - `Scripts/mechanics/structures/structure_art.gd`
+- `Scripts/mechanics/structures/structure_attachment_layout.gd`
+- `Scripts/mechanics/structures/structure_owner_cloth.gd`
 - `Scripts/mechanics/structures/structure_placer.gd`
 - `Scripts/mechanics/structures/structure_saves.gd`
 
@@ -152,7 +170,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/trees/chop_action.gd`
 - `Scripts/mechanics/trees/inventory.gd`
 - `Scripts/mechanics/trees/sprout_scheduler.gd`
-- `Scripts/mechanics/trees/tree_casts.gd`
 - `Scripts/mechanics/trees/tree_cuts.gd`
 - `Scripts/mechanics/trees/tree_sprouts.gd`
 
@@ -163,12 +180,12 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 #### `walls/`
 
 - `Scripts/mechanics/walls/wall_builder.gd`
-- `Scripts/mechanics/walls/wall_casts.gd`
 - `Scripts/mechanics/walls/wall_solver.gd`
 
 ### `Scripts/net/`
 
 - `Scripts/net/join_address.gd`
+- `Scripts/net/join_appearance.gd`
 - `Scripts/net/join_dial.gd`
 - `Scripts/net/join_enet_timeout.gd`
 - `Scripts/net/owned_state.gd`
@@ -187,11 +204,14 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/player/player_hud.gd`
 - `Scripts/player/player_input.gd`
 - `Scripts/player/soldier_command.gd`
+- `Scripts/player/unit_appearance.gd`
 
 ### `Scripts/saves/`
 
 - `Scripts/saves/map_save.gd`
+- `Scripts/saves/player_appearance.gd`
 - `Scripts/saves/player_save.gd`
+- `Scripts/saves/world_persistence.gd`
 - `Scripts/saves/world_save.gd`
 
 ### `Scripts/shell/`
@@ -199,6 +219,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/shell/MainMenu.gd`
 - `Scripts/shell/android_test_release.gd`
 - `Scripts/shell/android_update_prompt.gd`
+- `Scripts/shell/appearance_picker.gd`
 - `Scripts/shell/game_settings.gd`
 - `Scripts/shell/ingame_menu.gd`
 - `Scripts/shell/menu_gameplay_settings.gd`
@@ -213,7 +234,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 ### `Scripts/ui/`
 
 - `Scripts/ui/MapAdminPanel.gd`
-- `Scripts/ui/asset_studio.gd`
 - `Scripts/ui/barracks_train_chip.gd`
 - `Scripts/ui/biome_overlay.gd`
 - `Scripts/ui/building_alerts.gd`
@@ -228,6 +248,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/map_wood_button.gd`
 - `Scripts/ui/number_pad.gd`
 - `Scripts/ui/parchment_map.gd`
+- `Scripts/ui/production_upgrade_popup.gd`
 - `Scripts/ui/radial_menu.gd`
 - `Scripts/ui/resource_amounts.gd`
 - `Scripts/ui/resource_hud.gd`
@@ -240,7 +261,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/status_plate_hud.gd`
 - `Scripts/ui/tool_wheel.gd`
 - `Scripts/ui/trader_panel.gd`
-- `Scripts/ui/tuning_panel.gd`
 - `Scripts/ui/world_save_preview.gd`
 - `Scripts/ui/world_tooltip.gd`
 
@@ -253,11 +273,13 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/world/bridge_junction_tiles.gd`
 - `Scripts/world/character_wall_draw.gd`
 - `Scripts/world/cloud_motion.gd`
+- `Scripts/world/contact_shadow.gd`
 - `Scripts/world/explored_map.gd`
 - `Scripts/world/map_gen.gd`
 - `Scripts/world/object_removals.gd`
 - `Scripts/world/plant_picker.gd`
 - `Scripts/world/reed_marsh.gd`
+- `Scripts/world/rock_variants.gd`
 - `Scripts/world/sand_fringe.gd`
 - `Scripts/world/sky_islands.gd`
 - `Scripts/world/spawn_finder.gd`
@@ -268,6 +290,22 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/world/world_cell_queries.gd`
 - `Scripts/world/world_chunks.gd`
 - `Scripts/world/world_map_params.gd`
+
+### `dev_tools/`
+
+- `dev_tools/admin_resource_grants.gd`
+- `dev_tools/asset_studio.gd`
+- `dev_tools/debug_ingame_menu.gd`
+- `dev_tools/install.gd`
+- `dev_tools/studio_hero_preview.gd`
+- `dev_tools/studio_mob_preview.gd`
+- `dev_tools/studio_phone_layout.gd`
+- `dev_tools/studio_projectile_controls.gd`
+- `dev_tools/studio_projectile_stage.gd`
+- `dev_tools/studio_shadows.gd`
+- `dev_tools/studio_source_save.gd`
+- `dev_tools/studio_timeline.gd`
+- `dev_tools/tuning_panel.gd`
 
 ### Root and other
 

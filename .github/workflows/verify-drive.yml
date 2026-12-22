@@ -46,8 +46,6 @@ jobs:
         with:
           base_sha: ${{ github.event.pull_request.base.sha }}
           head_sha: ${{ github.event.pull_request.head.sha }}
-          with_diff: "true"
-          event: pull_request
 
       - name: Pick drives
         id: pick
@@ -104,6 +102,10 @@ jobs:
               echo "::error::no drive drives/${name}.gd"
               failed=1
               continue
+            fi
+            if [[ "${name}" == "studio_shadows" ]]; then
+              python_bin="$(./tools/ensure_gdtoolkit.sh)" || exit 1
+              export PATH="${python_bin}:${PATH}"
             fi
             echo "::group::drive ${name} (--display)"
             out="$(mktemp)"

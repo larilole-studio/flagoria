@@ -131,8 +131,8 @@ func _test_map_settings_covers_params() -> int:
 		):
 			continue
 		var key: String = prop["name"]
-		# The prototype width is serialized for peers, with no player control until rollout.
-		var needs_control := key != "boundary_falloff_tiles"
+		# Internal generation options are serialized for peers without a panel control.
+		var needs_control := key not in ["boundary_falloff_tiles", "terrain_stones"]
 		if (
 			not data.has(key)
 			or (
@@ -291,8 +291,11 @@ func _test_map_settings_number_pad_spin_boxes() -> int:
 	var shore := Vector2i(-14, 10)
 	var was_land: bool = world.is_walkable_land(shore)
 
-	var panel = PANEL_SCENE.instantiate()
-	root.add_child(panel)
+	await process_frame
+	var menu: Node = scene.get_node("CanvasLayer2/MainMenu")
+	menu.show_worlds()
+	scene.get_node("CanvasLayer2").find_child("MapSettingsButton", true, false).pressed.emit()
+	var panel: Control = menu.admin_panel
 	panel.find_child("Advanced").button_pressed = true
 	await process_frame
 	var pad = panel.get_node("NumberPad")
@@ -365,7 +368,6 @@ func _test_map_settings_number_pad_spin_boxes() -> int:
 		FileAccess.open(path, FileAccess.WRITE).store_buffer(config)
 	elif FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
-	panel.queue_free()
 	scene.queue_free()
 	await process_frame
 	if fail == 0:

@@ -22,7 +22,7 @@ func run() -> void:
 		return
 	var map: WorldMap = current_scene.get_node(WORLD_MAP)
 	map.regrow_delay = 0.0
-	var casts := map.get_node("TreeCasts") as Node2D
+	var casts := map.get_node("GroundShadows") as Node2D
 	var clock := root.get_node("DayNight")
 	var center := map.local_to_map(map.to_local(hero().global_position))
 	map.generate_chunk(map.map_to_local(center))
@@ -32,10 +32,16 @@ func run() -> void:
 	camera.global_position = map.to_global(map.map_to_local(center))
 	camera.make_current()
 
-	step("set up the grass and sand woodland beside a bastion and ballista")
+	step("set up the grass and sand woodland beside a tower and ballista")
 	if not _woodland(map, center):
 		_fail("expected both defenses in the woodland")
 		return
+	var wall_rows: Array = []
+	for x in range(-10, -3):
+		wall_rows.append([center + Vector2i(x, 5), 1, x == -7, 9, x < -7])
+	map.replace_wall_cells_from_host(wall_rows)
+	var walls := map.get_node("GroundShadows") as Node2D
+	map.set_process(false)
 	# The snapshot fixture pins the lighting to the same point in the band.
 	clock.set_process(false)
 	await _set_phase(clock, "day")
@@ -58,7 +64,7 @@ func run() -> void:
 	_show_casts(casts, atlas, clean, true)
 	await process_frame
 	await process_frame
-	if not await _capture_phases(casts, clock):
+	if not await _capture_phases(casts, walls, clock):
 		return
 	await _set_phase(clock, "day")
 	if baseline != null and not await _profile(casts, atlas, baseline, clean):
@@ -86,8 +92,8 @@ func _capture_stump(map: WorldMap, cut: Vector2i) -> bool:
 	return true
 
 
-func _capture_phases(casts: Node2D, clock: Node) -> bool:
-	if casts.self_modulate.a != 1.0:
+func _capture_phases(casts: Node2D, walls: Node2D, clock: Node) -> bool:
+	if casts.modulate.a != 1.0 or walls.modulate.a != 1.0:
 		_fail("daytime tree casts were dimmed")
 		return false
 	await snapshot("after-day")
@@ -97,7 +103,10 @@ func _capture_phases(casts: Node2D, clock: Node) -> bool:
 		step(phase)
 		await _set_phase(clock, phase)
 		var expected := 0.25 if phase == "night" else 0.625
-		if not await wait_until(func() -> bool: return casts.self_modulate.a == expected, 3.0):
+		if not await wait_until(
+			func() -> bool: return casts.modulate.a == expected and walls.modulate.a == expected,
+			3.0
+		):
 			_fail("tree casts did not settle at " + phase)
 			return false
 		await snapshot("after-" + phase)

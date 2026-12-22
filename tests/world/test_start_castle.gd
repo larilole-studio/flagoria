@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Each player starts with one castle (structures/castle.txt, #271).
 
+const CharacterWallDraw := preload("res://Scripts/world/character_wall_draw.gd")
+
 
 func _check_castle(label: String, world, s: Structure) -> Dictionary:
 	## {"fail": count, "front": the land cell outside the gate} for the one
@@ -161,4 +163,45 @@ func _test_start_castle() -> int:
 	await process_frame
 	if fail == 0:
 		print("PASS test_start_castle")
+	return fail
+
+
+func _test_castle_tiles_require_structure_removal() -> int:
+	var scene := mount_seeded_tree_world(49, 0.0)
+	var world := scene.get_node("World/worldMap") as TileMap
+	if not world.place_start_castle(1):
+		scene.queue_free()
+		printerr("FAIL castle tile guard: could not place the starting castle")
+		return 1
+	var gate: Vector2i = world.placed_structures().values()[0]["anchor"]
+	world.generate_chunk(world.map_to_local(gate))
+	world.update_internals()
+	var fail := 0
+	if world.get_cell_atlas_coords(1, gate) != TileCatalog.CASTLE_KEEP_SOLID:
+		printerr("FAIL castle tile guard: fixture gate has no castle collision")
+		fail += 1
+	var character := Node2D.new()
+	world.add_child(character)
+	character.position = world.map_to_local(gate + Vector2i.DOWN) + Vector2(0, 3)
+	world.erase_cell(1, gate)
+	CharacterWallDraw.apply(character, world, Rect2(-8, -16, 16, 16))
+	if character.z_index != world.get_layer_z_index(6) + 1:
+		printerr("FAIL castle tile guard: erasing the gate sent the character behind the castle")
+		fail += 1
+	world.update_internals()
+	await process_frame
+	if world.get_cell_atlas_coords(1, gate) != TileCatalog.CASTLE_KEEP_SOLID:
+		printerr("FAIL castle tile guard: raw tile erasure left a castle without gate collision")
+		fail += 1
+	world.replace_structures([])
+	if (
+		not world.placed_structures().is_empty()
+		or world.get_cell_source_id(1, gate) != -1
+		or world.get_cell_source_id(1, gate + Vector2i.UP) != -1
+	):
+		printerr("FAIL castle tile guard: clearing the structure left its gate collision")
+		fail += 1
+	scene.queue_free()
+	if fail == 0:
+		print("PASS test_castle_tiles_require_structure_removal")
 	return fail

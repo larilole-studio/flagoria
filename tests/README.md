@@ -1,6 +1,6 @@
 # Tests
 
-`tests/run_tests.gd` is the headless test runner. `tools/verify.sh` runs it with no arguments, which runs every test.
+`tests/run_tests.gd` is the headless test runner. `tools/verify.sh` runs every test locally. In CI, the Load project check omits scenarios owned by the nightly workflow and the dedicated session smoke check.
 
 ## Layout
 
@@ -38,9 +38,9 @@ godot --headless --path . --script res://tools/cli.gd -- hud layout --out tests/
 
 The HUD golden records visible hit rectangles in window pixels at four window sizes, with the stock HUD and each of Buildings and Scoreboard open.
 
-## Netcode stress and the `needs-play-review` label
+## Netcode stress
 
-`tools/stress_netcode.py` runs every multiplayer scenario (a test, in any test file, that opens an ENet peer or starts another Godot process) N times (default 20 locally), each in a fresh headless process with its own XDG dirs, 4 runs at a time (`-j`; each parallel slot picks UDP ports from its own block, passed to `_free_udp_port()` as `FLAGORIA_TEST_PORTS`), and prints pass rate and worst wall time per scenario. Logs of failed runs go to `artifacts/out/stress/`. A scenario listed in `KNOWN_FLAKY` (with the issue that tracks it) gets one retry after a failed run and counts as failed only if the retry fails too; the `retried` column shows how often its first attempt failed. Remove the entry when its issue is fixed.
+`tools/stress_netcode.py` defaults to scenarios that start another Godot process. Each attempt has fresh XDG directories and a UDP port block. The required **Netcode stress** check runs `dedicated_session_smoke` once. The **netcode-nightly** workflow runs the remaining process scenarios on a schedule or by manual dispatch, and publishes failed-run logs for each shard.
 
 ```bash
 GODOT=/path/to/godot python3 tools/stress_netcode.py          # 20 runs each (local default)
@@ -52,8 +52,6 @@ python3 tools/stress_netcode.py --list
 ### Writing netcode stress scenarios
 
 A scenario must be deterministic. Fix the world seed. Do not time it with `await _wait`, `OS.delay_msec`, or `await create_timer`; wait on explicit host or peer state with a bounded timeout. Each run is killed after `--timeout` seconds (default 60). The job stops at the first failed run and names the scenario, the run index, and the time, instead of finishing every scenario first. One flaky run used to cost about 30 minutes of CI. `tools/stress_scenario_lint.py` (in `tools/verify.sh`) rejects a bare sleep or unseeded randomness in a scenario or its probe. Legacy call sites live in `tools/stress_scenario_lint_allow.txt`; do not add new scenarios there. The same rules are in [AGENTS.md](../AGENTS.md#writing-netcode-stress-scenarios).
-
-CI sets N from `tools/play_review_paths.py` (skipped when the change is not gameplay and does not touch the stress runner, the stress lint, `tests/net/`, or a `tests/*_probe.gd` probe; otherwise 4 or 8 runs per scenario — see `.cursor/skills/verify-flagoria/ci-netcode-stress.md`). `.github/workflows/play-review.yml` runs stress for those pull requests and for gameplay pushes to main. `.github/workflows/play-review-label.yml` adds `needs-play-review` when a pull request touches gameplay: player, mobs, scenes, HUD and menus, touch input, netcode, map generation parameters and saved worlds (`Scripts/world/map_gen.gd`, `Scripts/world/MapGenParams.gd`, `Scripts/saves/map_save.gd`), or the `[input]` section of `project.godot`. The path list is in `tools/play_review_paths.py` (`--self-test` checks it).
 
 ## Gameplay drives
 

@@ -5,9 +5,6 @@ extends RefCounted
 ## sounds, hit sheet and fx, and FLASH_TIME after the last impact the plant
 ## becomes its stump through Interaction._cut, with its fall and pickup
 ## sounds, puff or fx. On a client the fall waits for the host (#350).
-## Sounds are local, on the SFX bus.
-## Moved from Scripts/interaction.gd (#262); Interaction keeps wrappers with
-## the same names.
 
 ## A chop's axe landed on `cell`; `hit` counts from 1 to the type's `hits`.
 signal chop_hit(cell: Vector2i, hit: int)
@@ -25,12 +22,16 @@ const FX_FELL_FRAMES := [[2, 0.15], [3, 0.25]]  ## fx_sheet [frame, s] once the 
 const HIDDEN_ALT := ChopSprites.HIDDEN_ALT
 const MOVE_CANCEL := 2.0  ## world px the player can move from where a chop started
 
+const HOLD_REACH := 80.0  ## world px from the hero to the trunk
+
 var chop_cell := Vector2i.ZERO  ## the plant being chopped
 var chop_type: InteractableType  ## its type, set when the chop starts
 var chop_time := -1.0  ## s since the chop's first wind-up, or -1 when not chopping
 var chop_hits := 0
 var _queue: Array[Vector2i] = []
 var _hold_origin := false
+var _walking_chop := false
+var _swing_recovery := 0.0
 var _chop_from := Vector2.ZERO  ## player position when the chop started
 var _chop_facing := "Down"
 var _felled := false
@@ -90,10 +91,8 @@ func chopping() -> bool:
 	return chop_time >= 0.0
 
 
-func start_chop(cell: Vector2i) -> bool:
-	## Start chopping the plant or mining the rock at `cell`; false while another chop
-	## runs, or when there is nothing to chop in reach there.
-	if chopping() or not _i.chop_in_reach(cell):
+func start_chop(cell: Vector2i, walking := false) -> bool:
+	if chopping() or _swing_recovery > 0.0 or not _i.chop_in_reach(cell):
 		return false
 	var plant: InteractableType = _i.world_map.choppable(cell)
 	var rock: bool = plant == null and _i.world_map.mineable_rock(cell)
@@ -102,6 +101,7 @@ func start_chop(cell: Vector2i) -> bool:
 	if not _hold_origin:
 		_chop_from = _i.player.global_position
 	_hold_origin = true
+	_walking_chop = walking
 	chop_cell = cell
 	chop_type = plant
 	_mining = rock
@@ -133,22 +133,22 @@ static func fell_at(hits: int) -> float:
 	return (hits - 1) * CHOP_TIME + IMPACT_AT + FLASH_TIME
 
 
-func step_chop(delta: float) -> void:
-	## Advance the chop and its effects by `delta` s. Each chop's impact
-	## counts a hit (with the type's hit sound, hit sheet and fx); fell_at
-	## after the first wind-up the plant becomes its stump, plays its fall
-	## effects and gives its yields, and the hero recovers until the last
-	## chop ends. Moving away, leaving interact mode, the hero dying or
-	## losing the plant before it falls cancels with no stump and no wood.
+func step_chop(delta: float, held := false) -> void:
+	## A sweep requires a still hero. A held chop follows the hero until release
+	## or until the trunk leaves close reach.
 	_step_fx(delta)
+	_swing_recovery = maxf(0.0, _swing_recovery - delta)
 	if not chopping():
+		if held and _swing_recovery == 0.0:
+			_start_nearby_tree()
 		return
-	if _gesture_cancelled():
-		_queue.clear()
-		_hold_origin = false
-		cancel_chop()
-		return
-	if not _felled and not _target_present():
+	var cancelled := _gesture_cancelled(held)
+	if cancelled or (not _felled and not _target_present()):
+		if cancelled:
+			_queue.clear()
+		if _walking_chop:
+			# Preserve the current swing's recovery even if its target is lost.
+			_swing_recovery = CHOP_TIME - fmod(chop_time, CHOP_TIME)
 		cancel_chop()
 		_start_queued()
 		return
@@ -181,12 +181,48 @@ func _target_present() -> bool:
 	)
 
 
-func _gesture_cancelled() -> bool:
-	## Holds for the wind-up, the hits, the recovery, and the gap before the
-	## next plant. The origin stays where the gesture started.
+func _gesture_cancelled(held := false) -> bool:
 	if _i.mode != Interaction.Mode.INTERACT or _i.player == null or _player_dead():
 		return true
+	if _walking_chop:
+		return (
+			not held
+			or (
+				not _felled
+				and _i.player.global_position.distance_to(_i.cell_center(chop_cell)) > HOLD_REACH
+			)
+		)
 	return _i.player.global_position.distance_to(_chop_from) > MOVE_CANCEL
+
+
+func _start_nearby_tree() -> void:
+	var map := _i.world_map
+	var origin := _i.player.global_position
+	var body := _i.player as CharacterBody2D
+	var velocity := body.get_real_velocity() if body != null else Vector2.ZERO
+	var center := map.local_to_map(map.to_local(origin))
+	var tile := Vector2(map.tile_set.tile_size) * map.global_scale.abs()
+	var span := Vector2i((Vector2.ONE * HOLD_REACH / tile).ceil())
+	var nearest := center
+	var distance := HOLD_REACH * HOLD_REACH
+	var found := false
+	for y in range(center.y - span.y, center.y + span.y + 1):
+		for x in range(center.x - span.x, center.x + span.x + 1):
+			var cell := Vector2i(x, y)
+			if not map.has_tree(cell) or _awaiting.has(cell):
+				continue
+			var trunk := _i.cell_center(cell)
+			var candidate := origin.distance_squared_to(trunk)
+			if candidate > distance:
+				continue
+			# Skip trees the hero would walk past before the last impact settles.
+			var fall_position := origin + velocity * fell_at(Tuning.chop_hits(map.choppable(cell)))
+			if fall_position.distance_squared_to(trunk) <= HOLD_REACH * HOLD_REACH:
+				distance = candidate
+				nearest = cell
+				found = true
+	if found:
+		start_chop(nearest, true)
 
 
 func targets_in_sweep() -> Array[Vector2i]:
@@ -232,26 +268,10 @@ func enqueue(cells: Array[Vector2i]) -> void:
 	if chopping() or not _queue.is_empty():
 		return
 	_hold_origin = false
-	var seen := {}
-	if chopping():
-		seen[chop_cell] = true
-	for queued in _queue:
-		seen[queued] = true
-	var fresh: Array[Vector2i] = []
 	for cell in cells:
-		if seen.has(cell):
-			continue
-		seen[cell] = true
-		fresh.append(cell)
-	if fresh.is_empty():
-		return
-	if not chopping():
-		var first: Vector2i = fresh.pop_front()
-		if not start_chop(first):
-			_queue.append_array(fresh)
-			_start_queued()
-			return
-	_queue.append_array(fresh)
+		if not _queue.has(cell):
+			_queue.append(cell)
+	_start_queued()
 
 
 func sweep_cells() -> Array[Vector2i]:
@@ -263,7 +283,7 @@ func sweep_cells() -> Array[Vector2i]:
 
 
 func _start_queued() -> void:
-	if _gesture_cancelled():
+	if _hold_origin and _gesture_cancelled():
 		_queue.clear()
 		_hold_origin = false
 		return
@@ -279,6 +299,7 @@ func cancel_chop() -> void:
 	if not chopping():
 		return
 	chop_time = -1.0
+	_walking_chop = false
 	_end_hit()
 	_pose()
 

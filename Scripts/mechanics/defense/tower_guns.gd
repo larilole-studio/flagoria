@@ -6,10 +6,7 @@ extends Node2D
 ## Cooldown and arrow flight are transient.
 ## Range, damage and cooldown come from the host's GameSettings.
 
-const BOLT_SPEED := 150.0
-const IMPACT_TIME := 0.16
-## Bound the chase if the target escapes or teleports.
-const MAX_FLIGHT_TIME := 3.0
+const TIMING: BoltTiming = preload("res://data/projectiles/tower_bolt.tres")
 ## A ray that starts on the flag hits the tower ring. Begin this far out,
 ## toward the target, so the shot can leave the ring.
 const LOS_LEAD := 12.0
@@ -40,7 +37,7 @@ class Arrow:
 		elapsed += delta
 		if position != to:
 			heading = position.direction_to(to)
-			position = position.move_toward(to, BOLT_SPEED * delta)
+			position = TIMING.step_position(position, to, delta)
 		return position == to
 
 	func in_flight() -> bool:
@@ -126,23 +123,10 @@ func tick(delta: float) -> void:
 		var centre := _centre(cells[0])
 		var placement := placer.placement_details(id)
 		var stats := DefenseStats.for_kind(placement["name"], placement.get("upgrade_level", 0))
-		var target := _nearest(centre, owner, reach + float(stats["reach"]), targets)
+		var target := _nearest_clear(centre, owner, reach + float(stats["reach"]), targets, space)
 		if target == null:
 			continue
-		var to: Vector2 = target.global_position
-		var aim := to - centre
-		if aim.length() <= LOS_LEAD or space == null:
-			continue
-		var ray_start := centre + aim.normalized() * LOS_LEAD
-		# The target's own body sits on the terrain layer. It is not cover:
-		# the ray is the gap between the ring and that body.
-		var exclude := []
-		if target is CollisionObject2D:
-			exclude.append(target.get_rid())
-		if not AttackAim.clear_shot(space, ray_start, to, exclude):
-			continue  # a blocked ray does not spend the cooldown
-		if not _can_hit(target):
-			continue
+		var to := target.global_position
 		_cooldown[id] = wait + float(stats["cooldown"])
 		var arrow := Arrow.new(_next_arrow_id, centre, to, get_path_to(target))
 		_next_arrow_id += 1
@@ -178,18 +162,31 @@ func _living_targets() -> Array[Node2D]:
 	return out
 
 
-func _nearest(centre: Vector2, owner: int, reach: float, targets: Array[Node2D]) -> Node2D:
+func _nearest_clear(
+	centre: Vector2,
+	owner: int,
+	reach: float,
+	targets: Array[Node2D],
+	space: PhysicsDirectSpaceState2D
+) -> Node2D:
 	var best: Node2D = null
 	var best_d := reach
+	if space == null:
+		return best
 	for node in targets:
 		if node is CharacterBody2D and str(node.name).to_int() == owner:
 			continue
 		if node is Soldier and node.owner_peer == owner:
 			continue
-		var d: float = node.global_position.distance_to(centre)
-		if d <= best_d:
+		var offset := node.global_position - centre
+		var distance := offset.length()
+		if distance <= LOS_LEAD or distance > best_d or not _can_hit(node):
+			continue
+		var exclude := [node.get_rid()] if node is CollisionObject2D else []
+		var start := centre + offset.normalized() * LOS_LEAD
+		if AttackAim.clear_shot(space, start, node.global_position, exclude):
 			best = node
-			best_d = d
+			best_d = distance
 	return best
 
 
@@ -228,7 +225,7 @@ func _advance_arrows(delta: float, serving: bool) -> void:
 		var arrow := arrows[i]
 		if not arrow.in_flight():
 			arrow.impact_age += delta
-			if arrow.impact_age >= IMPACT_TIME:
+			if arrow.impact_age >= TIMING.impact_seconds:
 				arrows.remove_at(i)
 			continue
 		var target := arrow.target
@@ -244,7 +241,7 @@ func _advance_arrows(delta: float, serving: bool) -> void:
 				show_impact.rpc(arrow.id, arrow.position)
 			if target_alive:
 				_damage(target, arrow.owner, arrow.damage)
-		elif arrow.elapsed >= MAX_FLIGHT_TIME:
+		elif arrow.elapsed >= TIMING.max_flight_seconds:
 			arrows.remove_at(i)
 	queue_redraw()
 
@@ -302,4 +299,4 @@ func _draw() -> void:
 			var direction := tip.direction_to(to_local(arrow.position + arrow.heading))
 			DefenseSurveyArt.draw_bolt(self, tip, direction)
 		else:
-			DefenseSurveyArt.draw_impact(self, tip, arrow.impact_age / IMPACT_TIME)
+			DefenseSurveyArt.draw_impact(self, tip, arrow.impact_age / TIMING.impact_seconds)

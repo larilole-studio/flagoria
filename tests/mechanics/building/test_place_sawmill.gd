@@ -20,7 +20,7 @@ func _test_place_sawmill() -> int:
 		printerr("FAIL place_sawmill: unpainted live tree site was refused")
 		fail += 1
 	world.generate_chunk(world.map_to_local(ANCHOR))
-	inventory.add(Inventory.STONE, 15)
+	inventory.add(Inventory.STONE, 8)
 	inventory.add(Inventory.WOOD, 4)
 	var anchor: Array[Vector2i] = [ANCHOR]
 	var edge := ANCHOR + Vector2i.DOWN
@@ -56,7 +56,7 @@ func _test_place_sawmill() -> int:
 		not world.has_tree(edge)
 		or placer.can_place(BuildCosts.SAWMILL, anchor, inventory) != ["not enough stone"]
 		or placer.place(BuildCosts.SAWMILL, anchor, inventory)
-		or BuildCosts.balance(inventory) != Vector2i(4, 14)
+		or BuildCosts.balance(inventory) != Vector2i(4, 7)
 	):
 		printerr("FAIL place_sawmill: underfunded placement")
 		fail += 1
@@ -69,14 +69,6 @@ func _test_place_sawmill() -> int:
 		or not world.has_tree(edge)
 	):
 		printerr("FAIL place_sawmill: valid pine site, owner, footprint or charge")
-		fail += 1
-	inventory.add(Inventory.STONE, 15)
-	if (
-		not placer.can_place_geometry(BuildCosts.SAWMILL, [UNPAINTED_ANCHOR]).is_empty()
-		or placer.place(BuildCosts.SAWMILL, [UNPAINTED_ANCHOR], inventory)
-		or inventory.count_of(Inventory.STONE) != 15
-	):
-		printerr("FAIL place_sawmill: duplicate placement charged or succeeded")
 		fail += 1
 	scene.queue_free()
 	await process_frame
@@ -91,5 +83,5 @@ func _sawmill_refuses(
 	return (
 		placer.can_place(BuildCosts.SAWMILL, anchor, inventory) == [TREE_WARNING]
 		and not placer.place(BuildCosts.SAWMILL, anchor, inventory)
-		and BuildCosts.balance(inventory) == Vector2i(4, 15)
+		and BuildCosts.balance(inventory) == Vector2i(4, 8)
 	)

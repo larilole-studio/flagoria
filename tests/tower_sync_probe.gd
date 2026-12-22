@@ -9,6 +9,7 @@ const PLACE_RESEND_EVERY := 15
 var _refused_wood := -1
 var _aside := false
 var _shot := false
+var _recaptured := false
 var _capture_cues := 0
 var _place_error := ""
 var _demolition_stage := ""
@@ -100,15 +101,31 @@ func _run() -> void:
 			and not _shot
 			and _tower_owner(world) == 1
 		):
-			if shot != "" and DisplayServer.get_name() != "headless":
-				await RenderingServer.frame_post_draw
-				_shot = root.get_texture().get_image().save_png(shot) == OK
-			else:
-				_shot = true
+			_shot = await _save_view(shot)
+		if (
+			mode == "drive"
+			and _shot
+			and phase == "done"
+			and FileAccess.file_exists(probe_out + ".recapture")
+		):
+			phase = "recapturing"
+			root.get_node("DayNight").seek_phase("night")
+			Input.action_press("ui_left")
+		if phase == "recapturing" and _tower_owner(world) == main.multiplayer.get_unique_id():
+			Input.action_release("ui_left")
+			phase = "recaptured"
+			_recaptured = await _save_view(shot.get_base_dir().path_join("client-recaptured.png"))
 		if snapshot_due(main):
 			_write(main, world, me)
 		await process_frame
 	finish(main, func() -> void: _write(main, world, local_player(main)))
+
+
+func _save_view(path: String) -> bool:
+	if path.is_empty() or DisplayServer.get_name() == "headless":
+		return true
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image().save_png(path) == OK
 
 
 func _observe_capture_cue(node: Node) -> void:
@@ -139,7 +156,7 @@ func _do_place(main, world, me: Node2D, mode: String) -> String:
 	)
 	if land == null:
 		return "no clear tower anchor"
-	inventory.add(Inventory.WOOD, 10)
+	await fund_fixture(main, Vector2i(24, 0))
 	if mode == "place":
 		var water: Variant = _search(
 			world,
@@ -205,14 +222,13 @@ func _place_host_tower(main, world, me: Node2D) -> String:
 		return "no reachable host tower anchor"
 	me.global_position = near
 	var inventory: Inventory = main.get_node("Inventory")
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 	return "" if requests.host_place(BuildCosts.TOWER, [anchor], 1) else "host tower refused"
 
 
 func _advance_demolition(main, world, me: Node2D) -> void:
 	var requests: StructureRequests = main.get_node("World/StructureRequests")
 	var interaction: Interaction = main.get_node("World/Interaction")
-	var inventory: Inventory = main.get_node("Inventory")
 	var watch := option("--demolish-watch")
 	var command := FileAccess.get_file_as_string(watch + ".step")
 	var towers := _tower_anchors(world)
@@ -243,8 +259,7 @@ func _advance_demolition(main, world, me: Node2D) -> void:
 			me.global_position = interaction.cell_center(land + Vector2i.DOWN * 2)
 			_demolition_stage = "far"
 		["far", "build"]:
-			inventory.add(Inventory.WOOD, 22)
-			inventory.add(Inventory.STONE, 10)
+			await fund_fixture(main, Vector2i(45, 24))
 			requests.demolish(towers[peer])
 			# Same reliable channel: applying the barracks proves the earlier
 			# out-of-range request was handled before we read the balances.
@@ -469,6 +484,7 @@ func _write(main, world, me: Node2D) -> void:
 			"demolition": _demolition_snapshot(main, world) if main != null else {},
 			"aside": _aside,
 			"shot": _shot,
+			"recaptured": _recaptured,
 			"place_error": _place_error,
 			"placements": placements,
 			"capture": capture,

@@ -63,7 +63,7 @@ func _test_wall_junctions() -> int:
 	var a := Vector2i(-3, -36)
 	var gap := Vector2i(-1, -37)
 	var tower_id: int = world.place_structure(tower, a, 1)
-	var foundation := NodePath("BastionFoundation%d" % tower_id)
+	var foundation := NodePath("TowerFoundation%d" % tower_id)
 	var other_id: int = world.place_structure(tower, a + Vector2i(4, 0), 1)
 	if tower_id <= 0 or other_id <= 0:
 		printerr("FAIL wall_junctions: tower place failed at %s" % a)
@@ -79,7 +79,7 @@ func _test_wall_junctions() -> int:
 		fail += 1
 	else:
 		if not world.has_node(foundation):
-			printerr("FAIL wall_junctions: side arm did not draw a bastion footing")
+			printerr("FAIL wall_junctions: side arm did not draw a tower footing")
 			fail += 1
 		if (
 			not _tile_name(world, 1, a + Vector2i(1, -1)).begins_with("TOWER_STONE_E_E")
@@ -97,7 +97,7 @@ func _test_wall_junctions() -> int:
 			fail += 1
 	if world.erase_wall_cells(gap_cells):
 		if world.has_node(foundation):
-			printerr("FAIL wall_junctions: bastion footing stayed after its wall was removed")
+			printerr("FAIL wall_junctions: tower footing stayed after its wall was removed")
 			fail += 1
 		world.place_wall_cells(gap_cells)
 	var straight := a + Vector2i(0, -3)
@@ -137,7 +137,7 @@ func _test_wall_junctions() -> int:
 			> world.get_layer_z_index(1)
 		)
 	):
-		printerr("FAIL wall_junctions: rear collar draws above the bastion")
+		printerr("FAIL wall_junctions: rear collar draws above the tower")
 		fail += 1
 	var origin := Vector2i(-16, -24)
 	var cells: Array[Vector2i] = []

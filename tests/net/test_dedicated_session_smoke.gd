@@ -1,0 +1,141 @@
+extends "res://tests/helpers/test_helpers.gd"
+
+const PROBE := "res://tests/late_join_probe.gd"
+const STARTUP_MS := 20000
+const SYNC_MS := 8000
+const MOVE_DISTANCE := 4.0
+
+
+func _test_dedicated_session_smoke() -> int:
+	print("-- test_dedicated_session_smoke")
+	var port := _free_udp_port()
+	if port == 0:
+		printerr("FAIL dedicated session: no free UDP port")
+		return 1
+
+	var dir := make_probe_dir("session_smoke_%d_%d" % [OS.get_process_id(), port])
+	var profile := dir.path_join("actor.key")
+	var probes: Array[Dictionary] = []
+	var launch := func(args: Array) -> void:
+		var out := dir.path_join("p%d.json" % probes.size())
+		probes.append(spawn_probe(PROBE, out, ["--port=%d" % port] + args))
+	var read := read_probe_at.bind(probes)
+	launch.call(["--dedicated"])
+	launch.call(["--profile=" + profile])
+	launch.call(["--profile=" + dir.path_join("observer.key")])
+
+	var ok := await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
+	if ok:
+		ok = await _move_and_rejoin(read, launch, probes, profile)
+	else:
+		printerr("FAIL dedicated session: both clients did not join")
+	for index in probes.size():
+		if not read.call(index).get("errors", []).is_empty():
+			printerr("FAIL dedicated session: peer %d logged errors" % index)
+			ok = false
+	if not ok:
+		for index in probes.size():
+			printerr("dedicated session peer %d: %s" % [index, read.call(index)])
+	await stop_probes(probes, 5000)
+	_remove_dir(dir)
+	if ok:
+		print("PASS test_dedicated_session_smoke")
+	return int(not ok)
+
+
+func _move_and_rejoin(
+	read: Callable, launch: Callable, probes: Array[Dictionary], profile: String
+) -> bool:
+	var actor: String = read.call(1)["id"]
+	var start := _position(read, 1, actor)
+	var command: String = probes[1]["out"] + ".walk"
+	var moved := false
+	for action in ["ui_right", "ui_left", "ui_down", "ui_up"]:
+		if not publish_probe_command(command, action):
+			printerr("FAIL dedicated session: could not send movement input")
+			return false
+		moved = await wait_until(
+			func() -> bool:
+				var own := _position(read, 1, actor)
+				return own.is_finite() and own.distance_to(start) >= MOVE_DISTANCE,
+			1500
+		)
+		DirAccess.remove_absolute(command)
+		if moved:
+			break
+	if (
+		not moved
+		or not await wait_until(
+			func() -> bool:
+				var own := _position(read, 1, actor)
+				return (
+					own.distance_to(start) >= MOVE_DISTANCE
+					and read.call(1).get("motion_stopped", false)
+					and _positions_agree(read, actor, [0, 1, 2], own)
+				),
+			SYNC_MS
+		)
+	):
+		printerr("FAIL dedicated session: movement did not reach the server and observer")
+		return false
+
+	var position := _position(read, 0, actor)
+	if not publish_probe_command(probes[1]["out"] + ".leave", ""):
+		printerr("FAIL dedicated session: could not stop the original client")
+		return false
+	if not await wait_until(
+		func() -> bool:
+			return (
+				not OS.is_process_running(probes[1]["pid"])
+				and not read.call(0).get("players", {}).has(actor)
+				and not read.call(2).get("players", {}).has(actor)
+			),
+		SYNC_MS
+	):
+		printerr("FAIL dedicated session: original client did not leave")
+		return false
+	probes[1]["pid"] = -1
+	launch.call(["--profile=" + profile])
+	if not await wait_until(
+		func() -> bool:
+			var returning: String = read.call(3).get("id", "")
+			return (
+				returning != actor
+				and _roster_agrees(read, [2, 3])
+				and _positions_agree(read, returning, [0, 2, 3], position)
+			),
+		STARTUP_MS
+	):
+		printerr(
+			"FAIL dedicated session: rejoin did not restore the moved position under a new peer"
+		)
+		return false
+	return true
+
+
+func _roster_agrees(read: Callable, clients: Array) -> bool:
+	var ids: Array[String] = []
+	for index in clients:
+		var id: String = read.call(index).get("id", "")
+		if id.to_int() <= 1 or id in ids:
+			return false
+		ids.append(id)
+	for index in [0] + clients:
+		var players: Dictionary = read.call(index).get("players", {})
+		if players.size() != ids.size() or not players.has_all(ids):
+			return false
+	return true
+
+
+func _position(read: Callable, index: int, id: String) -> Vector2:
+	var pos: Array = read.call(index).get("players", {}).get(id, {}).get("pos", [])
+	return Vector2(pos[0], pos[1]) if pos.size() == 2 else Vector2.INF
+
+
+func _positions_agree(read: Callable, id: String, viewers: Array, position: Vector2) -> bool:
+	if not position.is_finite():
+		return false
+	for index in viewers:
+		if _position(read, index, id).distance_to(position) >= 1.0:
+			return false
+	return true

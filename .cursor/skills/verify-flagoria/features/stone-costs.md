@@ -16,7 +16,7 @@ Source: Scripts/ui/hud_tool_row.gd
 | Building | Price | Demolish refund |
 |---|---|---|
 | Castle | 95 wood + 70 stone | 47 wood + 35 stone |
-| Barracks | 20 wood + 10 stone | 10 wood + 5 stone |
+| Barracks | 42 wood + 24 stone | 21 wood + 12 stone |
 
 Open Buildings and single-tap Barracks, Plank and Sawmill to see a split,
 wood-only and stone-only price. The left panel uses the HUD resource icons

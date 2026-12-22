@@ -17,6 +17,9 @@ static func saved_owners(save: WorldSave) -> Array[int]:
 	for owner in _discovery_owners(save).values():
 		if _is_discovery_owner(owner) and int(owner) > 1:
 			owners.append(int(owner))
+	for owner in save.owner_appearances:
+		if owner > 1:
+			owners.append(owner)
 	return owners
 
 
@@ -37,6 +40,11 @@ static func replace_saved_owners(save: WorldSave, replacements: Dictionary) -> v
 		if _is_discovery_owner(owner) and replacements.has(int(owner)):
 			found[chunk] = replacements[int(owner)]
 
+	var appearances: Dictionary[int, Dictionary] = {}
+	for owner in save.owner_appearances:
+		appearances[replacements.get(owner, owner)] = save.owner_appearances[owner]
+	save.owner_appearances = appearances
+
 
 static func _discovery_owners(save: WorldSave) -> Dictionary:
 	var found: Variant = save.player.get("discovered")
@@ -45,19 +53,6 @@ static func _discovery_owners(save: WorldSave) -> Dictionary:
 
 static func _is_discovery_owner(owner: Variant) -> bool:
 	return owner is int or (owner is float and is_finite(owner) and owner == floorf(owner))
-
-
-static func rebind_map(map: TileMap, from: int, to: int) -> bool:
-	var changed := false
-	var placements: Dictionary = map.placed_structures()
-	for id in placements:
-		if placements[id]["owner"] == from:
-			map._structures.set_owner(id, to)
-			changed = true
-		if placements[id].get("home_owner", 0) == from:
-			map._structures.mark_start_castle(id, to)
-			changed = true
-	return map._walls._rebind_owner(from, to) or changed
 
 
 static func _saved_entities(save: WorldSave) -> Array[Dictionary]:

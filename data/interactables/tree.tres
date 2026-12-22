@@ -39,9 +39,9 @@ fx_sheet = ExtResource("fx_birch")
 script = ExtResource("1_type")
 id = "tree"
 variants = Array[ExtResource("sprites")]([SubResource("tree_sprites"), SubResource("bushy_sprites"), SubResource("birch_sprites")])
-hits = 2
+hits = 3
 yields = Dictionary[StringName, int]({
-&"wood": 3
+&"wood": 2
 })
 leaves = "STUMP"
 save_key = "tree"

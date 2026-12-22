@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run every multiplayer test scenario N times headless and print a table.
+"""Run real-process multiplayer scenarios headless and print a table.
 
 A multiplayer scenario is a `_test_*` function in tests/run_tests.gd or a
 tests/**/test_*.gd file that opens an ENet peer or starts another Godot
@@ -13,19 +13,7 @@ started are killed afterwards. Godot's OS.create_process calls setsid, so
 those peers are not in the run's process group; killing only the group
 leaves them holding the run's stdout pipe.
 
-A scenario in KNOWN_FLAKY gets one retry after a failed run; the run counts
-as failed only if the retry fails too. The table still reports first-attempt
-failures in its "retried" column.
-
-When --accept-known-flaky or STRESS_ACCEPT_KNOWN_FLAKY is set, failures of
-scenarios listed in tests/netcode/known_flaky_1039.txt are warnings and do
-not fail the job. Any other failing scenario still fails and still stops
-the remaining work. play-review.yml sets the flag only for a labeled
-gameplay pull request that does not touch netcode paths; pushes to main
-stay fully gated. The file is deleted by the #1039 fix.
-
-The first run that fails (after that retry, when there is one) stops the job.
-Remaining runs of that scenario are not started, in-flight runs are killed,
+The first failing run stops the shard. Remaining runs of that scenario are not started, in-flight runs are killed,
 and later scenarios are not started. The table covers the runs that finished.
 Each run is killed after --timeout seconds (default 60) so one hang cannot
 hold the job. The slowest passing run on the measured main matrix was 36 s.
@@ -40,7 +28,7 @@ Usage:
   python3 tools/stress_netcode.py --self-test
   GODOT=/path/to/godot python3 tools/stress_netcode.py
 
-Exit 1 if any finished run failed (after its retry, if it had one). Failed run logs go to artifacts/out/stress/.
+Exit 1 if a run fails. Failure logs go to artifacts/out/stress/.
 """
 from __future__ import annotations
 
@@ -57,10 +45,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-if str(Path(__file__).resolve().parent) not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-import stress_exempt  # noqa: E402
-
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 RUNNER = TESTS / "run_tests.gd"
@@ -71,11 +55,6 @@ FUNC_RE = re.compile(r"^func (\w+)\(", re.M)
 # Split into one block per parallel slot. Below 32768, the start of the Linux
 # ephemeral range, so a client socket the kernel binds can't land in a block.
 PORT_LO, PORT_HI = 20000, 32767
-# Scenarios that may fail once per run for a known reason. Remove an entry when
-# its issue is fixed.
-KNOWN_FLAKY: dict[str, str] = {}  # e.g. {"test_name": "#123"}
-
-
 def test_sources() -> list[str]:
     """The runner, then every tests/**/test_*.gd file, in the runner's order
     (sorted by path). The shared helpers file matches the pattern too."""
@@ -84,7 +63,7 @@ def test_sources() -> list[str]:
     return [p.read_text() for p in paths]
 
 
-def net_scenarios(sources: list[str]) -> list[str]:
+def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
     """Test names (without the leading underscore), in run order."""
     bodies: dict[str, str] = {}
     for source in sources:
@@ -93,7 +72,7 @@ def net_scenarios(sources: list[str]) -> list[str]:
             end = starts[i + 1].start() if i + 1 < len(starts) else len(source)
             # A runner forwarder and the helper it calls share a name.
             bodies[m.group(1)] = bodies.get(m.group(1), "") + source[m.end():end]
-    net = {name for name, body in bodies.items() if any(k in body for k in NET_MARKERS)}
+    net = {name for name, body in bodies.items() if any(k in body for k in markers)}
     changed = True
     while changed:  # a function that calls a net helper is net too
         changed = False
@@ -102,6 +81,13 @@ def net_scenarios(sources: list[str]) -> list[str]:
                 net.add(name)
                 changed = True
     return [n[1:] for n in bodies if n.startswith("_test_") and n in net]
+
+
+SESSION_SMOKE = "test_dedicated_session_smoke"
+
+
+def nightly_scenarios(sources: list[str]) -> list[str]:
+    return [name for name in net_scenarios(sources, ("OS.create_process(",)) if name != SESSION_SMOKE]
 
 
 # Worst-run seconds from one full main matrix (20 runs, 4 at a time).
@@ -129,7 +115,6 @@ SCENARIO_WORST_S = {
     "test_cut_save_late_join": 5.7,
     "test_cut_sync_two_players": 14.8,
     "test_dead_cut_client": 7.6,
-    "test_dedicated_play_round": 27.1,
     "test_dedicated_server_join": 9.1,
     "test_dedicated_server_params_file": 6.6,
     "test_flags_held_off_in_multiplayer": 4.2,
@@ -173,7 +158,6 @@ SCENARIO_WORST_S = {
     "test_tower_capture_two_players": 15.0,
     "test_tower_gun_two_players": 12.0,
     "test_tower_place_two_players": 9.1,
-    "test_two_player_smoke": 10.5,
     "test_wall_place_two_players": 14.9,
     "test_world_save_preview": 4.3,
 }
@@ -343,17 +327,13 @@ def run_once(godot: str, name: str, timeout: float, ports: str,
         return run_command(cmd, timeout, stop, env)
 
 
-def run_plan(names: list[str], runs: int, jobs: int, timeout: float, invoke, known_flaky: dict,
-             announce, on_bad=None, soft_fail: dict | None = None) -> tuple[list, str]:
+def run_plan(names: list[str], runs: int, jobs: int, timeout: float, invoke,
+             announce, on_bad=None, once: frozenset[str] = frozenset()) -> tuple[list, str]:
     """Run scenarios in order, `jobs` at a time.
 
     invoke(name, index, timeout, ports, stop) -> (kind, elapsed, output).
-    Stops at the first run whose final attempt fails or times out, unless that
-    scenario is in soft_fail: those failures are announced as warnings and the
-    plan continues. Returns (rows, hard failure message). A row is
-    (name, passed, finished, planned, retried, worst, stopped_early).
+    Stops at the first failure. A row is (name, passed, finished, planned, worst).
     """
-    soft_fail = soft_fail or {}
     stop = threading.Event()
     failure = [""]
     fail_lock = threading.Lock()
@@ -369,44 +349,26 @@ def run_plan(names: list[str], runs: int, jobs: int, timeout: float, invoke, kno
             stop.set()
             return True
 
-    def one_run(name: str, i: int) -> tuple[str, int, float]:
-        """(status, retried, worst). status is pass, fail, or skip."""
+    def one_run(name: str, i: int) -> tuple[str, float]:
         if stop.is_set():
-            return "skip", 0, 0.0
+            return "skip", 0.0
         slot = slots.get()
         try:
             if stop.is_set():
-                return "skip", 0, 0.0
+                return "skip", 0.0
             ports = port_block(slot, jobs)
-            attempts = 2 if name in known_flaky else 1
-            retried, worst = 0, 0.0
-            for attempt in range(attempts):
-                if stop.is_set():
-                    return "skip", retried, worst
-                kind, elapsed, out = invoke(name, i, timeout, ports, stop)
-                worst = max(worst, elapsed)
-                if kind == "abort":
-                    return "skip", retried, worst
-                if kind == "pass":
-                    return "pass", retried, worst
-                if on_bad:
-                    on_bad(name, i, attempt, out)
-                if attempt + 1 < attempts:
-                    retried += 1
-                    announce("  %s run %d failed, retrying once (known flaky, %s)"
-                             % (name, i + 1, known_flaky[name]))
-                    continue
-                verb = "timed out after" if kind == "timeout" else "failed in"
-                if name in soft_fail:
-                    msg = "WARN %s run %d %s %.1f s; accepted known-flaky (%s)" % (
-                        name, i + 1, verb, elapsed, soft_fail[name])
-                    announce(msg)
-                    return "fail", retried, worst
-                msg = "FAIL %s run %d %s %.1f s; stopping the stress job" % (name, i + 1, verb, elapsed)
-                if claim(msg):
-                    announce(msg)
-                return "fail", retried, worst
-            return "fail", retried, worst
+            kind, elapsed, out = invoke(name, i, timeout, ports, stop)
+            if kind == "abort":
+                return "skip", elapsed
+            if kind == "pass":
+                return "pass", elapsed
+            if on_bad:
+                on_bad(name, i, out)
+            verb = "timed out after" if kind == "timeout" else "failed in"
+            msg = "FAIL %s run %d %s %.1f s; stopping the stress job" % (name, i + 1, verb, elapsed)
+            if claim(msg):
+                announce(msg)
+            return "fail", elapsed
         finally:
             slots.put(slot)
 
@@ -415,42 +377,28 @@ def run_plan(names: list[str], runs: int, jobs: int, timeout: float, invoke, kno
         for name in names:
             if stop.is_set():
                 break
-            futures = [pool.submit(one_run, name, i) for i in range(runs)]
+            planned = 1 if name in once else runs
+            futures = [pool.submit(one_run, name, i) for i in range(planned)]
             results = [f.result() for f in futures]
             finished = [r for r in results if r[0] != "skip"]
             if not finished:
                 break
             passed = sum(1 for r in finished if r[0] == "pass")
-            retried = sum(r[1] for r in finished)
-            worst = max(r[2] for r in finished)
-            stopped_early = len(finished) < runs
-            rows.append((name, passed, len(finished), runs, retried, worst, stopped_early))
-            note = " (stopped)" if stopped_early else ""
-            announce("  %s: %d/%d, %d retried, worst %.1f s%s"
-                     % (name, passed, len(finished), retried, worst, note))
+            worst = max(r[1] for r in finished)
+            rows.append((name, passed, len(finished), planned, worst))
+            note = " (stopped)" if len(finished) < planned else ""
+            announce("  %s: %d/%d, worst %.1f s%s" % (name, passed, len(finished), worst, note))
             if stop.is_set():
                 break
     return rows, failure[0]
 
 
-def format_table(rows: list, known_flaky: dict) -> list[str]:
-    def shown(row) -> str:
-        name = row[0]
-        label = name + (" (%s)" % known_flaky[name] if name in known_flaky else "")
-        if row[6]:
-            label += " (stopped)"
-        return label
-
-    labels = [shown(r) for r in rows] or ["scenario"]
-    width = max(len("scenario"), *(len(v) for v in labels))
-    table = ["| %s |  pass | rate | retried | worst s |" % "scenario".ljust(width),
-             "|%s|-------|------|---------|---------|" % ("-" * (width + 2))]
-    for row, label in zip(rows, labels):
-        name, passed, finished, _planned, retried, worst, _stopped = row
-        rate = 100.0 * passed / finished if finished else 0.0
-        table.append("| %s | %5s | %3.0f%% | %7s | %7.1f |" % (
-            label.ljust(width), "%d/%d" % (passed, finished), rate,
-            "%d" % retried if name in known_flaky else "-", worst))
+def format_table(rows: list) -> list[str]:
+    table = ["| Scenario | Pass | Rate | Worst (s) |", "|---|---:|---:|---:|"]
+    for name, passed, finished, planned, worst in rows:
+        label = name + (" (stopped)" if finished < planned else "")
+        table.append("| %s | %d/%d | %.0f%% | %.1f |" % (
+            label, passed, finished, 100.0 * passed / finished, worst))
     return table
 
 
@@ -478,7 +426,7 @@ def self_test() -> int:
             return "fail", 9.0, "should not run"
         return "pass", 0.05, "All tests passed."
 
-    rows, msg = run_plan(["a", "b", "c"], 4, 2, 5, invoke, {}, lambda _line: None)
+    rows, msg = run_plan(["a", "b", "c"], 4, 2, 5, invoke, lambda _line: None)
     check(msg.startswith("FAIL b run 1 failed in 1.5 s;"), "fail-fast message: %r" % msg)
     check(all(name != "c" for name, _i in calls), "later scenario ran: %s" % calls)
     check(not any(name == "b" and index > 1 for name, index in calls),
@@ -486,36 +434,9 @@ def self_test() -> int:
     check(len(rows) == 2 and rows[1][0] == "b" and rows[1][1] < rows[1][2],
           "table did not record the failed scenario: %s" % rows)
 
-    retries: list[int] = []
-
-    def flaky(_name, index, _timeout, _ports, _stop):
-        retries.append(index)
-        if len(retries) == 1:
-            return "fail", 0.2, "once"
-        return "pass", 0.1, "All tests passed."
-
-    rows, msg = run_plan(["k"], 1, 1, 5, flaky, {"k": "#1"}, lambda _line: None)
-    check(msg == "" and rows[0][1] == 1 and rows[0][4] == 1, "known-flaky retry: %s %r" % (rows, msg))
-
-    soft_calls: list[str] = []
-    soft_lines: list[str] = []
-
-    def soft_invoke(name, index, _timeout, _ports, _stop):
-        soft_calls.append(name)
-        if name == "f" and index == 0:
-            return "fail", 1.2, "flaky"
-        if name == "g":
-            return "pass", 0.05, "All tests passed."
-        return "pass", 0.05, "All tests passed."
-
-    rows, msg = run_plan(
-        ["f", "g"], 2, 1, 5, soft_invoke, {}, soft_lines.append, soft_fail={"f": "#1039"})
-    check(msg == "", "soft-fail should not hard-fail: %r" % msg)
-    check(any(line.startswith("WARN f run 1 failed in 1.2 s;") for line in soft_lines),
-          "soft-fail warning: %s" % soft_lines)
-    check(soft_calls.count("g") == 2, "soft-fail should continue to later scenario: %s" % soft_calls)
-    check(len(rows) == 2 and rows[0][0] == "f" and rows[0][1] < rows[0][2] and rows[1][1] == rows[1][2],
-          "soft-fail rows: %s" % rows)
+    calls.clear()
+    run_plan(["a"], 3, 1, 5, invoke, lambda _line: None, once=frozenset({"a"}))
+    check(calls == [("a", 0)], "single-run case repeated: %s" % calls)
 
     kind, elapsed, out = run_command(["sleep", "30"], 0.4, threading.Event())
     check(kind == "timeout" and elapsed < 2 and out.startswith("TIMEOUT"),
@@ -584,7 +505,10 @@ def self_test() -> int:
         check(sorted(pieces) == sorted(universe) and len(pieces) == len(universe),
               "shard partition count=%d: %s" % (count, pieces))
 
-    real = net_scenarios(test_sources())
+    real = nightly_scenarios(test_sources())
+    check(SESSION_SMOKE not in real, "required smoke included in nightly scenarios")
+    check("test_late_join_state" in real and "test_multiplayer_world_save_restart" in real,
+          "late join and restart scenarios missing from nightly")
     seen: list[str] = []
     loads: list[float] = []
     for idx in range(3):
@@ -610,8 +534,6 @@ def main() -> int:
                     help="runs at a time")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--self-test", action="store_true")
-    ap.add_argument("--accept-known-flaky", action="store_true",
-                    help="treat tests/netcode/known_flaky_1039.txt failures as warnings")
     ap.add_argument("--shard-index", type=int,
                     default=int(os.environ["STRESS_SHARD_INDEX"])
                     if os.environ.get("STRESS_SHARD_INDEX", "").isdigit() else None,
@@ -624,7 +546,8 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
-    names = net_scenarios(test_sources())
+    sources = test_sources()
+    names = nightly_scenarios(sources) if not args.only else net_scenarios(sources)
     if args.only:
         wanted = ["test_" + w.strip().removeprefix("test_") for w in args.only.split(",") if w.strip()]
         unknown = [w for w in wanted if w not in names]
@@ -656,7 +579,7 @@ def main() -> int:
 
     godot = os.environ.get("GODOT", "godot")
     version = subprocess.run([godot, "--version"], capture_output=True, text=True).stdout.strip()
-    print("Godot %s, %d runs x %d scenarios, %d at a time, %.0f s per run"
+    print("Godot %s, up to %d runs for %d scenarios, %d at a time, %.0f s per run"
           % (version, args.runs, len(names), args.jobs, args.timeout), flush=True)
     with tempfile.TemporaryDirectory(prefix="stress-import-") as tmp:
         env = dict(os.environ, XDG_CONFIG_HOME=tmp + "/c", XDG_DATA_HOME=tmp + "/d", XDG_CACHE_HOME=tmp + "/k")
@@ -666,33 +589,21 @@ def main() -> int:
     def announce(line: str) -> None:
         print(line, flush=True)
 
-    def on_bad(name: str, index: int, attempt: int, out: str) -> None:
+    def on_bad(name: str, index: int, out: str) -> None:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
-        suffix = "_retry" if attempt else ""
-        (LOG_DIR / ("%s_run%02d%s.log" % (name, index + 1, suffix))).write_text(out)
+        (LOG_DIR / ("%s_run%02d.log" % (name, index + 1))).write_text(out)
 
     def invoke(name: str, index: int, timeout: float, ports: str, stop: threading.Event):
         return run_once(godot, name, timeout, ports, stop)
 
-    accept = args.accept_known_flaky or stress_exempt.accept_from_env()
-    soft = stress_exempt.load_known_flaky() if accept else {}
-    if soft:
-        announce("Accepting known-flaky failures as warnings (#1039): %s"
-                 % ", ".join(sorted(soft)))
-    rows, failure = run_plan(names, args.runs, args.jobs, args.timeout, invoke, KNOWN_FLAKY,
-                             announce, on_bad, soft_fail=soft)
+    once = frozenset() if args.only else frozenset({"test_late_join_state"})
+    rows, failure = run_plan(names, args.runs, args.jobs, args.timeout, invoke, announce, on_bad, once)
     started = {row[0] for row in rows}
     skipped = [name for name in names if name not in started]
     if skipped:
         announce("Not started (%d): %s" % (len(skipped), ", ".join(skipped)))
-    table = format_table(rows, KNOWN_FLAKY)
+    table = format_table(rows)
     print("\n".join(table))
-    soft_failed = [row[0] for row in rows if row[0] in soft and row[1] != row[2]]
-    if soft_failed:
-        warn = "accepted known-flaky failures (#1039): %s" % ", ".join(soft_failed)
-        announce("WARN " + warn)
-        if os.environ.get("GITHUB_ACTIONS"):
-            print("::warning::%s" % warn, flush=True)
     if failure and os.environ.get("GITHUB_ACTIONS"):
         print("::error::%s" % failure, flush=True)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -701,16 +612,10 @@ def main() -> int:
             note = ""
             if failure:
                 note += failure + "\n\n"
-            if soft_failed:
-                note += "Accepted known-flaky failures (#1039): %s\n\n" % ", ".join(soft_failed)
-            fh.write("### Netcode stress, %d runs each, %d at a time\n\n%s%s\n\nThe first hard-failed run stops "
-                     "the job. A scenario with an issue number gets one retry per failed run until that "
-                     "issue is fixed; \"retried\" counts its first-attempt failures. Each run is killed "
-                     "after %.0f s.\n" % (args.runs, args.jobs, note, "\n".join(table), args.timeout))
-    if failure:
-        return 1
-    hard_rows = [row for row in rows if row[0] not in soft]
-    return 0 if all(row[1] == row[2] == row[3] for row in hard_rows) else 1
+
+            fh.write("### Netcode stress, up to %d runs each, %d at a time\n\n%s%s\n"
+                     % (args.runs, args.jobs, note, "\n".join(table)))
+    return int(bool(failure))
 
 
 if __name__ == "__main__":

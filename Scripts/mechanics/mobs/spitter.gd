@@ -3,8 +3,6 @@ extends Mob
 
 const ATTACK_RANGE := 72.0
 const STANDOFF := 40.0
-const WIND_UP := 0.7
-const COOLDOWN := 1.1
 const TINT := Color(0.76, 0.62, 1.0)
 const GLOW := Color(1.0, 0.91, 0.57)
 
@@ -66,10 +64,10 @@ func _chase(delta: float) -> void:
 		_wind_left -= delta
 		if _wind_left <= 0.0:
 			spit_winding = false
-			_cool_left = COOLDOWN
+			_cool_left = MobCatalog.TIMING.spitter_cooldown
 			var shots := get_node_or_null("../Projectiles") as MobProjectiles
 			if shots != null:
-				shots.fire(to_global(Vector2(0, -6)), _aim_at)
+				shots.fire(to_global(Vector2(0, -6)), _aim_at, attack_damage)
 				attacks += 1
 		return
 	var offset := target.position - position
@@ -78,7 +76,7 @@ func _chase(delta: float) -> void:
 	elif _cool_left <= 0.0:
 		_aim_at = target.to_global(AttackAim.ORIGIN)
 		facing = MobCatalog.facing_for(offset)
-		_wind_left = WIND_UP
+		_wind_left = MobCatalog.TIMING.spitter_windup
 		spit_winding = true
 	elif offset.length() < STANDOFF:
 		var speed: float = MobCatalog.stat(mob_type, "chase_speed")

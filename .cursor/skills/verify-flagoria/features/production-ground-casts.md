@@ -1,7 +1,6 @@
 # Mine and sawmill ground casts
 
 Drive: drives/production_ground_cast.gd
-Source: Scripts/mechanics/structures/production_casts.gd
 Source: Scripts/mechanics/structures/structure_art.gd
 
 The mine and sawmill cast southeast from their visible footing at turn 0 for new builds and at the recorded turn for legacy rotated plots. The cast stays fixed through the production animation and leaves the opening clear. Wall attachments use pieces from the same atlas.

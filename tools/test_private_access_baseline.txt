@@ -1,55 +1,89 @@
-# Private access counts can only go down. Regenerate with python3 tools/test_lint.py --write-private-baseline.
-5 tests/audio/test_ui_sfx.gd
-1 tests/castle_sync_probe.gd
-3 tests/combat/test_combat_sfx.gd
-3 tests/cut_sync_probe.gd
-1 tests/dedicated_play_probe.gd
-2 tests/docker_publish_probe.gd
-3 tests/helpers/test_helpers.gd
-1 tests/land_score_probe.gd
-3 tests/mechanics/bridges/test_bridge_planks.gd
-2 tests/mechanics/building/test_build_barracks.gd
-1 tests/mechanics/building/test_build_tower.gd
-3 tests/mechanics/building/test_build_wall.gd
-5 tests/mechanics/building/test_construction_castle.gd
-2 tests/mechanics/building/test_construction_placer.gd
-7 tests/mechanics/conquest/test_cities.gd
-3 tests/mechanics/conquest/test_flags_held_points.gd
-3 tests/mechanics/conquest/test_tower_capture.gd
-1 tests/mechanics/day_night/test_day_night.gd
-4 tests/mechanics/defense/test_tower_guns.gd
-23 tests/mechanics/interactables/test_bushes.gd
-1 tests/mechanics/npcs/test_soldier_fight.gd
-2 tests/mechanics/structures/test_footprint_rotation.gd
-2 tests/mechanics/trees/test_dead_cut.gd
-6 tests/mechanics/trees/test_tree_chop.gd
-24 tests/mechanics/trees/test_tree_frames.gd
-1 tests/mechanics/trees/test_tree_sounds.gd
-19 tests/mechanics/walls/test_wall_health.gd
-2 tests/mobs/test_mob_contact.gd
-9 tests/mobs/test_mob_sfx.gd
-1 tests/mobs/test_mob_spawn.gd
-1 tests/mobs/test_mob_sync.gd
-1 tests/net/test_build_sync.gd
-1 tests/net/test_cut_sync.gd
-1 tests/net/test_join_cuts.gd
-1 tests/net/test_regrow_sync.gd
-3 tests/net/test_sprout_sync.gd
-2 tests/net/test_structure_sync.gd
-7 tests/player/test_player_health.gd
-4 tests/player/test_player_respawn.gd
-6 tests/saves/test_bridge_save.gd
-7 tests/saves/test_cut_save.gd
-4 tests/saves/test_object_removals_save.gd
-6 tests/saves/test_player_save.gd
-1 tests/saves/test_world_save.gd
-1 tests/soldier_player_probe.gd
-3 tests/tower_gun_probe.gd
-1 tests/tower_sync_probe.gd
-3 tests/ui/test_hud_layout.gd
-4 tests/ui/test_ingame_menu.gd
-1 tests/ui/test_number_pad.gd
-10 tests/ui/test_parchment_map.gd
-2 tests/ui/test_worlds_list_scroll.gd
-5 tests/wall_sync_probe.gd
-2 tests/world/test_chunk_refresh_frames.gd
+# Private accesses per file and member; regenerate with python3 tools/test_lint.py --write-private-baseline.
+5 _last_ms tests/audio/test_ui_sfx.gd
+1 _structures tests/castle_sync_probe.gd
+2 _last_ms tests/combat/test_combat_sfx.gd
+1 _on_hurt_box_area_entered tests/combat/test_combat_sfx.gd
+2 _chop tests/cut_sync_probe.gd
+1 _cut tests/cut_sync_probe.gd
+1 _join_address tests/docker_publish_probe.gd
+2 _join_host tests/docker_publish_probe.gd
+2 _join_port tests/docker_publish_probe.gd
+1 _close_join_peer tests/helpers/test_helpers.gd
+2 _do_respawn tests/helpers/test_helpers.gd
+1 _structures tests/land_score_probe.gd
+3 _bridges tests/mechanics/bridges/test_bridge_planks.gd
+2 _structures tests/mechanics/building/test_build_barracks.gd
+1 _structures tests/mechanics/building/test_build_tower.gd
+3 _structures tests/mechanics/building/test_build_wall.gd
+2 _apply_params_to_world tests/mechanics/building/test_construction_castle.gd
+1 _restore_loaded_world tests/mechanics/building/test_construction_castle.gd
+2 _structures tests/mechanics/building/test_construction_castle.gd
+2 _structures tests/mechanics/building/test_construction_placer.gd
+1 _is_escape tests/mechanics/conquest/test_cities.gd
+5 _structures tests/mechanics/conquest/test_cities.gd
+1 _walls tests/mechanics/conquest/test_cities.gd
+3 _structures tests/mechanics/conquest/test_flags_held_points.gd
+3 _structures tests/mechanics/conquest/test_tower_capture.gd
+1 _restore_loaded_world tests/mechanics/day_night/test_day_night.gd
+3 _structures tests/mechanics/defense/test_tower_guns.gd
+1 _walls tests/mechanics/defense/test_tower_guns.gd
+17 _fx tests/mechanics/interactables/test_bushes.gd
+8 _hit tests/mechanics/interactables/test_bushes.gd
+2 _puff tests/mechanics/interactables/test_bushes.gd
+1 _timer tests/mechanics/npcs/test_soldier_fight.gd
+1 _apply_params_to_world tests/mechanics/structures/test_footprint_rotation.gd
+1 _structures tests/mechanics/structures/test_footprint_rotation.gd
+2 _castle_front tests/mechanics/trees/test_dead_cut.gd
+3 _end tests/mechanics/trees/test_tree_chop.gd
+3 _puff tests/mechanics/trees/test_tree_chop.gd
+1 _start tests/mechanics/trees/test_tree_chop.gd
+16 _fx tests/mechanics/trees/test_tree_frames.gd
+10 _hit tests/mechanics/trees/test_tree_frames.gd
+2 _puff tests/mechanics/trees/test_tree_frames.gd
+1 _castle_front tests/mechanics/trees/test_tree_sounds.gd
+1 _structures tests/mechanics/walls/test_wall_health.gd
+1 _calm tests/mobs/test_mob_contact.gd
+1 _pause tests/mobs/test_mob_contact.gd
+2 _last_ms tests/mobs/test_mob_sfx.gd
+5 _process tests/mobs/test_mob_sfx.gd
+2 _touch_players tests/mobs/test_mob_sfx.gd
+1 _process tests/mobs/test_mob_spawn.gd
+1 _process tests/mobs/test_mob_sync.gd
+1 _apply_params_to_world tests/net/test_build_sync.gd
+1 _apply_params_to_world tests/net/test_cut_sync.gd
+1 _sync_map_params_to_peer tests/net/test_join_cuts.gd
+1 _apply_params_to_world tests/net/test_regrow_sync.gd
+1 _apply_params_to_world tests/net/test_sprout_sync.gd
+1 _static_params tests/net/test_sprout_sync.gd
+1 _try_anchor tests/net/test_sprout_sync.gd
+2 _apply_params_to_world tests/net/test_structure_sync.gd
+2 _last_ms tests/player/test_player_health.gd
+1 _on_regen_timer_timeout tests/player/test_player_health.gd
+4 _process tests/player/test_player_health.gd
+4 _do_respawn tests/player/test_player_respawn.gd
+4 _apply_params_to_world tests/saves/test_bridge_save.gd
+2 _restore_loaded_world tests/saves/test_bridge_save.gd
+4 _apply_params_to_world tests/saves/test_cut_save.gd
+3 _restore_loaded_world tests/saves/test_cut_save.gd
+3 _apply_params_to_world tests/saves/test_object_removals_save.gd
+1 _restore_loaded_world tests/saves/test_object_removals_save.gd
+3 _apply_params_to_world tests/saves/test_player_save.gd
+1 _land_spawn_position tests/saves/test_player_save.gd
+2 _restore_loaded_world tests/saves/test_player_save.gd
+1 _replace_save tests/saves/test_world_save.gd
+1 _hold_pos tests/soldier_player_probe.gd
+3 _structures tests/tower_gun_probe.gd
+1 _structures tests/tower_sync_probe.gd
+3 _layout tests/ui/test_hud_layout.gd
+1 _last_ms tests/ui/test_ingame_menu.gd
+3 _unhandled_input tests/ui/test_ingame_menu.gd
+1 _spin_boxes tests/ui/test_number_pad.gd
+6 _gui_input tests/ui/test_parchment_map.gd
+1 _input tests/ui/test_parchment_map.gd
+3 _zoom_at tests/ui/test_parchment_map.gd
+1 _on_worlds_back_pressed tests/ui/test_worlds_list_scroll.gd
+1 _on_worlds_pressed tests/ui/test_worlds_list_scroll.gd
+2 _atlas_wall_name tests/wall_sync_probe.gd
+3 _structures tests/wall_sync_probe.gd
+2 _walls tests/wall_sync_probe.gd
+2 _process tests/world/test_chunk_refresh_frames.gd

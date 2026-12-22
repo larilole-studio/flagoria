@@ -1,5 +1,5 @@
 Drive: drives/admin_grant_resources.gd
-Source: Scripts/mechanics/building/admin_resource_grants.gd
+Source: dev_tools/admin_resource_grants.gd
 Source: Scripts/shell/ingame_menu.gd
 
 # Admin resource grants (#717)

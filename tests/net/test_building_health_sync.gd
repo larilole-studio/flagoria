@@ -106,7 +106,7 @@ func _test_tower_raid_damage_two_players() -> int:
 
 func _raid_peers_ready(read: Callable) -> bool:
 	var client: Dictionary = read.call(1)
-	var marks := {"1": [88.0, -472.0], client.get("id", ""): [-24.0, -392.0]}
+	var marks := {"1": [152.0, -472.0], client.get("id", ""): [-24.0, -336.0]}
 	return (
 		_same_health(read, 2, 3)
 		and read.call(0).get("peers") == marks
@@ -118,7 +118,7 @@ func _raid_tower_cracked(read: Callable) -> bool:
 	for i in 2:
 		var peer: Dictionary = read.call(i)
 		var hp: int = peer.get("raider_hp", -1)
-		if not peer.get("raid_cracked", false) or hp <= 0 or hp > 6:
+		if not peer.get("raid_cracked", false) or hp <= 0 or hp > 7:
 			return false
 	return true
 

@@ -1,20 +1,18 @@
 # Tree ground casts (#948)
 
 Drive: drives/tree_ground_cast.gd
-Source: Scripts/mechanics/trees/tree_casts.gd
-Source: Scripts/mechanics/structures/ground_cast.gd
 Source: Scripts/mechanics/trees/tree_cuts.gd
 Source: Scripts/world/TileMap.gd
 
-Live tree trunks cast southeast in the same ground ink as bastions and
+Live tree trunks cast southeast in the same ground ink as towers and
 ballistas. Small pines and stumps have shorter casts. A multi-tile canopy
 shares the cast at its trunk. The ground pass clips the result at the island
-rim. A cut swaps the tree's cast for its stump's, and the same tile paint
+rim. Tree and stump footprint textures are reused across maps. A cut swaps the tree's cast for its stump's, and the same tile paint
 paths restore the appropriate cast when a tree sprouts, regrows, or loads.
 Tree cast lengths are 60% of the #943 values, rounded to the nearest integer (#1054).
 
 The default-zoom fixture shows the tree variants and defenses on grass and
-sand in `after-day`, `after-dusk`, `after-night` and `after-dawn` at the
+sand next to a mixed palisade and stone wall in `after-day`, `after-dusk`, `after-night` and `after-dawn` at the
 same framing. Cast opacity eases to 0.25 at night, sampling the synced clock
 every 0.25 seconds. The headless `test_ground_cast_opacity` covers the curve,
 the cycle-off switch and unchanged opacity. Compare the tree at the sand edge's

@@ -137,11 +137,24 @@ func _check_host_game_settings(raw: ScrollContainer) -> bool:
 	await _page_down(raw)
 	var game_rows: Control = current_scene.get_node(FORM + "/Game/Rows")
 	await snapshot("host-game-settings")
-	return (
+	var layout_ok := (
 		_only_group_open("Game")
 		and game_rows.get_child_count() == 1
 		and raw.get_global_rect().encloses(game_rows.get_global_rect())
 	)
+	if not layout_ok:
+		return false
+	step("edit the clock draft")
+	await click(FORM + "/Game/Rows/day_night_cycle/Check")
+	await click(PANEL + "/Margin/VBox/Buttons/RandomSeed")
+	if not root.get_node("DayNight").enabled:
+		return false
+	step("apply the clock change")
+	await click(BACK)
+	if not await wait_until(func() -> bool: return not root.get_node("DayNight").enabled, 5.0):
+		return false
+	await snapshot("host-clock-disabled")
+	return true
 
 
 func _page_down(scroll: ScrollContainer) -> void:

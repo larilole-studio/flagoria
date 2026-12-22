@@ -121,12 +121,17 @@ def run_git_end_to_end() -> int:
         git("init", "-q", "-b", "main")
         with open(os.path.join(tmp, "a.gd"), "w") as fh:
             fh.write("var a = 1\n")
+        with open(os.path.join(tmp, "move.gd"), "w") as fh:
+            fh.write("var old = 1\n" * 50)
         git("add", "."); git("commit", "-q", "-m", "base")
         git("checkout", "-q", "-b", "feature")
         with open(os.path.join(tmp, "a.gd"), "a") as fh:
             fh.write("var b = 2\n# " + EMAIL + "\n")
         with open(os.path.join(tmp, "x.png.import"), "w") as fh:
             fh.write("x\n" * 50)
+        git("mv", "move.gd", "renamed.gd")
+        with open(os.path.join(tmp, "renamed.gd"), "a") as fh:
+            fh.write("var new = 2\n")
         git("add", "."); git("commit", "-q", "-m", "add b")
         cwd = os.getcwd()
         os.chdir(tmp)
@@ -134,11 +139,12 @@ def run_git_end_to_end() -> int:
             pr = h.collect("main", "feature")
         finally:
             os.chdir(cwd)
-    size, _ = h.counted_size(pr.numstat, h.Allow())
+    size, _ = h.counted_size(pr.size_numstat, h.Allow())
+    paths = {path for _, _, path in pr.numstat}
     pr.body = CLEAN_BODY
     errors = [f for f in h.check(pr, h.Allow()) if f.level == "error"]
     # The author email is in git metadata only, so it must not be reported.
-    ok = (size == 2 and pr.commits == ["add b"] and len(errors) == 1
+    ok = (size == 3 and {"move.gd", "renamed.gd"} <= paths and pr.commits == ["add b"] and len(errors) == 1
           and errors[0].path == "a.gd" and errors[0].line == 3)
     print(f"{'ok  ' if ok else 'FAIL'} git end-to-end: size={size}, commits={pr.commits}, "
           f"errors={[(e.path, e.line) for e in errors]}")

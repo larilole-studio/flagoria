@@ -193,6 +193,7 @@ func _check_requested_turns(host: Node, joiner: Node, peer_id: int) -> bool:
 		map.generate_chunk(map.map_to_local(near))
 		map.set_cell(1, Vector2i(19, -58), TileCatalog.SOURCE_ID, TileCatalog.TREE)
 
+	host_requests.inventory.set_peer_balance(peer_id, Vector2i(200, 200))
 	joiner_requests.inventory.add(Inventory.WOOD, 200)
 	joiner_requests.inventory.add(Inventory.STONE, 200)
 	var builder := Node2D.new()

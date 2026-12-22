@@ -1,0 +1,53 @@
+class_name WorldPersistence
+extends RefCounted
+## Assemble live world changes and restore them before the host admits peers.
+
+
+static func load_server_input(args: PackedStringArray) -> Dictionary:
+	## Map params for `--params <file>` or `--params=<file>`, a map save
+	## (MapSave). {"params": MapGenParams, or null without --params, "error"}.
+	var path := ""
+	for i in args.size():
+		if args[i] == "--params":
+			path = args[i + 1] if i + 1 < args.size() else ""
+			if path == "" or path.begins_with("--"):
+				return {"params": null, "error": "--params needs a map save file"}
+		elif args[i].begins_with("--params="):
+			path = args[i].trim_prefix("--params=")
+			if path == "":
+				return {"params": null, "error": "--params needs a map save file"}
+	if path == "":
+		return {"params": null, "error": ""}
+	var loaded := MapSave.load_world(path)
+	var world: WorldSave = loaded["world"]
+	return {
+		"params": world.params if world != null else null, "error": loaded["error"], "world": world
+	}
+
+
+static func capture(game: Node, params: MapGenParams, player: Dictionary) -> WorldSave:
+	var inputs := params.duplicate_params()
+	inputs.day_night_cycle = DayNight.enabled
+	var saved := WorldSave.new(inputs)
+	var map: TileMap = game.get_node("World/worldMap")
+	saved.tuning_overrides = Tuning.overrides_for_save()
+	saved.object_changes = map.object_changes()
+	saved.tile_edits = BridgeBuilder.to_changes(map.bridges_for_sync())
+	saved.structures = StructureSaves.to_changes(map)
+	SoldierSaves.capture_world(saved, game)
+	saved.player = player.duplicate(true)
+	game.get_node("PlayerSessions").capture_save(saved)
+	saved.clock_elapsed = DayNight.elapsed
+	saved.match_seconds = DayNight.match_seconds
+	return saved
+
+
+static func restore_edits(world: TileMap, soldiers: Node, loaded: WorldSave) -> int:
+	var bridges: int = world.replace_bridges(BridgeBuilder.from_changes(loaded.tile_edits, world))
+	var cuts: int = world.restore_object_changes(loaded.object_changes)
+	return (
+		cuts
+		+ bridges
+		+ StructureSaves.restore(loaded.structures, world)
+		+ SoldierSaves.restore_world(loaded, soldiers)
+	)  # after cuts: a structure clears its cells

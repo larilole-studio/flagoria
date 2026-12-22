@@ -33,6 +33,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Map characterization](./map-characterization.md)
 - [Map Settings panel](./map-settings-panel.md)
 - [Two-player Host/Join](./two-player-host-join.md)
+- [Player appearance picker](./appearance-picker.md)
 - [Player names](./player-names.md) — per-world host names and multiplayer usernames in Scores.
 - [Late-join world state](./late-join-state.md)
 - [Join failure returns to the main menu](./join-fail.md)
@@ -52,6 +53,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Mob home wandering](./mob-home-wander.md)
 - [Trader NPC](./trader.md)
 - [Mob band](./mob-band.md)
+- [Mob progression](./mob-progression.md) — early packs, walls and late tower scoring.
 - [Night mobs](./night-mobs.md)
 - [Mob raids](./mob-raid.md)
 - [Player spawn](./player-spawn.md) — clear spawn spots and starter trees and mine access on fresh default Home Islands.
@@ -62,15 +64,18 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Biomes](./biomes.md)
 - [Reed Marsh](./reed-marsh.md) — connected swamp shallows, mossy banks and sparse rushes.
 - [Day and night](./day-night.md)
+- [Actor contact shadows](./actor-contact-shadows.md)
 - [Night lights](./night-lights.md)
 - [Map save files](./map-save.md)
 - [Object removals save](./object-removals-save.md)
 - [Player save](./player-save.md)
 - [Stone resource](./stone-resource.md)
 - [Mine walkable rocks](./hand-mine-stone.md)
+- [Seeded rock variants](./rock-variations.md)
 - [Map zoom](./map-zoom.md)
 - [Chopping trees and bushes](./chop-trees-and-bushes.md)
 - [Chop trees (live drive)](./chop-trees.md)
+- [Hold to chop](./hold-to-chop.md) — chop nearby trees while walking with the action held.
 - [Cut sync (two-player)](./cut-sync.md)
 - [Regrowth sync messages](./regrow-sync.md)
 - [Tree sprouts](./tree-sprouts.md)
@@ -95,6 +100,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build barracks](./build-barracks.md)
 - [Place a mine](./place-mine.md)
 - [Place a sawmill](./place-sawmill.md)
+- [Production building cap](./producer-cap.md)
 - [Produce wood at placed sawmills](./sawmill-production.md)
 - [Sawmill animation and sound](./sawmill-animation.md)
 - [Produce stone at placed mines](./mine-production.md)
@@ -106,6 +112,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier sight and pursuit](./soldier-sight.md)
 - [Soldier formations](./soldier-formations.md)
 - [Soldier and Command visuals](./soldier-visuals.md)
+- [Owner appearance on units](./unit-appearance.md)
 - [Soldier fight](./soldier-fight.md)
 - [Soldier routes toward mobs](./soldier-mob-path.md)
 - [Soldier routes around trees](./soldier-tree-path.md)
@@ -136,6 +143,9 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [In-game menu and quit prompt](./ingame-menu.md)
 - [Admin resource grants](./admin-grant-resources.md)
 - [Asset and animation studio](./asset-studio.md)
+- [Portrait asset studio](./studio-phone.md)
+- [Save a studio draft to the checkout](./studio-checkout.md)
+- [Studio shadow anchors](./studio-shadows.md)
 - [Tuning panel](./tuning-panel.md)
 - [Multiplayer tuning](./tuning-sync.md)
 - [Interact mode](./interact-mode.md)
@@ -157,7 +167,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Cities](./cities.md)
 - [Tower capture](./tower-capture.md)
 - [Defense towers](./defense-towers.md)
-- [Bastion and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
+- [Tower and ballista ground casts](./defense-ground-cast.md) — a short southeast cast at each placed defense's feet (#943).
 - [Mine and sawmill ground casts](./production-ground-casts.md) — shared cast footprints across plot rotations (#945).
 - [Stone Survey defense overlays](./stone-survey-defense.md) — stone range ticks and a silver-tipped bolt (#916).
 - [Defend a base against a raid wave](./wave-defense.md) — a displayed host, client and late-join defense check (#896).
@@ -172,5 +182,5 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 
 ## Placeholders (not verified here yet)
 
-- **#45 automated two-player smoke** — headless movement is `test_two_player_smoke`: a dedicated server and two headless clients, one walking with an input action, the server and the other client seeing the move (see Dedicated server and Two-player Host/Join). `./tools/verify.sh` runs that test. It does not click Host or Join. The two-launch drives `drives/two_player/two_player_host.gd` and `drives/two_player/two_player_client.gd` do click those buttons and are not in CI. Still missing: two GUI humans, a cut the other client sees, and a sword hit the other client sees. The Join-port drive is a separate one-client Join click (see Join an address with an optional port).
+- **#45 automated two-player smoke** — headless movement is `test_dedicated_session_smoke`: a dedicated server and two headless clients, one walking with an input action, the server and the other client seeing the moved position after a rejoin (see Dedicated server and Two-player Host/Join). The required Netcode stress check runs that test. It does not click Host or Join. The two-launch drives `drives/two_player/two_player_host.gd` and `drives/two_player/two_player_client.gd` do click those buttons and are not in CI. Still missing: two GUI humans, a cut the other client sees, and a sword hit the other client sees. The Join-port drive is a separate one-client Join click (see Join an address with an optional port).
 - **#48 CLI map renders** — partly covered: `tools/render_biomes.gd` renders a wide biome map (see Biomes), and verify compares the `tools/cli.gd map render --seed 42` text map to `tests/golden/map_render_seed42.txt` (see Headless verify). Still missing: golden image (PNG) diffs.

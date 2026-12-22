@@ -1,9 +1,9 @@
 Drive: drives/tuning_panel.gd
 Source: Scripts/shell/MainMenu.gd
 Source: Scripts/shell/ingame_menu.gd
-Source: Scripts/ui/tuning_panel.gd
+Source: dev_tools/tuning_panel.gd
 Source: Scripts/net/tuning_sync.gd
-Source: Scripts/mechanics/building/admin_resource_grants.gd
+Source: dev_tools/admin_resource_grants.gd
 Source: Scripts/mechanics/tuning/tuning.gd
 Source: Scripts/saves/world_save.gd
 Source: Scripts/world/map_gen.gd

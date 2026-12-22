@@ -40,7 +40,7 @@ held by another peer, mobs, or nobody are protected.
   edge and clear of the target.
 - **Proof.** `demolish-control` shows the compact button beside the open
   Buildings radial. `demolish-armed` shows the hint and Cancel, `demolish-targeted`
-  shows the highlighted footprint and the refund icon with +5, and `demolish-gone` shows
+  shows the highlighted footprint and the refund icon with +12, and `demolish-gone` shows
   the cleared footprint and updated wood counter.
 - **Unit.** `test_compact_demolish_control` checks the smaller touch area and
   one-tap arming. `test_construction_remove` covers ownership, protected castles,

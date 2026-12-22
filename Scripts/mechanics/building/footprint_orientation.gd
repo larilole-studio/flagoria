@@ -1,6 +1,6 @@
 class_name FootprintOrientation
 extends RefCounted
-## Rotated facing marker for footprint placements (#493). The bastion stays
+## Rotated facing marker for footprint placements (#493). The tower stays
 ## upright, and the marker rotates with the anchor in the preview and on placement.
 
 const MARKER := preload("res://art/ui/map/ui_map_marker_hero_up.png")

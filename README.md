@@ -29,6 +29,7 @@ Recorded from [v1.4.0-test.9](https://github.com/peterdays/flagoria/releases/tag
 
 This imports the project, opens it again in the headless editor to check that it loads without errors, parses every script, runs the headless tests in `tests/run_tests.gd` (several of them instantiate the main scene), runs the biome-coverage, audio and generator smoke checks, and compares a seed-42 map render with `tests/golden/map_render_seed42.txt`. It ends with `Verification passed.` and exits `0`. CI runs the same script on every pull request. `GODOT` selects the Godot binary (default `godot`).
 
+- Before pushing, run `./tools/verify_pre_push.sh` for CI-mode verify, dedicated-session smoke, and the drives CI selects for the diff. Display drives require Xvfb. The default comparison uses the merge base with `origin/main`; pass a different base ref as the first argument when needed.
 - Per-feature recipes, including manual checks for things the headless run cannot see, are in [.cursor/skills/verify-flagoria/features/](.cursor/skills/verify-flagoria/features/README.md).
 - Multiplayer changes also need the two-player checklist below.
 - Contributor and agent rules, including the pull request size cap, are in [AGENTS.md](AGENTS.md).

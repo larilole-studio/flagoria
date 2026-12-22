@@ -45,6 +45,10 @@ func _run_world_state_row(test_name: String) -> int:
 	var passed := _host_ready(read.call(0), mode)
 	if passed:
 		for i in range(1, row["joiners"] + 1):
+			if mode == "clock" and i == 2:
+				if not await _apply_clock_setting(probes[0]["out"], read):
+					passed = false
+					break
 			probes.append(spawn_probe(row["probe"], dir.path_join("peer%d.json" % i), args))
 			if not await wait_until(
 				func() -> bool:
@@ -74,6 +78,22 @@ func _run_world_state_row(test_name: String) -> int:
 	return int(not passed)
 
 
+func _apply_clock_setting(host_output: String, read: Callable) -> bool:
+	var applied := (
+		publish_probe_command(host_output + ".apply", "off")
+		and await wait_until(
+			func() -> bool: return read.call(0).get("draft_checked", false), TIMEOUT_MS
+		)
+	)
+	var host: Dictionary = read.call(0)
+	if not applied or not host.get("draft_isolated", false) or host.get("enabled", true):
+		printerr(
+			"FAIL day_night_sync: draft affected the running clock or apply did not turn it off"
+		)
+		return false
+	return true
+
+
 func _host_ready(data: Dictionary, mode: String) -> bool:
 	match mode:
 		"clock":
@@ -101,6 +121,13 @@ func _night(data: Dictionary) -> bool:
 
 
 func _clock_matches(data: Dictionary, host: Dictionary) -> bool:
+	if not host.get("enabled", true):
+		return (
+			data.get("synced", false)
+			and not data.get("enabled", true)
+			and data.get("phase", "") == "day"
+			and is_equal_approx(float(data.get("elapsed", -1.0)), float(host.get("elapsed", -2.0)))
+		)
 	if not _night(data) or not _night(host):
 		return false
 	var gap := absf(float(data.get("elapsed", -1.0)) - float(host.get("elapsed", -2.0)))

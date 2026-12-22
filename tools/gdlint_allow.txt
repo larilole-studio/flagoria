@@ -210,7 +210,6 @@ tests/helpers/test_helpers.gd	duplicated-load	duplicated loading of "res://Scrip
 tests/helpers/test_helpers.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/helpers/test_helpers.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/land_score_probe.gd	unused-argument	unused function argument 'world'
-tests/late_join_probe.gd	max-line-length	Max allowed line length (100) exceeded	ba5d6efafd65b34c
 tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
@@ -259,7 +258,6 @@ tests/mobs/test_mob_sword.gd	duplicated-load	duplicated loading of "res://flagor
 tests/mobs/test_mob_sword.gd	max-line-length	Max allowed line length (100) exceeded	21458ac30a47c995
 tests/mobs/test_mob_sync.gd	duplicated-load	duplicated loading of "res://Mobs/mob.tscn"
 tests/mobs/test_mob_sync.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
-tests/net/test_dedicated_server.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/net/test_join_cuts.gd	max-line-length	Max allowed line length (100) exceeded	851601860431657c
 tests/net/test_join_port.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/net/test_mob_band_sync.gd	max-returns	Function "_band_tick_ok" has more than 6 return statements

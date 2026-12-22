@@ -71,7 +71,7 @@ func _run() -> void:
 	var interaction: Interaction = flagoria.get_node("World/Interaction")
 	interaction.bind(player)
 	var inventory: Inventory = flagoria.get_node("Inventory")
-	inventory.add(Inventory.WOOD, 10)
+	inventory.add(Inventory.WOOD, 24)
 
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
 	if cam:

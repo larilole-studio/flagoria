@@ -152,8 +152,10 @@ With `biome_frequency = 0` none of this applies and the map is unchanged.
 
 Both swamp ground IDs use the Reed Marsh layer wherever their ground tile is
 visible. The atlas has 47 grass-neighbor masks and four variants per mask.
-Coordinates determine where the two sparse rush variants appear. The logical
-terrain, swamp layout and coverage calculations use the original ground IDs.
+Coordinates determine where the two sparse rush variants appear. The same
+bank silhouettes let grass and marsh reach into sand, with marsh pixels
+taking priority where the two fringes meet. The logical terrain, swamp
+layout and coverage calculations use the original ground IDs.
 
 ## Per-biome plants
 
@@ -326,23 +328,17 @@ unchanged.
 
 ## Per-biome structures
 
-With biomes on, `BiomeCatalog.STRUCTURES` scatters walkable stones
-(`TileCatalog.STONES`) on `GROUND_DECOR_LAYER`, like flowers. A walkable land
-cell gets stones when it has no plant (pines win over stones; beaches included, since they get no
-plants with biomes on) and its items chance is above the biome's
-`stone_chance`. Values above 1 mean no stones:
+Natural stones are walkable ground decoration. OCEANIC and CONTINENTAL
+can place them on land where no plant grows. Their base items-chance
+thresholds are 0.30 and 0.35 respectively. In new worlds, beaches and swamps
+have no natural deposits. Grass below `tree_min_alt` adds 0.35 to the threshold
+and positive moisture adds 0.10. This leaves the densest deposits on dry
+highlands and a few scattered stones on low grass.
 
-| Biome             | Stones (`stone_chance`) | Share of land (seeds 11, 42, 99) |
-|-------------------|-------------------------|----------------------------------|
-| OCEANIC           | 0.3 (rocky cays)        | about 6.1-7.0 % (9.0-9.3 % before cay trees) |
-| TEMPERATE         | 2.0 (none)              | 0 %                              |
-| CONTINENTAL       | 0.35 (dry, stony)       | about 1.6-1.7 %                  |
-| ARCHIPELAGO_DENSE | 2.0 (none)              | 0 %                              |
-
-TEMPERATE has none, so with biomes on it still matches the map with biomes
-off. `TileMap.structure_tile` picks the stones; generation and the render
-tool share it. With `biome_frequency = 0` there are no stones and the map
-is unchanged.
+The starter resource supply still provides a stone near the default spawn
+when needed. With biomes off, there are no natural deposits. World saves
+without `terrain_stones` keep the original per-biome thresholds on all
+walkable land, including beaches and swamps.
 
 ## Biome PR renders
 

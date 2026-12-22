@@ -50,7 +50,9 @@ func run() -> void:
 		origin = interaction.build.cost_cell
 	var start := root.get_final_transform() * (center + Vector2(0, 64))
 	var delta := to_window(map, map.map_to_local(anchor)) - to_window(map, map.map_to_local(origin))
-	await BuildDrag.drag_touch(self, start, start + delta)
+	await BuildDrag.drag_touch(
+		self, start, start + delta, func() -> void: await snapshot("barracks-preview")
+	)
 	if not _check_placement(map, anchor, footprint, before):
 		done(false)
 		return

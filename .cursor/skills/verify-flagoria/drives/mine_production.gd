@@ -3,7 +3,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const LevelDrive := preload("res://.cursor/skills/verify-flagoria/bin/production_level_drive.gd")
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
-const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
 
 
@@ -44,12 +43,11 @@ func run() -> void:
 
 	step("snapshot the placed mine with zero stone")
 	await snapshot("before-cycle")
-	step("advance the host world clock by one minute")
-	WorldChunks.refresh(map, 60.0)
-	var credited := _shows_stone(inventory, hud, 1)
+	step("wait for the first 30-second payout")
+	var credited := await wait_until(func() -> bool: return _shows_stone(inventory, hud, 4), 40.0)
 	await snapshot("after-cycle")
 	if not credited:
-		printerr("mine production: expected one stone in the inventory and HUD")
+		printerr("mine production: expected four stone in the inventory and HUD")
 	var upgraded := (
 		credited
 		and await (
@@ -58,16 +56,30 @@ func run() -> void:
 				self,
 				target,
 				"mine",
-				"Short 14",
+				"Short 11",
 				[
-					[Vector2i(25, 15), "25 + 15", "2/min +1/min"],
-					[Vector2i(45, 25), "45 + 25", "3/min"],
+					[Vector2i(25, 15), "25 + 15", "16/min +8/min"],
+					[Vector2i(45, 25), "45 + 25", "24/min +8/min"],
+					[Vector2i(65, 35), "65 + 35", "32/min"],
 				]
 			)
 		)
 	)
 	var marker := map.get_node_or_null("MineCart_%d/LevelMarker" % mine["id"]) as Label
-	done(upgraded and marker != null and marker.text == "Lv 3")
+	if not upgraded or marker == null or marker.text != "Lv 4":
+		done(false)
+		return
+
+	var stone_before := inventory.count_of(Inventory.STONE)
+	step("observe the Level 4 mine credit 16 stone at 32 stone/min")
+	var paid := await wait_until(
+		func() -> bool: return _shows_stone(inventory, hud, stone_before + 16), 40.0
+	)
+	if paid:
+		await snapshot("mine-level-four-payout")
+	else:
+		printerr("mine production: expected sixteen more stone in the inventory and HUD")
+	done(paid)
 
 
 func _find_site(map: TileMap, interaction: Interaction, origin: Vector2i) -> Variant:

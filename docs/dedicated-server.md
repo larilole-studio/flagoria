@@ -8,7 +8,7 @@ Time-boxed findings for a headless dedicated server, plus the dedicated-server b
 
 **Conditional go** on the engine. **No-go** on shipping a dedicated server from product code alone.
 
-Godot 4.7.2 can run headless, bind ENet on UDP, and accept peers. At spike time Flagoria was a listen-server only: Main Menu → Worlds → Host always spawns a local player. The `-- --server` boot path now hosts headless without a local player. There is still no dedicated-server export preset. Two GUI clients moving and fighting on a headless host have still not been proven. Headless movement of two joiners is a different check: `test_two_player_smoke` (below).
+Godot 4.7.2 can run headless, bind ENet on UDP, and accept peers. At spike time Flagoria was a listen-server only: Main Menu → Worlds → Host always spawns a local player. The `-- --server` boot path now hosts headless without a local player. There is still no dedicated-server export preset. Two GUI clients moving and fighting on a headless host have still not been proven. Headless movement of two joiners is a different check: `test_dedicated_session_smoke` (below).
 
 ## Environment
 
@@ -87,7 +87,7 @@ A minimal throwaway project outside the game repo showed:
 
 Headless ENet listen and peer connect work on 4.7.2 without a GPU. Re-run on a free port when 9786 is already taken by another local server.
 
-Headless movement of two joiners is `test_two_player_smoke` in `tests/net/test_two_player_smoke.gd`, run by `./tools/verify.sh`. It starts one `--dedicated` process and two headless clients (`tests/late_join_probe.gd`). Client A holds an input action (`ui_right`, `ui_left`, `ui_down`, or `ui_up`) until it has moved at least 4 px. The server and client B then see A within 1 px of where A has itself. The test does not click Main Menu → Worlds → Host or Join. Two humans at two GUI windows, a cut seen by the other client, and a sword hit seen by the other client are not this test. The menu Host/Join pair `drives/two_player/` clicks those buttons and is not this CI test. The Join-port drive `drives/join_port.gd` clicks Join only, against a dedicated server, and checks that server's map seeds and nearby ground; it is one client, not two humans.
+Headless movement of two joiners is `test_dedicated_session_smoke` in `tests/net/test_dedicated_session_smoke.gd`, run by `./tools/verify.sh`. It starts one `--dedicated` process and two headless clients (`tests/late_join_probe.gd`). Client A holds an input action (`ui_right`, `ui_left`, `ui_down`, or `ui_up`) until it has moved at least 4 px. The server and client B see A within 1 px of its stopped position. A leaves and rejoins with the same profile. All peers see A at that position under a new peer ID. The test does not click Main Menu → Worlds → Host or Join. Two humans at two GUI windows, a cut seen by the other client, and a sword hit seen by the other client are not this test. The menu Host/Join pair `drives/two_player/` clicks those buttons and is not this CI test. The Join-port drive `drives/join_port.gd` clicks Join only, against a dedicated server, and checks that server's map seeds and nearby ground; it is one client, not two humans.
 
 ## Dedicated server boot
 
@@ -144,7 +144,7 @@ Single samples on the verification host (not a full bench):
 | Throwaway headless ENet server (idle) | ~104 MiB | ~29% during startup |
 | Flagoria `$GODOT --headless --path .` (idle main menu) | ~123 MiB | ~15% during startup |
 
-Idle dedicated hosting should be close to headless editor plus project. Two real GUI clients were not sampled here. Headless movement of two joiners is `test_two_player_smoke`, not this spike.
+Idle dedicated hosting should be close to headless editor plus project. Two real GUI clients were not sampled here. Headless movement of two joiners is `test_dedicated_session_smoke`, not this spike.
 
 ## 6. Docker
 
@@ -157,13 +157,13 @@ None found for headless ENet on 4.7.2. `--headless`, `ENetMultiplayerPeer`, and 
 Blockers are product and process, not engine version:
 
 1. No dedicated-server export preset for a slim dedicated binary.
-2. No GUI proof of two humans moving, cutting, or landing a sword hit on a headless host. The headless smoke is `test_two_player_smoke`.
+2. No GUI proof of two humans moving, cutting, or landing a sword hit on a headless host. The headless smoke is `test_dedicated_session_smoke`.
 
 The listen-server-only flow and the missing server-mode flag were blockers at spike time. `-- --server` addresses both.
 
 ## Verification
 
-- Run `./tools/verify.sh`. It must print `All tests passed.` and `Verification passed.`, including `PASS test_two_player_smoke`.
+- Run `./tools/verify.sh`. It must print `All tests passed.` and `Verification passed.`, including `PASS test_dedicated_session_smoke`.
 - When `.cursor/skills/verify-flagoria/` is present, `./.cursor/skills/verify-flagoria/bin/check-map.sh` must exit 0. This feature file is `Drive: not player-facing`.
 
 ## Suggested next steps
@@ -179,5 +179,12 @@ The listen-server-only flow and the missing server-mode flag were blockers at sp
 | Commands and logs for headless and ENet | Documented above |
 | Headless process boots as a server without a local player | Yes (`-- --server`, automated test) |
 | Headless process accepts a game client that gets map params | Yes (automated test, one client) |
-| Headless process accepts two headless clients; one walks with an input action and the server and the other client see that position | Yes (`test_two_player_smoke`). Not a GUI Host/Join click, and not a cut or a sword hit. |
+| Headless process accepts two headless clients; one walks with an input action and the server and the other client see that position | Yes (`test_dedicated_session_smoke`). Not a GUI Host/Join click, and not a cut or a sword hit. |
 | In-game Host unchanged; Join accepts an optional port | Yes. Host still listens on `9786`. `drives/join_port.gd` clicks Join for `localhost` on port `9786` and for `127.0.0.1:9799`, and checks that server's seeds plus `ground=81/81`. One client. Two GUI humans are not that drive. |
+
+
+A named save supplied with `--params` restores its world edits, clock, and player
+progress along with its generation inputs. Start the server with
+`--save-as=world-name` to capture its current world on a graceful shutdown.
+The output is `user://saves/world-name.json`. Use that output as the next
+`--params` file to resume the world.

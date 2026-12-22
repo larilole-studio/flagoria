@@ -72,11 +72,10 @@ func train(anchor: Vector2i) -> void:
 		return
 	var inventory := get_node_or_null("../../Inventory") as Inventory
 	if inventory != null:
-		var reported := BuildCosts.balance(inventory) + inventory.processed_charges
-		request_train.rpc_id(1, anchor, reported)
+		request_train.rpc_id(1, anchor)
 
 
-func host_train(peer_id: int, anchor: Vector2i, reported := Vector2i.ZERO) -> bool:
+func host_train(peer_id: int, anchor: Vector2i) -> bool:
 	if not multiplayer.is_server():
 		return false
 	var map := _map()
@@ -92,7 +91,7 @@ func host_train(peer_id: int, anchor: Vector2i, reported := Vector2i.ZERO) -> bo
 	if _slots_used(peer_id, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks")):
 		return false
 	var cost := _training_cost()
-	if not _charge(peer_id, cost, reported):
+	if not _charge(peer_id, cost):
 		return false
 	(
 		_jobs
@@ -110,10 +109,10 @@ func host_train(peer_id: int, anchor: Vector2i, reported := Vector2i.ZERO) -> bo
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_train(anchor: Vector2i, reported: Vector2i) -> void:
+func request_train(anchor: Vector2i) -> void:
 	if not multiplayer.is_server():
 		return
-	host_train(multiplayer.get_remote_sender_id(), anchor, reported)
+	host_train(multiplayer.get_remote_sender_id(), anchor)
 
 
 func host_set_order(peer_id: int, next := "") -> bool:
@@ -222,7 +221,9 @@ func soldiers() -> Array:
 	)
 
 
-func _rebind_owner(from: int, to: int) -> void:
+func rebind_owner(from: int, to: int) -> void:
+	if not multiplayer.is_server():
+		return
 	for soldier: Soldier in soldiers():
 		if soldier.owner_peer == from:
 			soldier.owner_peer = to
@@ -368,7 +369,7 @@ static func _training_cost() -> Vector2i:
 	)
 
 
-func _charge(peer_id: int, cost: Vector2i, reported: Vector2i) -> bool:
+func _charge(peer_id: int, cost: Vector2i) -> bool:
 	var inventory := get_node_or_null("../../Inventory") as Inventory
 	if inventory == null:
 		return false
@@ -377,9 +378,7 @@ func _charge(peer_id: int, cost: Vector2i, reported: Vector2i) -> bool:
 	var interaction := _interaction()
 	if interaction == null:
 		return false
-	# Account for outstanding debits, as in the two-resource build requests.
-	var charged := inventory.issued_charges(peer_id)
-	if not BuildCosts.shortage(reported.max(charged) - charged, cost).is_empty():
+	if not BuildCosts.shortage(inventory.peer_balance(peer_id), cost).is_empty():
 		return false
 	interaction.issue_charge(peer_id, cost)
 	return true
@@ -387,16 +386,16 @@ func _charge(peer_id: int, cost: Vector2i, reported: Vector2i) -> bool:
 
 func _refund(peer_id: int, cost: Vector2i) -> void:
 	if peer_id == multiplayer.get_unique_id():
-		receive_training_refund(cost)
+		_receive_training_refund(cost)
 	elif peer_id in multiplayer.get_peers():
 		var inventory := get_node_or_null("../../Inventory") as Inventory
 		if inventory != null:
 			inventory.record_peer_credit(peer_id, cost)
-		receive_training_refund.rpc_id(peer_id, cost)
+		_receive_training_refund.rpc_id(peer_id, cost)
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_training_refund(cost: Vector2i) -> void:
+func _receive_training_refund(cost: Vector2i) -> void:
 	var inventory := get_node_or_null("../../Inventory") as Inventory
 	if inventory != null:
 		BuildCosts.credit(inventory, cost)

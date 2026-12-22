@@ -32,7 +32,41 @@ func run() -> void:
 
 	step("tap the trader with Sword equipped")
 	await tap_cell(cell)
+	var hint := merchant.get_node("OfferHint") as RichTextLabel
+	if not await _dismiss_and_reopen(cell, hint):
+		return
 	await _trade(cell)
+
+
+func _dismiss_and_reopen(cell: Vector2i, hint: RichTextLabel) -> bool:
+	var panel := current_scene.get_node(PANEL) as TraderPanel
+	var outside := cell + Vector2i(0, 3)
+	for method: String in ["click", "tap"]:
+		if not panel.visible:
+			_fail("the trader offer was not open before the outside %s" % method)
+			return false
+		step("dismiss the offer with an outside map %s while staying in reach" % method)
+		if method == "click":
+			await _click_cell(outside)
+		else:
+			await tap_cell(outside)
+		if await wait_until(func() -> bool: return panel.visible or not hint.visible, 0.3):
+			_fail("the outside %s did not leave the offer closed with its in-reach hint" % method)
+			return false
+		await snapshot("offer-dismissed-%s" % method)
+
+		step("reopen the offer with a %s on the trader" % method)
+		if method == "click":
+			if not await _click_cell(cell):
+				_fail("clicking the trader started an attack aim")
+				return false
+		else:
+			await tap_cell(cell)
+		if not panel.visible:
+			_fail("the %s on the trader did not reopen its offer" % method)
+			return false
+		await snapshot("offer-reopened-%s" % method)
+	return true
 
 
 func _trade(cell: Vector2i) -> void:
@@ -68,7 +102,7 @@ func _trade(cell: Vector2i) -> void:
 	step("fund the trade and reopen it with a desktop click in Sword mode")
 	await click(CLOSE)
 	await grant_resources("AddWood")
-	if not await _click_trader(cell):
+	if not await _click_cell(cell):
 		_fail("clicking the trader started an attack aim")
 		return
 	if (
@@ -97,7 +131,7 @@ func _trade(cell: Vector2i) -> void:
 	done(not panel.visible)
 
 
-func _click_trader(cell: Vector2i) -> bool:
+func _click_cell(cell: Vector2i) -> bool:
 	var map := current_scene.get_node(WORLD_MAP) as TileMap
 	var at := to_window(map, map.map_to_local(cell))
 	var aim := hero().get_node("AttackAim") as AttackAim

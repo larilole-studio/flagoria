@@ -1,10 +1,11 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 7
-## A client builds a tower and steps aside. The host captures it with
-## TowerCapture.tick after walking out of the gate and around the terrain.
-## Snapshots: tower-tool, red-before-capture, host-captured, client-captured.png.
+## Seeded build probe, breach, roster and lighting fixtures. Both captures run live.
 
-const CAPTURE_STEPS := 40  ## 40 * 0.125 s = TowerCapture.CAPTURE_TIME
+const FixtureCredit := preload("res://tests/helpers/fixture_credit.gd")
+const OwnedState := preload("res://Scripts/net/owned_state.gd")
+
 const CLIENT_JOIN_S := 30.0
 const CLIENT_SHOT_S := 20.0
 const WALK_LEG_FRAMES := 480
@@ -27,6 +28,8 @@ func run() -> void:
 		if node is Mob:
 			node.global_position = Vector2(100000, 100000)
 	var evidence := OS.get_environment("VERIFY_EVIDENCE_DIR")
+	if not evidence.is_empty():
+		process_frame.connect(FixtureCredit.apply_pending.bind(current_scene, evidence))
 	var client_out := evidence.path_join("client.json") if evidence != "" else ""
 	var shot := evidence.path_join("client-captured.png") if evidence != "" else ""
 	step("client-join")
@@ -71,9 +74,30 @@ func run() -> void:
 		await _stop_client(pid, client_out)
 		done(false)
 		return
+	step("breach-fixture")
+	var builder := _owner()
+	var sessions := current_scene.get_node("PlayerSessions")
+	var clock := root.get_node("DayNight")
+	clock.seek_phase("day")
+	var map := current_scene.get_node(WORLD_MAP)
+	var health: BuildingHealth = current_scene.get_node("World/BuildingHealth")
+	var placed: Dictionary = map.placed_structures()
+	for id in placed:
+		if placed[id].get("start_castle", false) and placed[id]["owner"] == 1:
+			health.host_damage(id, health.max_hp(id), builder)
+			break
+	if (
+		not sessions.set_appearance(1, "gold", "cross")
+		or not sessions.set_appearance(
+			builder, "teal", PlayerAppearance.custom_emblem(0x021f491020e08)
+		)
+	):
+		printerr("tower capture: roster fixture rejected")
+		await _stop_client(pid, client_out)
+		done(false)
+		return
 	step("capture")
 	var capture: TowerCapture = current_scene.get_node("World/TowerCapture")
-	capture.set_physics_process(false)
 	for node in current_scene.get_node("World/Mobs").get_children():
 		if node is Mob:
 			node.global_position = Vector2(100000, 100000)
@@ -88,13 +112,21 @@ func run() -> void:
 		await _stop_client(pid, client_out)
 		done(false)
 		return
-	await snapshot("red-before-capture")
-	for _i in CAPTURE_STEPS:
-		capture.tick(0.125)
-	if _owner() != 1:
-		printerr(
-			"tower capture: owner after %d ticks is %d, want the host" % [CAPTURE_STEPS, _owner()]
-		)
+	if not await wait_until(
+		func() -> bool:
+			return capture.progress.values().any(
+				func(state: Dictionary) -> bool:
+					return state["side"] == 1 and state["progress"] >= 2.0
+			),
+		5.0
+	):
+		printerr("tower capture: no progress")
+		await _stop_client(pid, client_out)
+		done(false)
+		return
+	await snapshot("peer-before-capture")
+	if not await wait_until(func() -> bool: return _owner() == 1, 15.0):
+		printerr("tower capture: host did not capture")
 		await _stop_client(pid, client_out)
 		done(false)
 		return
@@ -124,7 +156,50 @@ func run() -> void:
 		await _stop_client(pid, client_out)
 		done(false)
 		return
+	step("recapture")
+	var centre: Vector2 = map.to_global(map.map_to_local(flag))
+	if not await _walk_leg(hero() as CharacterBody2D, 1, centre.y - 60.0):
+		await _stop_client(pid, client_out)
+		done(false)
+		return
+	clock.seek_phase("night")
+	FileAccess.open(client_out + ".recapture", FileAccess.WRITE).close()
+	if not await wait_until(
+		func() -> bool: return _owner() == builder and _client(client_out).get("recaptured", false),
+		CLIENT_SHOT_S
+	):
+		printerr("tower capture: missing peer recapture")
+		await _stop_client(pid, client_out)
+		done(false)
+		return
+	await snapshot("peer-recaptured-night")
+	step("dormant")
+	clock.seek_phase("day")
+	var lights := root.get_node("DayNight/NightLights")
+	if not await wait_until(func() -> bool: return lights.active_count() == 0, 5.0):
+		printerr("tower capture: lights still active in daylight")
+		await _stop_client(pid, client_out)
+		done(false)
+		return
 	await _stop_client(pid, client_out)
+	if not await wait_until(
+		func() -> bool: return _owner() >= OwnedState.FIRST_DORMANT_OWNER, 10.0
+	):
+		printerr("tower capture: disconnected owner not parked")
+		done(false)
+		return
+	await snapshot("dormant-day")
+	step("legacy-fixture")
+	var rows: Array = map.structures_for_sync(true)
+	for side in [StructurePlacer.OWNER_NEUTRAL, StructurePlacer.OWNER_MOBS]:
+		for row in rows:
+			if row[0] == "tower_wood":
+				row[1] = side
+		map.replace_structures(rows)
+		if _owner() != side:
+			done(false)
+			return
+		await snapshot("neutral" if side == 0 else "creatures")
 	done(true)
 
 
@@ -147,6 +222,11 @@ func _walk_to_flag(flag: Vector2i) -> bool:
 			"tower capture: east leg failed, want x=%s at %s" % [centre.x, host.global_position]
 		)
 		return false
+	var clock := root.get_node("DayNight")
+	await snapshot("breached-day")
+	clock.seek_phase("night")
+	await snapshot("breached-night")
+	clock.seek_phase("day")
 	var north_y := centre.y - (TowerCapture.CAPTURE_RADIUS - 4.0)
 	if not await _walk_leg(host, 1, north_y):
 		printerr(

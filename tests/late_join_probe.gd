@@ -8,11 +8,13 @@ extends "res://tests/helpers/probe_base.gd"
 ## player's position and respawn count as this peer sees them, the last
 ## respawn spot its own player was sent and, on the server, the spot it
 ## picked for each player that joined, how many deaths its own player had
-## and the first engine errors this process logged. It quits once PATH.stop exists. The server also kills every player
-## in one frame once PATH.kill exists, so they all respawn together, and
+## and the first engine errors this process logged. It quits once PATH.stop
+## exists. The server also kills every player in one frame once PATH.kill
+## exists, so they all respawn together, and
 ## again each time the text in PATH.kill changes. While PATH.walk exists,
 ## this peer holds the input action named in it (for example ui_right), so
-## its own player walks through the normal movement code.
+## its own player walks through the normal movement code. PATH.leave quits
+## through the game session. --profile=PATH keeps a client identity across runs.
 
 var _id := 0
 var _picked := {}
@@ -48,6 +50,8 @@ func _run() -> void:
 		if host_dedicated(main, _session_params()) == OK:
 			host_listening()
 	else:
+		if has_option("--profile"):
+			main.get_node("PlayerSessions").key_path_override = option("--profile")
 		await join_game(main)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
@@ -61,6 +65,10 @@ func _run() -> void:
 	_id = main.multiplayer.get_unique_id()
 	var budget := WaitBudget.new(90000)
 	while game_active(main, budget):
+		if FileAccess.file_exists(probe_out + ".leave"):
+			_write(main, world)
+			main.quit_game()
+			return
 		var me: Node = world.get_node_or_null(str(_id))
 		if me and not me.health.respawned.is_connected(_on_respawned):
 			me.health.respawned.connect(_on_respawned)
@@ -141,4 +149,9 @@ func _write(main: Node, world: Node) -> void:
 		"host_points": points.total_of(1) if points else 0,
 		"points_before_map": _points_before_map,
 	}
+	if has_option("--profile"):
+		var own := world.get_node_or_null(str(_id)) as CharacterBody2D
+		state["motion_stopped"] = (
+			own != null and _walking.is_empty() and own.velocity == Vector2.ZERO
+		)
 	write_result(state)
