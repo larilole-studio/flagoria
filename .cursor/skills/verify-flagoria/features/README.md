@@ -53,6 +53,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Mob home wandering](./mob-home-wander.md)
 - [Trader NPC](./trader.md)
 - [Mob band](./mob-band.md)
+- [Mob progression](./mob-progression.md) — early packs, walls and late tower scoring.
 - [Night mobs](./night-mobs.md)
 - [Mob raids](./mob-raid.md)
 - [Player spawn](./player-spawn.md) — clear spawn spots and starter trees and mine access on fresh default Home Islands.
@@ -112,6 +113,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier formations](./soldier-formations.md)
 - [Soldier group split](./soldier-group-split.md)
 - [Soldier and Command visuals](./soldier-visuals.md)
+- [Owner appearance on units](./unit-appearance.md)
 - [Soldier fight](./soldier-fight.md)
 - [Soldier routes toward mobs](./soldier-mob-path.md)
 - [Soldier routes around trees](./soldier-tree-path.md)

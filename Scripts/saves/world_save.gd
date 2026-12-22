@@ -45,6 +45,7 @@ var updated: int = 0
 ## Seconds into the day/night cycle (#558). 0, or a missing clock, is the
 ## start of day. The cycle switch itself is params.day_night_cycle.
 var clock_elapsed: float = 0.0
+var match_seconds: float = 0.0
 ## Living trained soldiers (#553). Not a WORLD_SECTIONS chunk dict.
 var soldiers: Array = []
 ## Paid barracks training jobs captured by the host.
@@ -122,12 +123,13 @@ func world_from_dict(data: Dictionary) -> String:
 
 
 func clock_to_dict() -> Dictionary:
-	return {"elapsed": clock_elapsed}
+	return {"elapsed": clock_elapsed, "match_seconds": match_seconds}
 
 
 func clock_from_variant(data: Variant) -> void:
 	## Missing, empty, or a bad elapsed is the start of the cycle.
 	clock_elapsed = 0.0
+	match_seconds = 0.0
 	if not data is Dictionary:
 		return
 	var raw: Variant = data.get("elapsed", 0)
@@ -137,6 +139,9 @@ func clock_from_variant(data: Variant) -> void:
 	if seconds < 0.0 or is_nan(seconds) or is_inf(seconds):
 		return
 	clock_elapsed = seconds
+	var age: Variant = data.get("match_seconds", seconds)
+	if (age is float or age is int) and is_finite(float(age)):
+		match_seconds = maxf(0.0, float(age))
 
 
 static func chunk_key(cell: Vector2i) -> String:

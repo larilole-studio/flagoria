@@ -3,7 +3,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 
 func _test_mob_chase() -> int:
-	## A mob chases the nearest player inside CHASE_RADIUS, stays on its home
+	## A mob chases the nearest player inside its spawn-time range, stays on its home
 	## ground while chasing, ignores players further out, and gives up when the
 	## player is past GIVE_UP_RADIUS.
 	print("-- test_mob_chase")
@@ -30,7 +30,7 @@ func _test_mob_chase() -> int:
 		var label := "%s %s" % [mob.name, mob.mob_type]
 		var home: int = MobCatalog.stat(mob.mob_type, "home")
 		# Out of range: no chase.
-		near.position = mob.position + (spot - mob.position) * 2.0
+		near.position = mob.position + mob.position.direction_to(spot) * 120.0
 		far.position = mob.position + Vector2(0, Mob.GIVE_UP_RADIUS * 3)
 		mob.think(dt)
 		if mob.state == Mob.State.CHASE:

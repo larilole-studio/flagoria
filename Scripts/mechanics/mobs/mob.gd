@@ -54,6 +54,8 @@ const RAID_HIT_INTERVAL := 1.0  ## s between host_damage_wall calls
 		var from := state
 		if value != state:
 			anim_time = 0.0
+			if value != State.CHASE:
+				_chase_detour.clear()
 		state = value
 		# Sounds follow the state on every peer, once it is in play: values
 		# from the spawn packet arrive before the mob is ready.
@@ -76,11 +78,15 @@ var direction := Vector2.ZERO
 var anim_time := 0.0
 var rng := RandomNumberGenerator.new()
 var target: Node2D
+var attack_damage := CONTACT_DAMAGE
+var chase_radius := float(CHASE_RADIUS)
 var _timer := 0.0
 var _wander_target := Vector2.INF
 var _calm := 0.0
 var _pause := 0.0
 var hp := 1
+var _chase_detour: Array[Vector2] = []
+var _chase_detour_wait := 0.0
 var _struck := {}  ## instance ids of attackers whose current swing already hit
 var _world: TileMap
 var _wall_body_rect: Rect2
@@ -202,6 +208,7 @@ func think(delta: float) -> void:
 	_timer -= delta
 	_calm -= delta
 	_pause -= delta
+	_chase_detour_wait -= delta
 	if state == State.DYING:
 		if _timer <= 0.0:
 			queue_free()
@@ -219,7 +226,7 @@ func think(delta: float) -> void:
 	if state == State.CHASE:
 		_chase(delta)
 		return
-	var near := nearest_player(CHASE_RADIUS) if _calm <= 0.0 else null
+	var near := nearest_player(chase_radius) if _calm <= 0.0 else null
 	if near:
 		target = near
 		state = State.CHASE
@@ -355,7 +362,7 @@ func _touch_players() -> void:
 		var health := p.get_node_or_null("Health") as PlayerHealth
 		if health == null or health.is_dead():
 			continue
-		if box.intersects(player_box(p)) and health.take_damage(CONTACT_DAMAGE):
+		if box.intersects(player_box(p)) and health.take_damage(attack_damage):
 			_pause = MobCatalog.TIMING.contact_pause
 			attacks += 1
 
@@ -382,24 +389,7 @@ static func _shape_box(node: Node) -> Rect2:
 
 
 func _chase(delta: float) -> void:
-	if (
-		not is_instance_valid(target)
-		or not is_alive(target)
-		or position.distance_to(target.position) > GIVE_UP_RADIUS
-		or position.distance_to(home) > CHASE_LEASH
-	):
-		target = null
-		_calm = CALM_TIME
-		_start_idle()
-		return
-	var to := target.position - position
-	if to.length() < 1.0:
-		return
-	var motion := to.normalized() * float(MobCatalog.stat(mob_type, "chase_speed")) * delta
-	facing = MobCatalog.facing_for(to)
-	# Slide along the edge of home ground when the straight step is blocked.
-	if not step(motion, false) and not step(Vector2(motion.x, 0), false):
-		step(Vector2(0, motion.y), false)
+	MobChase.step(self, delta)
 
 
 func step(motion: Vector2, leash: bool = true) -> bool:

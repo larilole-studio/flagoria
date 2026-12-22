@@ -38,6 +38,7 @@ static func capture(game: Node, params: MapGenParams, player: Dictionary) -> Wor
 	saved.player = player.duplicate(true)
 	game.get_node("PlayerSessions").capture_save(saved)
 	saved.clock_elapsed = DayNight.elapsed
+	saved.match_seconds = DayNight.match_seconds
 	return saved
 
 

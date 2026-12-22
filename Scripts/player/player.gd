@@ -6,6 +6,9 @@ const PlayerHud := preload("res://Scripts/player/player_hud.gd")
 const PlayerInput := preload("res://Scripts/player/player_input.gd")
 const AttackAimScript := preload("res://Scripts/player/attack_aim.gd")
 const CharacterWallDraw := preload("res://Scripts/world/character_wall_draw.gd")
+const UnitAppearance := preload("res://Scripts/player/unit_appearance.gd")
+const CLOTH_DARK := Color("#8f3e56")
+const CLOTH_BASE := Color("#e0394c")
 # The walk frame is centered 8 px above the hero's feet.
 const STANDING_BODY_RECT := Rect2(-8, -16, 16, 16)
 
@@ -27,6 +30,7 @@ var _last_land_position := Vector2.INF
 @onready var sword: Area2D = $weapon/sword
 @onready var sword_shape: CollisionShape2D = $weapon/sword/CollisionShape2D
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
+@onready var _badge := UnitAppearance.new()
 
 const INTERACTION_PATH := "/root/Flagoria/World/Interaction"
 const SWORD_DAMAGE := 1  ## half-hearts per sword hit
@@ -84,6 +88,9 @@ func _ready():
 	var sync := get_node_or_null("MultiplayerSynchronizer")
 	if sync:
 		sync.synchronized.connect(_on_synchronized)
+	_badge.position.y = STANDING_BODY_RECT.position.y - 11
+	add_child(_badge)
+	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE)
 	if not is_multiplayer_authority():
 		return
 	camera.make_current()
@@ -108,6 +115,7 @@ func _process(_delta):
 	var faded := health.is_invulnerable() and (Time.get_ticks_msec() / BLINK_PERIOD_MS) % 2 == 1
 	sprite.modulate.a = 0.3 if faded else 1.0
 	chop_sprite.modulate.a = sprite.modulate.a
+	_badge.modulate.a = 0.0 if health.is_dead() else sprite.modulate.a
 	var map := get_node_or_null("/root/Flagoria/World/worldMap") as TileMap
 	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
 

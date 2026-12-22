@@ -15,8 +15,9 @@ The gameplay test checks the projectile defaults of 56 px/s, 88 px maximum trave
 Spitters replace a small share of grass mobs in opening and ambient rosters.
 They wander like other mobs, keep their distance from the nearest living
 player, and glow before releasing a slow shot aimed at the player's position
-when the wind-up began. Shots can be dodged. A shot deals one half-heart
-when it reaches a player. Terrain, walls and solid building tiles stop it.
+when the wind-up began. Shots can be dodged. A shot uses the spitter's spawn
+damage, which defaults to one heart early and half a heart late. Terrain,
+walls and solid building tiles stop it.
 The host resolves movement, shots, and hits. Peers see the wind-up, flight
 and impact. Sword and bomb kills award eight points.
 
@@ -24,7 +25,7 @@ and impact. Sword and bomb kills award eight points.
 
 - `spitter-wind-up` shows the telegraph.
 - `spit-in-flight` shows a projectile before it reaches the hero.
-- `spit-hit` shows the hero missing half a heart.
+- `spit-hit` shows the hero missing one heart.
 - `spit-blocked-by-wall` shows a projectile stopped by a palisade.
 - `spitter-defeated` shows the spitter after a bomb hit.
 
