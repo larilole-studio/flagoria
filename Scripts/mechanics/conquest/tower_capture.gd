@@ -117,13 +117,17 @@ func tick(delta: float) -> bool:
 	var players := _player_list()
 	var changed := false
 	for id: int in _towers:
+		var owner := placer.owner_of(id)
+		var allow_mobs := true
 		if id in _castle_ids:
 			var castle := placer.placement_details(id)
-			if castle.get("start_castle", false) and castle.get("hp", 1) > 0:
+			var home: bool = castle.get("start_castle", false)
+			if home and castle.get("hp", 1) > 0:
 				changed = progress.erase(id) or changed
 				continue
-		var sides := sides_near(_centre(_towers[id][0]), players)
-		changed = _step(placer, id, placer.owner_of(id), sides, delta) or changed
+			allow_mobs = home or owner != StructurePlacer.OWNER_NEUTRAL
+		var sides := sides_near(_centre(_towers[id][0]), players, allow_mobs)
+		changed = _step(placer, id, owner, sides, delta) or changed
 	for id in progress.keys():
 		if not _towers.has(id):
 			progress.erase(id)
@@ -236,7 +240,7 @@ func _player_list() -> Array:
 	return out
 
 
-func sides_near(centre: Vector2, players: Variant = null) -> Dictionary:
+func sides_near(centre: Vector2, players: Variant = null, allow_mobs := true) -> Dictionary:
 	## Side -> true for every living player and live mob within CAPTURE_RADIUS
 	## of `centre` (world px). Pass the list from `_player_list` so a tick
 	## scans World children once; omit it for a one-off call.
@@ -245,7 +249,7 @@ func sides_near(centre: Vector2, players: Variant = null) -> Dictionary:
 	for node in list:
 		if node.global_position.distance_to(centre) <= CAPTURE_RADIUS:
 			out[int(str(node.name))] = true
-	if _mobs != null:
+	if allow_mobs and _mobs != null:
 		for node in _mobs.get_children():
 			if (
 				node is Mob

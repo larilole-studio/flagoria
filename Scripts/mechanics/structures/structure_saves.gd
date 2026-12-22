@@ -191,7 +191,7 @@ static func adopt_start_castle(map: _WorldMap, owner: int) -> bool:
 	ids.sort()
 	for id in ids:
 		var p: Dictionary = placements[id]
-		if p.get("start_castle", false) and p["owner"] == owner:
+		if StartCastle.belongs_to(p, owner):
 			map.set_castle_spawn(p["anchor"] + StartCastle.GATE_FRONT)
 			return true
 	return false
