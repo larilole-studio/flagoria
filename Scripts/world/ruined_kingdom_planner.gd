@@ -24,7 +24,8 @@ static func plan(
 	params: MapGenParams,
 	spawn: Vector2i,
 	enabled := false,
-	opening_cells: Array[Vector2i] = []
+	opening_cells: Array[Vector2i] = [],
+	shells_only := false
 ) -> Dictionary:
 	## Pass the resolved map seeds and reserve any opening homes or alternate spawn cells.
 	var sites: Array[Dictionary] = []
@@ -58,11 +59,11 @@ static func plan(
 			fallback.append(anchor)
 
 	var castle := StructurePlacer.load_named("castle")
-	var tower := StructurePlacer.load_named("tower_wood")
-	if castle == null or tower == null:
+	var tower := null if shells_only else StructurePlacer.load_named("tower_wood")
+	if castle == null or (tower == null and not shells_only):
 		rejected["blueprint"] = 1
 		return result
-	var remaining := {ABANDONED: target, EARLY: target * 2}
+	var remaining := {ABANDONED: 0 if shells_only else target, EARLY: target * 2}
 	for pool in [preferred, fallback]:
 		for anchor: Vector2i in pool:
 			result["probed"] += 1
@@ -77,7 +78,7 @@ static func plan(
 				if remaining[tier] == 0:
 					continue
 				for variant in 4:
-					var turns := posmod(rotation + variant, 4)
+					var turns := 0 if shells_only else posmod(rotation + variant, 4)
 					var center := anchor + _turn(Vector2i(3, -2) * (variant % 2), turns)
 					var layout_half := _layout_half(tier, half, variant)
 					var plot_half := _turn(layout_half, turns).abs()
@@ -90,6 +91,9 @@ static func plan(
 					if not reason.is_empty():
 						continue
 					var site := _layout(center, plot, tier, layout_half, turns, style, variant)
+					if shells_only:
+						site["pieces"].resize(1)
+						site["walls"].clear()
 					var occupied := _layout_obstacles(map, site, castle, tower)
 					if occupied.is_empty():
 						reason = "footprint"

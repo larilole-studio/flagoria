@@ -12,6 +12,10 @@ const WORK_UNITS := 32
 var last_work_units := 0
 
 var _next_pass := 0.0
+var _pass_index := -1
+var _direct_pass_index := 0
+## Position in the sorted pass, also distinguishes coincident player windows.
+var _window_index := 0
 ## The pass in progress (_step): windows still to do, the chance, and for
 ## the first: its squares left, the [land, grown, now] counts while they
 ## are counted (TreeSprouts.deficits), then the trees still wanted per biome.
@@ -20,6 +24,7 @@ var _chance := 0.0
 var _left: Array[Vector2i] = []
 var _counts: Array = []
 var _want: Dictionary = {}
+var _rng: RandomNumberGenerator
 var _sprouts: TreeSprouts
 var _map: _WorldMap
 var _now_usec: Callable
@@ -34,15 +39,55 @@ func _init(sprouts: TreeSprouts, map: _WorldMap, now_usec: Callable = Callable()
 func clear() -> void:
 	_next_pass = 0.0
 	last_work_units = 0
+	_pass_index = -1
+	_direct_pass_index = 0
+	_cancel_pass()
+
+
+func _cancel_pass() -> void:
 	_todo.clear()
 	_left.clear()
-	_counts = []
+	_counts.clear()
 	_want.clear()
 
 
 func busy() -> bool:
 	## True while a pass is in progress.
 	return not _todo.is_empty()
+
+
+func run_window(window: Rect2i, chance: float, blocked: Variant) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var rng := _window_rng(window, _direct_pass_index, 0)
+	_direct_pass_index += 1
+	var want := _sprouts._roll(_sprouts.deficits(window), chance, rng)
+	if want.is_empty():
+		return out
+	var occupied: Dictionary = _sprouts.blocked_cells() if blocked == null else blocked
+	var order := _shuffled_squares(window, rng)
+	var picked: Array[Vector2i] = []
+	while not order.is_empty() and not want.is_empty():
+		picked.append_array(_sprouts._pick_in(order.pop_back(), window, want, occupied, rng))
+	for cell in picked:
+		if _sprouts.add(cell):
+			out.append(cell)
+	return out
+
+
+func _window_rng(window: Rect2i, pass_index: int, window_index: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([_map.archipelago_seed, pass_index, window, window_index])
+	return rng
+
+
+func _shuffled_squares(window: Rect2i, rng: RandomNumberGenerator) -> Array[Vector2i]:
+	var order := _sprouts._squares(window)
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var square := order[i]
+		order[i] = order[j]
+		order[j] = square
+	return order
 
 
 func due() -> Array[Vector2i]:
@@ -63,7 +108,8 @@ func due() -> Array[Vector2i]:
 		else InteractableCatalog.by_id("tree").regrow_delay
 	)
 	if delay <= 0.0:
-		_todo.clear()
+		if busy():
+			_cancel_pass()
 		return out
 	var start: int = _now_usec.call()
 	if _todo.is_empty():
@@ -76,9 +122,17 @@ func due() -> Array[Vector2i]:
 						_map.local_to_map(_map.to_local(node.global_position)) - size_v / 2, size_v
 					)
 				)
+		windows.sort_custom(
+			func(a: Rect2i, b: Rect2i) -> bool:
+				if a.position.y == b.position.y:
+					return a.position.x < b.position.x
+				return a.position.y < b.position.y
+		)
 		if not _count_squares(windows, start) or _map.play_time < _next_pass or windows.is_empty():
 			return out
 		_next_pass = _map.play_time + TreeSprouts.PASS_SECONDS
+		_pass_index += 1
+		_window_index = 0
 		_todo = windows
 		_chance = minf(1.0, TreeSprouts.PASS_SECONDS / delay)
 	out = _step(start)
@@ -100,16 +154,17 @@ func _step(start: int) -> Array[Vector2i]:
 		elif not _counts.is_empty():
 			_sprouts._count_square(_left.pop_back(), window, _counts)
 			if _left.is_empty():
-				_want = _sprouts._roll(_sprouts._missing(_counts), _chance)
+				_rng = _window_rng(window, _pass_index, _window_index)
+				_want = _sprouts._roll(_sprouts._missing(_counts), _chance, _rng)
 				_counts = []
-				_left = _sprouts._squares(window)
-				_left.shuffle()
+				_left = _shuffled_squares(window, _rng)
 		else:
-			for cell in _sprouts._pick_in(_left.pop_back(), window, _want, blocked):
+			for cell in _sprouts._pick_in(_left.pop_back(), window, _want, blocked, _rng):
 				if _sprouts.add(cell):
 					out.append(cell)
 		if _counts.is_empty() and (_want.is_empty() or _left.is_empty()):
 			_todo.pop_front()
+			_window_index += 1
 			_left.clear()
 			_want.clear()
 	return out

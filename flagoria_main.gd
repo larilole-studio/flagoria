@@ -3,7 +3,7 @@ extends Node2D
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
 const JoinDial = preload("res://Scripts/net/join_dial.gd")
 const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
-const StarterSupply = preload("res://Scripts/world/starter_supply.gd")
+const WorldOpening = preload("res://Scripts/world/world_opening.gd")
 const PORT = 9786
 ## Most cuts in one join message (#354); see _sync_map_params_to_peer.
 const JOIN_CUTS_PER_MESSAGE := 500
@@ -45,7 +45,9 @@ func _enter_tree() -> void:
 
 func _ready():
 	get_node("CanvasLayer2/MainMenu").connect(
-		"new_server_created", func(params: MapGenParams) -> void: setup_server(params, host_port)
+		"new_server_created",
+		func(params: MapGenParams) -> void:
+			setup_server(params, host_port, true, null, not MapGen.has_loaded_world())
 	)
 	get_node("CanvasLayer2/MainMenu").connect("new_player_added", add_player)
 	get_node("CanvasLayer2/MainMenu").connect("new_player_joined", add_player_joined)
@@ -67,23 +69,20 @@ func _ready():
 			for arg in args:
 				if arg.begins_with("--save-as="):
 					save_name = arg.trim_prefix("--save-as=")
-			if start_dedicated_server(server_port, loaded["params"], loaded.get("world")) != OK:
+			if (
+				start_dedicated_server(
+					server_port,
+					loaded["params"],
+					loaded.get("world"),
+					loaded.get("fresh_world", false)
+				)
+				!= OK
+			):
 				get_tree().quit(1)
 
 
 static func server_port_from_args(args: PackedStringArray) -> int:
-	## Port for `-- --server [--port N]`, 0 without --server, -1 for a bad port.
-	if not args.has("--server"):
-		return 0
-	var port_text := str(PORT)
-	for i in args.size():
-		if args[i] == "--port":
-			port_text = args[i + 1] if i + 1 < args.size() else ""
-		elif args[i].begins_with("--port="):
-			port_text = args[i].trim_prefix("--port=")
-	if not port_text.is_valid_int() or port_text.to_int() < 1 or port_text.to_int() > 65535:
-		return -1
-	return port_text.to_int()
+	return WorldPersistence.server_port_from_args(args, PORT)
 
 
 static func server_params_from_args(args: PackedStringArray) -> Dictionary:
@@ -91,15 +90,13 @@ static func server_params_from_args(args: PackedStringArray) -> Dictionary:
 
 
 func start_dedicated_server(
-	port: int, params: MapGenParams = null, saved_world: WorldSave = null
+	port: int, params: MapGenParams = null, saved_world: WorldSave = null, fresh_world := false
 ) -> Error:
-	## Host with `params` (the active MapGen params when null) and no local
-	## player or menu. Remote clients join and receive the params through the
-	## normal Join path.
+	## Dedicated hosts have no local player and sync via the normal Join path.
 	get_node("CanvasLayer2/MainMenu").hide()
 	get_node("/root/MusicPlayer").stop(0.0)  # no one listens on a dedicated server
 	var err := setup_server(
-		params if params != null else get_node("/root/MapGen").params, port, false, saved_world
+		params if params != null else MapGen.params, port, false, saved_world, fresh_world
 	)
 	if err != OK:
 		push_error("dedicated server: cannot listen on UDP port %s (error %s)" % [port, err])
@@ -157,23 +154,23 @@ func _shutdown_dedicated() -> void:
 
 
 func setup_server(
-	params: MapGenParams, port: int = PORT, with_castle := true, saved_world: WorldSave = null
+	params: MapGenParams,
+	port: int = PORT,
+	with_castle := true,
+	saved_world: WorldSave = null,
+	fresh_world := false
 ) -> Error:
-	## Host applies the chosen map params locally, then syncs the full set to
-	## joining peers. With `with_castle` (a host that plays), the host's
-	## starting castle goes next to the spawn while it is still alone, before
-	## the mobs (#271). A joining peer receives that castle with the map, and
-	## the host places one for the peer outside the shared spawn (#278).
+	# Check pending input before restoration consumes it.
+	fresh_world = fresh_world and saved_world == null and not MapGen.has_loaded_world()
 	world_params = params.duplicate_params()
 	world_params.ensure_seeds()
 	get_node("/root/MapGen").params = world_params.duplicate_params()
 	_apply_params_to_world(world_params)
 	_restore_loaded_world(saved_world)
-	if with_castle and not StructureSaves.adopt_start_castle(get_node("World/worldMap"), 1):
-		get_node("World/worldMap").place_start_castle(1)  # the host is peer 1
-
+	WorldOpening.prepare(
+		$World/worldMap, world_params, with_castle, not _saved_player_ready, fresh_world
+	)
 	if not _saved_player_ready:
-		StarterSupply.populate(get_node("World/worldMap"), world_params)
 		get_node("/root/MapGen").params = world_params.duplicate_params()
 
 	var err: Error = $PlayerSessions.listen(enet_peer, port)

@@ -408,6 +408,55 @@ func _spawn_and_gate(world, sprouts, spawn: Vector2i) -> int:
 	return 0
 
 
+func _test_sprout_seeded_cells() -> int:
+	var expected := await _seeded_sprout_run(false)
+	var actual := await _seeded_sprout_run(true)
+	randomize()
+	if expected.is_empty() or actual != expected:
+		printerr("FAIL sprout_seeded_cells: expected %s, got %s" % [expected, actual])
+		return 1
+	print("PASS test_sprout_seeded_cells")
+	return 0
+
+
+func _seeded_sprout_run(reverse_players: bool) -> Array[Vector2i]:
+	var s := _scene()
+	var scene: Node = s["scene"]
+	var world = s["world"]
+	var sprouts: TreeSprouts = world.tree_sprouts()
+	var fixture := deficit_world(world, fort_fixture())
+	var cells: Array[Vector2i] = []
+	if not fixture.is_empty():
+		var anchor: Vector2i = fixture["anchor"]
+		var positions := [anchor, anchor + Vector2i.RIGHT]
+		var order := [1, 0] if reverse_players else [0, 1]
+		for index: int in order:
+			var at: Vector2i = positions[index]
+			var player := CharacterBody2D.new()
+			player.name = str(index + 1)
+			player.position = world.to_global(world.map_to_local(at))
+			world.get_parent().add_child(player)
+			sprouts.deficits(window_at(world, at))
+		world.regrow_delay = 10.0
+		seed(1226)
+		for i in 37 if reverse_players else 0:
+			randi()
+		for pass_index in 3:
+			world.play_time = pass_index * TreeSprouts.PASS_SECONDS
+			cells.append_array(sprouts.due())
+			for i in 120:
+				if not sprouts.passes.busy():
+					break
+				cells.append_array(sprouts.due())
+			if sprouts.passes.busy():
+				cells.clear()
+				break
+	scene.queue_free()
+	await process_frame
+	cells.sort()
+	return cells
+
+
 func _test_sprout_pass_work() -> int:
 	## Seed 11 with one fort loses exactly three trees. At full chance the
 	## pass must fill that deficit even when work is spread across calls.
