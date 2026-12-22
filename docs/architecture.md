@@ -159,6 +159,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/structures/structure.gd`
 - `Scripts/mechanics/structures/structure_art.gd`
 - `Scripts/mechanics/structures/structure_attachment_layout.gd`
+- `Scripts/mechanics/structures/structure_owner_cloth.gd`
 - `Scripts/mechanics/structures/structure_placer.gd`
 - `Scripts/mechanics/structures/structure_saves.gd`
 
@@ -182,6 +183,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 ### `Scripts/net/`
 
 - `Scripts/net/join_address.gd`
+- `Scripts/net/join_appearance.gd`
 - `Scripts/net/join_dial.gd`
 - `Scripts/net/join_enet_timeout.gd`
 - `Scripts/net/owned_state.gd`
@@ -214,6 +216,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/shell/MainMenu.gd`
 - `Scripts/shell/android_test_release.gd`
 - `Scripts/shell/android_update_prompt.gd`
+- `Scripts/shell/appearance_picker.gd`
 - `Scripts/shell/game_settings.gd`
 - `Scripts/shell/ingame_menu.gd`
 - `Scripts/shell/menu_gameplay_settings.gd`

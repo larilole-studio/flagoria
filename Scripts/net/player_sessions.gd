@@ -1,9 +1,9 @@
 extends Node
-## Matches a returning client to host-owned progress using a signed join challenge.
 
 signal names_changed
 signal appearances_changed
 
+const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const CHALLENGE_BYTES := 32
 const SIGNATURE_BYTES := 256
@@ -28,6 +28,8 @@ var _appearances: Dictionary[int, Dictionary] = {}
 var _admin_profiles: Array[String] = []
 var _admin_peers := PackedInt32Array()
 var _join_name := ""
+var _join_appearance := {}
+var _pending_appearances: Dictionary[int, Dictionary] = {}
 var _owners: Dictionary[int, int] = {}
 var _peer_charts: Dictionary[int, ExploredMap] = {}
 var _joining_chart := {}
@@ -55,9 +57,10 @@ func listen(peer: ENetMultiplayerPeer, port: int) -> Error:
 	return peer.create_server(port)
 
 
-func configure_client(host: String, port: int, username := "") -> void:
+func configure_client(host: String, port: int, username := "", appearance := {}) -> void:
 	var api := multiplayer as SceneMultiplayer
 	_join_name = clean_name(username)
+	_join_appearance = appearance.duplicate()
 	_key = _load_key(host.to_lower(), port)
 	api.auth_callback = _respond_to_challenge
 
@@ -128,7 +131,7 @@ func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 		named.append_array(name_bytes)
 		named.append_array(proof)
 		proof = named
-	if api.send_auth(peer_id, proof) == OK:
+	if api.send_auth(peer_id, JoinAppearance.wrap(proof, _join_appearance)) == OK:
 		api.complete_auth(peer_id)
 
 
@@ -136,6 +139,11 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	var api := multiplayer as SceneMultiplayer
 	var challenge: PackedByteArray = _challenges.get(peer_id, PackedByteArray())
 	_challenges.erase(peer_id)
+	var message := JoinAppearance.unwrap(proof)
+	if message.is_empty():
+		api.disconnect_peer(peer_id)
+		return
+	proof = message["proof"]
 	var username := ""
 	if proof.size() > 1 and proof[0] == NAMED_PROOF:
 		var name_end := 2 + proof[1]
@@ -152,6 +160,7 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 		return
 	if not username.is_empty():
 		_names[peer_id] = username
+	_pending_appearances[peer_id] = message["choice"]
 	api.complete_auth(peer_id)
 
 
@@ -211,6 +220,13 @@ func set_appearance(owner: int, color: String, emblem: String) -> bool:
 		publish_roster()
 		appearances_changed.emit()
 	return true
+
+
+func choose_initial_appearance(owner: int, requested: Dictionary) -> void:
+	if owner <= 0 or not multiplayer.is_server() or _appearances.has(owner):
+		return
+	var choice := JoinAppearance.resolve(owner, requested, _appearances)
+	set_appearance(owner, choice["color"], choice["emblem"])
 
 
 func is_admin(peer_id: int) -> bool:
@@ -298,6 +314,8 @@ func place_starting_castle(peer_id: int) -> Variant:
 		_owners[peer_id] = owner
 		if previous == owner:
 			_rebind_owner(owner, peer_id)
+		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
+		_pending_appearances.erase(peer_id)
 	return StartCastle.place_for_peer(_world.get_node("worldMap"), peer_id)
 
 
@@ -461,6 +479,7 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 
 func _forget_peer(peer_id: int) -> void:
 	_challenges.erase(peer_id)
+	_pending_appearances.erase(peer_id)
 	_names.erase(peer_id)
 	_progress_slots.erase(peer_id)
 	_identities.erase(peer_id)

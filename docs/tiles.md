@@ -97,18 +97,21 @@ With Solaria, TREE was 3×3 cells and BUSH 1×2. Both are now 1×1, so they draw
 | 253 | - | ISLAND_BLOB_253 (21, 13) | - | GRASS_CORNER_IN_NE |
 | 255 | - | ISLAND_BLOB_255 (22, 13) | - | - |
 
-## Sand fringe
+## Ground transitions
 
-`SAND_FRINGE_<mask>` pieces soften the line where inland sand meets grass. They sit on their own TileMap layer, `SkyIslands.FRINGE_LAYER` (10, "sand_fringe"), drawn over the sand cell; layer 0 keeps `SAND`, so `predict_cell`, footsteps, spawning and the pinned map tests see the same ground as before. The fringe layer has the ground's z index (-2) and comes after it in layer order, so it draws over the ground and under ground decor (stones, flowers, stumps at z -1). Far cloud sprites are at z -3, under the ground.
+Reed Marsh banks use eight neighboring ground cells. The mask stores the
+four sides first (N, E, S, W), then the four corners (NE, SE, SW, NW).
+A corner contributes only when neither of its sides already has the same
+ground type. Island-edge pieces count as grass.
 
-The mask uses the island layout above, counted over the neighbours that are not drawn as grass (sand, swamp): N 1, NE 2, E 4, SE 8, S 16, SW 32, W 64, NW 128, a corner bit only when both of its sides are set. A neighbour drawn as an island-edge piece counts as grass. Mask 255 (no grass around) has no piece, so there are 46. Swamp next to sand keeps the square edge.
+Grass banks draw on sand in `SkyIslands.FRINGE_LAYER`. Marsh banks draw over
+sand on `SkyIslands.MARSH_LAYER`, which also draws the Reed Marsh surface
+and its grass banks on swamp. Both layers share the ground z index and
+draw below ground decor. Layer 0 keeps the ground tile used by movement,
+footsteps, spawning and prediction.
 
-Each piece is the inverse of `ISLAND_BLOB_<mask>`: grass (the `GRASS_A` pixels) where the island piece is empty, a darker grass rim where the island piece has its outline, and transparent where the island piece is grass. `tools/art/gen_sand_fringe_tiles.py` draws them into the atlas; `Scripts/world/sand_fringe.gd` (`SandFringe`) lists the masks and adds the names to `TileCatalog.TILES`.
-
-| Masks (ascending) | Cells |
-|---|---|
-| 0, 1, 4, 5, 7, 16, 17, 20, 21, 23, 28, 29, 31, 64, 65, 68, 69, 71, 80, 81, 84, 85, 87, 92, 93, 95, 112, 113 | (0, 14) to (27, 14), left to right |
-| 116, 117, 119, 124, 125, 127, 193, 197, 199, 209, 213, 215, 221, 223, 241, 245, 247, 253 | columns 13-15 of rows 8-13, row by row: (13, 8), (14, 8), (15, 8), (13, 9) ... (15, 13) |
+`tools/art/gen_reed_fringes.py` extracts the shared bank silhouettes from
+`reed_marsh.png` and appends the two transparent fringe palettes.
 
 ## Island edges
 
