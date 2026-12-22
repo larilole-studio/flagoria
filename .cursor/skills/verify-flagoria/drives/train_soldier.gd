@@ -6,6 +6,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
+const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const TRAIN_POPUP := "CanvasLayer1/BarracksTrain"
 const TRAIN := TRAIN_POPUP + "/Rows/TrainButton"
 const TRAIN_FIVE := TRAIN_POPUP + "/Rows/Train5Button"
@@ -269,7 +270,7 @@ func _walk_away_at_cap(
 		return false
 	await snapshot("train-partial-cap")
 	step("walk away while the ten soldiers are training")
-	if not await _walk_route(map, walk_back, chip_hidden) or not chip_hidden.call():
+	if not await _walk_route(map, walk_back, chip_hidden) or not await wait_until(chip_hidden, 1.0):
 		printerr("train_soldier: chip stayed visible after walking away")
 		return false
 	await snapshot("train-hidden-after-walk")
@@ -431,15 +432,21 @@ func _walk_route(map: TileMap, route: Array[Vector2i], stop := Callable()) -> bo
 
 func _reachable_site(map: TileMap, interaction: Interaction) -> Vector2i:
 	var placer := ConstructionPlacer.new(map)
+	var proximity := BarracksProximity.new()
 	for action in ["", "ui_up", "ui_right", "ui_up", "ui_right", "ui_up", "ui_left"]:
 		if not action.is_empty():
 			await hold(action, 30)
 		var origin := map.local_to_map(map.to_local(hero().global_position))
+		var start := map.to_global(map.map_to_local(origin))
 		for dy in [-4, -3, -2, 1, 2, 3]:
 			for dx in [0, 3, -3, 4, -4, 1, -1]:
 				var cell := origin + Vector2i(dx, dy)
 				if (
 					interaction.in_reach(cell)
+					and (
+						proximity.distance(map, {"anchor": cell}, start)
+						> BarracksProximity.CLOSE + 4.0
+					)
 					and placer.can_place_geometry(BuildCosts.BARRACKS, [cell]).is_empty()
 					and SoldierRequests.spawn_cell(map, cell, 0) != Vector2.INF
 				):
