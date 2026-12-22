@@ -1,12 +1,11 @@
 extends "res://tests/helpers/test_helpers.gd"
-## Sand fringe overlay (Scripts/world/sky_islands.gd, Scripts/world/sand_fringe.gd).
+## Sand bank overlays (Scripts/world/sky_islands.gd, Scripts/world/reed_marsh.gd).
 
 
 func _test_sand_fringe() -> int:
-	## Seed 42 default map: inland sand next to grass gets its fringe piece on
-	## the fringe layer, layer 0 keeps the sand tile, and sand with no grass
-	## around and grass cells get none. The fringe draws between the ground and
-	## ground decor. Time cost: about 0.2 s in tools/verify.sh.
+	## Seed 42 default map: sand keeps its logical ground and picks up bank
+	## pieces from nearby grass or marsh. Interior sand and grass get no fringe.
+	## Time cost: about 0.2 s in tools/verify.sh.
 	print("-- test_sand_fringe")
 	var fail := 0
 	var scene = load("res://flagoria_main.tscn").instantiate()
@@ -16,8 +15,8 @@ func _test_sand_fringe() -> int:
 	const NONE := Vector2i(-1, -1)
 	# cell -> [layer 0 atlas, fringe atlas]
 	var expected := {
-		Vector2i(-31, -53): [TileCatalog.SAND, Vector2i(0, 14)],  # mask 0, grass all round
-		Vector2i(-38, -68): [TileCatalog.SAND, Vector2i(12, 14)],  # mask 31, grass to the W
+		Vector2i(-31, -53): [TileCatalog.SAND, Vector2i(15, 12)],  # grass all round
+		Vector2i(-38, -68): [TileCatalog.SAND, Vector2i(8, 12)],  # grass to the west
 		Vector2i(65, -32): [TileCatalog.SAND, NONE],  # sand all round
 	}
 	for cell in expected:
@@ -32,6 +31,14 @@ func _test_sand_fringe() -> int:
 				)
 			)
 			fail += 1
+	var sand_bank := Vector2i(72, 131)
+	world.generate_chunk(world.map_to_local(sand_bank))
+	if (
+		world.get_cell_atlas_coords(0, sand_bank) != TileCatalog.SAND
+		or world.get_cell_source_id(SkyIslands.MARSH_LAYER, sand_bank) != 1
+	):
+		printerr("FAIL sand_fringe: sand next to swamp did not get a marsh bank")
+		fail += 1
 	var grass := Vector2i(-30, -53)
 	if world.get_cell_source_id(SkyIslands.FRINGE_LAYER, grass) != -1:
 		printerr("FAIL sand_fringe: grass cell %s has a fringe" % grass)

@@ -77,3 +77,27 @@ func _test_tuning_defaults_and_live_price() -> int:
 	if fail == 0:
 		print("PASS test_tuning_defaults_and_live_price")
 	return fail
+
+
+func _test_production_level_balance() -> int:
+	print("-- test_production_level_balance")
+	var expected_rates := {"mine": [8.0, 16.0, 24.0, 32.0], "sawmill": [12.0, 24.0, 36.0, 48.0]}
+	var fail := 0
+	for kind: String in expected_rates:
+		if not BuildingLevels.valid_upgrade(kind, 3) or BuildingLevels.valid_upgrade(kind, 4):
+			printerr("FAIL %s production level cap: expected Level 4 to be the last upgrade" % kind)
+			fail += 1
+		var rates: Array = expected_rates[kind]
+		for upgrade in range(rates.size()):
+			var rate := BuildingLevels.per_minute(kind, upgrade)
+			if rate != rates[upgrade]:
+				printerr(
+					(
+						"FAIL %s Level %d rate: got %s/min, want %s/min"
+						% [kind, upgrade + 1, rate, rates[upgrade]]
+					)
+				)
+				fail += 1
+	if fail == 0:
+		print("PASS test_production_level_balance")
+	return fail

@@ -13,8 +13,12 @@ The training drive selects Medium before hosting to use its seeded barracks site
 ## What it does
 
 An owned barracks shows the living hero an anchored Train tooltip within
-20 world pixels of the footprint. The tooltip stays pinned until the hero goes beyond 32 pixels or the barracks
-is removed. Its 1, 5 and 10 presets show the total price with resource icons.
+20 world pixels of the footprint. The tooltip stays pinned until the hero goes
+beyond 32 pixels or the barracks is removed. Clicking or tapping the map outside
+the tooltip dismisses it in range. Interact with the barracks to reopen it, or
+walk out of range and approach again.
+
+The 1, 5 and 10 presets show the total price with resource icons.
 A preset stays visible and dimmed when the player is short on resources or the
 entire batch cannot fit. The reason shows the missing amounts or remaining
 slots. The host checks the preset, training range, ownership, slots and
@@ -42,6 +46,8 @@ the state where only the single-soldier preset is affordable.
 - `train-hidden-far` shows the new barracks before the hero approaches it.
 - `train-short-of-stone` and `train-short-of-wood` show the missing amount for the affected resource.
 - `train-short-of-both` shows both missing amounts. The Train action is dimmed in all three shortage states.
+- `train-dismissed-click` and `train-dismissed-tap` show the hero still at the gate with Train closed.
+- `train-reopened-click` and `train-reopened-tap` show Train open again after interacting with the barracks.
 - `train-partial-resources` shows 1 enabled and the larger presets dimmed with their shortages.
 - `train-ready` and `train-ready-portrait` show all three presets and total prices after granting resources.
 - `train-partial-cap` shows the four slots left after queuing the last batch. Only 1 still fits.
@@ -66,7 +72,8 @@ the state where only the single-soldier preset is affordable.
   joiner see the same five soldiers and owner. All five survive destruction of
   their barracks on the host and despawn on every peer after lethal hits.
 - **Drive.** `drives/train_soldier.gd` checks tooltip visibility before and after
-  walking. It checks all three shortages, taps the disabled single-soldier
+  walking. It clicks and taps outside Train to dismiss it in place, then
+  clicks and taps the barracks to reopen it. It checks all three shortages, taps the disabled single-soldier
   preset and checks availability when only one soldier is affordable.
   `WorldTooltipBounds.check` verifies that all three buttons fit inside both
   the tooltip and viewport in the shortage, funded and capped states. The funded

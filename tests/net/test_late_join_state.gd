@@ -74,7 +74,7 @@ func run_save_restart(session: Dictionary) -> int:
 	var failures := 0
 	var expected_appearances := {
 		1: {"color": "red", "emblem": "none"},
-		original_owner: {"color": "blue", "emblem": "diamond"},
+		original_owner: {"color": "blue", "emblem": "custom:0000000000081"},
 	}
 	for row: Array in saved["state"]["buildings"]:
 		var owner := int(row[1])
@@ -112,6 +112,9 @@ func run_save_restart(session: Dictionary) -> int:
 		)
 		failures += 1
 	var late: Dictionary = read.call(3)
+	if late.get("appearance") != {"color": "gold", "emblem": "none"}:
+		printerr("FAIL save/restart: unsupported appearance did not use the free default")
+		failures += 1
 	failures += compare_saved_rows("late client", read.call(2)["late"], late["late"])
 	if not reloaded["loaded"]["buildings"].all(
 		func(row: Array) -> bool: return row in late["late"]["buildings"]

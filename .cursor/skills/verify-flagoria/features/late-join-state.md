@@ -48,3 +48,5 @@ and rebind. Host and peer snapshots compare the color and emblem IDs. The connec
 and a later observer receives the new owner and open gate in its join snapshot.
 
 Run `python3 tools/stress_netcode.py --only test_multiplayer_world_save_restart --runs 4`.
+
+The save/restart appearance check also exercises the [appearance picker](./appearance-picker.md) session contract. A new client requests the host’s reserved color with a custom emblem. The host chooses a free color, preserves that emblem and restores the result after the client rejoins with a different choice. An unsupported request receives the next available default.

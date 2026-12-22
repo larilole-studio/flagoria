@@ -33,6 +33,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Map characterization](./map-characterization.md)
 - [Map Settings panel](./map-settings-panel.md)
 - [Two-player Host/Join](./two-player-host-join.md)
+- [Player appearance picker](./appearance-picker.md)
 - [Player names](./player-names.md) — per-world host names and multiplayer usernames in Scores.
 - [Late-join world state](./late-join-state.md)
 - [Join failure returns to the main menu](./join-fail.md)
@@ -73,6 +74,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Map zoom](./map-zoom.md)
 - [Chopping trees and bushes](./chop-trees-and-bushes.md)
 - [Chop trees (live drive)](./chop-trees.md)
+- [Hold to chop](./hold-to-chop.md) — chop nearby trees while walking with the action held.
 - [Cut sync (two-player)](./cut-sync.md)
 - [Regrowth sync messages](./regrow-sync.md)
 - [Tree sprouts](./tree-sprouts.md)

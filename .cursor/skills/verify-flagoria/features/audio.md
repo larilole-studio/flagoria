@@ -14,7 +14,7 @@ Music loops in the menu and in game, and combat and footstep sounds play on the 
 - `audio-mobs` mob `notice`, `attack`, `hurt`, `death`, `idle` (`Scripts/audio/mob_sfx.gd`, see [Mobs](./mobs.md)).
 - `audio-chop` tree and bush chop sounds (see [Chopping trees and bushes](./chop-trees-and-bushes.md)).
 - `audio-tower-capture` one positional SFX cue on each peer when a flag tower changes owner, with silence during loading, join sync and incomplete captures. The [tower capture drive](./tower-capture.md) checks playback on both peers. The mixer check records one audible `tower_capture` event.
-- `audio-check` in-game check that every wired sound is heard (`tools/audio_check.gd`, run by verify.sh).
+- `audio-check` in-game check that every wired sound is heard (`tools/audio_check.gd`, run by local verify and a separate CI step).
 
 ## How to get to it (user POV)
 
@@ -27,5 +27,5 @@ Music loops in the menu and in game, and combat and footstep sounds play on the 
 
 ## Gotchas
 
-- verify.sh also runs `tools/audio_check.gd` with the Dummy driver and requires `AUDIO_CHECK_OK`; its recording goes to `artifacts/out/audio_check*` (see `docs/audio.md`).
+- `tools/verify_audio.sh` runs the mixer check with the Dummy driver and requires `AUDIO_CHECK_OK`. It saves the recording and trace under `artifacts/out/audio_check*` (see `docs/audio.md`).
 - Bus mix and volumes are taste calls; do not retune them in a verification change.

@@ -95,8 +95,8 @@ func _has_host_health(main: Node) -> bool:
 	return false
 
 
-func join_ready(main: Node) -> bool:
-	await join_game(main)
+func join_ready(main: Node, appearance := {}) -> bool:
+	await HostListen.join_when_host_listening(main, probe_port, probe_out, appearance)
 	return (
 		await wait_for_state(
 			func() -> bool:
@@ -114,6 +114,7 @@ func save_cycle_host(main: Node) -> void:
 		write_result({"error": error}, true)
 		return
 	prepare_construction(main)
+	main.get_node("PlayerSessions").choose_initial_appearance(1, {"color": "red", "emblem": "none"})
 	host_listening()
 	if has_option("--reload"):
 		await publish_reloaded_world(main)
@@ -122,9 +123,6 @@ func save_cycle_host(main: Node) -> void:
 		write_result({"error": "first peer did not connect"}, true)
 		return
 	var peer := int(main.multiplayer.get_peers()[0])
-	var sessions := main.get_node("PlayerSessions")
-	sessions.set_appearance(1, "red", "none")
-	sessions.set_appearance(peer, "blue", "diamond")
 	var interaction: Interaction = main.get_node("World/Interaction")
 	Inventory.issue_yields(
 		interaction, peer, Vector2i.ZERO, {Inventory.WOOD: 17, Inventory.STONE: 9}
@@ -324,7 +322,10 @@ func save_cycle_client(main: Node) -> void:
 	main.get_node("World/worldMap").set_process(false)
 	var chart := main.get_node("CanvasLayer1/MapChart") as MapChart
 	chart.set_physics_process(false)
-	if not await join_ready(main):
+	var choice := {"color": "red", "emblem": "custom:0000000000081"}
+	if has_option("--late"):
+		choice = {"color": "unsupported", "emblem": "diamond"}
+	if not await join_ready(main, choice):
 		write_result({"error": "initial join did not settle"}, true)
 		return
 	if has_option("--late"):
@@ -405,7 +406,7 @@ func _rejoin_after_restart(main: Node, report: Dictionary) -> void:
 	install_round_trip(main)
 	main.get_node("World/worldMap").set_process(false)
 	main.get_node("CanvasLayer1/MapChart").set_physics_process(false)
-	if not await join_ready(main):
+	if not await join_ready(main, {"color": "teal", "emblem": "crown"}):
 		report["error"] = "rejoin did not settle"
 	elif not await wait_for_state(
 		_sees_returning_owner.bind(main, main.multiplayer.get_unique_id()), WAIT_MS
@@ -436,6 +437,8 @@ func _watch_owner_restore(main: Node) -> void:
 	var spawn := local.position
 	var result := {
 		"late": saved_world_state(main),
+		"appearance":
+		main.get_node("PlayerSessions").appearance_for(main.multiplayer.get_unique_id()),
 		"player": player_state(main),
 		"charted": PlayerSave.capture(main)["charted"],
 		"peer": main.multiplayer.get_unique_id(),

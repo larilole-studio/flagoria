@@ -3,9 +3,16 @@ extends RefCounted
 
 
 static func keyboard_axis() -> Vector2:
-	var x := int(Input.is_action_pressed("ui_right")) - int(Input.is_action_pressed("ui_left"))
-	var y := int(Input.is_action_pressed("ui_down")) - int(Input.is_action_pressed("ui_up"))
-	return Vector2(x, y)
+	return Vector2(
+		(
+			int(Input.is_action_pressed("ui_right") or Input.is_physical_key_pressed(KEY_D))
+			- int(Input.is_action_pressed("ui_left") or Input.is_physical_key_pressed(KEY_A))
+		),
+		(
+			int(Input.is_action_pressed("ui_down") or Input.is_physical_key_pressed(KEY_S))
+			- int(Input.is_action_pressed("ui_up") or Input.is_physical_key_pressed(KEY_W))
+		)
+	)
 
 
 static func joystick_axis(joystick) -> Vector2:
