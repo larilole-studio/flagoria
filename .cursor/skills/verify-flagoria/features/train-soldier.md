@@ -46,7 +46,7 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 - `train-reopened-click` and `train-reopened-tap` show Train open again after interacting with the barracks.
 - `train-ready` shows the same chip enabled after granting resources.
 - `training-paid` shows the two balances and the full-barracks reason after tapping Train.
-- `train-hidden-after-walk` shows the hero leaving while training continues.
+- `train-hidden-after-walk` shows the hero beyond close range with Train hidden.
 - `soldier-controls-scores` and `soldier-controls-closed-scores` show Train and
   Orders together at the barracks, with Scores open and then closed.
 - `soldier-following` and `soldier-holding` show the Orders disc away from the gate.
@@ -58,6 +58,8 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 - **Unit.** `PASS test_soldier_train` in `tests/mechanics/npcs/test_soldier_train.gd`
   covers the tighter range and the 512 px rejection, no charge with a wood, stone, or combined
   shortage, the tuned cap, saving remaining time, and refunding a failed spawn.
+  It advances training explicitly to check that the default job stays pending
+  just before four simulation seconds and spawns at exactly four seconds.
 - **Net.** `PASS test_soldier_train_two_players` in `tests/net/test_soldier_sync.gd`
   uses `tests/soldier_sync_probe.gd`. The host records both charges against
   the requesting client at the saved price, the client pays both costs, and the
@@ -72,7 +74,9 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
   and taps each disabled action. `WorldTooltipBounds.check` verifies the actual
   Train button fits inside both the tooltip and viewport in the shortage,
   funded, and full-barracks states. The drive then
-  checks payment, the full-barracks reason, and the timed spawn. It opens and
+  waits for the pending job after tapping Train, checks payment and the
+  full-barracks reason, then walks past close range and waits for Train to hide
+  and the soldier to spawn. It opens and
   closes Scores with both controls visible and checks their bounds against the
   status plate and open panel. Away from the barracks, it confirms Follow, Hold
   and Move to and checks that the pause button and movement are blocked while

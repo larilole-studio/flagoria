@@ -116,7 +116,7 @@ else
   pid=$!
   run_record "${pid}" godot "${RUN_ID}" "${GODOT_EXE}"
 fi
-echo "launch: run=${RUN_ID} pid=${pid} log=${log#"${ROOT}"/}"
+echo "launch: run=${RUN_ID} pid=${pid} log=${log#"${ROOT}"/} seed=${seed} (0=random)"
 
 ready_timeout="${VERIFY_READY_TIMEOUT:-60}"
 drive_timeout="${VERIFY_DRIVE_TIMEOUT:-300}"
@@ -126,7 +126,7 @@ deadline=$((SECONDS + ready_timeout))
 # Prints the protocol lines added to the log since the last call.
 stream() {
   local lines
-  lines="$(grep -E '^VERIFY_(READY|STEP|DONE|IDLE)( |$)' "${log}" || true)"
+  lines="$(grep -E '^VERIFY_(READY|MAP|STEP|DONE|IDLE)( |$)' "${log}" || true)"
   [[ -z "${lines}" ]] && return 0
   tail -n "+$((shown + 1))" <<<"${lines}"
   shown="$(wc -l <<<"${lines}")"

@@ -36,6 +36,9 @@ func run() -> void:
 	await _tap_radial(radial, BuildToolRow.picker_tools().find(BuildPlacement.Tool.WALL_UPGRADE), 1)
 	await snapshot("stone-wall-price")
 	await _choose_building(BuildPlacement.Tool.WALL_UPGRADE, 1)
+	# Encoding the screenshot can take longer than the picker double-tap window.
+	if interaction.build.tool != BuildPlacement.Tool.WALL_UPGRADE:
+		await _choose_building(BuildPlacement.Tool.WALL_UPGRADE, 1)
 	await tap_cell(cell)
 	if interaction.build.reasons != [BuildCosts.NOT_ENOUGH_STONE] or map.wall_hp(cell) != 6:
 		_fail("the underfunded upgrade was not refused")

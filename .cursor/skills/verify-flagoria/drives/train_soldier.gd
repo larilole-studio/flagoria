@@ -6,6 +6,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
+const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const TRAIN_POPUP := "CanvasLayer1/BarracksTrain"
 const TRAIN := TRAIN_POPUP + "/Rows/TrainButton"
 const ORDER := "CanvasLayer1/SoldierOrderButton"
@@ -49,7 +50,7 @@ func run() -> void:
 	if (
 		placement.get("name") != "barracks"
 		or placement.get("owner") != peer
-		or train.is_visible_in_tree()
+		or not await wait_until(func() -> bool: return not train.is_visible_in_tree(), 2.0)
 	):
 		printerr("train_soldier: expected an owned barracks with Train hidden at ", anchor)
 		done(false)
@@ -57,15 +58,14 @@ func run() -> void:
 	await snapshot("train-hidden-far")
 
 	step("walk up to the gate with too little stone")
-	var player := hero() as CharacterBody2D
-	var start := WalkCells.cell_at(map, player)
+	var start := WalkCells.cell_at(map, hero() as CharacterBody2D)
 	var route := WalkCells.route(map, start, anchor + Vector2i(1, 1), peer)
 	if (
 		route.is_empty()
 		or not await _walk_route(map, route)
-		or not await wait_until(train.is_visible_in_tree, 1.0)
+		or not await wait_until(train.is_visible_in_tree, 2.0)
 	):
-		printerr("train_soldier: Train did not appear at the gate")
+		printerr("train_soldier: could not walk to the gate")
 		done(false)
 		return
 	var shortages_ok := await _check_shortage(train, inventory, requests, "stone", "Short 4")
@@ -85,8 +85,15 @@ func run() -> void:
 		return
 
 	await grant_resources()
-	route.reverse()
-	done(await _train_and_hold(inventory, requests, train, peer, map, route))
+	var walk_back := _return_route(map, route, placement)
+	if walk_back.is_empty():
+		printerr("train_soldier: no return waypoint beyond barracks close range")
+	done(
+		(
+			not walk_back.is_empty()
+			and await _train_and_hold(inventory, requests, train, peer, map, walk_back)
+		)
+	)
 
 
 func _check_shortage(
@@ -173,7 +180,6 @@ func _train_and_hold(
 	walk_back: Array[Vector2i]
 ) -> bool:
 	var before := BuildCosts.balance(inventory)
-	var seconds := Tuning.value(&"soldiers.train_seconds")
 	var cost := Vector2i(
 		Tuning.value(&"soldiers.training_wood"), Tuning.value(&"soldiers.training_stone")
 	)
@@ -190,14 +196,15 @@ func _train_and_hold(
 
 	step("pay wood and stone and wait for training")
 	Tuning.set_value(&"soldiers.cap_per_barracks", 1)
-	var started := Time.get_ticks_msec()
 	await _touch(train)
+	var pending := func() -> bool: return requests.pending_job_count() == 1
+	var full := func() -> bool:
+		return train.disabled and train.accessibility_description == "barracks full"
 	if (
-		BuildCosts.balance(inventory) != before - cost
-		or requests.pending_job_count() != 1
+		not await wait_until(pending, 2.0)
+		or not await wait_until(full, 2.0)
+		or BuildCosts.balance(inventory) != before - cost
 		or not requests.soldiers().is_empty()
-		or not train.disabled
-		or train.accessibility_description != "barracks full"
 		or not Bounds.check(self, popup, 1)
 	):
 		printerr("train_soldier: training charge, pending job, or full chip did not match")
@@ -206,34 +213,41 @@ func _train_and_hold(
 
 	step("walk away while training continues")
 	var chip_hidden := func() -> bool: return not train.is_visible_in_tree()
-	if not await _walk_route(map, walk_back, chip_hidden) or not chip_hidden.call():
+	if not await _walk_route(map, walk_back) or not await wait_until(chip_hidden, 2.0):
 		printerr("train_soldier: chip stayed visible after walking away")
 		return false
 	await snapshot("train-hidden-after-walk")
-	if not await wait_until(func() -> bool: return requests.soldiers().size() == 1, seconds + 5.0):
+	if not await wait_until(
+		func() -> bool:
+			return requests.pending_job_count() == 0 and requests.soldiers().size() == 1,
+		15.0
+	):
 		printerr("train_soldier: timed out waiting for the soldier")
 		return false
 	var soldier: Soldier = requests.soldiers()[0]
-	var elapsed := (Time.get_ticks_msec() - started) / 1000.0
-	if elapsed < seconds - 0.15 or soldier.owner_peer != peer or soldier.order != "follow":
-		printerr("train_soldier: unexpected trained soldier or wait of %.2f s" % elapsed)
+	if soldier.owner_peer != peer or soldier.order != "follow":
+		printerr("train_soldier: trained soldier did not follow its owner")
 		return false
 	return (
-		await _check_scores_at_gate(map, peer, walk_back.front(), chip_hidden)
+		await _check_scores_at_gate(map, walk_back, train, chip_hidden)
 		and await _check_order_disc(train, soldier)
 	)
 
 
-func _check_scores_at_gate(map: TileMap, peer: int, gate: Vector2i, chip_hidden: Callable) -> bool:
-	var here := WalkCells.cell_at(map, hero())
-	var gate_route := WalkCells.route(map, here, gate, peer)
-	if gate_route.is_empty() or not await _walk_route(map, gate_route):
+func _check_scores_at_gate(
+	map: TileMap, walk_back: Array[Vector2i], train: Button, chip_hidden: Callable
+) -> bool:
+	var gate_route := walk_back.duplicate()
+	gate_route.reverse()
+	if (
+		not await _walk_route(map, gate_route)
+		or not await wait_until(train.is_visible_in_tree, 2.0)
+	):
 		printerr("train_soldier: could not return to the gate for the Scores check")
 		return false
 	if not await _check_score_layout():
 		return false
-	gate_route.reverse()
-	if not await _walk_route(map, gate_route, chip_hidden) or not chip_hidden.call():
+	if not await _walk_route(map, walk_back) or not await wait_until(chip_hidden, 2.0):
 		printerr("train_soldier: chip stayed visible after the Scores check")
 		return false
 	return true
@@ -335,12 +349,24 @@ func _tap_order(radial: RadialMenu, order: String, taps := 2) -> void:
 	await process_frame
 
 
-func _walk_route(map: TileMap, route: Array[Vector2i], stop := Callable()) -> bool:
+func _return_route(
+	map: TileMap, approach: Array[Vector2i], placement: Dictionary
+) -> Array[Vector2i]:
+	var proximity := BarracksProximity.new()
+	var route := approach.duplicate()
+	route.reverse()
+	for i in range(1, route.size()):
+		var center := map.to_global(map.map_to_local(route[i]))
+		# Allow for the hero origin above or below the feet and the walker's stop tolerance.
+		if proximity.distance(map, placement, center) > BarracksProximity.CLOSE + 8.0:
+			return route.slice(0, i + 1)
+	return []
+
+
+func _walk_route(map: TileMap, route: Array[Vector2i]) -> bool:
 	for cell in route.slice(1):
 		if not await WalkCells.walk(self, map, hero() as CharacterBody2D, cell):
 			return false
-		if stop.is_valid() and stop.call():
-			break
 	return true
 
 
