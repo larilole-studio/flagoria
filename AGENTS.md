@@ -21,9 +21,9 @@ only processes this run started using their recorded PIDs. Never use
 `pkill` or `killall`. Store committed verification evidence only on the
 orphan `pr-evidence` branch.
 
-The maintainer approves merges, releases, tags, deployments, secret and
-permission changes, and destructive Git actions. Passing checks or receiving
-advice grants no authority for these actions. Keep open PR history intact.
+Follow the merge policy under Human in the loop. The maintainer approves
+releases, tags, deployments, secret and permission changes, and destructive
+Git actions. Keep open PR history intact.
 Open issues and pull requests and comment within the assigned scope.
 
 ## Working style (pstack)
@@ -90,7 +90,8 @@ Do not automatically rewrite historical issues to match this format.
 ## Issue triage labels
 
 Use the task issue form's triage fields when filing through another route.
-The routing labels from `tools/issue_triage.py` do not grant approval.
+The routing labels from `tools/issue_triage.py` identify work for the workflow
+under Human in the loop.
 
 ## Other house rules
 
@@ -105,8 +106,8 @@ The routing labels from `tools/issue_triage.py` do not grant approval.
 - Where code goes: [docs/architecture.md](docs/architecture.md) maps every script to its module and its target folder, and says where new scripts, data, tests and tools go.
 - Agent context budget (deterministic): start from `.cursor/skills/verify-flagoria/brief.template.md`, fill only its fields, and keep the brief under the caps enforced by `python3 tools/agent_budget.py check-brief FILE`. Before Ready, write a receipt and run `python3 tools/agent_budget.py check-receipt FILE --brief BRIEF`. PR bodies must keep the `Verify: once` and `Drive: …` lines; `tools/pr_hygiene.py` fails without them. Never `find`/`curl` Godot mid-task; run `./tools/ensure_godot.sh` once if doctor says it is missing.
 - Every new player-facing mechanic (a new choppable, a tower, a wall type, a city rule) adds its feature file `.cursor/skills/verify-flagoria/features/<feature>.md` and its index line in `features/README.md` in the same pull request. It also adds a drive under `.cursor/skills/verify-flagoria/drives/` when a player can reach the feature in a running game. Before each checkpoint in #253's gate, a verification maintenance pass checks the skill against the game. The rule and the pass are described in [docs/architecture.md](docs/architecture.md#rules).
-- Before a pull request is Ready: run that feature's drive locally under xvfb (`./.cursor/skills/verify-flagoria/bin/launch.sh drives/<name>.gd --display`, using the feature file's `Drive:` line), compare the screenshots to the screens the feature file promises, fix mismatches, and attach the screenshots on the pull request (or point at the CI `drive-screenshots` artifact). Pull requests that are not player-facing skip the drive and say so under Feature file. Record the one-pass Verify/Drive receipt lines in the PR body.
-- Merges require these four checks to pass on the current pull request head: `Load project and parse scripts`, `Privacy and size check`, `Netcode stress`, and `Gameplay drives`. The Netcode stress check runs the dedicated session smoke. Review threads must be resolved. Gameplay pull requests also require the contributor's own feature drive run and reviewed screenshot evidence, as described above. These requirements do not replace the approval rules under Human in the loop.
+- Before a pull request is Ready: run that feature's drive locally under xvfb (`./.cursor/skills/verify-flagoria/bin/launch.sh drives/<name>.gd --display`, using the feature file's `Drive:` line), compare the screenshots to the screens the feature file promises, fix mismatches, and attach the screenshots on the pull request (or point at the CI `drive-screenshots` artifact). For visual or gameplay issues labeled `needs-screenshot`, embed screenshot evidence in the PR body itself. Pull requests that are not player-facing skip the drive and say so under Feature file. Record the one-pass Verify/Drive receipt lines in the PR body.
+- Require green checks on the current pull request head and resolve review threads before merging. The off-chat workflow requires `Load project and parse scripts`, `Privacy and size check`, `Netcode stress`, `Gameplay drives`, and `Screenshot evidence`. The Netcode stress check runs the dedicated session smoke. `Screenshot evidence` enforces the PR-body requirement for `needs-screenshot`. Gameplay pull requests also require a local feature drive and reviewed screenshots as described above.
 - Resource amounts next to a player action are icon-first. Build and upgrade prices, production rates, trader offers, construction and demolish prompts, training costs, and the shortage or result lines beside those actions show the game's pixel-art resource icons (`RoundHudStyle.texture("log")` for wood and `RoundHudStyle.texture("stone")` for stone, the same stickers as the resource HUD) plus digits. Do not write resource words such as "wood" or "stone" in those labels, and do not use a system emoji font. Compact forms such as icon-plus-digits for a price and icon-plus-`+1/min` for a rate are the default. Accessibility names may still use words. Tuning field names, code identifiers, and flavor text that is not next to an action are out of scope.
 - Only in-world popups anchored to game objects use the shared anchored tooltip (Style C): a bubble with inset padding, a tail aimed at the target, and viewport clamping that flips the side or tail near edges. Action buttons stay fully inside both the popup and the viewport at 1920×1080, 2400×1080, 960×540, and portrait 1080×1920. Do not add new full-width flush panels for world-floating menus. Every object-anchored popup must be covered by the popup button-bounds check. Can't-afford actions stay visible and dimmed. Resource amounts on those popups follow the icon-first rule above. See [In-world popups](docs/world-popups.md). Game and system menus (Pause, Settings submenus, quit confirmation, main menu, Worlds, Admin panels, and Tuning) keep their pre-rollout styling and must never use the white Style C card. Map-targeting modes use screen-edge strips for instructions, costs and refusals, including long-press hints. Keep the map target clear and keep Cancel, Rotate, Place and Position reachable. HUD chrome and radials are out of scope.
 - Roadmap and epic trackers follow [docs/issue-trackers.md](docs/issue-trackers.md).
@@ -144,7 +145,16 @@ import-only change must stay in its own PR.
 
 ## Human in the loop
 
-Use the maintainer’s pipeline for merges. Follow the required checks and
-review rules under Other house rules.
+Once native auto-merge is enabled and all five checks above are required in
+branch protection, off-chat automation picks up small, focused `ready` issues
+filed by the maintainer account configured in `tools/issue_triage.py`. Use a
+same-repository branch targeting main and link the issue in the pull request.
+Eligible pull requests land through native GitHub squash auto-merge after all
+required checks pass on the current head and review threads are resolved.
 
-- If a task or pull request conflicts with an earlier design decision or repository rule, name that decision or rule in a pull request comment and apply `needs-decision`. Wait for a maintainer to explicitly approve or waive the conflict before merging. Passing checks do not waive it.
+Use the maintainer’s merge pipeline for other pull requests. Significant
+decisions, architectural or design calls, and `needs-decision` items require
+explicit maintainer review and sign-off before merge. If a task conflicts with
+an earlier design decision or repository rule, name the conflict in a pull
+request comment, apply `needs-decision`, and wait for explicit approval or a
+waiver.
