@@ -72,9 +72,6 @@ func run() -> void:
 		done(false)
 		return
 	var shortages_ok := await _check_shortage(train, inventory, requests, "stone", "Short 4")
-	if not shortages_ok or not await _check_dismissal(map, anchor):
-		done(false)
-		return
 	inventory.spend(Inventory.WOOD, 13)
 	shortages_ok = (
 		await _check_shortage(train, inventory, requests, "both", "Short 1 + 4") and shortages_ok
@@ -83,7 +80,7 @@ func run() -> void:
 	shortages_ok = (
 		await _check_shortage(train, inventory, requests, "wood", "Short 1") and shortages_ok
 	)
-	if not shortages_ok:
+	if not shortages_ok or not await _check_dismissal(map, anchor):
 		done(false)
 		return
 
