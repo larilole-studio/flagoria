@@ -33,7 +33,6 @@ const MAX_BLOCK_TABLES := 4096
 
 ## Sprouted cell -> its tree atlas (sprout_tile).
 var _sprouts: Dictionary = {}
-var _rng := RandomNumberGenerator.new()
 var _map: _WorldMap
 ## Runs the passes of due over the calls (#361).
 var passes: SproutScheduler
@@ -386,8 +385,8 @@ func _generated_tree(cell: Vector2i, p: Array, stump: bool) -> bool:
 
 func candidates(window: Rect2i) -> Dictionary:
 	## Biome id -> every cell in `window` where a tree may sprout now
-	## (can_sprout), in row order. sprout_pass looks only at sprout spots,
-	## until it has enough (_pick_free); this full list is for checks.
+	## (can_sprout), in row order. A pass looks only at sprout spots until
+	## it has enough; this full list is for checks.
 	var blocked := blocked_cells()
 	var out := {}
 	for y in range(window.position.y, window.end.y):
@@ -403,57 +402,40 @@ func candidates(window: Rect2i) -> Dictionary:
 
 func sprout_pass(window: Rect2i, chance: float, blocked: Variant = null) -> Array[Vector2i]:
 	## For each tree `window` is missing (deficits), sprout one with
-	## probability `chance` on a random free cell of that biome (_pick_free,
-	## with `blocked`, blocked_cells when null). Returns the cells that
-	## sprouted.
-	var out: Array[Vector2i] = []
-	var want := _roll(deficits(window), chance)
-	if want.is_empty():
-		return out
-	for cell in _pick_free(window, want, blocked_cells() if blocked == null else blocked):
-		if add(cell):
-			out.append(cell)
-	return out
+	## probability `chance` on a random free cell of that biome. Returns
+	## the cells that sprouted.
+	return passes.run_window(window, chance, blocked)
 
 
-func _roll(missing: Dictionary, chance: float) -> Dictionary:
-	## Biome id -> how many of its `missing` trees sprout, each with `chance`.
+func _roll(missing: Dictionary, chance: float, rng: RandomNumberGenerator) -> Dictionary:
+	## In biome id order, how many of its `missing` trees sprout, each with `chance`.
 	var want := {}
-	for b in missing:
+	var biomes := missing.keys()
+	biomes.sort()
+	for b in biomes:
 		var n := 0
 		for i in missing[b]:
-			if _rng.randf() < chance:
+			if rng.randf() < chance:
 				n += 1
 		if n > 0:
 			want[b] = n
 	return want
 
 
-func _pick_free(window: Rect2i, want: Dictionary, blocked: Dictionary) -> Array[Vector2i]:
-	## Up to want[b] cells of each biome b in `window` where a tree may
-	## sprout (can_sprout), looked for in a random order until every want is
-	## met: the squares `window` overlaps in a random order (_pick_in each).
-	## `want` is used up.
-	var out: Array[Vector2i] = []
-	var order := _squares(window)
-	order.shuffle()
-	for square in order:
-		if want.is_empty():
-			break
-		out.append_array(_pick_in(square, window, want, blocked))
-	return out
-
-
 func _pick_in(
-	square: Vector2i, window: Rect2i, want: Dictionary, blocked: Dictionary
+	square: Vector2i,
+	window: Rect2i,
+	want: Dictionary,
+	blocked: Dictionary,
+	rng: RandomNumberGenerator
 ) -> Array[Vector2i]:
-	## _pick_free in one square: the sprout spots of each wanted biome
+	## The sprout spots of each wanted biome in one square
 	## (_block_table) in `window` and _free_now, from a random one on.
 	var out: Array[Vector2i] = []
 	var spots: Dictionary = _block_table(square)[2]
 	for b in want.keys():
 		var list: PackedByteArray = spots.get(b, PackedByteArray())
-		var from := _rng.randi_range(0, list.size() - 1) if not list.is_empty() else 0
+		var from := rng.randi_range(0, list.size() - 1) if not list.is_empty() else 0
 		for k in list.size():
 			var local: int = list[(from + k) % list.size()]
 			var cell := square * BLOCK + Vector2i(local % BLOCK, local / BLOCK)

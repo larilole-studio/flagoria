@@ -1,16 +1,16 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Sample drive: start a game, walk right for 30 frames, check the hero moved.
-## Start it with `bin/launch.sh drives/smoke.gd`.
+## launch: --seed 49
+## Pass --seed 0 to exercise a random map.
 
 const WALK_FRAMES := 30
-## Moved at least this far, in px. On a random map the hero may meet a tree or
-## water a few px to the right, so this only tells walking from standing still.
 const MIN_MOVED := 1.0
 
 
 func run() -> void:
 	if not await start_game():
 		return
+	print("VERIFY_MAP ", JSON.stringify(current_scene.world_params.to_dict()))
 	var start := hero().position
 	await snapshot("start")
 	step("walk")
