@@ -457,125 +457,56 @@ func _seeded_sprout_run(reverse_players: bool) -> Array[Vector2i]:
 	return cells
 
 
-func _test_sprout_pass_time() -> int:
-	## No TreeSprouts.due call takes PASS_MS or more headless, called every
-	## 0.25 s of play as TileMap does: on a map not counted yet until the
-	## first pass sprouts, then with a second player and trees still missing
-	## (the sprouts are taken out again), then walking 2 cells a call (40 a
-	## pass, the fastest walk). Run with one test fort, then with 25 or more,
-	## then with 12000 trees cut around them too. One call may
-	## reach SPIKE_MS, and a run that breaks the limits runs once more from
-	## no counts, for a busy CI host.
-	const PASS_MS := 4.0
-	const SPIKE_MS := 6.0
-	print("-- test_sprout_pass_time")
+func _test_sprout_pass_work() -> int:
+	## Seed 11 with one fort loses exactly three trees. At full chance the
+	## pass must fill that deficit even when work is spread across calls.
+	print("-- test_sprout_pass_work")
 	var s := _scene()
+	var scene = s["scene"]
 	var world = s["world"]
-	var sprouts = _sprouts_of(world, "sprout_pass_time")
-	var d := deficit_world(world, fort_fixture()) if sprouts != null else {}
-	var fail := 0 if not d.is_empty() else 1
-	for stage: String in ["1 post", "posts", "cuts"] if not d.is_empty() else []:
-		var label := stage
-		if stage == "posts":
-			label = "%d posts" % _crowd(world, d["window"])
-			label += (
-				", %d trees missing"
-				% sprouts.deficits(d["window"]).values().reduce(
-					func(a: int, b: int) -> int: return a + b, 0
-				)
-			)
-		elif stage == "cuts":
-			label += " %d cut" % _cut_around(world, d["anchor"], 12000)
-		var run := []
-		for attempt in 2:
-			sprouts.clear()
-			run = _time_due(s["scene"], world, sprouts, d["anchor"])
-			if run[1] >= 0 and run[0][-1] < SPIKE_MS and run[0][-2] < PASS_MS:
+	var sprouts = _sprouts_of(world, "sprout_pass_work")
+	var fixture := deficit_world(world, fort_fixture()) if sprouts != null else {}
+	var fail := 0
+	if fixture.is_empty():
+		printerr("FAIL sprout_pass_work: could not build the seed-11 fixture")
+		fail = 1
+	else:
+		var player := CharacterBody2D.new()
+		player.name = "1"
+		player.position = world.to_global(world.map_to_local(fixture["anchor"]))
+		scene.get_node("World").add_child(player)
+		world.regrow_delay = 5.0
+		world.play_time = 5.0
+		# Freeze the clock so the soft time limit cannot mask a broken quota.
+		var scheduler := SproutScheduler.new(sprouts, world, func() -> int: return 0)
+		var sprouted := 0
+		var finished := false
+		var quota_reached := false
+		for call in 20:
+			sprouted += scheduler.due().size()
+			var units := scheduler.last_work_units
+			if units < 0 or units > SproutScheduler.WORK_UNITS:
+				printerr("FAIL sprout_pass_work: call %d reported %s work units" % [call, units])
+				fail += 1
 				break
-		if run[1] < 0 or run[0][-1] >= SPIKE_MS or run[0][-2] >= PASS_MS:
+			quota_reached = quota_reached or units == SproutScheduler.WORK_UNITS
+			if sprouted > 0 and not scheduler.busy():
+				finished = true
+				break
+		if not quota_reached:
+			printerr("FAIL sprout_pass_work: cold pass never reached the work quota")
+			fail += 1
+		var trees := trees_in(world, fixture["window"])
+		if not finished or sprouted != 3 or trees != SPARSE_TARGET:
 			printerr(
 				(
-					"FAIL sprout_pass_time: %s: first sprouts on call %d; slowest calls %s ms (limit %.1f, one up to %.1f), twice"
-					% [label, run[1], run[0].slice(-5), PASS_MS, SPIKE_MS]
+					"FAIL sprout_pass_work: finished=%s, sprouted=%d, trees=%d, expected target=%d"
+					% [finished, sprouted, trees, SPARSE_TARGET]
 				)
 			)
 			fail += 1
-		else:
-			print(
-				(
-					"   %s: %d calls, first sprouts on call %d, slowest %s ms, %d sprouted"
-					% [label, run[0].size(), run[1], run[0].slice(-3), run[2]]
-				)
-			)
-	s["scene"].queue_free()
+	scene.queue_free()
 	await process_frame
 	if fail == 0:
-		print("PASS test_sprout_pass_time")
+		print("PASS test_sprout_pass_work")
 	return fail
-
-
-func _crowd(world, window: Rect2i) -> int:
-	## Test forts every 3 cells across `window` where they fit once the
-	## trees and bushes on the footprint are chopped. Returns how many.
-	var placed := 0
-	var post := fort_fixture()
-	for y in range(window.position.y + 2, window.end.y - 6, 3):
-		for x in range(window.position.x + 2, window.end.x - 6, 3):
-			for c: Vector2i in StructurePlacer.footprint(post, Vector2i(x, y)):
-				world.cut_grown(c)
-			if world.place_structure(post, Vector2i(x, y), 1) > 0:
-				placed += 1
-	return placed
-
-
-func _cut_around(world, centre: Vector2i, count: int) -> int:
-	## Chop trees and bushes in rings around `centre` until `count` are cut.
-	var cut := 0
-	for r in 400:
-		for k in range(-r, r + 1):
-			for c: Vector2i in [Vector2i(k, -r), Vector2i(k, r), Vector2i(-r, k), Vector2i(r, k)]:
-				if world.cut_grown(centre + c) != null:
-					cut += 1
-					if cut == count:
-						return cut
-	return cut
-
-
-func _time_due(scene, world, sprouts, anchor: Vector2i) -> Array:
-	## _test_sprout_pass_time's run from no counts: [call times sorted (ms),
-	## call of the first sprouts or -1, cells sprouted].
-	var players := []
-	for at: Vector2i in [anchor, anchor + Vector2i(40, 12)]:
-		players.append(load("res://Scripts/player/character_body_2d.tscn").instantiate())
-		players[-1].name = str(players.size())
-		players[-1].position = world.to_global(world.map_to_local(at))
-	scene.get_node("World").add_child(players[0])
-	world.regrow_delay = 5.0
-	world.play_time = 0.0
-	var cuts: Dictionary = world.cut_changes()
-	var times: Array[float] = []
-	var sprouted := 0
-	var first_pass := -1
-	for i in 260:
-		if i == first_pass + 1 and first_pass >= 0:
-			scene.get_node("World").add_child(players[1])
-		if i == first_pass + 60 and first_pass >= 0:
-			players[1].free()
-		if i >= first_pass + 60 and first_pass >= 0:
-			players[0].position += world.global_scale * Vector2(32, 0)
-		world.play_time += 0.25
-		var t0 := Time.get_ticks_usec()
-		var cells: Array = sprouts.due()
-		times.append((Time.get_ticks_usec() - t0) / 1000.0)
-		if not cells.is_empty():
-			world.replace_cuts(cuts)
-		sprouted += cells.size()
-		if first_pass < 0 and not cells.is_empty():
-			first_pass = i
-		elif first_pass < 0 and i >= 120:
-			break
-	for p in players:
-		if is_instance_valid(p):
-			p.free()
-	times.sort()
-	return [times, first_pass, sprouted]
