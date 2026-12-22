@@ -3,9 +3,24 @@ extends RefCounted
 ## Assemble live world changes and restore them before the host admits peers.
 
 
+static func server_port_from_args(args: PackedStringArray, default_port: int) -> int:
+	## Port for `-- --server [--port N]`, 0 without --server, -1 for a bad port.
+	if not args.has("--server"):
+		return 0
+	var port_text := str(default_port)
+	for i in args.size():
+		if args[i] == "--port":
+			port_text = args[i + 1] if i + 1 < args.size() else ""
+		elif args[i].begins_with("--port="):
+			port_text = args[i].trim_prefix("--port=")
+	if not port_text.is_valid_int() or port_text.to_int() < 1 or port_text.to_int() > 65535:
+		return -1
+	return port_text.to_int()
+
+
 static func load_server_input(args: PackedStringArray) -> Dictionary:
 	## Map params for `--params <file>` or `--params=<file>`, a map save
-	## (MapSave). {"params": MapGenParams, or null without --params, "error"}.
+	## (MapSave). Only startup without an input file marks a fresh world.
 	var path := ""
 	for i in args.size():
 		if args[i] == "--params":
@@ -17,7 +32,7 @@ static func load_server_input(args: PackedStringArray) -> Dictionary:
 			if path == "":
 				return {"params": null, "error": "--params needs a map save file"}
 	if path == "":
-		return {"params": null, "error": ""}
+		return {"params": null, "error": "", "fresh_world": true}
 	var loaded := MapSave.load_world(path)
 	var world: WorldSave = loaded["world"]
 	return {
