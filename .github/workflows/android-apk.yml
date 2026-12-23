@@ -2,6 +2,8 @@ name: android-apk
 
 on:
   workflow_dispatch:
+  issues:
+    types: [closed]
   milestone:
     types: [closed]
   pull_request:
@@ -15,11 +17,7 @@ on:
       - export_presets.cfg
 
 permissions:
-  contents: write
-
-concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  contents: read
 
 env:
   GODOT_VERSION: 4.7.2
@@ -27,11 +25,54 @@ env:
   ANDROID_PLATFORM: android-35
 
 jobs:
+  close-milestone:
+    if: >-
+      github.event_name == 'issues' &&
+      github.repository == 'larilole-studio/flagoria' &&
+      github.actor == 'peterdays' &&
+      github.event.issue.state_reason == 'completed' &&
+      github.event.issue.user.login == 'peterdays' &&
+      github.event.issue.milestone != null &&
+      github.event.issue.milestone.state == 'open' &&
+      github.event.issue.milestone.open_issues == 0 &&
+      github.event.issue.milestone.closed_issues > 0
+    runs-on: ubuntu-latest
+    concurrency:
+      group: android-apk-close-milestone-${{ github.event.issue.milestone.number }}
+      cancel-in-progress: false
+    permissions:
+      issues: write
+    outputs:
+      closed: ${{ steps.close.outputs.closed }}
+    steps:
+      - name: Close completed milestone
+        id: close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MILESTONE_NUMBER: ${{ github.event.issue.milestone.number }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/milestones/$MILESTONE_NUMBER"
+          eligible=$(gh api "$endpoint" --jq '.state == "open" and .open_issues == 0 and .closed_issues > 0')
+          if [ "$eligible" = true ]; then
+            gh api -X PATCH "$endpoint" -f state=closed --silent
+            echo "closed=true" >> "$GITHUB_OUTPUT"
+          fi
+
   apk:
+    needs: close-milestone
+    if: ${{ !cancelled() && (github.event_name != 'issues' || needs.close-milestone.outputs.closed == 'true') }}
+    permissions:
+      contents: write
+    concurrency:
+      group: android-apk-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     name: Export Android debug APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ (github.event_name == 'issues' || github.event_name == 'milestone') && 'main' || '' }}
 
       - uses: ./.github/actions/android-apk-prelude
         with:
@@ -124,22 +165,23 @@ jobs:
         run: |
           set -euo pipefail
           tag="$RELEASE_TAG"
-          short="${GITHUB_SHA::7}"
+          commit=$(git rev-parse HEAD)
+          short="${commit::7}"
           apk="Builds/android/flagoria-${tag}-${short}.apk"
           cp Builds/android/flagoria-debug.apk "$apk"
           repo_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].number // empty' || true)
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/pulls" --jq '.[0].number // empty' || true)
           {
-            echo "Android debug build \`$tag\` of commit [\`$short\`]($repo_url/commit/$GITHUB_SHA)."
+            echo "Android debug build \`$tag\` of commit [\`$short\`]($repo_url/commit/$commit)."
             if [ -n "$pr" ]; then
               echo
               echo "Source pull request: #$pr"
             fi
             echo
-            echo "Test build signed with the project's stable test key. Install instructions: [docs/android-apk.md]($repo_url/blob/$GITHUB_SHA/docs/android-apk.md)."
+            echo "Test build signed with the project's stable test key. Install instructions: [docs/android-apk.md]($repo_url/blob/$commit/docs/android-apk.md)."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" "$apk" \
             --prerelease \
-            --target "$GITHUB_SHA" \
+            --target "$commit" \
             --title "$tag" \
             --notes-file "$RUNNER_TEMP/notes.md"
