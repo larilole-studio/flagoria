@@ -3,7 +3,7 @@ extends RefCounted
 
 const SITE_RADIUS_SQUARED := 24 * 24
 const HOME := Vector2i(0, -1)
-const GATE := Vector2i(-3, 119)
+const GATE := Vector2i(-106, 39)
 const OUTSIDE := GATE + Vector2i.DOWN
 
 

@@ -30,8 +30,13 @@ func _host(main: Node) -> void:
 	if foundation:
 		var placement := Fixture.nearest_foundation(map)
 		site = {} if placement.is_empty() else {"castle": placement.anchor, "foundation": true}
-	if site.is_empty() or _owner(map, site.castle) != 0:
-		write_result({"error": "neutral ruin missing from fresh host"}, true)
+	var expected := "castle_foundation" if foundation else "castle"
+	if (
+		site.is_empty()
+		or _owner(map, site.castle) != 0
+		or map.structure_placement_at(site.castle).get("name") != expected
+	):
+		write_result({"error": "expected neutral ruin variant missing from fresh host"}, true)
 		return
 	if group:
 		main.add_player(1)
