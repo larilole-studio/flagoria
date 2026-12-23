@@ -237,7 +237,8 @@ func can_place(
 	anchor_cell: Vector2i,
 	quarter_turns: int = 0,
 	from_host := false,
-	actors := true
+	actors := true,
+	replacing := 0
 ) -> Array[String]:
 	## Why `structure` cannot go with its anchor on `anchor_cell`; empty when
 	## it can. Each reason appears once, in the order of the constants above.
@@ -270,7 +271,8 @@ func can_place(
 			found[BUSH] = true
 		if _outside_world(cell):
 			found[OUT_OF_MAP] = true
-		if _cells.has(cell) or _map.has_wall(cell):
+		var occupant := placement_at(cell)
+		if (occupant != 0 and occupant != replacing) or _map.has_wall(cell):
 			found[OVERLAPS_STRUCTURE] = true
 		if actors and WorldCellQueries.overlaps_player(_map, players, cell):
 			found[OVERLAPS_PLAYER] = true
@@ -313,40 +315,26 @@ func place_from_host(
 	return _write(structure, anchor_cell, owner, quarter_turns, placement_id, publish)
 
 
+func finish_foundation(id: int, owner: int, castle: Structure) -> bool:
+	## Replace geometry and metadata under the same saved and replicated identity.
+	var entry: Dictionary = _placed.get(id, {})
+	if (
+		castle == null
+		or entry.get("name") != BuildCosts.CASTLE_FOUNDATION
+		or entry.get("owner") != owner
+		or not remove(id, false)
+	):
+		return false
+	_write(castle, entry.anchor, owner, entry.get("rotation", 0), id)
+	return true
+
+
 func to_sync(include_identity := false) -> Array:
 	return StructureSaves.sync_rows(_placed, include_identity)
 
 
 func replace_from_host(list: Array) -> int:
-	## Restore authoritative join or save rows before chunks draw.
-	clear()
-	for entry in list:
-		if (
-			not entry is Array
-			or entry.size() < 3
-			or not entry[0] is String
-			or not entry[1] is int
-			or not entry[2] is Vector2i
-		):
-			continue
-		entry = StructureSaves.normalize_tower_row(entry)
-		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
-		var structure := load_named(entry[0])
-		if structure != null:
-			var id := int(entry[4]) if entry.size() >= 5 else 0
-			var placed_id := _write(structure, entry[2], entry[1], turns, id)
-			if entry.size() >= 6 and entry[5] == true:
-				mark_start_castle(placed_id, int(entry[8]) if entry.size() >= 9 else 0)
-			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
-				var hp := int(entry[6])
-				if hp > 0 or (hp == 0 and _placed[placed_id].get("start_castle", false)):
-					if (
-						entry.size() < 8
-						or entry[7] == null
-						or not set_upgrade_level(placed_id, int(entry[7]), hp)
-					):
-						set_building_hp(placed_id, hp)
-	return _placed.size()
+	return StructureSaves.apply_sync_rows(self, list)
 
 
 static func load_named(structure_name: String) -> Structure:
@@ -484,7 +472,12 @@ func set_owner(id: int, owner: int, publish := true) -> void:
 
 
 static func footprint(structure: Structure, anchor_cell: Vector2i) -> Dictionary:
-	var reserve_all := [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL, BuildCosts.BARRACKS]
+	var reserve_all := [
+		MineProduction.STRUCTURE_NAME,
+		BuildCosts.SAWMILL,
+		BuildCosts.BARRACKS,
+		BuildCosts.CASTLE_FOUNDATION
+	]
 	return structure.footprint_at(anchor_cell, structure.name in reserve_all)
 
 

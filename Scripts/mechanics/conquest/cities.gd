@@ -102,6 +102,8 @@ func rebuild() -> bool:
 	for id: int in towers:
 		var seeds: Array = towers[id]
 		var placement: Dictionary = _map._structures.placement_details(id)
+		if placement["name"] == BuildCosts.CASTLE_FOUNDATION:
+			continue
 		if placement["name"] == "castle":
 			# The capture point is on the boundary. Flood from behind the gate
 			# so the enclosed plot keeps contributing land score.
@@ -224,8 +226,13 @@ func _geometry_stamp() -> int:
 	var placed: Dictionary = _map.placed_structures()
 	h = (h + placed.size() * 99991) & 0x7fffffff
 	for id in placed:
-		var a: Vector2i = placed[id]["anchor"]
-		h = ((h * 17) + id * 101 + a.x * 13 + a.y + int(placed[id]["owner"]) * 7919) & 0x7fffffff
+		var placement: Dictionary = placed[id]
+		var a: Vector2i = placement.anchor
+		var kind_hash := hash(placement.name)
+		h = (
+			((h * 17) + id * 101 + a.x * 13 + a.y + int(placement.owner) * 7919 + kind_hash)
+			& 0x7fffffff
+		)
 	return h
 
 

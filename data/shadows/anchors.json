@@ -2,6 +2,7 @@
   "structures": {
     "barracks": "BARRACKS_0_1",
     "castle": "art/structures/castle_a_neutral.png",
+    "castle_foundation": null,
     "mine": "art/structures/mine_cart_sheet.png",
     "sawmill": "art/structures/sawmill_sheet.png",
     "tower_wood": "art/structures/tower_neutral.png"
@@ -10,6 +11,7 @@
     "art/structures/castle_a_blue.png": {"row": 126},
     "art/structures/castle_a_neutral.png": {"row": 126},
     "art/structures/castle_a_red.png": {"row": 126},
+    "art/structures/castle_foundation.png": null,
     "art/structures/mine_cart_sheet.png": {"row": 31, "crop": [576, 0, 48, 32]},
     "art/structures/sawmill_sheet.png": {"row": 31, "crop": [0, 0, 48, 32]},
     "art/structures/tower_blue.png": {"row": 60},

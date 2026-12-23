@@ -1,6 +1,7 @@
-[gd_scene load_steps=49 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=51 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://Scripts/ui/production_upgrade_popup.gd" id="730_production_popup"]
+[ext_resource type="Script" path="res://Scripts/ui/foundation_finish_popup.gd" id="1220_foundation_popup"]
 
 [ext_resource type="Script" path="res://flagoria_main.gd" id="1_p55uv"]
 [ext_resource type="Script" path="res://addons/virtual_joystick/scripts/virtual_joystick.gd" id="2_54anv"]
@@ -33,6 +34,7 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/run/run_control.gd" id="19_run"]
 [ext_resource type="Script" path="res://Scripts/ui/hud_tool_row.gd" id="20_hud_row"]
 [ext_resource type="Script" path="res://Scripts/ui/soldier_controls.gd" id="20_soldier_controls"]
+[ext_resource type="Script" path="res://Scripts/mechanics/building/foundation_requests.gd" id="foundation_requests"]
 [ext_resource type="Script" path="res://Scripts/mechanics/building/structure_requests.gd" id="21_requests"]
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/land_score.gd" id="22_land"]
 [ext_resource type="Script" path="res://Scripts/mechanics/defense/tower_guns.gd" id="23_tower_guns"]
@@ -182,6 +184,9 @@ script = ExtResource("20_soldier_controls")
 [node name="ProductionUpgradePopup" type="Node" parent="CanvasLayer1"]
 script = ExtResource("730_production_popup")
 
+[node name="FoundationFinishPopup" type="Node" parent="CanvasLayer1"]
+script = ExtResource("1220_foundation_popup")
+
 [node name="BuildingAlerts" type="Control" parent="CanvasLayer1"]
 mouse_filter = 2
 texture_filter = 1
@@ -270,6 +275,9 @@ interaction = NodePath("../Interaction")
 inventory = NodePath("../../Inventory")
 cities = NodePath("../Cities")
 world = NodePath("..")
+
+[node name="FoundationRequests" type="Node" parent="World"]
+script = ExtResource("foundation_requests")
 
 [node name="TowerCapture" type="Node2D" parent="World"]
 script = ExtResource("16_tower_capture")
