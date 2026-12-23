@@ -38,10 +38,11 @@ func tick() -> int:
 	if map == null or points == null or map._structures == null:
 		return 0
 	var paid := 0
-	var owners: Dictionary = map._structures.placements()
+	var placements: Dictionary = map._structures.placements()
 	for id: int in map._structures.towers():
-		var owner: int = owners.get(id, {}).get("owner", 0)
-		if owner <= 0:
+		var entry: Dictionary = placements.get(id, {})
+		var owner: int = entry.get("owner", 0)
+		if owner <= 0 or entry.get("name") == BuildCosts.CASTLE_FOUNDATION:
 			continue
 		if points.award(owner, Points.FLAGS_HELD_POINTS, "flags_held"):
 			paid += 1

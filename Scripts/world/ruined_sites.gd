@@ -25,7 +25,7 @@ func clear() -> void:
 
 func register(tier: String, anchor: Vector2i, towers: Array, walls: Array, gate: Variant) -> bool:
 	var id := WorldSave.cell_key(anchor)
-	var castle := _neutral_building(anchor, "castle")
+	var castle := _neutral_castle(anchor, tier)
 	if castle == 0 or _by_piece.has(castle) or tier not in ["early", "abandoned"]:
 		return false
 	if towers.size() > (2 if tier == "abandoned" else 1) or walls.size() > 68:
@@ -159,7 +159,7 @@ func apply_claim(batch: Dictionary) -> bool:
 
 func _claim_batch(id: String, owner: int) -> Dictionary:
 	var site: Dictionary = _sites[id]
-	if _neutral_building(site.anchor, "castle") != site.castle:
+	if _neutral_castle(site.anchor, site.tier) != site.castle:
 		return {}
 	var placements := [site.castle]
 	for member: int in site.towers:
@@ -191,7 +191,14 @@ func _drop(id: String) -> void:
 	_sites.erase(id)
 
 
-func _neutral_building(anchor: Vector2i, blueprint: String) -> int:
+func _neutral_castle(anchor: Vector2i, tier: String) -> int:
+	var id := _neutral_building(anchor, BuildCosts.CASTLE)
+	if id == 0 and tier == "early":
+		return _neutral_building(anchor, BuildCosts.CASTLE_FOUNDATION)
+	return id
+
+
+func _neutral_building(anchor: Vector2i, blueprint: StringName) -> int:
 	var row: Dictionary = _map.structure_placement_at(anchor)
 	if (
 		row.get("anchor") != anchor

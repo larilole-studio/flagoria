@@ -8,6 +8,7 @@ const AttachmentLayout := preload(
 const CASTLE_BLUE := "res://art/structures/castle_a_blue.png"
 const CASTLE_RED := "res://art/structures/castle_a_red.png"
 const CASTLE_NEUTRAL := "res://art/structures/castle_a_neutral.png"
+const FOUNDATION := preload("res://art/structures/castle_foundation.png")
 const CASTLE_ELEVATION := Vector2(0, 48)
 const CASTLE_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)
@@ -59,6 +60,12 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 	match kind:
 		"castle":
 			_attach_castle(id, top_left, owner, turns)
+		"castle_foundation":
+			var tile := Vector2(_map.tile_set.tile_size)
+			var origin := _map.map_to_local(top_left) - tile * 0.5 + CASTLE_OFFSETS[turns]
+			_attach(id, origin, FootprintOrientation.angle_rad(turns))
+			_sprites[id].texture = FOUNDATION
+			_sprites[id].z_index = _map.get_layer_z_index(2)
 		TOWER:
 			_attach_tower(id, top_left)
 			update_owner(id, owner, kind)
@@ -132,7 +139,7 @@ func attach_production(id: int, kind: String, owner: int, sprite: AnimatedSprite
 
 
 func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2D = null) -> void:
-	if not _sprites.has(id) and production == null:
+	if kind == BuildCosts.CASTLE_FOUNDATION or (not _sprites.has(id) and production == null):
 		return
 	var sessions := PlayerAppearance.sessions_for(_map)
 	if sessions != null and not sessions.appearances_changed.is_connected(_refresh_appearances):

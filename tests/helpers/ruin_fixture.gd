@@ -3,7 +3,7 @@ extends RefCounted
 
 const SITE_RADIUS_SQUARED := 24 * 24
 const HOME := Vector2i(0, -1)
-const GATE := Vector2i(-3, 119)
+const GATE := Vector2i(-106, 39)
 const OUTSIDE := GATE + Vector2i.DOWN
 
 
@@ -53,3 +53,15 @@ static func nearest_citadel(map: TileMap) -> Dictionary:
 		if row[1] == 0 and cell.distance_squared_to(castle) < SITE_RADIUS_SQUARED:
 			ring.append(cell)
 	return {"gate": gate, "castle": castle, "towers": towers, "walls": ring}
+
+
+static func nearest_foundation(map: TileMap) -> Dictionary:
+	var home := StartCastle.home_anchor(map, 1)
+	var nearest := {}
+	var distance := INF
+	for placement: Dictionary in map.placed_structures().values():
+		var anchor: Vector2i = placement.anchor
+		if placement.name == "castle_foundation" and home.distance_squared_to(anchor) < distance:
+			nearest = placement
+			distance = home.distance_squared_to(anchor)
+	return nearest if nearest.is_empty() else map.structure_placement_at(nearest.anchor)

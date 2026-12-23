@@ -29,20 +29,28 @@ static func _place_ruins(
 		map, params, shared_origin, true, opening_cells, false, true
 	)
 	var blueprints := {
-		"castle": StructurePlacer.load_named("castle"),
-		"tower_wood": StructurePlacer.load_named("tower_wood"),
+		BuildCosts.CASTLE: StructurePlacer.load_named(BuildCosts.CASTLE),
+		BuildCosts.CASTLE_FOUNDATION: StructurePlacer.load_named(BuildCosts.CASTLE_FOUNDATION),
+		&"tower_wood": StructurePlacer.load_named("tower_wood"),
 	}
+	var foundation_next := params.altitude_seed % 2 == 0
 	for site: Dictionary in plan["sites"]:
-		if site.tier == "early" or _has_closed_courtyard(site):
-			_apply_site(map, site, blueprints)
+		if site.tier == "early":
+			_apply_site(map, site, blueprints, foundation_next)
+			foundation_next = not foundation_next
+		elif _has_closed_courtyard(site):
+			_apply_site(map, site, blueprints, false)
 
 
-static func _apply_site(map, site: Dictionary, blueprints: Dictionary) -> void:
+static func _apply_site(map, site: Dictionary, blueprints: Dictionary, foundation: bool) -> void:
 	var placed: Array[int] = []
 	var towers: Array[Vector2i] = []
 	for piece: Dictionary in site.pieces:
+		var name: StringName = (
+			BuildCosts.CASTLE_FOUNDATION if foundation and piece.name == "castle" else piece.name
+		)
 		var id: int = map._structures.place_from_host(
-			blueprints[piece.name], piece.anchor, 0, piece.rotation, 0, false
+			blueprints[name], piece.anchor, 0, piece.rotation, 0, false
 		)
 		if id <= 0:
 			_rollback(map, placed)

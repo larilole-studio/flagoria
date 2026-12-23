@@ -40,6 +40,7 @@ var progress: Dictionary = {}
 ## Placement id -> its `team` flag cells; refreshed on ground_changed.
 var _towers: Dictionary = {}
 var _castle_ids: Array[int] = []
+var _foundation_ids: Array[int] = []
 var _breached := {}
 var _flags := Node2D.new()
 var _ruins
@@ -76,14 +77,18 @@ func _on_ground_changed(_cells: Rect2i) -> void:
 func _refresh_towers() -> void:
 	## One deep copy when the map's structures change; ticks read `_towers`.
 	_castle_ids.clear()
+	_foundation_ids.clear()
 	if _map == null or _map._structures == null:
 		_towers = {}
 		return
 	var placer: StructurePlacer = _map._structures
 	_towers = placer.towers()
 	for id: int in _towers:
-		if placer.placement_details(id).get("name") == "castle":
-			_castle_ids.append(id)
+		match placer.placement_details(id).get("name"):
+			"castle":
+				_castle_ids.append(id)
+			"castle_foundation":
+				_foundation_ids.append(id)
 
 
 func _refresh_breached_flags() -> void:
@@ -124,7 +129,7 @@ func tick(delta: float) -> bool:
 		if owner == StructurePlacer.OWNER_NEUTRAL and _ruins.is_pending_satellite(id):
 			changed = progress.erase(id) or changed
 			continue
-		var allow_mobs := true
+		var allow_mobs := not id in _foundation_ids
 		if id in _castle_ids:
 			var castle := placer.placement_details(id)
 			var home: bool = castle.get("start_castle", false)

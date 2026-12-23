@@ -38,6 +38,41 @@ static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
 	return out
 
 
+static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
+	## Restore authoritative join or save rows before chunks draw.
+	placer.clear()
+	for entry in list:
+		if (
+			not entry is Array
+			or entry.size() < 3
+			or not entry[0] is String
+			or not entry[1] is int
+			or not entry[2] is Vector2i
+		):
+			continue
+		entry = normalize_tower_row(entry)
+		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
+		var structure := StructurePlacer.load_named(entry[0])
+		if structure != null:
+			var id := int(entry[4]) if entry.size() >= 5 else 0
+			var placed_id := placer._write(structure, entry[2], entry[1], turns, id)
+			if entry.size() >= 6 and entry[5] == true:
+				placer.mark_start_castle(placed_id, int(entry[8]) if entry.size() >= 9 else 0)
+			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
+				var hp := int(entry[6])
+				if (
+					hp > 0
+					or (hp == 0 and placer.placement_details(placed_id).get("start_castle", false))
+				):
+					if (
+						entry.size() < 8
+						or entry[7] == null
+						or not placer.set_upgrade_level(placed_id, int(entry[7]), hp)
+					):
+						placer.set_building_hp(placed_id, hp)
+	return placer._placed.size()
+
+
 static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 	## The map's placements and free-form walls as world.structures entries.
 	var out: Dictionary[String, Dictionary] = {}
