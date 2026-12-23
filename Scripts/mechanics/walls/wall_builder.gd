@@ -5,6 +5,7 @@ extends RefCounted
 ## cap layer, in N, E, S, W order. Caps add no collision.
 
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 
 const CAP_LAYER := 3
 const CAP_LAYER_2 := 4
@@ -84,6 +85,7 @@ func cap_names(cell: Vector2i) -> Array:
 
 
 func clear() -> void:
+	RuinedSites.for_map(_map).clear()
 	_wall_cells.clear()
 	_pieces.clear()
 	_caps.clear()
@@ -95,8 +97,7 @@ func clear() -> void:
 
 
 func erase_cells(cells: Array[Vector2i]) -> bool:
-	## Remove free-form walls on `cells` and re-solve the whole junction set.
-	## True when at least one cell was a free-form wall.
+	## Remove the selected free walls and re-solve when a wall changed.
 	var removed := false
 	for cell in cells:
 		if not _wall_cells.has(cell):
@@ -109,8 +110,7 @@ func erase_cells(cells: Array[Vector2i]) -> bool:
 
 
 func place_cells(cells: Array[Vector2i], owner := 0) -> bool:
-	## Write plain palisade walls on `cells` and re-solve. False and nothing
-	## written when `cells` is empty or any cell is already a free-form wall.
+	## Place the palisade run only when every cell is free and on land.
 	if cells.is_empty():
 		return false
 	for cell in cells:
@@ -163,9 +163,25 @@ func state(cell: Vector2i) -> Dictionary:
 	return (_wall_cells.get(cell, {}) as Dictionary).duplicate()
 
 
-func allows_passage(cell: Vector2i, peer_id: int) -> bool:
+func allows_passage(cell: Vector2i, peer_id: int, allow_ruin := false) -> bool:
 	var entry: Dictionary = _wall_cells.get(cell, {})
-	return peer_id > 0 and entry.get("gate", false) and entry["owner"] == peer_id
+	return (
+		peer_id > 0
+		and entry.get("gate", false)
+		and (
+			entry["owner"] == peer_id
+			or (
+				allow_ruin
+				and entry["owner"] == 0
+				and RuinedSites.for_map(_map).allows_neutral_gate(cell)
+			)
+		)
+	)
+
+
+func set_neutral_owners(cells: Array, owner: int) -> void:
+	for cell: Vector2i in cells:
+		_wall_cells[cell]["owner"] = owner
 
 
 func toggle_gate(cell: Vector2i, owner: int) -> bool:
@@ -413,6 +429,7 @@ func _paint_caps(cell: Vector2i) -> void:
 
 
 func _erase_free(cell: Vector2i) -> void:
+	RuinedSites.for_map(_map).forget_wall(cell)
 	_wall_cells.erase(cell)
 	_pieces.erase(cell)
 	_caps.erase(cell)

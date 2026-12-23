@@ -23,6 +23,7 @@ const TINT_OTHER := Color(0.88, 0.29, 0.29, 0.35)
 const TRIM_BLUE := preload("res://art/flagoria/city_wall_trim_blue.png")
 const TRIM_RED := preload("res://art/flagoria/city_wall_trim_red.png")
 const TILE_SIZE := Vector2(16, 16)
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 
 ## tower id -> {"walls": Dictionary cell->true, "interior": Dictionary cell->true}
 var cities: Dictionary = {}
@@ -260,8 +261,11 @@ func _draw() -> void:
 	if _map == null:
 		return
 	var placed: Dictionary = _map.placed_structures()
+	var sites = RuinedSites.for_map(_map)
 	for id: int in cities:
 		var owner: int = placed.get(id, {}).get("owner", 0)
+		if owner == 0 and (sites.is_pending_castle(id) or sites.is_pending_satellite(id)):
+			continue
 		var colour: Color = TINT.get(owner, TINT_OTHER)
 		var trim: Texture2D
 		if owner > 0:

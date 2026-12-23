@@ -334,10 +334,12 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	var requests := get_node_or_null("World/StructureRequests")
 	if requests != null:
 		requests.sync_to_peer(peer_id)
+	var capture := get_node_or_null("World/TowerCapture")
+	if capture != null:
+		capture.sync_ruins_to_peer(peer_id)
 	var cities := get_node_or_null("World/Cities")
 	if cities != null:
 		cities.sync_to_peer(peer_id)
-	var capture := get_node_or_null("World/TowerCapture")
 	if capture != null:
 		capture.sync_to_peer(peer_id)
 	for i in range(1, parts.size()):
@@ -370,7 +372,7 @@ func receive_map_params(
 	_place_own_player()  # or once the player arrives, see _on_world_child_entered
 	var world = get_node("World/worldMap")
 	world.set_meta(&"resolved_spawn", spawn_cell)  # same cell the host planned mobs from
-	world.player_spawned = true
+	world.player_spawned = false  # resume painting after walls and ruin membership arrive
 
 
 @rpc("authority", "reliable", "call_remote")

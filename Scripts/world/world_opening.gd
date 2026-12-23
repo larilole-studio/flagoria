@@ -3,6 +3,7 @@ extends RefCounted
 
 const StarterSupply = preload("res://Scripts/world/starter_supply.gd")
 const RuinedKingdomPlanner = preload("res://Scripts/world/ruined_kingdom_planner.gd")
+const RuinedSites = preload("res://Scripts/world/ruined_sites.gd")
 
 
 static func prepare(
@@ -24,10 +25,66 @@ static func _place_ruins(
 	var opening_cells: Array[Vector2i] = []
 	if with_castle:
 		opening_cells.assign([map.resolve_player_spawn(), StartCastle.home_anchor(map, 1)])
-	var plan := RuinedKingdomPlanner.plan(map, params, shared_origin, true, opening_cells, true)
-	var castle := StructurePlacer.load_named("castle")
+	var plan := RuinedKingdomPlanner.plan(
+		map, params, shared_origin, true, opening_cells, false, true
+	)
+	var blueprints := {
+		"castle": StructurePlacer.load_named("castle"),
+		"tower_wood": StructurePlacer.load_named("tower_wood"),
+	}
 	for site: Dictionary in plan["sites"]:
-		var shell: Dictionary = site["pieces"][0]
-		map.place_structure(
-			castle, shell["anchor"], StructurePlacer.OWNER_NEUTRAL, shell["rotation"]
+		if site.tier == "early" or _has_closed_courtyard(site):
+			_apply_site(map, site, blueprints)
+
+
+static func _apply_site(map, site: Dictionary, blueprints: Dictionary) -> void:
+	var placed: Array[int] = []
+	var towers: Array[Vector2i] = []
+	for piece: Dictionary in site.pieces:
+		var id: int = map._structures.place_from_host(
+			blueprints[piece.name], piece.anchor, 0, piece.rotation, 0, false
 		)
+		if id <= 0:
+			_rollback(map, placed)
+			return
+		placed.append(id)
+		if piece.name == "tower_wood":
+			towers.append(piece.anchor)
+	var before: Array = map.free_wall_cells(true)
+	var rows := before.duplicate()
+	for cell: Vector2i in site.walls:
+		rows.append([cell, 0, cell == site.gate, WallBuilder.STONE_HP, true])
+	map.replace_wall_cells_from_host(rows)
+	var registry = RuinedSites.for_map(map)
+	if not registry.register(site.tier, site.castle_flag, towers, site.walls, site.gate):
+		map.replace_wall_cells_from_host(before)
+		_rollback(map, placed)
+		return
+	if site.walls.is_empty():
+		map._walls.resolve()
+	map.ground_changed.emit(site.plot)
+
+
+static func _rollback(map, placements: Array[int]) -> void:
+	for id: int in placements:
+		map._structures.remove(id, false)
+	map._walls.resolve()
+
+
+static func _has_closed_courtyard(site: Dictionary) -> bool:
+	# Cities flood from tower flags and treat the gate as part of the enclosure.
+	var barriers := {}
+	for cell: Vector2i in site.walls:
+		barriers[cell] = true
+	var seen := {}
+	var todo: Array[Vector2i] = [site.pieces[1].anchor + Vector2i.UP]
+	while not todo.is_empty():
+		var cell: Vector2i = todo.pop_back()
+		if seen.has(cell) or barriers.has(cell):
+			continue
+		if not site.plot.has_point(cell):
+			return false
+		seen[cell] = true
+		for step: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			todo.append(cell + step)
+	return not seen.is_empty()
