@@ -127,8 +127,12 @@ func _tap(at: Vector2, offset := Vector2.ZERO) -> void:
 
 func _centered(wheel: ToolWheel) -> bool:
 	var middle := (
-		(wheel.option_position(ToolWheel.Tool.SWORD) + wheel.option_position(ToolWheel.Tool.BOMB))
-		* 0.5
+		(
+			wheel.option_position(ToolWheel.Tool.SWORD)
+			+ wheel.option_position(ToolWheel.Tool.BOMB)
+			+ wheel.option_position(ToolWheel.Tool.CHOP)
+		)
+		/ 3.0
 	)
 	return middle.is_equal_approx(root.get_visible_rect().get_center())
 

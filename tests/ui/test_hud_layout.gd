@@ -408,8 +408,12 @@ func _opens_centered_ring(wheel: ToolWheel, opener: Vector2) -> bool:
 	drag.position = opener + Vector2(24, 0)
 	viewport.push_input(drag, true)
 	var center := (
-		(wheel.option_position(ToolWheel.Tool.SWORD) + wheel.option_position(ToolWheel.Tool.BOMB))
-		* 0.5
+		(
+			wheel.option_position(ToolWheel.Tool.SWORD)
+			+ wheel.option_position(ToolWheel.Tool.BOMB)
+			+ wheel.option_position(ToolWheel.Tool.CHOP)
+		)
+		/ 3.0
 	)
 	var centered := (
 		wheel.is_open() and center.is_equal_approx(viewport.get_visible_rect().get_center())
