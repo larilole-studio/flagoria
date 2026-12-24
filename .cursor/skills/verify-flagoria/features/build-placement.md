@@ -5,6 +5,7 @@ Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/build_preview.gd
 Source: Scripts/mechanics/building/build_tool_row.gd
 Source: Scripts/mechanics/building/construction_placer.gd
+Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/mechanics/interact/interaction.gd
 
 The preview drive selects Medium before hosting to reach the western shore used by the plank run.
@@ -27,7 +28,10 @@ moves by the finger's travel (see [Free-form walls](./free-form-walls.md)). [Dem
 previews and removes by tapping the target.
 The preview greens exactly the cells `commit` will place and shows that resource costs;
 the rest is red. A refusal reason appears when nothing is placeable (including an
-empty wall gap). On release, [construction placement](./construction-placement.md) validates, charges and commits the build. Dead-player gating stays
+empty wall gap). On release, [construction placement](./construction-placement.md) validates, charges and commits the build. Successful Tower, Castle, Barracks,
+Mine and Sawmill placements return the builder to combat. A connected client waits
+for host acceptance. A refusal keeps the tool active for a retry. Wall and Plank
+stay active for consecutive runs. Dead-player gating stays
 on `Interaction.player_dead`. `BuildToolRow.MP_HIDDEN` is empty, so nothing hides
 when a peer connects; every picker tool stays available in multiplayer (#297,
 #497, #498, #527, #528, #556). `update_preview` skips the snap / `can_place` work
@@ -99,10 +103,18 @@ test adds one scene boot, about 0.5 s.
   `centered-tower-warning` shows the Tower outline at screen center and its wood
   refusal at the bottom. `tower-after-relative-drag` shows the outline move to
   the right while the refusal stays at the edge. The drive checks the snapped anchor, the wood
-  refusal and that the held touch ends outside the footprint. It then grants
-  wood through the menu and drags Plank west across the shore.
-  `plank-preview` shows the affordable run and `plank-placed` shows the deck.
-  The drive checks that only the green cells were placed and that each cost one wood.
+  refusal and that the held touch ends outside the footprint. Releasing the
+  refused Tower keeps it armed. The drive grants resources through the menu and
+  drags Plank west across the shore. `plank-preview` shows the affordable run and
+  `plank-placed` shows the deck. It walks onto the deck and drags again with Plank
+  still selected. `plank-extension-preview` and `plank-extension-placed` show the
+  second run. Each drag places and charges only for the green cells.
+  `tower-placed-combat` shows the tower, sword tool and cleared placement HUD.
+
+The input tests `test_build_tower_drag_places_and_demolish_taps` and
+`test_bridge_picked_from_combat_places` check the mode after a release. The
+`test_place_mine_sync` and `test_place_sawmill_sync` peer scenarios check that the
+client stays armed after a host refusal and returns to combat after acceptance.
 
 Plank placement and per-cell charges are covered at the
 [construction seam](./construction-placement.md). The drag test covers the 10-cell preview, placement beyond normal reach,

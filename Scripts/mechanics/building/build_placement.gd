@@ -39,6 +39,8 @@ var _snap_map_rev := -1
 var _snap_rotation := -1
 var _map_rev := 0
 var _mp_was_on := false
+var _footprint_request_serial := 0
+var _pending_footprint_request := 0
 var _rotate := BuildPlacementRotate.new()
 
 var footprint_rotation: int:
@@ -62,10 +64,6 @@ func setup(interaction: Interaction) -> void:
 	_mp_was_on = Interaction.multiplayer_on(interaction.multiplayer)
 
 
-static func is_footprint_tool(value: Tool) -> bool:
-	return BuildToolRow.is_footprint(value)
-
-
 func tracks_pointer() -> bool:
 	return BuildToolRow.tracks_pointer(tool)
 
@@ -75,6 +73,7 @@ func targets_on_tap() -> bool:
 
 
 func set_tool(value: Tool) -> void:
+	_pending_footprint_request = 0
 	wall.reset()
 	tool = value
 	if _interaction != null:
@@ -233,7 +232,7 @@ func draw_preview(ci: Node2D) -> void:
 	if cells.is_empty() and reasons.is_empty():
 		return
 	BuildPreview.draw_cells(ci, _interaction, cells, cell_ok, tool == Tool.WALL or targets_on_tap())
-	if is_footprint_tool(tool) and _snap_valid and cells.size() > 0:
+	if BuildToolRow.is_footprint(tool) and _snap_valid and cells.size() > 0:
 		BuildPreview.draw_footprint(
 			ci, _interaction, cells[0], _snap_from, tool, _rotate.quarter_turns, _placer
 		)
@@ -272,6 +271,7 @@ func on_multiplayer_changed(mp_on: bool) -> void:
 		return
 	_mp_was_on = mp_on
 	if not mp_on:
+		_pending_footprint_request = 0
 		wall.host_disconnected()
 
 
@@ -358,10 +358,30 @@ func _commit_plank(inventory: Inventory) -> bool:
 
 
 func _commit_footprint(inventory: Inventory, kind: StringName) -> bool:
-	var anchor := _snap_from
-	if not _interaction.in_reach(anchor):
+	if _pending_footprint_request != 0 or not _interaction.in_reach(_snap_from):
 		return false
-	return _placer.place(kind, [anchor], inventory, _rotate.quarter_turns)
+	var request_id := 0
+	if not _interaction.multiplayer.is_server():
+		_footprint_request_serial += 1
+		request_id = _footprint_request_serial
+	if not _placer.place(kind, [_snap_from], inventory, _rotate.quarter_turns, request_id):
+		return false
+	_pending_footprint_request = request_id
+	if request_id == 0:
+		_interaction.set_mode(Interaction.Mode.COMBAT)
+	return true
+
+
+func receive_footprint_result(
+	request_id: int, kind: StringName, cell: Vector2i, why: String
+) -> void:
+	if request_id != _pending_footprint_request:
+		return
+	_pending_footprint_request = 0
+	if why.is_empty():
+		_interaction.set_mode(Interaction.Mode.COMBAT)
+	else:
+		BuildPreview.show_refusal(_interaction, kind, cell, why)
 
 
 func _on_buildings_toggled(on: bool) -> void:
@@ -424,13 +444,7 @@ func _ensure_picker() -> void:
 
 
 func _pick_tool(value: Tool) -> void:
-	if (
-		(
-			is_footprint_tool(value)
-			or value in [Tool.PLANK, Tool.WALL, Tool.DEMOLISH, Tool.WALL_UPGRADE]
-		)
-		and _interaction.mode != Interaction.Mode.INTERACT
-	):
+	if BuildToolRow.tracks_pointer(value) and _interaction.mode != Interaction.Mode.INTERACT:
 		_interaction.set_mode(Interaction.Mode.INTERACT)
 	set_tool(value)
 

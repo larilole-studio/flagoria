@@ -94,7 +94,11 @@ func price(kind: StringName, cells: Array) -> Vector2i:
 
 
 func place(
-	kind: StringName, cells: Array[Vector2i], inventory: Inventory, quarter_turns: int = 0
+	kind: StringName,
+	cells: Array[Vector2i],
+	inventory: Inventory,
+	quarter_turns: int = 0,
+	request_id: int = 0
 ) -> bool:
 	## True when the purchase succeeds or a connected client submits a request.
 	## A refused writer refunds the charge (#380).
@@ -102,7 +106,7 @@ func place(
 		return false
 	if kind != BuildCosts.PLANK and Interaction.multiplayer_on(_map.multiplayer):
 		var requests := _map.get_node_or_null("../StructureRequests")
-		return requests != null and requests.place(kind, cells, quarter_turns)
+		return requests != null and requests.place(kind, cells, quarter_turns, request_id)
 	var owner := 0 if kind == BuildCosts.PLANK else inventory.multiplayer.get_unique_id()
 	return _purchase(kind, cells, inventory, owner, quarter_turns, false)
 

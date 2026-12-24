@@ -295,7 +295,6 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 	var inventory: Inventory = ctx["inventory"]
 	var world = ctx["world"]
 	var scene = ctx["scene"]
-	inventory.add(Inventory.WOOD, 24)
 	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.TOWER)
 	var viewport: Viewport = scene.get_viewport()
@@ -307,6 +306,17 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 	var drag := InputEventScreenDrag.new()
 	drag.position = end
 	drag.relative = end - finger
+	_tower_touch(viewport, finger, true)
+	viewport.push_input(drag, true)
+	_tower_touch(viewport, end, false)
+	if (
+		interaction.mode != Interaction.Mode.INTERACT
+		or interaction.build.tool != BuildPlacement.Tool.TOWER
+		or not world.placed_structures().is_empty()
+	):
+		printerr("FAIL tower drag: unaffordable placement did not leave Tower armed")
+		fail += 1
+	inventory.add(Inventory.WOOD, 24)
 	for canceled in [true, false]:
 		_tower_touch(viewport, finger, true)
 		viewport.push_input(drag, true)
@@ -328,6 +338,10 @@ func _test_build_tower_drag_places_and_demolish_taps() -> int:
 			)
 		)
 		fail += 1
+	if interaction.mode != Interaction.Mode.COMBAT or interaction.build.tracks_pointer():
+		printerr("FAIL tower drag: successful placement did not return to combat")
+		fail += 1
+	interaction.set_mode(Interaction.Mode.INTERACT)
 	interaction.build.set_tool(BuildPlacement.Tool.DEMOLISH)
 	if not interaction.build.cells.is_empty():
 		printerr("FAIL demolish tap: selecting the tool showed a preview")
