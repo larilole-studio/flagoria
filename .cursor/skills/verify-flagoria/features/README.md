@@ -130,6 +130,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — a shared plinth cast with a clear stair approach (#947).
 - [Building health](./building-health.md)
 - [Wall and tower junctions](./wall-junctions.md)
+- [Castle wall connections](./castle-wall-connections.md)
 - [Wall and enclosure ground casts](./wall-ground-cast.md) — four-pixel southeast casts, open approaches and clear courtyards (#944).
 - [Stone wall fronts](./stone-wall-fronts.md)
 - [Walls and bridges](./walls-and-bridges.md)

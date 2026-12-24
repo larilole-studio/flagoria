@@ -438,6 +438,7 @@ func _remember_auto(
 	if tile.begins_with("WALL_"):
 		_auto[cell] = {
 			"family": WallSolver.STONE,
+			"hide_collar": structure.name == "castle",
 			"gate": tile.contains("GATE"),
 			"open": "open" in attrs,
 		}

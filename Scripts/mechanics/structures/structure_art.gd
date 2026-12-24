@@ -10,6 +10,7 @@ const CASTLE_RED := "res://art/structures/castle_a_red.png"
 const CASTLE_NEUTRAL := "res://art/structures/castle_a_neutral.png"
 const FOUNDATION := preload("res://art/structures/castle_foundation.png")
 const CASTLE_ELEVATION := Vector2(0, 48)
+const CASTLE_SIZE := Vector2i(7, 5)
 const CASTLE_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)
 ]
@@ -298,25 +299,21 @@ static func _draw_production_joins(attachment: Node2D, joins: Array) -> void:
 
 func _castle_joins(plot: Transform2D, walls: Dictionary) -> Array:
 	var joins := []
-	# Use the same local axes as the sprite so saved rotations follow the plot.
-	for column in 7:
-		var center := Vector2(column * 16 + 8, 8)
-		if _wall_family_at(plot * (center + Vector2(0, -16)), walls) == WallSolver.PALISADE:
-			joins.append([center, Vector2.UP])
-	if _wall_family_at(plot * Vector2(-8, 8), walls) == WallSolver.PALISADE:
-		joins.append([Vector2(8, 8), Vector2.LEFT])
-	for row in 5:
-		var center := Vector2(104, row * 16 + 8)
-		var cell := _map.local_to_map(plot * (center + Vector2(16, 0)))
-		var wall: Dictionary = walls.get(cell, {})
-		if wall.get("family") == WallSolver.STONE and not wall.get("gate", false):
-			joins.append([center, Vector2.RIGHT])
+	# Use the sprite's local axes so joins also follow legacy rotated plots.
+	for step in WallSolver.STEPS:
+		var side_length := CASTLE_SIZE.x if step.x == 0 else CASTLE_SIZE.y
+		for index in side_length:
+			var offset := AttachmentLayout.join_cell(step, index, CASTLE_SIZE)
+			var center := Vector2(offset * 16 + Vector2i(8, 8))
+			var neighbor := _map.local_to_map(plot * (center + Vector2(step * 16)))
+			var wall: Dictionary = walls.get(neighbor, {})
+			var family: String = wall.get("family", "")
+			if (
+				family == WallSolver.PALISADE
+				or (family == WallSolver.STONE and not wall.get("gate", false))
+			):
+				joins.append([center, step])
 	return joins
-
-
-func _wall_family_at(point: Vector2, walls: Dictionary) -> String:
-	var wall: Dictionary = walls.get(_map.local_to_map(point), {})
-	return wall.get("family", "")
 
 
 func _update_joins(
@@ -342,35 +339,29 @@ func _update_joins(
 static func _draw_castle_joins(attachment: Node2D, joins: Array) -> void:
 	for join: Array in joins:
 		var center: Vector2 = join[0]
-		match join[1]:
-			Vector2.UP:
-				var at := Vector2(center.x - 5, -2)
-				attachment.draw_rect(Rect2(at, Vector2(10, 20)), Color("#363b50"))
-				attachment.draw_rect(Rect2(at + Vector2(1, 0), Vector2(8, 20)), Color("#7c8497"))
-				for y in [4, 10]:
-					attachment.draw_rect(Rect2(at + Vector2(1, y), Vector2(8, 1)), Color("#565e72"))
-			Vector2.LEFT:
-				_draw_attachment_face(
-					attachment,
-					Vector2(-2, 6),
-					Vector2(9, 11),
-					Vector2(9, 23),
-					Vector2(-2, 13),
-					Color("#363b50")
-				)
-				_draw_attachment_face(
-					attachment,
-					Vector2(-2, 7),
-					Vector2(9, 12),
-					Vector2(9, 20),
-					Vector2(-2, 11),
-					Color("#8c95a6")
-				)
-			Vector2.RIGHT:
-				var at := center + Vector2(6, -5)
-				attachment.draw_rect(Rect2(at, Vector2(10, 11)), Color("#363b50"))
-				attachment.draw_rect(Rect2(at + Vector2(0, 1), Vector2(10, 7)), Color("#8991a3"))
-				attachment.draw_rect(Rect2(at + Vector2(0, 2), Vector2(10, 2)), Color("#adafbb"))
+		var step: Vector2i = join[1]
+		var end := center + Vector2(step * 9)
+		var footing := center
+		# Tuck each footing into the elevated castle silhouette. The other end
+		# overlaps the visible wall by a pixel at the shared tile edge.
+		if step.x != 0:
+			footing.x = 34.0 if step.x < 0 else 78.0
+		else:
+			footing.x = clampf(center.x, 25.0, 87.0)
+			footing.y = 42.0 if step.y < 0 else 75.0
+		var across := Vector2(-step.y, step.x) * 4.0
+		_draw_attachment_face(
+			attachment,
+			footing - across,
+			end - across,
+			end + across,
+			footing + across,
+			Color("#363b50")
+		)
+		var inset := across * 0.75
+		_draw_attachment_face(
+			attachment, footing - inset, end - inset, end + inset, footing + inset, Color("#8c95a6")
+		)
 
 
 static func _draw_foundation(foundation: Node2D, joins: Array) -> void:
