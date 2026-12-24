@@ -56,7 +56,7 @@ func _host(port: int, label: String) -> Node:
 	## Press Host on the current main menu; the game's main node, or null.
 	var main = current_scene
 	main.host_port = port
-	main.get_node("CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton").pressed.emit()
+	main.get_node("CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton").pressed.emit()
 	main.get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/HostButton").pressed.emit()
 	await _frames(5)
 	var me = main.get_node_or_null("World/1")

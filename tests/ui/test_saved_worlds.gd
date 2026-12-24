@@ -2,7 +2,7 @@ extends "res://tests/helpers/test_helpers.gd"
 ## The main menu lists every world save, loads the one that is chosen, and
 ## a new match saves into its own file. An older save is listed as it is.
 
-const WORLDS_BUTTON := "MarginContainer/VBoxContainer/WorldsButton"
+const WORLDS_BUTTON := "RootLayout/Controls/WorldsButton"
 const WORLDS_CONTENT := "CanvasLayer2/WorldsPanel/Margin/VBox"
 const WORLD_LIST := WORLDS_CONTENT + "/Body/ListInset/Scroll/List"
 

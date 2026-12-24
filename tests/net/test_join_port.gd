@@ -16,12 +16,7 @@ func _test_join_port_button() -> int:
 	root.add_child(scene)
 	await process_frame
 	var menu: Control = scene.get_node("CanvasLayer2/MainMenu")
-	(
-		scene
-		. get_node("CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/MultiplayerButton")
-		. pressed
-		. emit()
-	)
+	scene.get_node("CanvasLayer2/MainMenu/RootLayout/Controls/MultiplayerButton").pressed.emit()
 	var hud: CanvasLayer = scene.get_node("CanvasLayer1")
 	var address: LineEdit = scene.get_node(ADDRESS)
 	var status: Label = scene.get_node(STATUS)
@@ -191,12 +186,7 @@ func _button_join(
 	root.add_child(scene)
 	await process_frame
 	var menu: Node = scene.get_node("CanvasLayer2/MainMenu")
-	(
-		scene
-		. get_node("CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/MultiplayerButton")
-		. pressed
-		. emit()
-	)
+	scene.get_node("CanvasLayer2/MainMenu/RootLayout/Controls/MultiplayerButton").pressed.emit()
 	var hud: CanvasLayer = scene.get_node("CanvasLayer1")
 	var status: Label = scene.get_node(STATUS)
 	var field: LineEdit = scene.get_node(ADDRESS)

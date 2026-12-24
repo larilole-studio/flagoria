@@ -2,7 +2,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --display
 ## Worlds list inset, action layout and touch scroll at landscape sizes.
 
-const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
+const WORLDS := "CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton"
 const WORLDS_CONTENT := "CanvasLayer2/WorldsPanel/Margin/VBox"
 const SCROLL := WORLDS_CONTENT + "/Body/ListInset/Scroll"
 const LIST := SCROLL + "/List"

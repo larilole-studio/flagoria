@@ -2,7 +2,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --display
 ## Opens Worlds, shows the rename field, and renames one seeded save.
 
-const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
+const WORLDS := "CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton"
 const LIST := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/ListInset/Scroll/List"
 const RENAME := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/Rename"
 const RENAME_FIELD := "CanvasLayer2/WorldsPanel/Margin/VBox/Rename/Name"
