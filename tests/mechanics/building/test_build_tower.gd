@@ -1,9 +1,11 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Interact-mode Tower picker, preview and place (#273).
 
+const CharacterWallDraw := preload("res://Scripts/world/character_wall_draw.gd")
 
-func _clear_tower_site(world) -> Dictionary:
-	var s: Structure = StructurePlacer.load_named("tower_wood")
+
+func _clear_tower_site(world, turns := 0) -> Dictionary:
+	var s := Structure.rotated(StructurePlacer.load_named("tower_wood"), turns)
 	if s == null:
 		return {}
 	for seed_value in [11, 42, 99, 7, 1, 3, 5]:
@@ -19,7 +21,7 @@ func _clear_tower_site(world) -> Dictionary:
 	return {}
 
 
-func _boot_tower_scene() -> Dictionary:
+func _boot_tower_scene(turns := 0) -> Dictionary:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var menu: Node = scene.get_node("CanvasLayer2/MainMenu")
@@ -27,7 +29,7 @@ func _boot_tower_scene() -> Dictionary:
 	menu.set_process_unhandled_input(false)
 	scene.get_node("CanvasLayer1").show()
 	var world = scene.get_node("World/worldMap")
-	var site := _clear_tower_site(world)
+	var site := _clear_tower_site(world, turns)
 	var anchor: Variant = site.get("anchor")
 	await process_frame
 	var interaction: Interaction = scene.get_node("World/Interaction")
@@ -53,6 +55,37 @@ func _boot_tower_scene() -> Dictionary:
 
 func _cell_vp(interaction: Interaction, world, cell: Vector2i) -> Vector2:
 	return interaction.get_canvas_transform() * world.to_global(world.map_to_local(cell))
+
+
+func _test_rotated_tower_front_edge() -> int:
+	var ctx := await _boot_tower_scene(1)
+	var world: TileMap = ctx["world"]
+	var anchor: Variant = ctx["anchor"]
+	var tower := StructurePlacer.load_named(DefenseStats.WOOD)
+	if not anchor is Vector2i or world.place_structure(tower, anchor, 1, 1) <= 0:
+		ctx["scene"].queue_free()
+		printerr("FAIL rotated_tower_front_edge: could not place the tower")
+		return 1
+
+	var actor := Node2D.new()
+	world.add_child(actor)
+	var origin := world.map_to_local(anchor)
+	var failures := 0
+	# A quarter turn moves the anchor to the west edge. The tower art stays upright.
+	for sample in [[Vector2(16, 20), 0], [Vector2(16, 24), 2], [Vector2(16, 48), 0]]:
+		actor.position = origin + Vector2(sample[0])
+		CharacterWallDraw.apply(actor, world, Rect2(-8, -16, 16, 16))
+		if actor.z_index != sample[1]:
+			printerr(
+				(
+					"FAIL rotated_tower_front_edge: at %s got layer %d, expected %d"
+					% [sample[0], actor.z_index, sample[1]]
+				)
+			)
+			failures += 1
+	ctx["scene"].queue_free()
+	await process_frame
+	return failures
 
 
 func _test_tower_range_preview() -> int:

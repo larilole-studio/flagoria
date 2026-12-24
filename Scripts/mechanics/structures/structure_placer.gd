@@ -95,6 +95,10 @@ func is_castle_foundation(cell: Vector2i) -> bool:
 	)
 
 
+func tower_front_y_at(cell: Vector2i) -> float:
+	return _art.tower_front_y(placement_at(cell))
+
+
 func placements() -> Dictionary:
 	return _placed.duplicate(true)
 

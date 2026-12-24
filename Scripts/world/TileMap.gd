@@ -364,6 +364,10 @@ func is_castle_foundation(cell: Vector2i) -> bool:
 	return _structures.is_castle_foundation(cell)
 
 
+func tower_front_y_at(cell: Vector2i) -> float:
+	return _structures.tower_front_y_at(cell) if _structures != null else INF
+
+
 func apply_solved_auto_junction(cell: Vector2i, tile_name: String) -> void:
 	_structures.apply_solved(cell, tile_name)
 
