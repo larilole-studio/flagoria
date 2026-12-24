@@ -18,12 +18,7 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless" and root.size != window_size:
 		_fail("expected a 2400x1080 window")
 		return
-	var labels := []
-	for child in current_scene.get_node(MENU_ROOT).get_children():
-		if child is Button:
-			labels.append(child.text)
-	if labels != ["Worlds", "Multiplayer", "Settings"]:
-		_fail("unexpected root menu buttons: %s" % [labels])
+	if not root_buttons_fit():
 		return
 	step("main-menu")
 	await snapshot("main-menu")
@@ -37,13 +32,37 @@ func run() -> void:
 		[WORLDS_VIEW + "/Body/Actions/Back", MENU_ROOT, ""],
 		[MULTIPLAYER_BUTTON, MULTIPLAYER_VIEW, "multiplayer"],
 		[MULTIPLAYER_VIEW + "/Actions/BackButton", MENU_ROOT, ""],
-		[MENU_ROOT + "/SettingsButton", SETTINGS_VIEW, "settings"],
+		[MENU_SETTINGS_BUTTON, SETTINGS_VIEW, "settings"],
 		[SETTINGS_VIEW + "/BackButton", MENU_ROOT, ""],
 	]
 	for next in visits:
 		if not await visit(next[0], next[1], next[2]):
 			return
+	if DisplayServer.get_name() != "headless" and not await capture_portrait():
+		return
 	done(true)
+
+
+func capture_portrait() -> bool:
+	step("main-menu-portrait")
+	root.size = Vector2i(720, 1280)
+	if not await wait_until(func() -> bool: return root.size == Vector2i(720, 1280), 2.0):
+		return _fail("expected a 720x1280 window")
+	await process_frame
+	await process_frame
+	if not root_buttons_fit():
+		return false
+	await snapshot("main-menu-portrait")
+	return true
+
+
+func root_buttons_fit() -> bool:
+	var layout: Control = current_scene.get_node(MENU_ROOT)
+	var safe_area := layout.get_viewport_rect().grow(-8)
+	for control: Control in layout.get_children():
+		if not safe_area.encloses(control.get_global_rect()):
+			return _fail("%s exceeds the main menu's viewport margins" % control.name)
+	return true
 
 
 func visit(button: String, view: String, label := "") -> bool:

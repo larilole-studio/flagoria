@@ -36,7 +36,7 @@ func run() -> void:
 
 func visit_settings() -> bool:
 	step("settings")
-	await click(MENU_ROOT + "/SettingsButton")
+	await click(MENU_SETTINGS_BUTTON)
 	var settings: Control = current_scene.get_node(SETTINGS)
 	await snapshot("settings")
 

@@ -82,7 +82,7 @@ func run() -> void:
 		_fail("main menu did not open")
 		return
 	print("VERIFY_READY pid=%d scene=%s" % [OS.get_process_id(), MAIN])
-	await click(MENU_ROOT + "/SettingsButton")
+	await click(MENU_SETTINGS_BUTTON)
 	await click(SETTINGS_CUSTOMIZE)
 	var preview_stable := await _check_toolbar_during_drag("settings")
 	await click(DONE)

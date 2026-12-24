@@ -350,7 +350,7 @@ func _test_quit_prompt_on_back() -> int:
 	if worlds.is_visible_in_tree() or not top.is_visible_in_tree() or prompt.is_open():
 		printerr("FAIL quit_prompt_on_back: Worlds back did not return to the root")
 		fail += 1
-	top.get_node("MultiplayerButton").pressed.emit()
+	top.get_node("SecondaryButtons/MultiplayerButton").pressed.emit()
 	var field: LineEdit = scene.get_node("CanvasLayer2/MainMenu").address_entry
 	field.grab_focus()
 	var keyboard: NumberPad = scene.get_node("CanvasLayer2/MainMenu/LetterKeyboard")
@@ -364,7 +364,7 @@ func _test_quit_prompt_on_back() -> int:
 		printerr("FAIL quit_prompt_on_back: Multiplayer back did not return to the root")
 		fail += 1
 
-	top.get_node("SettingsButton").pressed.emit()
+	top.get_node("SecondaryButtons/SettingsButton").pressed.emit()
 	var settings: Control = scene.get_node("CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout")
 	settings.get_node("Scroll/SettingsRows/CustomizeHud").pressed.emit()
 	var editor: Control = scene.get_node("CanvasLayer1/InGameMenu/HudLayoutEdit")

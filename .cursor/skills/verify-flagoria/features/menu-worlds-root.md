@@ -9,9 +9,10 @@ The Flagoria menu offers **Worlds**, **Multiplayer** and **Settings**. Worlds ke
 
 The worlds list uses most of the screen. Actions sit in a slim column on the right, bottom-aligned for a landscape thumb.
 
-Run `bin/launch.sh drives/menu_worlds_root.gd --display` from the verify-flagoria skill. Compare the six 2400×1080 captures.
+Run `bin/launch.sh drives/menu_worlds_root.gd --display` from the verify-flagoria skill. Compare the six 2400×1080 captures and the 720×1280 portrait capture.
 
-- `main-menu` shows Flagoria above Worlds, Multiplayer and Settings in order.
+- `main-menu` shows a framed Flagoria banner and a studio plaque over a seeded island. Gold Worlds spans the row above the paired teal Multiplayer and Settings buttons.
+- `main-menu-portrait` shows the same hierarchy inside the mobile viewport margins.
 - `worlds` shows the save list taking most of the space, with a slim right-hand column for Load, Delete, Rename, New world, Host, Map Settings, Gameplay Settings and Back.
 - `gameplay-settings` shows the host gameplay controls. Back returns to Worlds.
 - `map-settings` shows Map Generation. Back returns to Worlds, then Worlds Back returns to the root.

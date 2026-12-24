@@ -32,12 +32,10 @@ func _run() -> void:
 	var join := main.get_node(
 		"CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/JoinButton"
 	)
-	(
-		main
-		. get_node("CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/MultiplayerButton")
-		. pressed
-		. emit()
+	var multiplayer_button: Button = main.get_node(
+		"CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/SecondaryButtons/MultiplayerButton"
 	)
+	multiplayer_button.pressed.emit()
 	join.pressed.emit()
 	var budget := WaitBudget.new(30000)
 	while budget.has_time():

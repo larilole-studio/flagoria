@@ -35,20 +35,28 @@ func _test_main_menu_landscape_layout() -> int:
 
 func check_menu_navigation(scene: Node) -> int:
 	var top: VBoxContainer = scene.get_node(TOP)
-	var names := []
-	for child in top.get_children():
-		if child is Button:
-			names.append(child.text)
-	if names != ["Worlds", "Multiplayer", "Settings"] or top.get_child_count() != 4:
-		printerr("FAIL main_menu_landscape_layout: unexpected root controls %s" % names)
+	var worlds_button: Button = top.get_node("WorldsButton")
+	var row: HBoxContainer = top.get_node("SecondaryButtons")
+	var multiplayer_button: Button = row.get_node("MultiplayerButton")
+	var settings_button: Button = row.get_node("SettingsButton")
+	if (
+		(
+			[worlds_button.text, multiplayer_button.text, settings_button.text]
+			!= ["Worlds", "Multiplayer", "Settings"]
+		)
+		or worlds_button.get_global_rect().end.y >= row.get_global_rect().position.y
+		or not is_equal_approx(worlds_button.size.x, row.size.x)
+		or absf(multiplayer_button.size.x - settings_button.size.x) > 1.0
+	):
+		printerr("FAIL main_menu_landscape_layout: unexpected root layout")
 		return 1
-	var fail := check_menu_bounds(top)
+	var fail := check_menu_bounds(top) + check_menu_bounds(row)
 
 	fail += await check_worlds_navigation(scene, top)
 	if not top.is_visible_in_tree():
 		return fail
 
-	await click_menu_button(top.get_node("MultiplayerButton"))
+	await click_menu_button(multiplayer_button)
 	var multiplayer: Control = scene.get_node(MULTIPLAYER)
 	if (
 		top.is_visible_in_tree()
@@ -68,7 +76,7 @@ func check_menu_navigation(scene: Node) -> int:
 
 func check_settings_navigation(scene: Node, top: Control) -> int:
 	var fail := 0
-	await click_menu_button(top.get_node("SettingsButton"))
+	await click_menu_button(top.get_node("SecondaryButtons/SettingsButton"))
 	var settings: Control = scene.get_node(SETTINGS)
 	if (
 		top.is_visible_in_tree()

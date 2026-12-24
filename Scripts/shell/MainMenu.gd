@@ -127,6 +127,7 @@ func close_for_match() -> void:
 func _show_page(page: Page) -> void:
 	_page = page
 	play_panel.visible = page == Page.ROOT
+	$IslandBackdrop.visible = play_panel.visible
 	multiplayer_panel.visible = page == Page.MULTIPLAYER
 	settings_panel.visible = page == Page.SETTINGS
 	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD]
@@ -158,7 +159,7 @@ func _on_settings_pressed() -> void:
 
 func _on_settings_back_pressed() -> void:
 	_show_page(Page.ROOT)
-	play_panel.get_node("VBoxContainer/SettingsButton").grab_focus()
+	play_panel.get_node("VBoxContainer/SecondaryButtons/SettingsButton").grab_focus()
 
 
 func _on_customize_hud_pressed() -> void:
@@ -187,7 +188,7 @@ func show_multiplayer() -> void:
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
 	_show_page(Page.ROOT)
-	play_panel.get_node("VBoxContainer/MultiplayerButton").grab_focus()
+	play_panel.get_node("VBoxContainer/SecondaryButtons/MultiplayerButton").grab_focus()
 
 
 func navigate_back() -> bool:
