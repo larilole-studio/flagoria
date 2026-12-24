@@ -18,7 +18,7 @@ The main menu opens with **Worlds**, **Multiplayer** and **Settings**. Worlds li
 
 ## How to get to it (user POV)
 
-- Launch the game; the menu is the first screen.
+- Launch the game. The Flagoria boot splash appears during startup, then the main menu opens. On wider displays, the dark teal fill should blend with the edges of the splash.
 
 ## Driving it with verify-flagoria helpers
 
