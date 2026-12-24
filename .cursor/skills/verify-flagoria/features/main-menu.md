@@ -18,7 +18,7 @@ The main menu opens with **Worlds**, **Multiplayer** and **Settings**. Worlds li
 
 ## How to get to it (user POV)
 
-- Launch the game. The Flagoria boot splash appears during startup, then the main menu opens. On wider displays, the dark teal fill should blend with the edges of the splash.
+- Launch the game. The boot splash shows the framed floating island and gold Flagoria title, with larilolé-studio and Made with Godot in the bottom corners. The dark teal artwork edges blend into the window fill when the aspect ratio changes. The main menu opens when loading finishes.
 
 ## Driving it with verify-flagoria helpers
 
@@ -28,3 +28,4 @@ The main menu opens with **Worlds**, **Multiplayer** and **Settings**. Worlds li
 ## Gotchas
 
 - The theme's Button styles are checked by `verify-generators` (`PASS menu theme (5 Button styles) used by the main menu`). For visual review, use the [main menu navigation drive](./menu-worlds-root.md).
+- `verify-generators` checks the boot splash image and settings. To review the splash itself, capture the game window during startup. The navigation drive begins after the splash has cleared.
