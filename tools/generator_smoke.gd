@@ -1,7 +1,7 @@
 extends SceneTree
 ## Smoke checks for the generated art the game ships: the hero sheet, the app
-## icon, the boot splash and the main menu theme. Each check loads the committed output the way
-## the game does and checks the shape it was generated with. A broken re-run of
+## icon, the boot splash and the main menu theme. Each check loads the committed
+## output the way the game does and checks its shape. A broken re-run of
 ## tools/hero/make_hero.py or tools/icon/make_icon.py, or a theme edit that
 ## drops a style, then fails here instead of in a play-test.
 ##
@@ -117,9 +117,13 @@ func _check_icon() -> void:
 func _check_boot_splash() -> void:
 	var before := _failures
 	var path := String(ProjectSettings.get_setting("application/boot_splash/image", ""))
-	var splash := Image.load_from_file(path) if not path.is_empty() else null
-	if splash == null or splash.get_size() != Vector2i(1920, 1080):
-		_fail("boot splash must point to a readable 1920×1080 image")
+	var splash := Image.new()
+	if (
+		path.is_empty()
+		or splash.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK
+		or splash.get_size() != Vector2i(1080, 1080)
+	):
+		_fail("boot splash must point to a readable 1080×1080 image")
 		return
 	var background: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
 	if background.to_html(false) != "1b2f30":
