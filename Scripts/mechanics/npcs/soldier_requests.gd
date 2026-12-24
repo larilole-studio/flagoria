@@ -2,7 +2,7 @@ class_name SoldierRequests
 extends Node2D
 ## Host pipeline for soldier training and orders.
 
-signal map_order_result(sequence: int, accepted: bool)
+signal map_order_result(sequence: int, accepted: bool, formation_name: String)
 
 const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const REMOTE_TRAIN_SLACK := 4.0
@@ -186,8 +186,19 @@ func host_move(
 	send_count := 0,
 	expected_count := 0
 ) -> bool:
+	return host_order(peer_id, names, target, next, send_count, expected_count) != null
+
+
+func host_order(
+	peer_id: int,
+	names: PackedStringArray,
+	target: Vector2,
+	next := "move",
+	send_count := 0,
+	expected_count := 0
+) -> Soldier:
 	if not multiplayer.is_server():
-		return false
+		return null
 	return _formations.order_at(self, peer_id, names, target, next, send_count, expected_count)
 
 
@@ -203,14 +214,15 @@ func request_move(
 	if not multiplayer.is_server():
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	var accepted := host_move(sender, names, target, next, send_count, expected_count)
+	var recipient := host_order(sender, names, target, next, send_count, expected_count)
 	if sequence > 0:
-		receive_map_order_result.rpc_id(sender, sequence, accepted)
+		var formation_name := str(recipient.name) if recipient != null and send_count > 0 else ""
+		receive_map_order_result.rpc_id(sender, sequence, recipient != null, formation_name)
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_map_order_result(sequence: int, accepted: bool) -> void:
-	map_order_result.emit(sequence, accepted)
+func receive_map_order_result(sequence: int, accepted: bool, formation_name: String) -> void:
+	map_order_result.emit(sequence, accepted, formation_name)
 
 
 func spawn_saved(row: Dictionary) -> Soldier:

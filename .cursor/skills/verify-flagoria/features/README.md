@@ -109,7 +109,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Scoped soldier orders](./soldier-tactical-orders.md)
 - [Soldier sight and pursuit](./soldier-sight.md)
 - [Soldier formations](./soldier-formations.md)
-- [Soldier group split](./soldier-group-split.md)
+- [Detach to defend](./soldier-group-split.md)
 - [Soldier and Command visuals](./soldier-visuals.md)
 - [Owner appearance on units](./unit-appearance.md)
 - [Soldier fight](./soldier-fight.md)

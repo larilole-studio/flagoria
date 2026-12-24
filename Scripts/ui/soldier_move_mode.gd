@@ -46,10 +46,10 @@ func _ready() -> void:
 	_banner.hide()
 
 
-func arm(order: String, prompt: String) -> void:
+func arm(order: String, prompt: String, offer_hold_here: bool) -> void:
 	_order = order
 	_label.text = prompt
-	_hold_button.visible = order == "guard"
+	_hold_button.visible = order == "guard" and offer_hold_here
 	_pointer = NO_POINTER
 	active = true
 	_banner.show()
