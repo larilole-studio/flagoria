@@ -86,13 +86,17 @@ func restore_objects(changed_cells: Array[Vector2i]) -> void:
 			paint_object(cell)
 
 
-func is_castle_foundation(cell: Vector2i) -> bool:
+func front_y_at(cell: Vector2i, kind: StringName) -> float:
 	var id := placement_at(cell)
-	return (
-		_art.has_sprite(id)
-		and _placed[id]["name"] == "castle"
-		and object_at(cell) != _WorldMap.NO_PLANT
-	)
+	if id == 0 or _placed[id]["name"] != kind:
+		return INF
+	match kind:
+		DefenseStats.WOOD:
+			return _art.tower_front_y(id)
+		&"castle":
+			if _art.has_sprite(id) and object_at(cell) != _WorldMap.NO_PLANT:
+				return _map.map_to_local(cell).y + _map.tile_set.tile_size.y / 2.0
+	return INF
 
 
 func placements() -> Dictionary:

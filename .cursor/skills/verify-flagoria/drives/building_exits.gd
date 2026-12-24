@@ -68,7 +68,11 @@ func _check_building(building: Array) -> bool:
 	if not await _walk_to(anchor + inside):
 		return false
 
-	return await _verify_sides(name, anchor, inside, exits) and await _walk_to(entry)
+	return (
+		await _verify_sides(name, anchor, inside, exits)
+		and (kind != BuildCosts.TOWER or await _verify_tower_front(anchor))
+		and await _walk_to(entry)
+	)
 
 
 func _verify_sides(name: String, anchor: Vector2i, inside: Vector2i, exits: Dictionary) -> bool:
@@ -89,6 +93,18 @@ func _verify_sides(name: String, anchor: Vector2i, inside: Vector2i, exits: Dict
 		if not ok or not await _walk_to(anchor + inside):
 			return false
 	return true
+
+
+func _verify_tower_front(anchor: Vector2i) -> bool:
+	step("walk to the tower foundation from inside the plot")
+	var target := _map.to_global(_map.map_to_local(anchor)) + Vector2(0, 3)
+	if not await _walk_feet_to(target):
+		return false
+	await snapshot("tower-south-foundation")
+	if hero().z_index <= _map.get_layer_z_index(1):
+		printerr("building_exits: tower foundation covers the hero at the south edge")
+		return false
+	return await _walk_to(anchor + Vector2i.UP)
 
 
 func _drag_to(cell: Vector2i) -> void:
@@ -151,7 +167,10 @@ func _walk_path(path: Array[Vector2i]) -> bool:
 
 
 func _walk_to(cell: Vector2i) -> bool:
-	var target := _map.to_global(_map.map_to_local(cell))
+	return await _walk_feet_to(_map.to_global(_map.map_to_local(cell)))
+
+
+func _walk_feet_to(target: Vector2) -> bool:
 	var player := hero() as CharacterBody2D
 	for axis in [0, 1]:
 		for _frame in range(150):

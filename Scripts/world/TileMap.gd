@@ -360,8 +360,8 @@ func structure_object_at(cell: Vector2i) -> Vector2i:
 	return _structures.object_at(cell) if _structures.has_cell(cell) else NO_PLANT
 
 
-func is_castle_foundation(cell: Vector2i) -> bool:
-	return _structures.is_castle_foundation(cell)
+func structure_front_y_at(cell: Vector2i, kind: StringName) -> float:
+	return _structures.front_y_at(cell, kind)
 
 
 func apply_solved_auto_junction(cell: Vector2i, tile_name: String) -> void:

@@ -120,10 +120,6 @@ func _process(_delta):
 	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
 
 
-func _wall_cover(map: TileMap) -> float:
-	return CharacterWallDraw.wall_cover(map, global_position, STANDING_BODY_RECT)
-
-
 func set_chop_pose(direction: String, col: int) -> void:
 	## Interaction's chop (local only): show chop sheet column `col` facing
 	## `direction` in place of the walk sprite, or the walk sprite again for -1.

@@ -32,6 +32,8 @@ const MILL_FEET := [
 
 const TOWER := DefenseStats.WOOD
 const TOWER_ELEVATION := 16.0
+# Every faction's tower texture has three transparent rows below the stone base.
+const TOWER_BOTTOM_PADDING := 3.0
 const TOWER_BLUE := preload("res://art/structures/tower_blue.png")
 const TOWER_RED := preload("res://art/structures/tower_red.png")
 const TOWER_NEUTRAL := preload("res://art/structures/tower_neutral.png")
@@ -102,6 +104,12 @@ func _attach(id: int, at: Vector2, angle: float) -> void:
 
 func has_sprite(id: int) -> bool:
 	return _sprites.has(id)
+
+
+func tower_front_y(id: int) -> float:
+	if not _tower_origins.has(id):
+		return INF
+	return _sprites[id].position.y + TOWER_BLUE.get_height() - TOWER_BOTTOM_PADDING
 
 
 func set_tower_level(id: int, level: int) -> void:
