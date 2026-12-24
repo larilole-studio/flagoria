@@ -609,6 +609,12 @@ func _test_bridge_picked_from_combat_places() -> int:
 			)
 		)
 		fail += 1
+	if (
+		interaction.mode != Interaction.Mode.INTERACT
+		or interaction.build.tool != BuildPlacement.Tool.PLANK
+	):
+		printerr("FAIL bridge_picked_from_combat_places: placed bridge disarmed Plank")
+		fail += 1
 	if prompt.visible:
 		printerr("FAIL bridge_picked_from_combat_places: bridge text card visible after release")
 		fail += 1

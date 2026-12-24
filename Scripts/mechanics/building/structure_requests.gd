@@ -91,7 +91,7 @@ func request_toggle_wall_gate(cell: Vector2i) -> void:
 
 
 func place(
-	kind: StringName, cells: Array[Vector2i], quarter_turns: int = 0, wall_request_id: int = 0
+	kind: StringName, cells: Array[Vector2i], quarter_turns: int = 0, request_id: int = 0
 ) -> bool:
 	## Alone, ConstructionPlacer spends and writes. With peers, the host decides
 	## and a client only sends the request. A connecting client sends nothing.
@@ -115,7 +115,7 @@ func place(
 	var peer := multiplayer.multiplayer_peer
 	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return false
-	return rpc_id(1, &"request_place", String(kind), cells, quarter_turns, wall_request_id) == OK
+	return rpc_id(1, &"request_place", String(kind), cells, quarter_turns, request_id) == OK
 
 
 func host_place(
@@ -380,9 +380,7 @@ func _wall_snapshot() -> Array:
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_place(
-	kind: String, cells: Array, quarter_turns: int = 0, wall_request_id: int = 0
-) -> void:
+func request_place(kind: String, cells: Array, quarter_turns: int = 0, request_id: int = 0) -> void:
 	if not multiplayer.is_server():
 		return
 	var parsed: Array[Vector2i] = []
@@ -392,13 +390,12 @@ func request_place(
 	var peer := multiplayer.get_remote_sender_id()
 	var refusal := BuildCosts.NOT_PLACED
 	var build_kind := StringName(kind)
-	if (
-		parsed.size() == cells.size()
-		and (wall_request_id == 0 or build_kind == BuildCosts.WALL_BLOCK)
-	):
+	if parsed.size() == cells.size() and (request_id == 0 or BuildCosts.is_requestable(build_kind)):
 		refusal = _host_place(build_kind, parsed, peer, quarter_turns)
-	if wall_request_id != 0:
-		_receive_wall_result.rpc_id(peer, wall_request_id, refusal)
+	if request_id != 0 and build_kind == BuildCosts.WALL_BLOCK:
+		_receive_wall_result.rpc_id(peer, request_id, refusal)
+	elif request_id != 0 and BuildCosts.NAMED_STRUCTURES.has(build_kind) and not parsed.is_empty():
+		_receive_footprint_result.rpc_id(peer, request_id, build_kind, parsed[0], refusal)
 	elif not parsed.is_empty() and not refusal.is_empty():
 		receive_build_refusal.rpc_id(peer, build_kind, parsed[0], refusal)
 
@@ -407,6 +404,14 @@ func request_place(
 func _receive_wall_result(request_id: int, refusal: String) -> void:
 	if multiplayer.get_remote_sender_id() == 1 and interaction != null:
 		interaction.build.wall.receive_wall_result(request_id, refusal)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_footprint_result(
+	request_id: int, kind: StringName, cell: Vector2i, why: String
+) -> void:
+	if multiplayer.get_remote_sender_id() == 1 and request_id != 0 and interaction != null:
+		interaction.build.receive_footprint_result(request_id, kind, cell, why)
 
 
 @rpc("authority", "reliable", "call_remote")

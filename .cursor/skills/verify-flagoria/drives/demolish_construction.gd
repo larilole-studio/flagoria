@@ -52,7 +52,6 @@ func run() -> void:
 func demonstrate_demolition(
 	map: TileMap, interaction: Interaction, inventory: Inventory, anchor: Vector2i, initial: int
 ) -> void:
-	await click(TOOL_BUTTON)
 	var started_in_sword := interaction.mode == Interaction.Mode.COMBAT
 
 	step("arm Demolish from Sword with one tap on the side control")
