@@ -5,7 +5,7 @@ const SETTINGS_VIEW := "CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout"
 
 
 func run() -> void:
-	var window_size := Vector2i(2400, 1080)
+	var window_size := Vector2i(1920, 1080)
 	if DisplayServer.get_name() != "headless":
 		root.size = window_size
 	if change_scene_to_file(MAIN) != OK:
@@ -16,7 +16,7 @@ func run() -> void:
 		return
 	print("VERIFY_READY pid=%d scene=%s" % [OS.get_process_id(), MAIN])
 	if DisplayServer.get_name() != "headless" and root.size != window_size:
-		_fail("expected a 2400x1080 window")
+		_fail("expected a 1920x1080 window")
 		return
 	var labels := []
 	for child in current_scene.get_node(MENU_ROOT).get_children():
@@ -43,6 +43,13 @@ func run() -> void:
 	for next in visits:
 		if not await visit(next[0], next[1], next[2]):
 			return
+	if DisplayServer.get_name() != "headless":
+		step("portrait-main-menu")
+		root.size = Vector2i(540, 960)
+		if not await wait_until(func() -> bool: return root.size == Vector2i(540, 960), 2.0):
+			_fail("expected a 540x960 portrait window")
+			return
+		await snapshot("main-menu-portrait")
 	done(true)
 
 

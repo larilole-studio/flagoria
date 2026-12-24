@@ -3,7 +3,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Save two worlds from the main menu. The second cuts the nearest plant.
 ## The list shows both. Loading each shows the plant, then the stump.
 
-const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
+const WORLDS := "CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton"
 const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
 const LIST := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/ListInset/Scroll/List"
 const NEW_WORLD := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/NewWorld"

@@ -1,4 +1,4 @@
-[gd_scene load_steps=51 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=56 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://Scripts/ui/production_upgrade_popup.gd" id="730_production_popup"]
 [ext_resource type="Script" path="res://Scripts/ui/foundation_finish_popup.gd" id="1220_foundation_popup"]
@@ -50,6 +50,34 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/npcs/trader_post.gd" id="28_traders"]
 [ext_resource type="PackedScene" path="res://Scripts/ui/trader_panel.tscn" id="29_trader_panel"]
 [ext_resource type="Script" path="res://Scripts/ui/biome_overlay.gd" id="30_biome_overlay"]
+
+[ext_resource type="Texture2D" path="res://art/ui/main_menu_island.png" id="31_menu_island"]
+[ext_resource type="Texture2D" path="res://art/Sprites/NinjaAdventure/Backgrounds/Animated/Flag/SpriteSheet16x16.png" id="32_menu_flag"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_menu_flag"]
+atlas = ExtResource("32_menu_flag")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_menu_plaque"]
+bg_color = Color(0.106, 0.188, 0.196, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.702, 0.6, 0.392, 1)
+shadow_color = Color(0.075, 0.118, 0.133, 0.6)
+shadow_size = 3
+shadow_offset = Vector2(0, 3)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_menu_inset"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.427, 0.314, 1)
+anti_aliasing = false
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_bm55c"]
 radius = 24.0
@@ -152,6 +180,7 @@ offset_right = 260.0
 offset_bottom = 16.0
 mouse_filter = 2
 theme = ExtResource("6_menu")
+theme_type_variation = &"StartMenu"
 script = ExtResource("14_resource_hud")
 
 [node name="MapChart" type="Node" parent="CanvasLayer1"]
@@ -347,36 +376,149 @@ grow_vertical = 2
 theme = ExtResource("6_menu")
 script = ExtResource("5_u0yu1")
 
-[node name="MarginContainer" type="MarginContainer" parent="CanvasLayer2/MainMenu"]
-custom_minimum_size = Vector2(220, 0)
+[node name="RootLayout" type="Control" parent="CanvasLayer2/MainMenu"]
+clip_contents = true
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-theme_override_constants/margin_top = 3
-theme_override_constants/margin_bottom = 3
+mouse_filter = 2
+texture_filter = 1
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer2/MainMenu/MarginContainer"]
-layout_mode = 2
-theme_override_constants/separation = 2
+[node name="Island" type="TextureRect" parent="CanvasLayer2/MainMenu/RootLayout"]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("31_menu_island")
+expand_mode = 1
 
-[node name="Label" type="Label" parent="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer"]
-layout_mode = 2
+[node name="Tint" type="ColorRect" parent="CanvasLayer2/MainMenu/RootLayout"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.078, 0.137, 0.192, 0.22)
+
+[node name="Controls" type="Control" parent="CanvasLayer2/MainMenu/RootLayout"]
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Banner" type="Panel" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.204
+anchor_right = 0.5
+anchor_bottom = 0.204
+offset_left = -110.0
+offset_top = -31.0
+offset_right = 110.0
+offset_bottom = 31.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_menu_plaque")
+
+[node name="Inset" type="Panel" parent="CanvasLayer2/MainMenu/RootLayout/Controls/Banner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_menu_inset")
+
+[node name="Flag" type="TextureRect" parent="CanvasLayer2/MainMenu/RootLayout/Controls/Banner"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 19.0
+offset_right = 36.0
+offset_bottom = 42.0
+mouse_filter = 2
+texture = SubResource("AtlasTexture_menu_flag")
+expand_mode = 1
+
+[node name="Title" type="Label" parent="CanvasLayer2/MainMenu/RootLayout/Controls/Banner"]
+layout_mode = 0
+offset_left = 35.0
+offset_top = 9.0
+offset_right = 199.0
+offset_bottom = 52.0
 theme_type_variation = &"TitleLabel"
 text = "Flagoria"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="WorldsButton" type="Button" parent="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer"]
-layout_mode = 2
+[node name="WorldsButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -82.0
+offset_top = -26.0
+offset_right = 82.0
+offset_bottom = 4.0
+focus_neighbor_bottom = NodePath("../MultiplayerButton")
+theme_type_variation = &"StartPrimary"
 text = "Worlds"
 
-[node name="MultiplayerButton" type="Button" parent="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer"]
-layout_mode = 2
+[node name="MultiplayerButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -82.0
+offset_top = 10.0
+offset_right = 18.0
+offset_bottom = 34.0
+focus_neighbor_top = NodePath("../WorldsButton")
+focus_neighbor_right = NodePath("../SettingsButton")
+theme_type_variation = &"StartSecondary"
 text = "Multiplayer"
 
-[node name="SettingsButton" type="Button" parent="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer"]
-layout_mode = 2
+[node name="SettingsButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 24.0
+offset_top = 10.0
+offset_right = 90.0
+offset_bottom = 34.0
+focus_neighbor_top = NodePath("../WorldsButton")
+focus_neighbor_left = NodePath("../MultiplayerButton")
+theme_type_variation = &"StartSecondary"
 text = "Settings"
+
+[node name="Footer" type="Panel" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.881
+anchor_right = 0.5
+anchor_bottom = 0.881
+offset_left = -74.0
+offset_top = -13.0
+offset_right = 74.0
+offset_bottom = 13.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_menu_plaque")
+
+[node name="Studio" type="Label" parent="CanvasLayer2/MainMenu/RootLayout/Controls/Footer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.949, 0.918, 0.855, 1)
+theme_override_font_sizes/font_size = 14
+text = "larilolé-studio"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="MultiplayerPanel" type="MarginContainer" parent="CanvasLayer2/MainMenu"]
 visible = false
@@ -570,11 +712,11 @@ layer = 10
 
 [node name="AndroidUpdatePrompt" parent="." instance=ExtResource("10_update_prompt")]
 
-[connection signal="pressed" from="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed"]
+[connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/JoinButton" to="CanvasLayer2/MainMenu" method="_on_join_button_pressed"]
-[connection signal="pressed" from="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/SettingsButton" to="CanvasLayer2/MainMenu" method="_on_settings_pressed"]
+[connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/SettingsButton" to="CanvasLayer2/MainMenu" method="_on_settings_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/BackButton" to="CanvasLayer2/MainMenu" method="_on_settings_back_pressed"]
-[connection signal="pressed" from="CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/MultiplayerButton" to="CanvasLayer2/MainMenu" method="show_multiplayer"]
+[connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/MultiplayerButton" to="CanvasLayer2/MainMenu" method="show_multiplayer"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/BackButton" to="CanvasLayer2/MainMenu" method="_on_multiplayer_back_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/Scroll/SettingsRows/CustomizeHud" to="CanvasLayer2/MainMenu" method="_on_customize_hud_pressed"]
 

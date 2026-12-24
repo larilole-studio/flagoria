@@ -3,7 +3,7 @@
 Drive: drives/menu_worlds_root.gd
 Source: Scripts/shell/MainMenu.gd
 
-The main menu opens with **Worlds**, **Multiplayer** and **Settings**. Worlds lists saves and offers Host and [Map Settings](./map-settings-panel.md). Multiplayer contains the [saved-server list](./saved-servers.md), join address, Join and any connection status. Settings opens the Music and Sound effects sliders and [Customize HUD](./hud-customize.md). Worlds also contains a scrollable Gameplay column for Mob spawns, tower range, damage and cooldown, and raid controls. See [Client settings](./settings-client.md) for the preview and settings screenshots. See [Main menu navigation](./menu-worlds-root.md) for the player path and screenshots. The tower rows are the host's TowerGuns settings ([Defense towers](./defense-towers.md)).
+The startup screen shows a seeded island and castle behind a framed Flagoria banner and the larilolé-studio plaque. The main menu opens with **Worlds**, **Multiplayer** and **Settings**. Worlds lists saves and offers Host and [Map Settings](./map-settings-panel.md). Multiplayer contains the [saved-server list](./saved-servers.md), join address, Join and any connection status. Settings opens the Music and Sound effects sliders and [Customize HUD](./hud-customize.md). Worlds also contains a scrollable Gameplay column for Mob spawns, tower range, damage and cooldown, and raid controls. See [Client settings](./settings-client.md) for the preview and settings screenshots. See [Main menu navigation](./menu-worlds-root.md) for the player path and screenshots. The tower rows are the host's TowerGuns settings ([Defense towers](./defense-towers.md)).
 
 ## Sub-features
 
@@ -22,9 +22,10 @@ The main menu opens with **Worlds**, **Multiplayer** and **Settings**. Worlds li
 
 ## Driving it with verify-flagoria helpers
 
-- **Layout test.** `test_main_menu_landscape_layout` checks the three root buttons, each submenu and the Back buttons at 2400×1080 and 480×270.
+- **Layout test.** `test_main_menu_landscape_layout` checks the three root buttons, each submenu and the Back buttons at 2400×1080 and 480×270. It also checks the root button arrangement and margins in portrait.
 - **Proof.** Each header `-- test_audio_settings`, `-- test_dedicated_server_join`, `-- test_mob_spawn_rate`, `-- test_main_menu_letter_keyboard`, `-- test_main_menu_input_no_log_spam` (runs a separate headless process, ~2 s) appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.`
 
 ## Gotchas
 
+- The startup island texture uses altitude seed 43 and seed 42 for moisture, temperature, items and biomes. The capture uses island radius 32, no archipelago spacing and no day/night cycle. The camera is zoomed to 0.29 and offset by (−385, −45) world units from the neutral castle.
 - The theme's Button styles are checked by `verify-generators` (`PASS menu theme (5 Button styles) used by the main menu`). For visual review, use the [main menu navigation drive](./menu-worlds-root.md).

@@ -22,7 +22,9 @@ var _join_appearance := AppearancePicker.new(2)
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
 @onready var ux_layer = $/root/Flagoria/CanvasLayer1
-@onready var play_panel: MarginContainer = $MarginContainer
+@onready var play_panel: Control = $RootLayout
+@onready var start_controls: Control = $RootLayout/Controls
+@onready var island: TextureRect = $RootLayout/Island
 @onready var multiplayer_panel: MarginContainer = $MultiplayerPanel
 @onready var settings_panel: MarginContainer = $SettingsPanel
 @onready var music_volume: HSlider = %SettingsRows/MusicVolumeRow/MusicVolume
@@ -33,6 +35,8 @@ var _join_appearance := AppearancePicker.new(2)
 
 
 func _ready() -> void:
+	play_panel.resized.connect(_fit_start_screen)
+	_fit_start_screen()
 	var join_rows := multiplayer_panel.get_node("VBoxContainer")
 	join_rows.add_child(_join_appearance)
 	_join_appearance.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -53,7 +57,20 @@ func _ready() -> void:
 	admin_panel.start_host_requested.connect(_on_admin_host_requested)
 	# Defer so we are not adding children while the parent CanvasLayer is still setting up.
 	get_parent().call_deferred("add_child", admin_panel)
-	play_panel.get_node("VBoxContainer/WorldsButton").grab_focus()
+	start_controls.get_node("WorldsButton").grab_focus()
+
+
+func _fit_start_screen() -> void:
+	var image_size := island.texture.get_size()
+	var crop_scale := maxf(play_panel.size.x / image_size.x, play_panel.size.y / image_size.y)
+	island.size = (image_size * crop_scale).ceil()
+	# Keep the castle in the crop on tall displays.
+	island.position = ((play_panel.size - island.size) * Vector2(0.70, 0.5)).round()
+
+	var portrait := play_panel.size.y > play_panel.size.x
+	var controls_scale := 1.7 if portrait else 1.0
+	start_controls.scale = Vector2.ONE * controls_scale
+	start_controls.size = play_panel.size / controls_scale
 
 
 static func percent(v: float) -> String:
@@ -109,7 +126,7 @@ func _on_worlds_pressed() -> void:
 func _on_worlds_back_pressed() -> void:
 	_worlds._on_worlds_back_pressed()
 	_show_page(Page.ROOT)
-	play_panel.get_node("VBoxContainer/WorldsButton").grab_focus()
+	start_controls.get_node("WorldsButton").grab_focus()
 
 
 func show_worlds() -> void:
@@ -126,6 +143,7 @@ func close_for_match() -> void:
 
 func _show_page(page: Page) -> void:
 	_page = page
+	theme_type_variation = &"StartMenu" if page == Page.ROOT else &""
 	play_panel.visible = page == Page.ROOT
 	multiplayer_panel.visible = page == Page.MULTIPLAYER
 	settings_panel.visible = page == Page.SETTINGS
@@ -158,7 +176,7 @@ func _on_settings_pressed() -> void:
 
 func _on_settings_back_pressed() -> void:
 	_show_page(Page.ROOT)
-	play_panel.get_node("VBoxContainer/SettingsButton").grab_focus()
+	start_controls.get_node("SettingsButton").grab_focus()
 
 
 func _on_customize_hud_pressed() -> void:
@@ -187,7 +205,7 @@ func show_multiplayer() -> void:
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
 	_show_page(Page.ROOT)
-	play_panel.get_node("VBoxContainer/MultiplayerButton").grab_focus()
+	start_controls.get_node("MultiplayerButton").grab_focus()
 
 
 func navigate_back() -> bool:

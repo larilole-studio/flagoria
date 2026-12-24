@@ -2,7 +2,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 507
 ## Three saves with different seeds; the Worlds list at the phone viewport.
 
-const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
+const WORLDS := "CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton"
 const LIST := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/ListInset/Scroll/List"
 const NAMES := ["preview-a", "preview-b", "preview-c"]
 const SEEDS := [50701, 50702, 50703]

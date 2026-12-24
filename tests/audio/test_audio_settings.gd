@@ -3,7 +3,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const MAIN := preload("res://flagoria_main.tscn")
 const MENU := "CanvasLayer2/MainMenu"
-const WORLDS_BUTTON := MENU + "/MarginContainer/VBoxContainer/WorldsButton"
+const WORLDS_BUTTON := MENU + "/RootLayout/Controls/WorldsButton"
 const WORLDS_MARGIN := "CanvasLayer2/WorldsPanel/Margin"
 const GAMEPLAY_BUTTON := WORLDS_MARGIN + "/VBox/Body/Actions/GameplaySettingsButton"
 const MOB_RATE := WORLDS_MARGIN + "/GameplaySettings/GameplayScroll/Rows/MobRateRow/MobRate"
