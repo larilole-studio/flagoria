@@ -4,7 +4,7 @@ extends Node
 const TrainChip := preload("res://Scripts/ui/barracks_train_chip.gd")
 
 var _training: TrainChip
-var _order_button: SoldierOrderRadial
+var _order_button: SoldierOrderStrip
 var _nearby_anchor := Vector2i.MAX
 var _dismissed := false
 
@@ -30,10 +30,9 @@ func _create_controls() -> void:
 	hud.add_child(_training)
 	hud.move_child(_training, _menu.get_index())
 
-	_order_button = SoldierOrderRadial.new()
+	_order_button = SoldierOrderStrip.new()
 	_order_button.name = "SoldierOrderButton"
 	_order_button.hide()
-	_order_button.choice_confirmed.connect(_requests.choose_order)
 	hud.add_child(_order_button)
 	hud.move_child(_order_button, _menu.get_index())
 	set_process(true)
@@ -83,8 +82,17 @@ func _process(_delta: float) -> void:
 		var canvas := _map.get_global_transform_with_canvas()
 		_training.place_at(canvas * _map.map_to_local(anchor))
 
-	var order := _requests.local_order()
-	_order_button.visible = not order.is_empty()
-	if _order_button.visible:
-		_order_button.show_current_order(order)
-		HudToolRow.place_under_status(_order_button)
+	var player = _interaction.player
+	var command: SoldierCommand
+	if is_instance_valid(player):
+		command = player.get_node_or_null("SoldierCommand") as SoldierCommand
+	_order_button.bind_command(command)
+	_order_button.update_orders()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not is_instance_valid(_order_button) or not _order_button.visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_4:
+		_order_button.toggle()
+		get_viewport().set_input_as_handled()

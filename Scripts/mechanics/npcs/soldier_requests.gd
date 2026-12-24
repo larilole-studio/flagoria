@@ -437,17 +437,6 @@ func training_offer() -> Dictionary:
 	}
 
 
-func local_order() -> String:
-	var peer := multiplayer.get_unique_id()
-	var order := ""
-	for unit: Soldier in soldiers():
-		if unit.is_owned_alive(peer):
-			if not order.is_empty() and order != unit.order:
-				return "mixed"
-			order = unit.order
-	return order
-
-
 func _train_reason(peer: int, anchor: Vector2i, distance: float, cost: Vector2i) -> String:
 	if _slots_used(peer, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks")):
 		return "barracks full"
@@ -480,18 +469,3 @@ func train_at_current_barracks() -> void:
 	var distance := _proximity.distance(map, entry, body.global_position)
 	if _train_reason(peer, anchor, distance, _training_cost()).is_empty():
 		train(anchor)
-
-
-func choose_order(next: String) -> void:
-	var peer := multiplayer.get_unique_id()
-	var command := get_parent().get_node_or_null("%d/SoldierCommand" % peer) as SoldierCommand
-	if next in SoldierMoveMode.HINTS:
-		if command != null:
-			command.arm_move_to(next)
-		return
-	if command != null:
-		command.cancel_map_order()
-	if multiplayer.is_server():
-		host_set_order(peer, next)
-	else:
-		request_order.rpc_id(1, next)

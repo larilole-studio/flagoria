@@ -2,6 +2,7 @@
 extends "res://.cursor/skills/verify-flagoria/drives/command_soldiers.gd"
 ## launch: --seed 7
 
+const SPLIT := "CanvasLayer1/SoldierOrderButton/Strip/Rows/CompanyActions/Split"
 const POPUP := "CanvasLayer1/SoldierSplitPopover"
 const COUNT := POPUP + "/Rows/Stepper/Count"
 const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
@@ -51,6 +52,7 @@ func run() -> void:
 
 	step("tap the company and check the popover")
 	await tap_cell(layout[0])
+	await click(SPLIT)
 	var popup := current_scene.get_node_or_null(POPUP) as WorldTooltip
 	if popup == null or not _count_is(10) or not Bounds.check(self, popup, 5):
 		printerr("split: company tap did not open the half-count popover")
@@ -81,6 +83,7 @@ func run() -> void:
 
 	step("check the popover at desktop and mobile viewport sizes")
 	await tap_cell(layout[0])
+	await click(SPLIT)
 	done(await _check_layouts(popup))
 
 
@@ -93,6 +96,7 @@ func _pick_six(map: TileMap, cell: Vector2i, popup: WorldTooltip, company: Soldi
 		)
 		return false
 	await _click_map_cell(map, cell)
+	await click(SPLIT)
 	if not popup.visible or not _count_is(10):
 		return false
 

@@ -108,7 +108,6 @@ static func _static_init() -> void:
 	_add(&"bomb.fuse_seconds", BOMB, "Fuse (s)", bomb.fuse_seconds, 0.2, 5, 0.1, false)
 	_add(&"bomb.cooldown_seconds", BOMB, "Cooldown (s)", bomb.cooldown_seconds, 0.2, 10, 0.1, false)
 	_add(&"bomb.damage", BOMB, "Damage (half-hearts)", 2, 1, 10, 1)
-	_add(&"command.select_max_px", COMMAND, "Selection range (px)", 160, 24, 400, 1)
 	_add(&"command.blocked_seconds", COMMAND, "Blocked timeout (s)", 2, 0.5, 10, 0.1, false)
 	_add(&"command.marker_seconds", COMMAND, "Target marker (s)", 3, 0.5, 10, 0.1, false)
 	_add(&"visuals.cloud_far_speed", VISUALS, "Far cloud drift (px/s)", 0.5, 0.1, 5, 0.1, false)

@@ -45,14 +45,12 @@ func _rank_display(map: WorldMap, troops: SoldierRequests, destination: Vector2i
 		_spawn(troops, map.map_to_local(cell), entry[0], entry[1])
 	await process_frame
 
-	step("show the soldier, squad and company with Command selection")
-	await tap_key(KEY_4)
-	await _drag_command()
-	var command: SoldierCommand = hero().get_node("SoldierCommand")
-	var selected := command.selected_names
-	if selected.size() < 2:
-		printerr("soldier_visuals: only selected ", selected)
-		return false
+	step("show the soldier, squad and company with Orders selection")
+	var orders := "CanvasLayer1/SoldierOrderButton"
+	await click(orders)
+	await click(orders + "/Strip/Rows/ScopeRow/All")
+	await snapshot("formation-orders")
+	await click(orders + "/Strip/Rows/Actions/Defend")
 	step("draw the destination flag while the squad moves")
 	var squad: Soldier = troops.get_node("art_1_5")
 	var from := squad.position
@@ -62,29 +60,6 @@ func _rank_display(map: WorldMap, troops: SoldierRequests, destination: Vector2i
 	)
 	await snapshot("formation-command-moving")
 	return moving
-
-
-func _drag_command() -> void:
-	var attack = get_first_node_in_group(AttackAim.ATTACK_BUTTON_GROUP)
-	var at: Vector2 = root.get_final_transform() * attack.aim_center()
-	var end := at + Vector2(-92, 0)
-	_touch(at, true)
-	await process_frame
-	var drag := InputEventScreenDrag.new()
-	drag.position = end
-	drag.relative = end - at
-	Input.parse_input_event(drag)
-	await process_frame
-	await snapshot("formation-command-range")
-	_touch(end, false)
-	await process_frame
-
-
-func _touch(at: Vector2, pressed: bool) -> void:
-	var input := InputEventScreenTouch.new()
-	input.position = at
-	input.pressed = pressed
-	Input.parse_input_event(input)
 
 
 func _spawn(troops: SoldierRequests, pos: Vector2, owner: int, count: int) -> Soldier:

@@ -353,9 +353,8 @@ func _wheel(tool: ToolWheel.Tool) -> bool:
 	var at := to_window(button, button.size * 0.5)
 	var direction: Vector2 = {
 		ToolWheel.Tool.SWORD: Vector2.UP,
-		ToolWheel.Tool.BOMB: Vector2.DOWN,
-		ToolWheel.Tool.CHOP: Vector2.RIGHT,
-		ToolWheel.Tool.COMMAND: Vector2.LEFT,
+		ToolWheel.Tool.BOMB: Vector2(-1, 0.6),
+		ToolWheel.Tool.CHOP: Vector2(1, 0.6),
 	}[tool]
 	var offset := root.get_final_transform().basis_xform(direction.normalized() * 24.0)
 	await BuildDrag.drag_touch(self, at, at + offset)
@@ -590,7 +589,7 @@ func _soldier() -> Soldier:
 
 
 func _soldier_orders(barracks: Vector2i) -> bool:
-	step("client trains a soldier, then confirms each order from the live ring")
+	step("client trains a soldier, then issues orders from the scoped strip")
 	var train := current_scene.get_node(TRAIN) as Button
 	for offset in [Vector2i.ONE, Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i(-1, 1)]:
 		if train.visible:
@@ -607,33 +606,31 @@ func _soldier_orders(barracks: Vector2i) -> bool:
 
 
 func _issue_orders() -> bool:
-	var radial: RadialMenu = current_scene.get_node(SoldierOrderRadial.RADIAL_PATH)
-	for order in ["hold", "move", "guard", "attack", "regroup", "follow"]:
+	await click(ORDERS)
+	var rows := ORDERS + "/Strip/Rows"
+	await click(rows + "/ScopeRow/All")
+	for order in ["hold", "guard", "attack", "follow"]:
 		step("client orders " + order)
-		await click(ORDERS)
-		await _tap_radial(radial, SoldierOrderRadial.ORDERS.find(order))
-		if order in ["move", "guard"]:
-			await tap_cell(_feet() + Vector2i.DOWN * 2, _hold_destination)
+		if order != "hold":
+			await click(ORDERS)
+		var action: String = {
+			"hold": "Defend", "guard": "Defend", "attack": "Focus", "follow": "Follow"
+		}[order]
+		await click(rows + "/Actions/" + action)
+		if order == "hold":
+			await click(SoldierMoveMode.NODE_NAME + "/Banner/Actions/Hold")
+		elif order == "guard":
+			await tap_cell(_feet() + Vector2i.DOWN * 2)
 		elif order == "attack":
 			var bombs: BombThrows = current_scene.get_node("World/BombThrows")
 			var target := bombs.nearest_enemy(hero(), hero().global_position)
 			if target == null:
 				return _check_failure("no enemy in range of the order gesture")
-			var cell := _map.local_to_map(_map.to_local(target.global_position))
-			await tap_cell(cell, _hold_destination)
+			await tap_cell(_map.local_to_map(_map.to_local(target.global_position)))
 		if not await _observe_both("order", Vector2i.ZERO, order):
 			return false
 	await snapshot("client-soldier-orders")
-	if not await _wheel(ToolWheel.Tool.COMMAND):
-		return _check_failure("wheel did not select Command")
-	await _attack()
-	await tap_cell(_feet() + Vector2i.DOWN * 2)
-	return await _observe_both("order", Vector2i.ZERO, "move")
-
-
-func _hold_destination() -> void:
-	var mode := current_scene.find_child("SoldierMoveMode", true, false)
-	await wait_until(func() -> bool: return mode == null or not mode.active, 3.0)
+	return true
 
 
 func _combat() -> bool:

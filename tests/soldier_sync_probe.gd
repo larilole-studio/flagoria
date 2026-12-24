@@ -179,17 +179,17 @@ func _orders_step(main: Node, me: Node2D, requests: SoldierRequests, host: bool)
 			_place_error = await _wait_host_position(main, me, post, 5000)
 			if not _place_error.is_empty():
 				return
-			requests.choose_order("regroup")
+			requests.request_order.rpc_id(1, "regroup")
 		"follow", "hold":
-			requests.choose_order(command)
+			requests.request_move.rpc_id(1, names, Vector2.ZERO, command)
 		"foreign":
 			requests.request_move.rpc_id(1, names, target + Vector2(48, 0), "guard", 1)
-			requests.choose_order("follow")
+			requests.request_move.rpc_id(1, names, Vector2.ZERO, "follow", 2)
 		"invalid":
 			requests.request_move.rpc_id(1, names, Vector2.INF, "guard", 1)
 			requests.request_move.rpc_id(1, names, target, "attack", 2)
 			requests.request_move.rpc_id(1, names, Vector2(2097152, 0), "guard", 3)
-			requests.choose_order("unknown")
+			requests.request_move.rpc_id(1, names, Vector2.ZERO, "unknown", 4)
 	if not host and not await wait_for_round_trip(main):
 		_place_error = "no host round trip for " + command
 	_order_step = command
@@ -215,6 +215,8 @@ func _hud_fixture(requests: SoldierRequests, peers: PackedInt32Array) -> void:
 				}
 			)
 			index += 1
+	elif _order_step == "remove":
+		requests.get_node("orders_0").queue_free()
 	elif _order_step == "target":
 		var pos: Array = command["positions"][0]
 		requests.spawn_saved(

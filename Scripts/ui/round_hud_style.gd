@@ -101,10 +101,7 @@ static func apply_run(button: Button, hit: float = RUN_HIT, art: float = RUN_SIZ
 
 
 static func apply_wheel(button: Button, tool: int, hit: float = HIT, art: float = SIZE) -> void:
-	var is_command := tool >= _WHEEL.size()
-	apply_disc(button, "wheel_command" if is_command else _WHEEL[tool], hit, art, true)
-	if is_command:
-		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	apply_disc(button, _WHEEL[tool], hit, art, true)
 
 
 static func apply_disc(

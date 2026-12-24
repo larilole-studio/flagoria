@@ -2,24 +2,21 @@ class_name SoldierCommand
 extends Node2D
 ## Local Command input and ground overlays. SoldierRequests owns simulation.
 
+signal scope_changed
+
 const SplitPopover := preload("res://Scripts/ui/soldier_split_popover.gd")
 
-const FULL_DRAG_PX := 120.0
 const NO_POINTER := -1
 const MOUSE := -2
-const KEYBOARD := -3
-const RANGE_FILL := Color(1.0, 230.0 / 255.0, 128.0 / 255.0, 24.0 / 255.0)
-const RANGE_LINE := Color(1.0, 230.0 / 255.0, 128.0 / 255.0, 96.0 / 255.0)
 const SELECTION_RING := preload("res://art/soldiers/selection_ring.png")
 const MOVE_BLUE := preload("res://art/soldiers/move_marker.png")
 const MOVE_RED := preload("res://art/soldiers/move_marker_red.png")
 const MARKER_SIZE := Vector2(16, 16)
 
-var selected_names := PackedStringArray()
-var _selector := NO_POINTER
-var _origin := Vector2.ZERO
-var _radius := 0.0
-var _dragged := false
+var _selected_name := ""
+var _all_selected := false
+var _strip_open := false
+var _aim_names := PackedStringArray()
 var _map_pointer := NO_POINTER
 var _map_down := Vector2.ZERO
 var _map_target := Vector2.ZERO
@@ -40,7 +37,6 @@ var _pending_names := PackedStringArray()
 var _pending_aimed := false
 
 @onready var _player = get_parent()
-@onready var _aim: AttackAim = _player.get_node("AttackAim")
 @onready var _interaction := _player.get_node_or_null("../Interaction") as Interaction
 @onready var _requests: SoldierRequests = _player.get_node_or_null("../Soldiers")
 @onready var _hud := get_node_or_null("/root/Flagoria/CanvasLayer1") as CanvasLayer
@@ -56,80 +52,122 @@ func _ready() -> void:
 		_requests.map_order_result.connect(_map_order_result)
 
 
-func arm_move_to(order := "move") -> void:
-	if _requests == null or _player.health.is_dead():
+func owned_count() -> int:
+	return _count(_owned_names())
+
+
+func selected_count() -> int:
+	return _count(selected_names())
+
+
+func selected_names() -> PackedStringArray:
+	var owned := _owned_names()
+	if _all_selected:
+		return owned
+	if _selected_name in owned:
+		return PackedStringArray([_selected_name])
+	return PackedStringArray()
+
+
+func all_selected() -> bool:
+	return _all_selected
+
+
+func can_open_orders() -> bool:
+	return _can_play() and owned_count() > 0
+
+
+func set_strip_open(open: bool) -> void:
+	_strip_open = open
+
+
+func select_all() -> void:
+	cancel_map_order()
+	_selected_name = ""
+	_all_selected = true
+	scope_changed.emit()
+
+
+func choose_order(order: String) -> void:
+	var names := selected_names()
+	if names.is_empty() or not _can_play():
+		return
+	cancel_map_order()
+	if order in ["follow", "hold"]:
+		_send_move(Vector2.ZERO, names, order)
 		return
 	if not is_instance_valid(_move_mode):
-		var hud := get_node_or_null("/root/Flagoria/CanvasLayer1") as CanvasLayer
-		if hud == null:
-			return
 		_move_mode = SoldierMoveMode.new()
 		_move_mode.name = SoldierMoveMode.NODE_NAME
 		_move_mode.hud_at = _on_hud
-		hud.get_parent().add_child(_move_mode)
-		hud.visibility_changed.connect(_check_move_hud.bind(hud))
-		tree_exiting.connect(_remove_move_mode)
-	_cancel_gesture()
-	_close_split()
-	_pending_sequence = 0
-	_move_mode.send_destination = _move_owned_to.bind(order)
-	_move_mode.arm(order)
-
-
-func _check_move_hud(hud: CanvasLayer) -> void:
-	if not hud.visible:
-		cancel_map_order()
+		_move_mode.send_destination = _send_aimed
+		_move_mode.hold_here = choose_order.bind("hold")
+		_hud.get_parent().add_child(_move_mode)
+		tree_exiting.connect(_move_mode.queue_free)
+	_aim_names = names
+	var action := "Defend" if order == "guard" else "Focus attack"
+	var target := "a point" if order == "guard" else "an enemy"
+	_move_mode.arm(
+		order, "%s with %d of %d · Tap %s" % [action, _count(names), owned_count(), target]
+	)
 
 
 func cancel_map_order() -> void:
 	_close_split()
 	if is_instance_valid(_move_mode):
 		_move_mode.cancel()
+	if _pending_aimed:
+		_pending_sequence = 0
 
 
-func _remove_move_mode() -> void:
-	if is_instance_valid(_move_mode):
-		_move_mode.queue_free()
+func is_aiming() -> bool:
+	return is_instance_valid(_move_mode) and _move_mode.active
 
 
-func _move_owned_to(at: Vector2, order: String) -> bool:
-	var target := get_canvas_transform().affine_inverse() * at
-	var peer := multiplayer.get_unique_id()
+func open_split() -> void:
+	if _can_split():
+		var unit := _unit(_selected_name)
+		if _is_company(unit):
+			_open_split(unit)
+
+
+func _owned_names() -> PackedStringArray:
 	var names := PackedStringArray()
-	for unit: Soldier in _requests.soldiers():
-		if unit.is_owned_alive(peer):
-			names.append(str(unit.name))
-	return _send_move(target, names, order, true)
-
-
-static func names_in_range(
-	units: Array, peer_id: int, center: Vector2, radius: float
-) -> PackedStringArray:
-	var names := PackedStringArray()
-	for unit: Soldier in units:
-		if unit.is_owned_alive(peer_id) and BombShot.contains(center, radius, unit.global_position):
-			names.append(str(unit.name))
+	if _requests != null:
+		var peer := multiplayer.get_unique_id()
+		for unit: Soldier in _requests.soldiers():
+			if unit.is_owned_alive(peer):
+				names.append(str(unit.name))
 	return names
 
 
-func preview_names() -> PackedStringArray:
-	if _requests == null or _radius <= 0.0:
-		return PackedStringArray()
-	return names_in_range(
-		_requests.soldiers(), multiplayer.get_unique_id(), global_position, _radius
-	)
+func _unit(unit_name: String) -> Soldier:
+	if unit_name.is_empty():
+		return null
+	return _requests.get_node_or_null(NodePath(unit_name)) as Soldier
 
 
-func _available() -> bool:
-	if is_instance_valid(_move_mode) and _move_mode.active:
+func _count(names: PackedStringArray) -> int:
+	var total := 0
+	for unit_name in names:
+		total += _unit(unit_name).member_count()
+	return total
+
+
+func _send_aimed(at: Vector2, order: String) -> bool:
+	if not _can_play() or _aim_names != selected_names() or _pending_sequence != 0:
 		return false
-	if _requests == null or not _player.command_armed() or not _aim.can_aim():
-		return false
-	return not HudLayoutVisual.blocks_hud_actions() and (_wheel == null or not _wheel.is_open())
+	return _send_move(get_canvas_transform().affine_inverse() * at, _aim_names, order, true)
 
 
-func _can_split() -> bool:
-	if _hud == null or not _hud.visible or _requests == null or _player.health.is_dead():
+func _can_play() -> bool:
+	if (
+		not is_inside_tree()
+		or _hud == null
+		or not _hud.visible
+		or _requests == null
+		or _player.health.is_dead()
+	):
 		return false
 	var parchment := get_tree().get_first_node_in_group(ParchmentMap.GROUP)
 	return (
@@ -144,24 +182,22 @@ func _can_split() -> bool:
 		)
 		and (parchment == null or not parchment.is_open())
 		and not get_tree().has_group(RadialMenu.INPUT_CAPTURE_GROUP)
-		and (not is_instance_valid(_move_mode) or not _move_mode.active)
 	)
 
 
+func _can_split() -> bool:
+	return _can_play() and not is_aiming()
+
+
 func _process(delta: float) -> void:
-	if is_instance_valid(_move_mode) and _move_mode.active and _player.health.is_dead():
-		_move_mode.cancel()
-	if not _player.command_armed() or _player.health.is_dead():
-		if not selected_names.is_empty():
-			selected_names.clear()
-			queue_redraw()
-	elif _requests != null:
-		for unit_name in selected_names.duplicate():
-			var unit := _requests.get_node_or_null(NodePath(unit_name)) as Soldier
-			if unit == null or not unit.is_owned_alive(multiplayer.get_unique_id()):
-				selected_names.erase(unit_name)
-	if not _available() and _selector != NO_POINTER:
-		_cancel_gesture()
+	if _player.health.is_dead():
+		_selected_name = ""
+		_all_selected = false
+	if is_aiming() and (not _can_play() or selected_names() != _aim_names):
+		cancel_map_order()
+	if not _selected_name.is_empty() and selected_names().is_empty():
+		_selected_name = ""
+		scope_changed.emit()
 	if is_instance_valid(_split_popup) and _split_popup.visible:
 		if not _can_split() or not _is_company(_split_unit):
 			_close_split()
@@ -173,104 +209,48 @@ func _process(delta: float) -> void:
 		var moving := false
 		for unit_name in _ordered:
 			var unit := _requests.get_node_or_null(NodePath(unit_name)) as Soldier
-			if unit != null and unit.order == "move":
+			if unit != null and unit.order in ["move", "guard"]:
 				moving = true
 				break
 		if _saw_move and not moving:
 			_marker_left = 0.0
 		_saw_move = _saw_move or moving
-	if _player.command_armed() or _marker_left > 0.0:
-		queue_redraw()
+	queue_redraw()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
-		_cancel_gesture()
-		_close_split()
-
-
-func _cancel_gesture() -> void:
-	if _radius > 0.0:
-		queue_redraw()
-	_selector = NO_POINTER
-	_radius = 0.0
-	_map_pointer = NO_POINTER
+		_map_pointer = NO_POINTER
+		cancel_map_order()
 
 
 func _input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	var command := _available()
 	if event.is_action_pressed("ui_cancel") and is_instance_valid(_split_unit):
 		_close_split()
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action("attack") and not event.is_echo() and command:
-		_select_pointer(KEYBOARD, get_viewport().get_mouse_position(), event.is_pressed(), true)
-	elif event is InputEventScreenTouch:
+	if event is InputEventScreenTouch:
 		if event.canceled:
-			_cancel_gesture()
+			_map_pointer = NO_POINTER
 			return
 		_map_press(event.index, event.position, event.pressed)
-		if command:
-			_select_pointer(event.index, event.position, event.pressed)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_map_press(MOUSE, event.position, event.pressed)
-		if command:
-			_select_pointer(MOUSE, event.position, event.pressed)
 	elif event is InputEventScreenDrag:
 		_move_pointer(event.index, event.position)
 	elif event is InputEventMouseMotion:
-		_move_pointer(KEYBOARD if _selector == KEYBOARD else MOUSE, event.position)
-
-
-func _select_pointer(pointer: int, pos: Vector2, pressed: bool, keyboard := false) -> void:
-	if pressed:
-		var attack = _aim.attack_button()
-		if _selector != NO_POINTER:
-			return
-		if (
-			not keyboard
-			and (attack == null or not attack.is_visible_in_tree() or not attack.hits(pos))
-		):
-			return
-		_selector = pointer
-		_origin = pos if keyboard else attack.aim_center()
-		_dragged = false
-		_radius = 0.0
-	elif pointer == _selector:
-		# A press inside the button can be off-centre and still be a tap.
-		if _dragged:
-			_update_radius(pos)
-		else:
-			_radius = Tuning.value(&"command.select_max_px")
-		selected_names = preview_names()
-		_selector = NO_POINTER
-		_radius = 0.0
-	else:
-		return
-	get_viewport().set_input_as_handled()
+		_move_pointer(MOUSE, event.position)
 
 
 func _move_pointer(pointer: int, pos: Vector2) -> void:
-	if pointer == _selector:
-		_update_radius(pos)
-	elif pointer == _map_pointer and pos.distance_to(_map_down) > AttackAim.TOUCH_DEAD_ZONE:
+	if pointer == _map_pointer and pos.distance_to(_map_down) > AttackAim.TOUCH_DEAD_ZONE:
 		_map_dragged = true
 
 
-func _update_radius(pos: Vector2) -> void:
-	var drag := pos - _origin
-	if drag.length() > AttackAim.TOUCH_DEAD_ZONE:
-		_dragged = true
-		var screen_px := get_viewport().get_final_transform().basis_xform(drag).length()
-		_radius = Tuning.value(&"command.select_max_px") * minf(screen_px / FULL_DRAG_PX, 1.0)
-	else:
-		_radius = 0.0
-
-
 func _unhandled_input(event: InputEvent) -> void:
-	if event.device == InputEvent.DEVICE_ID_EMULATION or _selector != NO_POINTER:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		_begin_map_tap(event.index, event.position)
@@ -281,16 +261,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _begin_map_tap(pointer: int, pos: Vector2) -> void:
-	if _on_hud(pos):
+	if not _can_split() or _on_hud(pos):
 		return
 	_map_target = get_canvas_transform().affine_inverse() * pos
-	_map_company = _company_at(_map_target) if _can_split() else null
+	_map_company = _company_at(_map_target)
 	if _map_company == null and not is_instance_valid(_split_unit):
-		if not _available() or selected_names.is_empty():
-			return
+		return
 	_map_pointer = pointer
 	_map_down = pos
 	_map_dragged = false
+	if pointer == MOUSE:
+		get_viewport().set_input_as_handled()
 
 
 func _map_press(pointer: int, pos: Vector2, pressed: bool) -> void:
@@ -304,32 +285,42 @@ func _map_press(pointer: int, pos: Vector2, pressed: bool) -> void:
 	if pointer != _map_pointer:
 		return
 	_map_pointer = NO_POINTER
-	if _map_dragged or pos.distance_to(_map_down) > AttackAim.TOUCH_DEAD_ZONE or _on_hud(pos):
+	if pointer == MOUSE:
+		get_viewport().set_input_as_handled()
+	if (
+		not _can_split()
+		or _map_dragged
+		or pos.distance_to(_map_down) > AttackAim.TOUCH_DEAD_ZONE
+		or _on_hud(pos)
+	):
 		return
 	if is_instance_valid(_split_unit):
-		if _can_split() and not is_instance_valid(_map_company):
+		if not is_instance_valid(_map_company):
 			_send_split(_map_target)
 		_close_split()
-	elif _can_split() and _is_company(_map_company):
-		_open_split(_map_company)
-	elif _available():
-		_send_move(_map_target, selected_names)
-	# MapZoom also needs the release to clear its gesture.
+	elif _selectable(_map_company):
+		_selected_name = str(_map_company.name)
+		_all_selected = false
+		scope_changed.emit()
+
+
+func _selectable(unit: Soldier) -> bool:
+	return (
+		is_instance_valid(unit)
+		and not unit.is_queued_for_deletion()
+		and unit.is_owned_alive(multiplayer.get_unique_id())
+		and unit.is_visible_in_tree()
+	)
 
 
 func _is_company(unit: Soldier) -> bool:
-	return (
-		is_instance_valid(unit)
-		and unit.is_owned_alive(multiplayer.get_unique_id())
-		and unit.is_visible_in_tree()
-		and unit.member_count() > 1
-	)
+	return _selectable(unit) and unit.member_count() > 1
 
 
 func _company_at(at: Vector2) -> Soldier:
 	var picked: Soldier
 	for unit: Soldier in _requests.soldiers():
-		if _is_company(unit) and unit.map_hit(at):
+		if _selectable(unit) and unit.map_hit(at):
 			if picked == null or unit.global_position.y > picked.global_position.y:
 				picked = unit
 	return picked
@@ -354,7 +345,6 @@ func _open_split(unit: Soldier) -> void:
 		_split_hint.position.y = 8.0
 		tree_exiting.connect(_split_popup.queue_free)
 		tree_exiting.connect(_split_hint.queue_free)
-	selected_names.clear()
 	_split_unit = unit
 	_split_popup.present(unit.member_count())
 	_split_popup.place_at(unit.get_global_transform_with_canvas().origin, true)
@@ -401,7 +391,11 @@ func _send_move(
 			multiplayer.get_unique_id(), names, target, order, send_count, expected_count
 		):
 			return false
-		_show_marker(target, names)
+		if aimed or send_count > 0:
+			_show_marker(target, names)
+		return true
+	if order in ["follow", "hold"]:
+		_requests.request_move.rpc_id(1, names, target, order)
 		return true
 	_request_sequence += 1
 	_pending_sequence = _request_sequence
@@ -424,7 +418,8 @@ func _map_order_result(sequence: int, accepted: bool) -> void:
 		if not is_instance_valid(_move_mode) or not _move_mode.active:
 			return
 		_move_mode.complete_destination()
-	_show_marker(_pending_target, _pending_names)
+	if _pending_aimed or not is_aiming():
+		_show_marker(_pending_target, _pending_names)
 
 
 func _show_marker(target: Vector2, names: PackedStringArray) -> void:
@@ -435,14 +430,11 @@ func _show_marker(target: Vector2, names: PackedStringArray) -> void:
 
 
 func _draw() -> void:
-	if _radius <= 0.0 and selected_names.is_empty() and _marker_left <= 0.0:
-		return
-	var shown := selected_names
-	if _radius > 0.0:
-		_draw_range()
-		shown = preview_names()
+	var shown := _aim_names if is_aiming() else selected_names()
+	if not _strip_open and not is_aiming() and _all_selected:
+		shown = PackedStringArray()
 	for unit_name in shown:
-		var unit := _requests.get_node_or_null(NodePath(unit_name)) as Soldier
+		var unit := _unit(unit_name)
 		if unit != null and unit.visible:
 			var feet := to_local(unit.global_position).round()
 			draw_texture(SELECTION_RING, feet - SELECTION_RING.get_size() / 2.0)
@@ -452,12 +444,3 @@ func _draw() -> void:
 		var frame := floori(Time.get_ticks_msec() / 140.0) % 3
 		var source := Rect2(Vector2(frame * MARKER_SIZE.x, 0), MARKER_SIZE)
 		draw_texture_rect_region(marker, Rect2(pos, MARKER_SIZE), source)
-
-
-func _draw_range() -> void:
-	var points := PackedVector2Array()
-	for i in 48:
-		points.append(Vector2.from_angle(TAU * i / 48.0) * BombShot.radii(_radius))
-	draw_colored_polygon(points, RANGE_FILL)
-	points.append(points[0])
-	draw_polyline(points, RANGE_LINE, 1.0)

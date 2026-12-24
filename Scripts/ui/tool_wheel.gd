@@ -1,21 +1,21 @@
 class_name ToolWheel
 extends Control
-## Hold-to-select sword, bomb, chop and command (#574).
+## Hold-to-select sword, bomb, and chop (#574).
 ## A short tap swaps to the previous tool. Hold or drag to open the centered
 ## radial, then release to equip the direction selected by the gesture.
 
 signal interact_requested(enabled: bool)
 
-enum Tool { SWORD, BOMB, CHOP, COMMAND }
+enum Tool { SWORD, BOMB, CHOP }
 
 const TAP_MS := 200
 const DRAG_PX := 6.0
-const NAMES: PackedStringArray = ["Sword", "Bomb", "Chop", "Command"]
-const DIRECT: PackedStringArray = ["tool_sword", "tool_bomb", "tool_chop", "tool_command"]
+const NAMES: PackedStringArray = ["Sword", "Bomb", "Chop"]
+const DIRECT: PackedStringArray = ["tool_sword", "tool_bomb", "tool_chop"]
 const _MOUSE := -2
 const _RING_START := -PI * 0.5
-const _RING_ORDER: Array[int] = [Tool.SWORD, Tool.CHOP, Tool.BOMB, Tool.COMMAND]
-const _ICONS: PackedStringArray = ["wheel_sword", "wheel_bomb", "wheel_chop", "wheel_command"]
+const _RING_ORDER: Array[int] = [Tool.SWORD, Tool.CHOP, Tool.BOMB]
+const _ICONS: PackedStringArray = ["wheel_sword", "wheel_bomb", "wheel_chop"]
 
 var tool := Tool.SWORD
 var previous := Tool.SWORD
@@ -96,7 +96,7 @@ func place_button(pos: Vector2) -> void:
 
 
 func select(next: int) -> void:
-	if next < Tool.SWORD or next > Tool.COMMAND:
+	if next < Tool.SWORD or next > Tool.CHOP:
 		return
 	if next != tool:
 		previous = tool
@@ -296,7 +296,7 @@ func _show_ring(initial: int) -> void:
 
 
 func _nudge(step: int) -> void:
-	_set_highlight(clampi(_highlight + step, Tool.SWORD, Tool.COMMAND))
+	_set_highlight(clampi(_highlight + step, Tool.SWORD, Tool.CHOP))
 
 
 func _highlight_direction(delta: Vector2) -> void:
@@ -343,7 +343,6 @@ func _ensure_actions() -> void:
 	_bind("tool_sword", KEY_1)
 	_bind("tool_bomb", KEY_2)
 	_bind("tool_chop", KEY_3)
-	_bind("tool_command", KEY_4)
 
 
 func _bind(action: String, key: Key) -> void:

@@ -17,8 +17,8 @@ the HUD minimap and the parchment map.
 
 ## Screens
 
-- `formation-command-range` — both teams, the formation counts and selection radius.
-- `formation-command-moving` — live move with the destination flag and Command icon.
+- `formation-orders` — both teams, the formation counts and recipient rings.
+- `formation-command-moving` — live move with the destination flag and scoped aim.
 - `barracks-cracks-and-alert` — damaged barracks, soldier attack, and the HUD shield.
 - `parchment-alert-art` — the shield on parchment.
 

@@ -50,12 +50,16 @@ func order_at(
 	send_count := 0,
 	expected_count := 0
 ) -> bool:
-	if not target.is_finite() or maxf(absf(target.x), absf(target.y)) > MOVE_COORD_LIMIT:
-		return false
 	var world := requests.get_parent()
 	var body := world.get_node_or_null(str(peer)) as Node2D
 	var map := world.get_node_or_null("worldMap") as TileMap
-	if body == null or Interaction.player_dead(body) or map == null:
+	if (
+		body == null
+		or Interaction.player_dead(body)
+		or map == null
+		or not target.is_finite()
+		or maxf(absf(target.x), absf(target.y)) > MOVE_COORD_LIMIT
+	):
 		return false
 	var requested := {}
 	for unit_name in names:
@@ -71,16 +75,23 @@ func order_at(
 			and units.size() == 1
 			and _send_detachment(requests, units[0], map, target, send_count, expected_count)
 		)
+	if units.is_empty() or (next != "move" and units.size() != requested.size()):
+		return false
+	var applied := false
 	match next:
+		"follow", "hold":
+			for unit: Soldier in units:
+				unit.set_order(next)
+			applied = true
 		"attack":
 			var enemy := SoldierTarget.at_point(world, target, peer, ATTACK_PICK_RADIUS)
 			if not enemy.is_empty():
 				for unit: Soldier in units:
 					unit.focus_attack(enemy)
-			return not enemy.is_empty() and not units.is_empty()
+				applied = true
 		"move", "guard":
-			return _assign_positions(units, map, target, next)
-	return false
+			applied = _assign_positions(units, map, target, next)
+	return applied
 
 
 static func regroup(requests: SoldierRequests, peer: int) -> bool:
