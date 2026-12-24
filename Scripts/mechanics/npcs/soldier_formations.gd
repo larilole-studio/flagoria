@@ -33,6 +33,7 @@ func refresh(requests: SoldierRequests) -> void:
 		var survivors := ceili(float(soldier.hp) / single_hp())
 		if survivors < soldier.member_count():
 			_split(requests, soldier, survivors)
+	_merge_detached(requests)
 	_merge(requests, SQUAD, COMPANY)
 	_merge(requests, 1, SQUAD)
 
@@ -49,7 +50,7 @@ func order_at(
 	next: String,
 	send_count := 0,
 	expected_count := 0
-) -> bool:
+) -> Soldier:
 	var world := requests.get_parent()
 	var body := world.get_node_or_null(str(peer)) as Node2D
 	var map := world.get_node_or_null("worldMap") as TileMap
@@ -60,7 +61,7 @@ func order_at(
 		or not target.is_finite()
 		or maxf(absf(target.x), absf(target.y)) > MOVE_COORD_LIMIT
 	):
-		return false
+		return null
 	var requested := {}
 	for unit_name in names:
 		requested[unit_name] = true
@@ -69,14 +70,11 @@ func order_at(
 			return unit.is_owned_alive(peer) and requested.has(str(unit.name))
 	)
 	if send_count != 0 or expected_count != 0:
-		return (
-			next == "move"
-			and names.size() == 1
-			and units.size() == 1
-			and _send_detachment(requests, units[0], map, target, send_count, expected_count)
-		)
+		if next != "guard" or names.size() != 1 or units.size() != 1:
+			return null
+		return _send_detachment(requests, units[0], map, target, send_count, expected_count)
 	if units.is_empty() or (next != "move" and units.size() != requested.size()):
-		return false
+		return null
 	var applied := false
 	match next:
 		"follow", "hold":
@@ -91,7 +89,7 @@ func order_at(
 				applied = true
 		"move", "guard":
 			applied = _assign_positions(units, map, target, next)
-	return applied
+	return units[0] as Soldier if applied else null
 
 
 static func regroup(requests: SoldierRequests, peer: int) -> bool:
@@ -151,32 +149,59 @@ func _send_detachment(
 	target: Vector2,
 	count: int,
 	expected_count: int
-) -> bool:
+) -> Soldier:
 	if soldier.member_count() != expected_count or count < 1:
-		return false
+		return null
 	if count > expected_count or soldier.hp <= (expected_count - 1) * single_hp():
-		return false
+		return null
 	for destination in _destinations(map, target):
 		if not soldier.can_stand_at(destination):
 			continue
 		if count == expected_count:
-			soldier.move_to(destination)
-			return true
+			soldier.move_to(destination, "guard")
+			return soldier
 		var sent_hp := count * single_hp()
 		var sent := _formation(
 			soldier, soldier.member_anchors.slice(0, count), soldier.position, sent_hp
 		)
-		sent["order"] = "move"
+		sent["order"] = "guard"
 		sent["move_target"] = destination
 		var kept := _formation(
 			soldier, soldier.member_anchors.slice(count), soldier.position, soldier.hp - sent_hp
 		)
 		var replacements := _replace(requests, [soldier], [kept, sent])
 		if replacements.is_empty():
-			return false
+			return null
 		replacements[0].retain_order_context(soldier)
-		return true
-	return false
+		return replacements[1]
+	return null
+
+
+func _merge_detached(requests: SoldierRequests) -> void:
+	var following: Array[Soldier] = []
+	for unit: Soldier in requests.soldiers():
+		if unit.order == "follow" and unit.can_group() and unit.member_count() < COMPANY:
+			following.append(unit)
+	for lead: Soldier in following:
+		if lead.member_count() in [1, SQUAD]:
+			continue
+		for mate: Soldier in following:
+			if mate == lead:
+				continue
+			var count := lead.member_count() + mate.member_count()
+			var hp := lead.hp + mate.hp
+			if count not in [SQUAD, COMPANY] or hp <= (count - 1) * single_hp():
+				continue
+			if (
+				lead.owner_peer != mate.owner_peer
+				or lead.position.distance_squared_to(mate.position) > GROUP_RADIUS * GROUP_RADIUS
+			):
+				continue
+			var anchors := lead.member_anchors.duplicate()
+			anchors.append_array(mate.member_anchors)
+			var row := _formation(lead, anchors, lead.position, hp)
+			if not _replace(requests, [lead, mate], [row]).is_empty():
+				return
 
 
 func _merge(requests: SoldierRequests, size: int, result_size: int) -> void:

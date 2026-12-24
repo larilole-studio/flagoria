@@ -31,11 +31,11 @@ func _test_soldier_command_host_rules() -> int:
 	ok = ok and own.order == "move" and own.move_target == pos
 	ok = ok and foreign.order == "hold" and fallen.order == "hold"
 	var company_names := PackedStringArray(["company"])
-	ok = ok and not requests.host_move(1, company_names, pos, "move", 0, 5)
-	ok = ok and not requests.host_move(1, company_names, pos, "move", 6, 5)
-	ok = ok and not requests.host_move(1, company_names, pos, "move", 2, 4)
-	ok = ok and not requests.host_move(1, company_names, Vector2.INF, "move", 2, 5)
-	ok = ok and not requests.host_move(1, PackedStringArray(["foreign"]), pos, "move", 1, 1)
+	ok = ok and not requests.host_move(1, company_names, pos, "guard", 0, 5)
+	ok = ok and not requests.host_move(1, company_names, pos, "guard", 6, 5)
+	ok = ok and not requests.host_move(1, company_names, pos, "guard", 2, 4)
+	ok = ok and not requests.host_move(1, company_names, Vector2.INF, "guard", 2, 5)
+	ok = ok and not requests.host_move(1, PackedStringArray(["foreign"]), pos, "guard", 1, 1)
 	ok = ok and requests.soldiers().size() == 4 and company.order == "hold" and company.hp == 20
 	var saved := SoldierSaves.capture(scene)
 	ok = ok and saved[0]["order"] == "hold" and saved[0]["pos"] == [pos.x, pos.y]

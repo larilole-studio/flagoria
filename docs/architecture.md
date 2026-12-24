@@ -261,7 +261,6 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/soldier_controls.gd`
 - `Scripts/ui/soldier_move_mode.gd`
 - `Scripts/ui/soldier_order_strip.gd`
-- `Scripts/ui/soldier_split_popover.gd`
 - `Scripts/ui/status_plate_hud.gd`
 - `Scripts/ui/tool_wheel.gd`
 - `Scripts/ui/trader_panel.gd`

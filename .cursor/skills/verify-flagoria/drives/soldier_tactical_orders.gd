@@ -59,7 +59,7 @@ func _play_client() -> bool:
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var requests: SoldierRequests = current_scene.get_node("World/Soldiers")
 	requests.map_order_result.connect(
-		func(_seq: int, accepted: bool) -> void: _reply.append(accepted)
+		func(_seq: int, accepted: bool, _formation_name: String) -> void: _reply.append(accepted)
 	)
 	var layout := await _prepare_squad(requests, map)
 	if layout.is_empty():

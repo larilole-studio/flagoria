@@ -8,7 +8,15 @@ var _all: Button
 var _defend: Button
 var _focus: Button
 var _follow: Button
-var _split: Button
+var _actions: HBoxContainer
+var _company_actions: HBoxContainer
+var _detach: Button
+var _stepper: HBoxContainer
+var _count: Label
+var _less: Button
+var _more: Button
+var _detach_count := 0
+var _detach_total := 0
 
 
 func _ready() -> void:
@@ -37,16 +45,31 @@ func _ready() -> void:
 	scope_row.add_child(_scope)
 	_all = _button(scope_row, "All", "All troops", func(): command.select_all())
 
-	var actions := HBoxContainer.new()
-	actions.name = "Actions"
-	rows.add_child(actions)
-	_defend = _button(actions, "Defend", "Defend", _choose.bind("guard"))
-	_focus = _button(actions, "Focus", "Focus attack", _choose.bind("attack"))
-	_follow = _button(actions, "Follow", "Follow", _choose.bind("follow"))
-	var split_row := HBoxContainer.new()
-	split_row.name = "CompanyActions"
-	rows.add_child(split_row)
-	_split = _button(split_row, "Split", "Split company", _open_split)
+	_actions = HBoxContainer.new()
+	_actions.name = "Actions"
+	rows.add_child(_actions)
+	_defend = _button(_actions, "Defend", "Defend", _choose.bind("guard"))
+	_focus = _button(_actions, "Focus", "Focus attack", _choose.bind("attack"))
+	_follow = _button(_actions, "Follow", "Follow", _choose.bind("follow"))
+	_company_actions = HBoxContainer.new()
+	_company_actions.name = "CompanyActions"
+	rows.add_child(_company_actions)
+	_detach = _button(_company_actions, "Detach", "Detach", _toggle_detach)
+
+	_stepper = HBoxContainer.new()
+	_stepper.name = "DetachCount"
+	rows.add_child(_stepper)
+	_less = _button(_stepper, "Less", "−", _change_count.bind(-1))
+	_less.accessibility_name = "Detach one fewer"
+	_count = Label.new()
+	_count.name = "Count"
+	_count.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
+	_count.add_theme_font_size_override("font_size", 9)
+	_count.add_theme_color_override("font_color", RadialMenu.GOLD)
+	_stepper.add_child(_count)
+	_more = _button(_stepper, "More", "+", _change_count.bind(1))
+	_more.accessibility_name = "Detach one more"
+	_button(_stepper, "Aim", "Defend", _aim_detachment)
 	_panel.hide()
 	_panel.minimum_size_changed.connect(_panel.reset_size)
 	_panel.resized.connect(_place)
@@ -58,11 +81,11 @@ func bind_command(next: SoldierCommand) -> void:
 	if next == command:
 		return
 	if is_instance_valid(command):
-		command.scope_changed.disconnect(_open)
+		command.scope_changed.disconnect(_scope_changed)
 	command = next
 	_panel.hide()
 	if is_instance_valid(command):
-		command.scope_changed.connect(_open)
+		command.scope_changed.connect(_scope_changed)
 
 
 func update_orders() -> void:
@@ -78,7 +101,16 @@ func update_orders() -> void:
 	_all.disabled = command.all_selected()
 	for button in [_defend, _focus, _follow]:
 		button.disabled = count == 0
-	(_split.get_parent() as Control).visible = count > 1 and not command.all_selected()
+	_company_actions.visible = count > 1 and not command.all_selected()
+	if _detach_total != count or not _company_actions.visible:
+		_detach_count = 0
+	_stepper.visible = _detach_count > 0
+	_actions.visible = not _stepper.visible
+	_detach.text = "Cancel" if _stepper.visible else "Detach"
+	if _stepper.visible:
+		_count.text = "%d of %d" % [_detach_count, _detach_total]
+		_less.disabled = _detach_count <= 1
+		_more.disabled = _detach_count >= _detach_total
 
 
 func toggle() -> void:
@@ -90,6 +122,11 @@ func toggle() -> void:
 		_open()
 
 
+func _scope_changed() -> void:
+	_detach_count = 0
+	_open()
+
+
 func _open() -> void:
 	if not command.can_open_orders():
 		return
@@ -99,6 +136,7 @@ func _open() -> void:
 
 
 func _close() -> void:
+	_detach_count = 0
 	_panel.hide()
 	if is_instance_valid(command):
 		command.set_strip_open(false)
@@ -110,9 +148,21 @@ func _choose(order: String) -> void:
 		_close()
 
 
-func _open_split() -> void:
-	command.open_split()
-	_close()
+func _toggle_detach() -> void:
+	_detach_total = command.selected_count()
+	_detach_count = 0 if _detach_count > 0 else maxi(1, floori(_detach_total / 2.0))
+	update_orders()
+
+
+func _change_count(delta: int) -> void:
+	_detach_count = clampi(_detach_count + delta, 1, _detach_total)
+	update_orders()
+
+
+func _aim_detachment() -> void:
+	command.detach_to_defend(_detach_count, _detach_total)
+	if command.is_aiming():
+		_close()
 
 
 func _place() -> void:

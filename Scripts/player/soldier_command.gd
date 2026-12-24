@@ -4,37 +4,32 @@ extends Node2D
 
 signal scope_changed
 
-const SplitPopover := preload("res://Scripts/ui/soldier_split_popover.gd")
-
 const NO_POINTER := -1
 const MOUSE := -2
 const SELECTION_RING := preload("res://art/soldiers/selection_ring.png")
 const MOVE_BLUE := preload("res://art/soldiers/move_marker.png")
 const MOVE_RED := preload("res://art/soldiers/move_marker_red.png")
 const MARKER_SIZE := Vector2(16, 16)
+const REPLICATION_WAIT_MS := 3000
 
 var _selected_name := ""
+var _selection_until := 0
 var _all_selected := false
 var _strip_open := false
 var _aim_names := PackedStringArray()
 var _map_pointer := NO_POINTER
 var _map_down := Vector2.ZERO
-var _map_target := Vector2.ZERO
 var _map_dragged := false
 var _ordered := PackedStringArray()
 var _marker := Vector2.ZERO
 var _marker_left := 0.0
 var _saw_move := false
 var _move_mode: SoldierMoveMode
-var _split_popup: SplitPopover
-var _split_hint: Label
-var _split_unit: Soldier
 var _map_company: Soldier
 var _request_sequence := 0
 var _pending_sequence := 0
 var _pending_target := Vector2.ZERO
 var _pending_names := PackedStringArray()
-var _pending_aimed := false
 
 @onready var _player = get_parent()
 @onready var _interaction := _player.get_node_or_null("../Interaction") as Interaction
@@ -84,6 +79,7 @@ func set_strip_open(open: bool) -> void:
 func select_all() -> void:
 	cancel_map_order()
 	_selected_name = ""
+	_selection_until = 0
 	_all_selected = true
 	scope_changed.emit()
 
@@ -96,39 +92,44 @@ func choose_order(order: String) -> void:
 	if order in ["follow", "hold"]:
 		_send_move(Vector2.ZERO, names, order)
 		return
+	var action := "Defend" if order == "guard" else "Focus attack"
+	var target := "a point" if order == "guard" else "an enemy"
+	var prompt := "%s with %d of %d · Tap %s" % [action, _count(names), owned_count(), target]
+	_arm(order, prompt, names)
+
+
+func detach_to_defend(count: int, expected: int) -> void:
+	var names := selected_names()
+	if _all_selected or names.size() != 1 or _count(names) != expected or not _can_play():
+		return
+	cancel_map_order()
+	var prompt := "Defend with %d of %d · Tap a point" % [count, expected]
+	_arm("guard", prompt, names, count, expected)
+
+
+func _arm(
+	order: String, prompt: String, names: PackedStringArray, count := 0, expected := 0
+) -> void:
 	if not is_instance_valid(_move_mode):
 		_move_mode = SoldierMoveMode.new()
 		_move_mode.name = SoldierMoveMode.NODE_NAME
 		_move_mode.hud_at = _on_hud
-		_move_mode.send_destination = _send_aimed
 		_move_mode.hold_here = choose_order.bind("hold")
 		_hud.get_parent().add_child(_move_mode)
 		tree_exiting.connect(_move_mode.queue_free)
 	_aim_names = names
-	var action := "Defend" if order == "guard" else "Focus attack"
-	var target := "a point" if order == "guard" else "an enemy"
-	_move_mode.arm(
-		order, "%s with %d of %d · Tap %s" % [action, _count(names), owned_count(), target]
-	)
+	_move_mode.send_destination = _send_aimed.bind(count, expected)
+	_move_mode.arm(order, prompt, count == 0)
 
 
 func cancel_map_order() -> void:
-	_close_split()
 	if is_instance_valid(_move_mode):
 		_move_mode.cancel()
-	if _pending_aimed:
-		_pending_sequence = 0
+	_pending_sequence = 0
 
 
 func is_aiming() -> bool:
 	return is_instance_valid(_move_mode) and _move_mode.active
-
-
-func open_split() -> void:
-	if _can_split():
-		var unit := _unit(_selected_name)
-		if _is_company(unit):
-			_open_split(unit)
 
 
 func _owned_names() -> PackedStringArray:
@@ -154,10 +155,12 @@ func _count(names: PackedStringArray) -> int:
 	return total
 
 
-func _send_aimed(at: Vector2, order: String) -> bool:
+func _send_aimed(at: Vector2, order: String, count: int, expected: int) -> bool:
 	if not _can_play() or _aim_names != selected_names() or _pending_sequence != 0:
 		return false
-	return _send_move(get_canvas_transform().affine_inverse() * at, _aim_names, order, true)
+	return _send_move(
+		get_canvas_transform().affine_inverse() * at, _aim_names, order, count, expected
+	)
 
 
 func _can_play() -> bool:
@@ -185,7 +188,7 @@ func _can_play() -> bool:
 	)
 
 
-func _can_split() -> bool:
+func _can_select() -> bool:
 	return _can_play() and not is_aiming()
 
 
@@ -193,16 +196,26 @@ func _process(delta: float) -> void:
 	if _player.health.is_dead():
 		_selected_name = ""
 		_all_selected = false
-	if is_aiming() and (not _can_play() or selected_names() != _aim_names):
+		_selection_until = 0
+	if _selection_until != 0:
+		if not selected_names().is_empty():
+			_selection_until = 0
+			scope_changed.emit()
+		elif Time.get_ticks_msec() >= _selection_until:
+			_selection_until = 0
+	if (
+		is_aiming()
+		and (not _can_play() or (_pending_sequence == 0 and selected_names() != _aim_names))
+	):
 		cancel_map_order()
-	if not _selected_name.is_empty() and selected_names().is_empty():
+	if (
+		_pending_sequence == 0
+		and _selection_until == 0
+		and not _selected_name.is_empty()
+		and selected_names().is_empty()
+	):
 		_selected_name = ""
 		scope_changed.emit()
-	if is_instance_valid(_split_popup) and _split_popup.visible:
-		if not _can_split() or not _is_company(_split_unit):
-			_close_split()
-		else:
-			_split_popup.place_at(_split_unit.get_global_transform_with_canvas().origin, true)
 	if _marker_left > 0.0:
 		queue_redraw()
 		_marker_left -= delta
@@ -226,10 +239,6 @@ func _notification(what: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
-		return
-	if event.is_action_pressed("ui_cancel") and is_instance_valid(_split_unit):
-		_close_split()
-		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
 		if event.canceled:
@@ -261,11 +270,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _begin_map_tap(pointer: int, pos: Vector2) -> void:
-	if not _can_split() or _on_hud(pos):
+	if not _can_select() or _on_hud(pos):
 		return
-	_map_target = get_canvas_transform().affine_inverse() * pos
-	_map_company = _company_at(_map_target)
-	if _map_company == null and not is_instance_valid(_split_unit):
+	var target := get_canvas_transform().affine_inverse() * pos
+	_map_company = _company_at(target)
+	if _map_company == null:
 		return
 	_map_pointer = pointer
 	_map_down = pos
@@ -278,9 +287,6 @@ func _map_press(pointer: int, pos: Vector2, pressed: bool) -> void:
 	if pressed:
 		if _map_pointer != pointer:
 			_map_pointer = NO_POINTER
-		if is_instance_valid(_split_unit) and _on_hud(pos):
-			if not _split_popup.get_global_rect().has_point(pos):
-				_close_split()
 		return
 	if pointer != _map_pointer:
 		return
@@ -288,17 +294,14 @@ func _map_press(pointer: int, pos: Vector2, pressed: bool) -> void:
 	if pointer == MOUSE:
 		get_viewport().set_input_as_handled()
 	if (
-		not _can_split()
+		not _can_select()
 		or _map_dragged
 		or pos.distance_to(_map_down) > AttackAim.TOUCH_DEAD_ZONE
 		or _on_hud(pos)
 	):
 		return
-	if is_instance_valid(_split_unit):
-		if not is_instance_valid(_map_company):
-			_send_split(_map_target)
-		_close_split()
-	elif _selectable(_map_company):
+	if _selectable(_map_company):
+		_selection_until = 0
 		_selected_name = str(_map_company.name)
 		_all_selected = false
 		scope_changed.emit()
@@ -313,10 +316,6 @@ func _selectable(unit: Soldier) -> bool:
 	)
 
 
-func _is_company(unit: Soldier) -> bool:
-	return _selectable(unit) and unit.member_count() > 1
-
-
 func _company_at(at: Vector2) -> Soldier:
 	var picked: Soldier
 	for unit: Soldier in _requests.soldiers():
@@ -326,100 +325,58 @@ func _company_at(at: Vector2) -> Soldier:
 	return picked
 
 
-func _open_split(unit: Soldier) -> void:
-	if not is_instance_valid(_split_popup):
-		_split_popup = SplitPopover.new()
-		_split_popup.name = "SoldierSplitPopover"
-		_hud.add_child(_split_popup)
-		_split_hint = Label.new()
-		_split_hint.text = "Tap a destination"
-		_split_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_split_hint.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
-		_split_hint.add_theme_font_size_override("font_size", 8)
-		_split_hint.add_theme_color_override("font_color", RadialMenu.GOLD)
-		_split_hint.add_theme_color_override("font_outline_color", RadialMenu.INK)
-		_split_hint.add_theme_constant_override("outline_size", 4)
-		_split_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_hud.add_child(_split_hint)
-		_split_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-		_split_hint.position.y = 8.0
-		tree_exiting.connect(_split_popup.queue_free)
-		tree_exiting.connect(_split_hint.queue_free)
-	_split_unit = unit
-	_split_popup.present(unit.member_count())
-	_split_popup.place_at(unit.get_global_transform_with_canvas().origin, true)
-	_split_hint.show()
-	queue_redraw()
-
-
-func _close_split() -> void:
-	_split_unit = null
-	if is_instance_valid(_split_popup):
-		_split_popup.hide()
-		_split_hint.hide()
-
-
-func _send_split(target: Vector2) -> void:
-	if not _is_company(_split_unit):
-		return
-	_send_move(
-		target,
-		PackedStringArray([str(_split_unit.name)]),
-		"move",
-		false,
-		_split_popup.count,
-		_split_popup.total
-	)
-
-
 func _on_hud(pos: Vector2) -> bool:
 	return _zoom != null and _zoom.starts_on_hud(pos)
 
 
 func _send_move(
-	target: Vector2,
-	names: PackedStringArray,
-	order := "move",
-	aimed := false,
-	send_count := 0,
-	expected_count := 0
+	target: Vector2, names: PackedStringArray, order: String, send_count := 0, expected_count := 0
 ) -> bool:
-	if names.is_empty():
-		return false
+	var aimed := order not in ["follow", "hold"]
 	if multiplayer.is_server():
-		if not _requests.host_move(
+		var recipient := _requests.host_order(
 			multiplayer.get_unique_id(), names, target, order, send_count, expected_count
-		):
+		)
+		if recipient == null:
 			return false
-		if aimed or send_count > 0:
-			_show_marker(target, names)
+		if aimed:
+			var formation_name := str(recipient.name) if send_count > 0 else ""
+			_accept_aim(target, names, formation_name)
 		return true
-	if order in ["follow", "hold"]:
+	if not aimed:
 		_requests.request_move.rpc_id(1, names, target, order)
 		return true
 	_request_sequence += 1
 	_pending_sequence = _request_sequence
 	_pending_target = target
 	_pending_names = names.duplicate()
-	_pending_aimed = aimed
 	_requests.request_move.rpc_id(
 		1, names, target, order, _pending_sequence, send_count, expected_count
 	)
 	return false
 
 
-func _map_order_result(sequence: int, accepted: bool) -> void:
+func _map_order_result(sequence: int, accepted: bool, formation_name: String) -> void:
 	if sequence != _pending_sequence:
 		return
 	_pending_sequence = 0
-	if not accepted or _player.health.is_dead():
-		return
-	if _pending_aimed:
-		if not is_instance_valid(_move_mode) or not _move_mode.active:
-			return
+	if accepted and not _player.health.is_dead() and is_aiming():
 		_move_mode.complete_destination()
-	if _pending_aimed or not is_aiming():
-		_show_marker(_pending_target, _pending_names)
+		_accept_aim(_pending_target, _pending_names, formation_name)
+
+
+func _accept_aim(target: Vector2, names: PackedStringArray, formation_name: String) -> void:
+	if formation_name.is_empty():
+		_show_marker(target, names)
+		return
+	_selected_name = formation_name
+	_all_selected = false
+	# Replication may deliver the spawned detachment after the acknowledgement.
+	if selected_names().is_empty():
+		_selection_until = Time.get_ticks_msec() + REPLICATION_WAIT_MS
+	else:
+		scope_changed.emit()
+	_show_marker(target, PackedStringArray([formation_name]))
 
 
 func _show_marker(target: Vector2, names: PackedStringArray) -> void:
