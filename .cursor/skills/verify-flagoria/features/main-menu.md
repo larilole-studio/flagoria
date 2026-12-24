@@ -18,7 +18,7 @@ The main menu opens with **Worlds**, **Multiplayer** and **Settings**. Worlds li
 
 ## How to get to it (user POV)
 
-- Launch the game. The boot splash shows the framed floating island and gold Flagoria title, with larilolé-studio and Made with Godot in the bottom corners. The dark teal artwork edges blend into the window fill when the aspect ratio changes. The main menu opens when loading finishes.
+- Launch the game. The boot splash shows the framed floating island and gold Flagoria title, with larilolé-studio and Made with Godot stacked and centered below the title. The dark teal artwork edges blend into the window fill when the aspect ratio changes. The main menu opens when loading finishes.
 
 ## Driving it with verify-flagoria helpers
 
