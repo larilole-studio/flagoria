@@ -48,7 +48,17 @@ func check_menu_navigation(scene: Node) -> int:
 		or not is_equal_approx(worlds_button.size.x, row.size.x)
 		or absf(multiplayer_button.size.x - settings_button.size.x) > 1.0
 	):
-		printerr("FAIL main_menu_landscape_layout: unexpected root layout")
+		printerr(
+			(
+				"FAIL main_menu_landscape_layout: unexpected root layout (Worlds %s, row %s, %s and %s)"
+				% [
+					worlds_button.get_global_rect(),
+					row.get_global_rect(),
+					multiplayer_button.size,
+					settings_button.size
+				]
+			)
+		)
 		return 1
 	var fail := check_menu_bounds(top) + check_menu_bounds(row)
 
