@@ -107,63 +107,9 @@ func _command_soldier() -> bool:
 	)
 	if soldier == null:
 		return false
-	var player = hero()
-	var command: SoldierCommand = player.get_node("SoldierCommand")
-	var aim: AttackAim = player.get_node("AttackAim")
-	var wheel: ToolWheel = current_scene.get_node("CanvasLayer1/ToolWheel")
-	step("select the soldier and command it through the gate")
-	await tap_key(KEY_4)
-	var ready := await wait_until(
-		func() -> bool:
-			var attack = aim.attack_button()
-			return (
-				player.command_armed()
-				and aim.can_aim()
-				and not HudLayoutVisual.blocks_hud_actions()
-				and not wheel.is_open()
-				and attack != null
-				and attack.is_visible_in_tree()
-				and attack.hits(attack.aim_center())
-			),
-		2.0
-	)
-	var attack = aim.attack_button()
-	if ready:
-		var at: Vector2 = root.get_final_transform() * attack.aim_center()
-		for pressed in [true, false]:
-			var touch := InputEventScreenTouch.new()
-			touch.position = at
-			touch.pressed = pressed
-			Input.parse_input_event(touch)
-			await process_frame
-	if (
-		not ready
-		or not await wait_until(
-			func() -> bool: return str(soldier.name) in command.selected_names, 2.0
-		)
-	):
-		printerr(
-			(
-				"gate_passage: selection failed (ready=%s armed=%s aim=%s HUD blocked=%s wheel open=%s "
-				+ (
-					"Attack visible=%s owner=%d peer=%d distance=%.1f range=%.1f selected=%s)"
-					% [
-						ready,
-						player.command_armed(),
-						aim.can_aim(),
-						HudLayoutVisual.blocks_hud_actions(),
-						wheel.is_open(),
-						attack != null and attack.is_visible_in_tree(),
-						soldier.owner_peer,
-						player.multiplayer.get_unique_id(),
-						command.global_position.distance_to(soldier.global_position),
-						Tuning.value(&"command.select_max_px"),
-						command.selected_names,
-					]
-				)
-			)
-		)
-		return false
+	step("order the soldier to defend beyond the gate")
+	await tap_cell(_gate + Vector2i.DOWN)
+	await click("CanvasLayer1/SoldierOrderButton/Strip/Rows/Actions/Defend")
 	var destination := _gate + Vector2i(0, -2)
 	await tap_cell(destination)
 	if not await wait_until(

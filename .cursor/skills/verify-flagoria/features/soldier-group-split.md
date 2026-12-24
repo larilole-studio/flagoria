@@ -9,7 +9,7 @@ Source: Scripts/mechanics/npcs/soldier_requests.gd
 Source: Scripts/ui/soldier_split_popover.gd
 Source: Scripts/ui/world_tooltip.gd
 
-Tap an owned formation on the map. The anchored popover starts at Half.
+Tap an owned formation on the map and choose **Split company**. The anchored popover starts at Half.
 Choose Half, 5, All, or step the count by one. Tap a destination to send
 that many soldiers. Tap the company again, tap another HUD control, or
 press Escape to dismiss. Drags do not send an order.

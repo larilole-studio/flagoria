@@ -2,7 +2,7 @@
 
 Drive: drives/train_soldier.gd
 Source: Scripts/mechanics/npcs/soldier_requests.gd
-Source: Scripts/ui/soldier_order_radial.gd
+Source: Scripts/ui/soldier_order_strip.gd
 Source: Scripts/mechanics/npcs/soldier_stats.gd
 Source: Scripts/ui/barracks_train_chip.gd
 Source: Scripts/ui/soldier_controls.gd
@@ -25,10 +25,7 @@ The Soldiers tuning group defaults to 8 wood, 4 stone, 4 seconds, and 20
 soldiers per barracks. Pending jobs and living soldiers count toward the cap.
 An accepted job continues after the hero leaves. If the host cannot spawn
 a soldier, it returns the resources paid for the job. Host saves preserve
-the queue, completed soldiers, and tuning overrides. The Orders disc
-is available wherever the player has living soldiers. It opens the centered
-B2 radial. Tap once to see what an order does and twice to confirm. Follow and
-Hold apply to the player's living soldiers. Move to arms a long press on the map. An outside tap dismisses the picker.
+the queue, completed soldiers, and tuning overrides. [Orders](soldier-tactical-orders.md) becomes available when the player has living soldiers.
 
 ## Preconditions
 
@@ -49,9 +46,9 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
 - `train-hidden-after-walk` shows the hero beyond close range with Train hidden.
 - `soldier-controls-scores` and `soldier-controls-closed-scores` show Train and
   Orders together at the barracks, with Scores open and then closed.
-- `soldier-following` and `soldier-holding` show the Orders disc away from the gate.
-- `soldier-order-explanation` shows the Move to explanation on the left.
-- `move-to-armed` shows the map targeting tooltip and Cancel button.
+- `soldier-following` and `soldier-holding` show the Orders button away from the gate.
+- `soldier-orders` shows the scope picker.
+- `defend-armed` shows the scoped aim prompt and Cancel button.
 
 ## Proof
 
@@ -79,5 +76,4 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
   and the soldier to spawn. It opens and
   closes Scores with both controls visible and checks their bounds against the
   status plate and open panel. Away from the barracks, it confirms Follow, Hold
-  and Move to and checks that the pause button and movement are blocked while
-  the order ring is open.
+  and the scoped Defend prompt.

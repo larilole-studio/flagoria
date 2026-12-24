@@ -85,39 +85,11 @@ func _click_train(button: Button) -> bool:
 
 
 func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
-	var player = hero()
-	var command: SoldierCommand = player.get_node("SoldierCommand")
-	var aim: AttackAim = player.get_node("AttackAim")
-	var wheel: ToolWheel = current_scene.get_node("CanvasLayer1/ToolWheel")
-	step("select the squad and point to its destination")
-	await tap_key(KEY_4)
-	if not await wait_until(
-		func() -> bool:
-			var attack = aim.attack_button()
-			return (
-				player.command_armed()
-				and aim.can_aim()
-				and not wheel.is_open()
-				and not HudLayoutVisual.blocks_hud_actions()
-				and attack != null
-				and attack.is_visible_in_tree()
-				and attack.hits(attack.aim_center())
-			),
-		2.0
-	):
-		printerr("soldier_formations: Command HUD did not become ready")
-		return false
-	var at: Vector2 = root.get_final_transform() * aim.attack_button().aim_center()
-	for pressed in [true, false]:
-		var touch := InputEventScreenTouch.new()
-		touch.position = at
-		touch.pressed = pressed
-		Input.parse_input_event(touch)
-		await process_frame
-	var expected := PackedStringArray([str(squad.name)])
-	if not await wait_until(func() -> bool: return command.selected_names == expected, 2.0):
-		printerr("soldier_formations: Command did not select the squad")
-		return false
+	step("order the squad to defend a destination")
+	var orders := "CanvasLayer1/SoldierOrderButton"
+	await click(orders)
+	await click(orders + "/Strip/Rows/ScopeRow/All")
+	await click(orders + "/Strip/Rows/Actions/Defend")
 	var start := squad.position
 	await tap_cell(destination)
 	if not await wait_until(func() -> bool: return squad.position.distance_to(start) > 24, 2.0):
@@ -126,7 +98,7 @@ func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
 	await snapshot("squad-moving")
 	var goal := map.map_to_local(destination)
 	var arrived := await wait_until(
-		func() -> bool: return squad.order == "hold" and squad.position.distance_to(goal) <= 16.0,
+		func() -> bool: return squad.order == "guard" and squad.position.distance_to(goal) <= 16.0,
 		6.0
 	)
 	await snapshot("squad-arrived")

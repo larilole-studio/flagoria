@@ -435,10 +435,12 @@ func _release(at: Vector2) -> void:
 func _ring_centered(wheel: ToolWheel) -> bool:
 	var sword := wheel.option_position(ToolWheel.Tool.SWORD)
 	var bomb := wheel.option_position(ToolWheel.Tool.BOMB)
+	var chop := wheel.option_position(ToolWheel.Tool.CHOP)
 	var view := wheel.get_viewport().get_visible_rect()
 	return (
 		view.has_point(sword)
 		and view.has_point(bomb)
 		and sword.y < bomb.y
-		and ((sword + bomb) * 0.5).is_equal_approx(view.get_center())
+		and view.has_point(chop)
+		and ((sword + bomb + chop) / 3.0).is_equal_approx(view.get_center())
 	)

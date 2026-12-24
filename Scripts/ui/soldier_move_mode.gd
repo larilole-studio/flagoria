@@ -3,12 +3,6 @@ extends CanvasLayer
 ## Local one-shot map gesture and banner for aimed soldier orders.
 
 const NODE_NAME := "SoldierMoveMode"
-const HINTS := {
-	"move": "Move to — long-press the map",
-	"attack": "Attack — long-press an enemy",
-	"guard": "Guard — long-press a position"
-}
-const HOLD_SECONDS := 0.45
 const DRAG_SLOP := 8.0
 const NO_POINTER := -2
 const MOUSE := -1
@@ -16,13 +10,15 @@ const MOUSE := -1
 var active := false
 var hud_at: Callable
 var send_destination: Callable
+var hold_here: Callable
 
 var _banner: PanelContainer
 var _label: Label
-var _cancel_button: Button
+var _hold_button: Button
 var _pointer := NO_POINTER
 var _pressed_at := Vector2.ZERO
-var _remaining := 0.0
+var _dragged := false
+var _order := ""
 
 
 func _ready() -> void:
@@ -42,62 +38,48 @@ func _ready() -> void:
 	_label.add_theme_font_size_override("font_size", 8)
 	_label.add_theme_color_override("font_color", RadialMenu.GOLD)
 	row.add_child(_label)
-	_cancel_button = Button.new()
-	_cancel_button.name = "Cancel"
-	_cancel_button.text = "Cancel"
-	_cancel_button.focus_mode = Control.FOCUS_NONE
-	_cancel_button.custom_minimum_size.y = 24
-	_cancel_button.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
-	_cancel_button.add_theme_font_size_override("font_size", 8)
-	_cancel_button.add_theme_stylebox_override("normal", _frame(RadialMenu.FACE, RadialMenu.SAGE))
-	_cancel_button.add_theme_stylebox_override("hover", _frame(RadialMenu.FACE, RadialMenu.GOLD))
-	_cancel_button.add_theme_stylebox_override(
-		"pressed", _frame(RadialMenu.SELECTED_FACE, RadialMenu.GOLD)
-	)
-	_cancel_button.pressed.connect(cancel)
-	row.add_child(_cancel_button)
+	_hold_button = _button(row, "Hold", "Hold here", hold_here)
+	_button(row, "Cancel", "Cancel", cancel)
 	_banner.resized.connect(_position_banner)
 	get_viewport().size_changed.connect(_position_banner)
 	_position_banner()
 	_banner.hide()
-	set_process(false)
 
 
-func arm(order := "move") -> void:
-	_label.text = HINTS[order]
+func arm(order: String, prompt: String) -> void:
+	_order = order
+	_label.text = prompt
+	_hold_button.visible = order == "guard"
 	_pointer = NO_POINTER
-	set_process(false)
 	active = true
 	_banner.show()
 
 
 func cancel() -> void:
 	_pointer = NO_POINTER
-	_disarm()
+	complete_destination()
 
 
 func complete_destination() -> void:
-	# Acknowledgement can arrive before release. Keep the pointer captured.
-	_disarm()
-
-
-func _disarm() -> void:
 	active = false
-	set_process(false)
-	if is_instance_valid(_banner):
-		_banner.hide()
+	_banner.hide()
 
 
 func _input(event: InputEvent) -> void:
+	if not active or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if get_tree().has_group(RadialMenu.INPUT_CAPTURE_GROUP):
+		_pointer = NO_POINTER
 		return
-	if (not active and _pointer == NO_POINTER) or event.device == InputEvent.DEVICE_ID_EMULATION:
-		return
-	if event.is_action_pressed("ui_cancel") and active:
+	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		cancel()
 	elif event is InputEventScreenTouch:
-		_press(event.index, event.position, event.pressed and not event.canceled)
+		if event.canceled:
+			if event.index == _pointer:
+				_pointer = NO_POINTER
+		else:
+			_press(event.index, event.position, event.pressed)
 	elif event is InputEventScreenDrag:
 		_drag(event.index, event.position)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -108,38 +90,27 @@ func _input(event: InputEvent) -> void:
 
 func _press(pointer: int, at: Vector2, pressed: bool) -> void:
 	if pressed:
-		if _cancel_button.get_global_rect().has_point(at) or hud_at.call(at):
+		if _banner.get_global_rect().has_point(at) or hud_at.call(at):
 			return
 		get_viewport().set_input_as_handled()
-		if active and _pointer == NO_POINTER:
-			_pointer = pointer
-			_pressed_at = at
-			_remaining = HOLD_SECONDS
-			set_process(true)
+		if _pointer != NO_POINTER:
+			_dragged = true
+			return
+		_pointer = pointer
+		_pressed_at = at
+		_dragged = false
 	elif pointer == _pointer:
 		get_viewport().set_input_as_handled()
 		_pointer = NO_POINTER
-		set_process(false)
+		if not _dragged and at.distance_to(_pressed_at) <= DRAG_SLOP and not hud_at.call(at):
+			if send_destination.call(at, _order):
+				complete_destination()
 
 
 func _drag(pointer: int, at: Vector2) -> void:
-	if pointer != _pointer:
-		return
-	get_viewport().set_input_as_handled()
-	if at.distance_to(_pressed_at) > DRAG_SLOP:
-		set_process(false)
-
-
-func _process(delta: float) -> void:
-	if get_tree().has_group(RadialMenu.INPUT_CAPTURE_GROUP):
-		_pointer = NO_POINTER
-		set_process(false)
-		return
-	_remaining -= delta
-	if _remaining <= 0.0:
-		set_process(false)
-		if send_destination.call(_pressed_at):
-			complete_destination()
+	if pointer == _pointer:
+		get_viewport().set_input_as_handled()
+		_dragged = _dragged or at.distance_to(_pressed_at) > DRAG_SLOP
 
 
 func _notification(what: int) -> void:
@@ -149,8 +120,24 @@ func _notification(what: int) -> void:
 
 func _position_banner() -> void:
 	_banner.position = Vector2(
-		(get_viewport().get_visible_rect().size.x - _banner.size.x) / 2.0, 12
+		(get_viewport().get_visible_rect().size.x - _banner.size.x) / 2.0, 36
 	)
+
+
+func _button(row: HBoxContainer, id: String, title: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.name = id
+	button.text = title
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size.y = 24
+	button.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
+	button.add_theme_font_size_override("font_size", 8)
+	button.add_theme_stylebox_override("normal", _frame(RadialMenu.FACE, RadialMenu.SAGE))
+	button.add_theme_stylebox_override("hover", _frame(RadialMenu.FACE, RadialMenu.GOLD))
+	button.add_theme_stylebox_override("pressed", _frame(RadialMenu.SELECTED_FACE, RadialMenu.GOLD))
+	button.pressed.connect(action)
+	row.add_child(button)
+	return button
 
 
 func _frame(fill: Color, edge: Color) -> StyleBoxFlat:

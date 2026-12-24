@@ -230,7 +230,7 @@ func _train_and_hold(
 		return false
 	return (
 		await _check_scores_at_gate(map, walk_back, train, chip_hidden)
-		and await _check_order_disc(train, soldier)
+		and await _check_orders(train, soldier)
 	)
 
 
@@ -287,66 +287,26 @@ func _controls_clear(controls: Array[Control], plate: Control, scores: Control) 
 	return true
 
 
-func _check_order_disc(train: Button, soldier: Soldier) -> bool:
-	var order: Button = current_scene.get_node(ORDER)
-	if (
-		not await wait_until(order.is_visible_in_tree, 1.0)
-		or order.size != Vector2(32, 32)
-		or order.accessibility_name != "Soldier orders"
-		or train.is_visible_in_tree()
-	):
-		printerr("train_soldier: expected a global Orders disc away from the barracks")
+func _check_orders(train: Button, soldier: Soldier) -> bool:
+	var order := current_scene.get_node(ORDER) as Button
+	if not await wait_until(order.is_visible_in_tree, 1.0) or train.is_visible_in_tree():
 		return false
 	await snapshot("soldier-following")
-
-	step("explain Move to and dismiss without opening the pause menu")
-	var radial: RadialMenu = current_scene.get_node(SoldierOrderRadial.RADIAL_PATH)
 	await click(ORDER)
-	await _tap_order(radial, "move", 1)
-	if not radial.visible or radial.highlighted != 1 or soldier.order != "follow":
-		printerr("train_soldier: a single tap did not explain Move to")
+	var rows := ORDER + "/Strip/Rows"
+	await snapshot("soldier-orders")
+	await click(rows + "/ScopeRow/All")
+	await click(rows + "/Actions/Defend")
+	await click(SoldierMoveMode.NODE_NAME + "/Banner/Actions/Hold")
+	if soldier.order != "hold":
 		return false
-	var before := hero().position
-	await hold("ui_right", 8)
-	if not hero().position.is_equal_approx(before):
-		printerr("train_soldier: movement leaked through the radial")
-		return false
-	await snapshot("soldier-order-explanation")
-	await click(MENU_BUTTON)
-	if radial.visible or current_scene.get_node(MENU_PANEL).visible:
-		printerr("train_soldier: the dismiss tap reached the pause menu")
-		return false
-
-	step("confirm Hold and Follow")
-	for next in ["hold", "follow"]:
-		await click(ORDER)
-		await _tap_order(radial, next)
-		if soldier.order != next or radial.visible:
-			printerr("train_soldier: confirmed order was not applied: ", next)
-			return false
-		if next == "hold":
-			await snapshot("soldier-holding")
-
-	step("confirm Move to")
+	await snapshot("soldier-holding")
 	await click(ORDER)
-	await _tap_order(radial, "move")
-	var mode: SoldierMoveMode = current_scene.get_node(SoldierMoveMode.NODE_NAME)
-	await snapshot("move-to-armed")
-	return not radial.visible and mode.active and soldier.order == "follow"
-
-
-func _tap_order(radial: RadialMenu, order: String, taps := 2) -> void:
-	var index := SoldierOrderRadial.ORDERS.find(order)
-	var at := root.get_final_transform() * radial.option_position(index)
-	for i in range(taps):
-		for pressed in [true, false]:
-			var event := InputEventScreenTouch.new()
-			event.index = 1
-			event.position = at
-			event.pressed = pressed
-			Input.parse_input_event(event)
-			Input.flush_buffered_events()
-	await process_frame
+	await click(rows + "/Actions/Follow")
+	await click(rows + "/Actions/Defend")
+	var mode := current_scene.get_node(SoldierMoveMode.NODE_NAME) as SoldierMoveMode
+	await snapshot("defend-armed")
+	return mode.active and soldier.order == "follow"
 
 
 func _return_route(

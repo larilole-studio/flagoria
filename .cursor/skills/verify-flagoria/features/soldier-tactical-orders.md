@@ -2,7 +2,7 @@
 
 Drive: drives/soldier_tactical_orders.gd
 Source: Scripts/ui/soldier_controls.gd
-Source: Scripts/ui/soldier_order_radial.gd
+Source: Scripts/ui/soldier_order_strip.gd
 Source: Scripts/ui/soldier_move_mode.gd
 Source: Scripts/player/soldier_command.gd
 Source: Scripts/mechanics/npcs/soldier.gd
@@ -11,29 +11,30 @@ Source: Scripts/mechanics/npcs/soldier_requests.gd
 Source: Scripts/mechanics/npcs/soldier_saves.gd
 Source: Scripts/mechanics/npcs/soldier_target.gd
 
-Orders appears when the local player has living soldiers. The button tooltip and
-radial header show their replicated order, or Mixed orders when they differ.
-Single-tap an order to read its explanation. Double-tap to confirm.
+Open **Orders** at the bottom of the HUD, press **4**, or tap an owned formation.
+A formation tap selects that company. Choose **All troops** to include every
+living owned formation. The scope shows the number of soldiers, and rings
+highlight the recipients on the map.
 
-- Attack arms a long-press on an enemy soldier, player, mob or building. Soldiers engage that target until it is gone and hold afterward.
-- Guard arms a long-press on a position. Soldiers defend the area around their assigned cells and return after engaging an enemy nearby.
-- Regroup gathers living soldiers at distinct walkable cells near the player, then holds there.
-- Hold orders soldiers to stay at their current positions.
+- **Defend** arms a map tap. Soldiers go to the position and defend around it.
+- **Hold here** in the Defend prompt keeps recipients at their current positions.
+- **Focus attack** arms a tap on an enemy. Soldiers focus it and hold afterward.
+- **Follow** recalls the displayed recipients to the hero.
 
-The host validates targets and applies orders to living troops owned by the
-requesting player. On a client, a rejected long-press leaves the banner armed
-for a retry. An accepted request clears the banner and shows the map marker.
-Cancel or Escape clears an armed map order.
+The map prompt identifies the order and troop count. Dragging sends no order.
+Cancel or Escape clears the target prompt. If the selection changes while
+aiming, choose the new scope and start again. A target rejected by the host
+leaves the prompt available for retry.
 
-Run `bin/launch.sh drives/soldier_tactical_orders.gd --display`. The drive joins
-a local fixture host through the Multiplayer menu and uses the client's Orders
-button, radial, and map. Check the Guard, Hold, Regroup and Attack explanations,
-the armed Guard banner, the defended and regrouped positions, and the Attack
-banner still visible after a rejected target. The accepted Attack screenshot
-shows the banner gone while the squad focuses on the enemy.
+Run `bin/launch.sh drives/soldier_tactical_orders.gd --display`. The client
+joins a local fixture host and selects one of two separated formations. Review
+`company-orders`, `scoped-defend-armed`, `company-defending`,
+`scoped-focus-attack`, and `all-troops-follow`. The displayed drive checks
+selective Defend, Hold, a rejected and retried Focus attack, All troops Follow,
+and cancellation by drag, Cancel, and a vanished recipient. The existing
+`test_soldier_orders_two_players` checks host ownership and replication.
 
-`test_soldier_orders_two_players` covers authority and replication at the
-multiplayer seam. The host, owner, and observer agree within 1 px after Attack,
-Guard, and Regroup. The observer receives a rejection for ordering the owner's
-soldier. The owner receives rejections for invalid targets, and a late joiner
-receives the explicit Hold and its position. The drive covers the HUD and input.
+The drive uses the walkable fixture helpers in
+`drives/command_soldiers.gd`. `_test_soldier_command_host_rules`
+checks ownership and rejected split counts. `_test_soldier_move_two_players`
+checks host and client agreement on destination movement.

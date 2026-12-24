@@ -3,6 +3,8 @@ extends "res://.cursor/skills/verify-flagoria/drives/command_soldiers.gd"
 ## launch: --seed 7
 
 const ORDERS_BUTTON := "CanvasLayer1/SoldierOrderButton"
+const STRIP := ORDERS_BUTTON + "/Strip/Rows"
+const ORDER_ACTIONS := STRIP + "/Actions/"
 const PROBE := "res://tests/soldier_sync_probe.gd"
 
 var _squad: Array[Soldier] = []
@@ -62,11 +64,18 @@ func _play_client() -> bool:
 	var layout := await _prepare_squad(requests, map)
 	if layout.is_empty():
 		return false
-	var field := layout[3]
-	if not await _guard(map, field) or not await _hold_order() or not await _regroup():
-		printerr("tactical orders: Guard, Hold, or Regroup did not complete")
+	if not await _scoped_defend(map, layout):
 		return false
-	return await _attack(requests, map, field)
+	if not await _attack(requests, map, layout[3]):
+		return false
+	await click(ORDERS_BUTTON)
+	await click(STRIP + "/ScopeRow/All")
+	await click(ORDER_ACTIONS + "Follow")
+	if not await wait_until(func() -> bool: return _all_order("follow"), 3.0):
+		printerr("scoped orders: All troops did not recall both formations")
+		return false
+	await snapshot("all-troops-follow")
+	return await _stale_scope(requests, map, layout[3])
 
 
 func _prepare_squad(requests: SoldierRequests, map: TileMap) -> Array[Vector2i]:
@@ -157,126 +166,108 @@ func _fixture(stage: String, map: TileMap, cells: Array[Vector2i]) -> bool:
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
 
 
-func _guard(map: TileMap, field: Vector2i) -> bool:
-	step("guard a chosen position")
-	if not await _order("guard", "guard-explanation"):
+func _scoped_defend(map: TileMap, layout: Array[Vector2i]) -> bool:
+	step("select one formation and defend with only that formation")
+	var kept_at := _squad[1].position
+	await tap_cell(layout[0])
+	var scope := current_scene.get_node(STRIP + "/ScopeRow/Scope") as Label
+	if not scope.is_visible_in_tree() or scope.text != "Company · 1":
+		printerr("scoped orders: map tap did not select the first formation")
 		return false
-	var mode: SoldierMoveMode = current_scene.get_node(SoldierMoveMode.NODE_NAME)
-	await snapshot("guard-armed")
+	await snapshot("company-orders")
+	await click(ORDER_ACTIONS + "Defend")
+	var mode := current_scene.get_node(SoldierMoveMode.NODE_NAME) as SoldierMoveMode
+	await snapshot("scoped-defend-armed")
+	var at := to_window(map, map.map_to_local(layout[3]))
+	await drag_touch(at, at + root.get_final_transform().basis_xform(Vector2(24, 0)))
+	if not mode.active or not _reply.is_empty() or not _all_order("hold"):
+		printerr("scoped orders: drag changed the aim state or orders: ", mode.active, ", ", _reply)
+		return false
 	await click(SoldierMoveMode.NODE_NAME + "/Banner/Actions/Cancel")
-	if mode.active or not _all_order("hold") or not await _order("guard", ""):
-		printerr("tactical orders: could not cancel and re-arm Guard")
+	if mode.active or not _reply.is_empty() or not _all_order("hold"):
 		return false
-	var guard_at := map.to_global(map.map_to_local(field))
-	await tap_cell(
-		field, func() -> void: await wait_until(func() -> bool: return _all_order("guard"), 2.0)
-	)
-	if not await wait_until(func() -> bool: return _at_destinations("guard"), 6.0):
-		for unit in _squad:
-			var enemy := SoldierTarget.at_point(
-				map.get_parent(),
-				unit.move_target,
-				unit.owner_peer,
-				Tuning.value(&"soldiers.sight_range")
-			)
-			if not enemy.is_empty():
-				printerr("tactical orders: hostile near Guard destination ", enemy["position"])
-		printerr(
-			"tactical orders: Guard at ",
-			field,
-			", replies ",
-			_reply,
-			", squads ",
-			_squad.map(
-				func(unit: Soldier) -> Array: return [unit.order, unit.position, unit.move_target]
-			)
-		)
-		return false
-	if mode.active or _reply != [true] or not await _hud_order("Guard"):
-		return false
-	if not _squad.any(func(unit: Soldier) -> bool: return unit.move_target == guard_at):
-		return false
-	await snapshot("guard-position")
-	return true
-
-
-func _hold_order() -> bool:
-	step("hold the guarded position")
-	if not await _order("hold", "hold-explanation"):
-		return false
-	if not await _hud_order("Hold") or not _all_order("hold"):
-		return false
-	await snapshot("hold-confirmed")
-	return true
-
-
-func _regroup() -> bool:
-	step("regroup around the player")
-	if not await _order("regroup", "regroup-explanation"):
-		return false
-	if not await wait_until(func() -> bool: return _all_order("regroup"), 3.0):
-		return false
-	if not await _hud_order("Regroup"):
-		return false
-	var first := _squad[0].move_target
-	var second := _squad[1].move_target
-	if (
-		first == second
-		or first.distance_to(hero().position) > 24.0
-		or second.distance_to(hero().position) > 24.0
+	await click(ORDERS_BUTTON)
+	await click(ORDER_ACTIONS + "Defend")
+	await tap_cell(layout[3])
+	var goal := map.to_global(map.map_to_local(layout[3]))
+	if not await wait_until(
+		func() -> bool:
+			return _squad[0].order == "guard" and _squad[0].position.distance_to(goal) < 1.0,
+		6.0
 	):
+		printerr("scoped orders: selected formation did not reach Defend")
 		return false
 	if (
-		not await wait_until(func() -> bool: return _at_destinations("hold"), 6.0)
-		or not await _hud_order("Hold")
+		mode.active
+		or _reply != [true]
+		or _squad[1].order != "hold"
+		or _squad[1].position != kept_at
 	):
+		printerr("scoped orders: unselected formation changed")
 		return false
-	await snapshot("regrouped")
-	return true
+	await snapshot("company-defending")
+	await click(ORDERS_BUTTON)
+	await click(ORDER_ACTIONS + "Defend")
+	await click(SoldierMoveMode.NODE_NAME + "/Banner/Actions/Hold")
+	return await wait_until(func() -> bool: return _all_order("hold"), 2.0)
 
 
 func _attack(requests: SoldierRequests, map: TileMap, field: Vector2i) -> bool:
-	step("focus on an enemy")
-	if not await _order("attack", "attack-explanation"):
+	step("retry Focus attack after picking an empty point")
+	await click(ORDERS_BUTTON)
+	await click(ORDER_ACTIONS + "Focus")
+	var mode := current_scene.get_node(SoldierMoveMode.NODE_NAME) as SoldierMoveMode
+	await tap_cell(_empty_attack_cell(map))
+	if not await wait_until(func() -> bool: return _reply == [true, false], 3.0):
 		return false
-	var mode: SoldierMoveMode = current_scene.get_node(SoldierMoveMode.NODE_NAME)
-	if not await _rejected_attack(map, mode):
-		return false
-	if not _fixture("target", map, [field]):
+	if not mode.active or not _all_order("hold") or not _fixture("target", map, [field]):
 		return false
 	if not await wait_until(func() -> bool: return requests.has_node("orders_enemy"), 5.0):
-		printerr("tactical orders: enemy did not replicate")
 		return false
 	var enemy := requests.get_node("orders_enemy") as Soldier
 	var hp := enemy.hp
-	var cell := map.local_to_map(map.to_local(enemy.global_position))
-	await tap_cell(
-		cell, func() -> void: await wait_until(func() -> bool: return _all_order("attack"), 3.0)
-	)
-	if (
-		mode.active
-		or _reply != [true, false, true]
-		or not _all_order("attack")
-		or not await _hud_order("Attack")
-	):
-		printerr("tactical orders: accepted Attack did not update the HUD: ", _reply)
+	await tap_cell(map.local_to_map(map.to_local(enemy.global_position)))
+	if not await wait_until(func() -> bool: return _reply == [true, false, true], 3.0):
 		return false
-	await snapshot("attack-target")
-	return await wait_until(
-		func() -> bool: return not is_instance_valid(enemy) or enemy.hp < hp, 6.0
+	await snapshot("scoped-focus-attack")
+	return (
+		not mode.active
+		and _squad[1].order == "hold"
+		and await wait_until(
+			func() -> bool: return not is_instance_valid(enemy) or enemy.hp < hp, 6.0
+		)
 	)
 
 
-func _rejected_attack(map: TileMap, mode: SoldierMoveMode) -> bool:
-	var empty: Vector2i = _empty_attack_cell(map)
-	await tap_cell(
-		empty, func() -> void: await wait_until(func() -> bool: return _reply.size() >= 2, 3.0)
-	)
-	if _reply != [true, false] or not mode.active or not _all_order("hold"):
-		printerr("tactical orders: rejected attack did not stay armed: ", _reply)
+func _stale_scope(requests: SoldierRequests, map: TileMap, field: Vector2i) -> bool:
+	step("remove a selected recipient while Defend is armed")
+	var at := map.local_to_map(map.to_local(_squad[0].global_position))
+	await tap_cell(at)
+	await click(ORDER_ACTIONS + "Defend")
+	var mode := current_scene.get_node(SoldierMoveMode.NODE_NAME) as SoldierMoveMode
+	if not mode.active or not _fixture("remove", map, []):
 		return false
-	await snapshot("attack-rejected-still-armed")
-	return true
+	if not await wait_until(func() -> bool: return not requests.has_node("orders_0"), 5.0):
+		return false
+	await tap_cell(field)
+	return not mode.active and _reply == [true, false, true] and _squad[1].order == "follow"
+
+
+func drag_touch(from: Vector2, to: Vector2) -> void:
+	var press := InputEventScreenTouch.new()
+	press.position = from
+	press.pressed = true
+	Input.parse_input_event(press)
+	await process_frame
+	var drag := InputEventScreenDrag.new()
+	drag.position = to
+	drag.relative = to - from
+	Input.parse_input_event(drag)
+	await process_frame
+	var release := InputEventScreenTouch.new()
+	release.position = to
+	Input.parse_input_event(release)
+	await process_frame
 
 
 func _empty_attack_cell(map: TileMap) -> Vector2i:
@@ -295,41 +286,5 @@ func _empty_attack_cell(map: TileMap) -> Vector2i:
 	return origin
 
 
-func _hud_order(label: String) -> bool:
-	var button := current_scene.get_node(ORDERS_BUTTON) as Button
-	return await wait_until(
-		func() -> bool: return button.tooltip_text == "Soldier orders · " + label, 2.0
-	)
-
-
-func _order(order: String, shot: String) -> bool:
-	if not await wait_until(
-		func() -> bool: return current_scene.get_node(ORDERS_BUTTON).visible, 3.0
-	):
-		return false
-	await click(ORDERS_BUTTON)
-	var radial: RadialMenu = current_scene.get_node(SoldierOrderRadial.RADIAL_PATH)
-	var previous := _squad[0].order
-	var index := SoldierOrderRadial.ORDERS.find(order)
-	if index < 0 or not radial.visible:
-		return false
-	await _tap_radial(radial, index, 1)
-	if not radial.visible or radial.highlighted != index or _squad[0].order != previous:
-		return false
-	if not shot.is_empty():
-		await snapshot(shot)
-	await _tap_radial(radial, index)
-	return not radial.visible
-
-
 func _all_order(order: String) -> bool:
 	return _squad.all(func(unit: Soldier) -> bool: return unit.order == order)
-
-
-func _at_destinations(order: String) -> bool:
-	return (
-		_all_order(order)
-		and _squad.all(
-			func(unit: Soldier) -> bool: return unit.position.distance_to(unit.move_target) < 1.0
-		)
-	)

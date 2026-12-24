@@ -11,7 +11,7 @@ the gate when it blocks their approach. The gate keeps wall HP and bomb
 damage uses the existing wall damage path.
 
 The visual fixture stages a palisade run. Movement input takes the hero
-across it. The Command tool sends a soldier through the same opening.
+across it. The Defend order sends a soldier through the same opening.
 The mob stops short of the gate, and an enemy soldier stops and spends one
 wall HP on its first strike. Screens show each position.
 
