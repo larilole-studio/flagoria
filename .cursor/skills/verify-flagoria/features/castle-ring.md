@@ -15,9 +15,8 @@ taps one segment into a gate and walks through it. The castle's own west
 approach stays clear so the owner can walk around the solid building. An enemy soldier stops at the gate and spends one wall HP. The sea
 on this shore closes the southwest corner the palisade does not cover.
 
-A palisade touching the rear battlements draws a masonry attachment under its
-collar. A stone ring against the right edge gets a transition across the join.
-The starting gate and team-coloured ring keep their original art.
+Walls touching the castle draw a masonry attachment to its plinth. See
+[Castle wall connections](./castle-wall-connections.md) for all four sides.
 
 The drive builds both wall runs through the Wall tool on seed 11. One tree
 on the east run is chopped first. Screens show the closed ring, the gate,
