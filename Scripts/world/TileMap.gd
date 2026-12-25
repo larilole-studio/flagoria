@@ -41,9 +41,9 @@ var terrain_stones: bool = false
 var mine_production := MineProduction.new(self)
 var sawmill_production := SawmillProduction.new(self)
 var starter_rock: Variant = null
+var tree_cuts := TreeCuts.new(self)
 # predict_cell results by cell; cleared when the params change.
 var _predict_cache: Dictionary = {}
-var tree_cuts := TreeCuts.new(self)
 var _object_removals := ObjectRemovals.new(self)
 ## Placed plank bridges (Scripts/mechanics/bridges/bridge_builder.gd).
 var _bridges := BridgeBuilder.new(self)
