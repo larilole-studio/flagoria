@@ -91,7 +91,7 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 		return false
 	if _map_touches.size() >= 2:
 		return false  # a third finger does not join the pinch
-	var resets_zoom := event.double_tap and _map_touches.is_empty()
+	var resets_zoom := event.double_tap and _map_touches.is_empty() and not _targets_gate(event)
 	_map_touches[event.index] = event.position
 	if resets_zoom:
 		reset()
@@ -100,6 +100,11 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 			_pinching[index] = true
 		_pinch_distance = _touch_distance()
 	return resets_zoom
+
+
+func _targets_gate(event: InputEventScreenTouch) -> bool:
+	var requests := camera.get_node_or_null("../../StructureRequests") as StructureRequests
+	return requests != null and requests.targets_wall_gate(event.position)
 
 
 func _on_drag(event: InputEventScreenDrag) -> bool:

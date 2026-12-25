@@ -343,3 +343,48 @@ func _test_build_wall_first_must_touch_structure() -> int:
 	if fail == 0:
 		print("PASS test_build_wall_first_must_touch_structure")
 	return fail
+
+
+func _test_wall_gate_pointer_gestures() -> int:
+	var setup := await _boot_wall_scene()
+	var scene: Node = setup.scene
+	var map: TileMap = setup.world
+	var interaction: Interaction = setup.interaction
+	var run: Array[Vector2i] = setup.run
+	var failures := 0
+	if run.is_empty() or not map.place_wall_cells(run.slice(0, 1), 1):
+		printerr("FAIL wall_gate_pointer_gestures: could not place the owned wall")
+		failures += 1
+	else:
+		var cell := run[0]
+		var viewport := scene.get_viewport()
+		var at := _cell_vp(interaction, map, cell)
+		interaction.set_mode(Interaction.Mode.COMBAT)
+		_send_wall_tap(viewport, at, false)
+		if map.wall_state(cell).get("gate") != false:
+			printerr("FAIL wall_gate_pointer_gestures: a combat single tap changed the wall")
+			failures += 1
+		_send_wall_tap(viewport, at, true)
+		if map.wall_state(cell).get("gate") != true:
+			printerr(
+				"FAIL wall_gate_pointer_gestures: normal play double-tap did not create a gate"
+			)
+			failures += 1
+		interaction.set_mode(Interaction.Mode.INTERACT)
+		for tap in [false, true]:
+			_send_wall_tap(viewport, at, tap)
+		if map.wall_state(cell).get("gate") != false:
+			printerr("FAIL wall_gate_pointer_gestures: double-tap did not restore the wall")
+			failures += 1
+	scene.queue_free()
+	await process_frame
+	return failures
+
+
+func _send_wall_tap(viewport: Viewport, at: Vector2, double_tap: bool) -> void:
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.position = at
+		touch.pressed = pressed
+		touch.double_tap = double_tap and pressed
+		viewport.push_input(touch, true)
