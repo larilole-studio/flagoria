@@ -25,6 +25,11 @@ Each step's log is a temp file inside the run's own temp dir, which is removed o
 - Run `./tools/verify.sh` from the repo root (CI runs the same script).
 - Or run the skill helper `./.cursor/skills/verify-flagoria/bin/drive-verify.sh`.
 
+For a quick check, run `python3 tools/script_pre_lint.py`. It rejects new or edited
+comments and unresolved merge markers under `Scripts/`. Existing comment sequences
+are recorded by file in `tools/script_comment_baseline.txt`. Remove a row when its
+comments are gone. The installed pre-commit hook reads staged content.
+
 ## Driving it with verify-flagoria helpers
 
 Preconditions:

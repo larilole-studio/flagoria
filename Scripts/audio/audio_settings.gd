@@ -7,10 +7,8 @@ extends Node
 
 const SECTION := "audio"
 const BUSES := ["Music", "SFX"]
-## SFX at 1.0 keeps game sounds at their designed level.
 const DEFAULTS := {"Music": 0.6, "SFX": 1.0}
 
-## Tests point this at a scratch file.
 var save_path := "user://audio_settings.cfg"
 var _volumes := DEFAULTS.duplicate()
 
@@ -58,7 +56,6 @@ func save_to_disk() -> void:
 
 
 func load_from_disk() -> void:
-	## Load saved volumes (defaults for anything missing) and apply them.
 	_volumes = DEFAULTS.duplicate()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path) == OK:

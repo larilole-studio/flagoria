@@ -70,6 +70,9 @@ export XDG_DATA_HOME="${XDG_DATA_HOME:-${verify_tmp}/data}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-${verify_tmp}/cache}"
 echo "Godot user dirs: XDG_CONFIG_HOME=${XDG_CONFIG_HOME} XDG_DATA_HOME=${XDG_DATA_HOME} XDG_CACHE_HOME=${XDG_CACHE_HOME}"
 
+python3 "$ROOT/tools/script_pre_lint.py"
+python3 "$ROOT/tools/staged_import_hook_test.py"
+
 echo "== GDScript format (gdformat) =="
 gdtoolkit_bin="$("$ROOT/tools/ensure_gdtoolkit.sh")"
 gdscript_list="${verify_tmp}/gdtoolkit-files"
