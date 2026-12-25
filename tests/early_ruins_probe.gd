@@ -42,7 +42,9 @@ func _host(main: Node) -> void:
 		main.add_player(1)
 		map.damage_wall_cell(site.gate)
 	host_listening()
-	var budget := WaitBudget.new(38000)
+	# The runner can wait 47 seconds for the claimant and late joiner.
+	# Its stop marker normally ends the session.
+	var budget := WaitBudget.new(60000)
 	var contested := false
 	var funded := 0
 	var inventory: Inventory = main.get_node("Inventory")
@@ -86,14 +88,23 @@ func _client(main: Node) -> void:
 		site["gate"] = WorldSave.parse_cell(started.gate)
 		site["tower"] = WorldSave.parse_cell(started.tower)
 	await join_game(main)
+	if not is_instance_valid(main) or not main.is_inside_tree():
+		write_result({"error": "game scene closed during join"}, true)
+		return
 	var map: TileMap = main.get_node("World/worldMap")
 	if has_option("--observe"):
 		var winner := int(option("--observe"))
 		var expected := "castle" if site.has("foundation") else ""
-		if await wait_for_state(_received.bind(map, site, winner, expected), 12000):
-			write_result(_snapshot(map, site), true)
-		else:
-			write_result({"error": "late joiner missed the claimed castle"}, true)
+		var budget := WaitBudget.new(12000)
+		while game_active(main, budget):
+			if _received(map, site, winner, expected):
+				write_result(_snapshot(map, site), true)
+				return
+			await process_frame
+		var error := "late joiner missed the claimed castle"
+		if not is_instance_valid(main) or not main.is_inside_tree():
+			error = "late joiner lost the game scene before receiving the claimed castle"
+		write_result({"error": error}, true)
 		return
 	if not await wait_for_state(
 		func() -> bool:
