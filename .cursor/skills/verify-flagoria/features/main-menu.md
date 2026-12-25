@@ -18,7 +18,7 @@ The startup screen shows a seeded island and castle behind a framed Flagoria ban
 
 ## How to get to it (user POV)
 
-- Launch the game; the menu is the first screen.
+- Launch the game. The boot splash shows the framed floating island and gold Flagoria title, with larilolé-studio and Made with Godot stacked and centered below the title. The dark teal artwork edges blend into the window fill when the aspect ratio changes. The main menu opens when loading finishes.
 
 ## Driving it with verify-flagoria helpers
 
@@ -29,3 +29,4 @@ The startup screen shows a seeded island and castle behind a framed Flagoria ban
 
 - The startup island texture uses altitude seed 43 and seed 42 for moisture, temperature, items and biomes. The capture uses island radius 32, no archipelago spacing and no day/night cycle. The camera is zoomed to 0.29 and offset by (−385, −45) world units from the neutral castle.
 - The theme's Button styles are checked by `verify-generators` (`PASS menu theme (5 Button styles) used by the main menu`). For visual review, use the [main menu navigation drive](./menu-worlds-root.md).
+- `verify-generators` checks the boot splash image and settings. To review the splash itself, capture the game window during startup. The navigation drive begins after the splash has cleared.
