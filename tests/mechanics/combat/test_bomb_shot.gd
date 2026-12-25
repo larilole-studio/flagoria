@@ -115,6 +115,56 @@ func _test_bomb_shot() -> int:
 	return fail
 
 
+func _test_bomb_trees() -> int:
+	print("-- test_bomb_trees")
+	var scene := mount_main_scene()
+	var world := scene.get_node("World")
+	var map := world.get_node("worldMap") as WorldMap
+	map.set_process(false)
+	var params := _inland_params(11)
+	params.starter_grove = [17, 8, 15, 10]
+	map.apply_map_params(params)
+	var center := Vector2i(15, 8)
+	var inside := center + Vector2i(2, 0)
+	var outside := center + Vector2i(0, 2)
+	var target := map.to_global(map.map_to_local(center))
+	map.generate_chunk(map.to_local(target))
+	var origin := target - Vector2(80, 0)
+	_spawn(PLAYER, world, origin - AttackAim.ORIGIN, "1")
+	var bombs := world.get_node("BombThrows") as BombThrows
+	var inventory := scene.get_node("Inventory") as Inventory
+	var wood := inventory.count_of(Inventory.WOOD)
+	var ok := map.has_tree(inside) and map.has_tree(outside)
+	ok = bombs.resolve(1, origin, Vector2(80, 0)) and ok
+	ok = (
+		await wait_until(func() -> bool: return bombs.has_phase(BombThrows.Phase.BLAST), 3000)
+		and ok
+	)
+	ok = map.predict_cell(inside)[1] == map.NO_PLANT and not map.has_tree(inside) and ok
+	ok = map.has_tree(outside) and inventory.count_of(Inventory.WOOD) == wood and ok
+	var saved := WorldSave.new(params)
+	saved.object_changes = map.object_changes()
+	var result := MapSave.save_world(saved, "bomb_trees")
+	var loaded: WorldSave = MapSave.load_world(result.get("path", "")).get("world")
+	if loaded == null:
+		ok = false
+	else:
+		map.apply_map_params(loaded.params)
+		map.restore_object_changes(loaded.object_changes)
+		map.generate_chunk(map.to_local(target))
+		ok = map.predict_cell(inside)[1] == map.NO_PLANT and not map.has_tree(inside) and ok
+		ok = map.has_tree(outside) and ok
+	scene.queue_free()
+	await process_frame
+	if ok:
+		print("PASS test_bomb_trees")
+	else:
+		printerr(
+			"FAIL bomb_trees: expected clearing inside the ellipse, zero wood and a saved clearing"
+		)
+	return 0 if ok else 1
+
+
 func _spawn(resource: PackedScene, parent: Node, point: Vector2, name := "") -> Node2D:
 	var actor := resource.instantiate() as Node2D
 	if not name.is_empty():
