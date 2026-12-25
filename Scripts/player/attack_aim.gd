@@ -338,6 +338,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			var traders := player.get_node_or_null("../Traders") as TraderPost
 			if traders != null and traders.claims_pointer_at(button.position):
 				return
+			if button.double_click:
+				var structures := (
+					player.get_node_or_null("../StructureRequests") as StructureRequests
+				)
+				if structures != null and structures.targets_wall_gate(button.position):
+					return
 			_start_aim()
 			_pointer = button.position
 			queue_redraw()

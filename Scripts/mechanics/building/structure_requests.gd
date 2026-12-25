@@ -18,14 +18,14 @@ const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 var _gate_finger := -1
 var _gate_press := Vector2.ZERO
 var _gate_cell := Vector2i.ZERO
+var _last_gate_tap := Vector2i.MAX
+var _repeat_gate_tap := false
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not interaction or interaction.mode != Interaction.Mode.INTERACT:
+	if not _gate_tool_active():
 		_gate_finger = -1
-		return
-	if interaction.build.tool not in [BuildPlacement.Tool.CUT, BuildPlacement.Tool.WALL]:
-		_gate_finger = -1
+		_last_gate_tap = Vector2i.MAX
 		return
 	if event is InputEventScreenDrag and event.index == _gate_finger:
 		if event.position.distance_to(_gate_press) > Interaction.DRAG_START:
@@ -34,33 +34,64 @@ func _unhandled_input(event: InputEvent) -> void:
 		_gate_touch(event)
 
 
+func _gate_tool_active() -> bool:
+	return (
+		interaction != null
+		and interaction.build.tool in [BuildPlacement.Tool.CUT, BuildPlacement.Tool.WALL]
+	)
+
+
+func targets_wall_gate(pos: Vector2) -> bool:
+	return (
+		_gate_tool_active()
+		and interaction.player != null
+		and not interaction.touch_on_hud(pos)
+		and _can_toggle_wall_gate(_gate_cell_at(pos))
+	)
+
+
+func _gate_cell_at(pos: Vector2) -> Vector2i:
+	return map.local_to_map(map.to_local(interaction.to_world(pos)))
+
+
 func _gate_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
-		if _gate_finger != -1:
-			_gate_finger = -1
-		elif not interaction.touch_on_hud(event.position) and interaction.player != null:
-			var cell := map.local_to_map(map.to_local(interaction.to_world(event.position)))
-			if map.wall_state(cell).get("owner") == multiplayer.get_unique_id():
-				_gate_finger = event.index
-				_gate_press = event.position
-				_gate_cell = cell
+		var previous := _last_gate_tap
+		_last_gate_tap = Vector2i.MAX
+		var had_pointer := _gate_finger != -1
+		_gate_finger = -1
+		if had_pointer or (interaction.mode == Interaction.Mode.COMBAT and not event.double_tap):
+			return
+		if targets_wall_gate(event.position):
+			_gate_finger = event.index
+			_gate_press = event.position
+			_gate_cell = _gate_cell_at(event.position)
+			_repeat_gate_tap = event.double_tap and _gate_cell == previous
 	elif event.index == _gate_finger:
 		_gate_finger = -1
 		if event.canceled or event.position.distance_to(_gate_press) > Interaction.DRAG_START:
 			return
-		var cell := map.local_to_map(map.to_local(interaction.to_world(event.position)))
-		if cell == _gate_cell and toggle_wall_gate(cell):
+		var cell := _gate_cell_at(event.position)
+		if cell == _gate_cell and (_repeat_gate_tap or toggle_wall_gate(cell)):
+			if not _repeat_gate_tap:
+				_last_gate_tap = cell
 			interaction.build.clear_preview()
 			interaction.cancel_build_touch()
 			get_viewport().set_input_as_handled()
 
 
+func _can_toggle_wall_gate(cell: Vector2i) -> bool:
+	return (
+		interaction.in_reach(cell)
+		and not Interaction.player_dead(interaction.player)
+		and map.wall_state(cell).get("owner") == multiplayer.get_unique_id()
+	)
+
+
 func toggle_wall_gate(cell: Vector2i) -> bool:
-	if not interaction.in_reach(cell) or Interaction.player_dead(interaction.player):
+	if not _can_toggle_wall_gate(cell):
 		return false
 	var peer_id := multiplayer.get_unique_id()
-	if map.wall_state(cell).get("owner") != peer_id:
-		return false
 	if multiplayer.is_server():
 		return _host_toggle_wall_gate(cell, peer_id)
 	var peer := multiplayer.multiplayer_peer
@@ -198,16 +229,12 @@ func _placement_reach_refusal(peer_id: int, cells: Array[Vector2i]) -> String:
 
 func demolish(cell: Vector2i) -> bool:
 	if multiplayer.is_server():
-		return host_demolish(cell, multiplayer.get_unique_id())
+		return _host_demolish(cell, multiplayer.get_unique_id()).is_empty()
 	var peer := multiplayer.multiplayer_peer
 	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return false
 	request_demolish.rpc_id(1, cell)
 	return true
-
-
-func host_demolish(cell: Vector2i, peer_id: int) -> bool:
-	return _host_demolish(cell, peer_id).is_empty()
 
 
 func _host_demolish(cell: Vector2i, peer_id: int) -> String:
