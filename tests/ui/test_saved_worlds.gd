@@ -2,9 +2,56 @@ extends "res://tests/helpers/test_helpers.gd"
 ## The main menu lists every world save, loads the one that is chosen, and
 ## a new match saves into its own file. An older save is listed as it is.
 
+const MAIN_SCENE := preload("res://flagoria_main.tscn")
 const WORLDS_BUTTON := "RootLayout/Controls/WorldsButton"
 const WORLDS_CONTENT := "CanvasLayer2/WorldsPanel/Margin/VBox"
 const WORLD_LIST := WORLDS_CONTENT + "/Body/ListInset/Scroll/List"
+
+
+func _test_new_world_seeds() -> int:
+	var previous: MapGenParams = MapGen.params
+	MapGen.reset_to_defaults()
+	var first := await capture_new_world()
+	var second := await capture_new_world()
+	var fail := 0
+	if first[0] == 0 or second[0] == 0 or first[0] == second[0] or first[1] == second[1]:
+		printerr("FAIL new_world_seeds: consecutive defaults repeated the seed or terrain")
+		fail += 1
+	MapGen.reset_to_defaults()
+	MapGen.params.altitude_seed = 424242
+	MapGen.params.moisture_seed = 111
+	MapGen.params.temperature_seed = 222
+	MapGen.params.items_seed = 333
+	MapGen.params.biome_seed = 444
+	var custom := await capture_new_world()
+	var repeated := await capture_new_world()
+	if custom[0] != 424242 or custom != repeated:
+		printerr("FAIL new_world_seeds: the explicit seeds did not reproduce the terrain")
+		fail += 1
+	MapGen.store_draft(previous)
+	return fail
+
+
+func capture_new_world() -> Array:
+	var scene = MAIN_SCENE.instantiate()
+	root.add_child(scene)
+	scene.host_port = 0
+	await process_frame
+	var menu = scene.get_node("CanvasLayer2/MainMenu")
+	menu.get_node(WORLDS_BUTTON).pressed.emit()
+	scene.get_node(WORLDS_CONTENT + "/Body/Actions/NewWorld").pressed.emit()
+	var world: TileMap = scene.get_node("World/worldMap")
+	var terrain := []
+	for y in range(-96, 97, 8):
+		for x in range(-96, 97, 8):
+			var cell := Vector2i(x, y)
+			terrain.append(world.cell_altitude(cell, world.biome_at(cell)))
+	var seed_value: int = scene.world_params.altitude_seed
+	scene.enet_peer.close()
+	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	scene.queue_free()
+	await process_frame
+	return [seed_value, terrain]
 
 
 func _test_saved_world_round_trip() -> int:
@@ -21,7 +68,7 @@ func _test_saved_world_round_trip() -> int:
 	if saved["error"] != "":
 		printerr("FAIL saved_world_round_trip: save %s" % saved["error"])
 		return 1
-	var scene = load("res://flagoria_main.tscn").instantiate()
+	var scene = MAIN_SCENE.instantiate()
 	root.add_child(scene)
 	scene.host_port = _free_udp_port()
 	await process_frame
@@ -71,7 +118,7 @@ func _test_two_worlds_stay_separate() -> int:
 	var fail := 0
 	var map_gen = root.get_node("/root/MapGen")
 	var saved_params: MapGenParams = map_gen.params.duplicate_params()
-	var scene = await mount_ui_scene(preload("res://flagoria_main.tscn"), root.size, 1)
+	var scene = await mount_ui_scene(MAIN_SCENE, root.size, 1)
 	var menu = scene.get_node("CanvasLayer1/InGameMenu")
 	scene.get_node("CanvasLayer1").show()
 	var first := _params_with_seed(111111)
@@ -145,7 +192,7 @@ func _test_saved_world_rename_panel() -> int:
 		if MapSave.save_world(WorldSave.new(params), name)["error"] != "":
 			printerr("FAIL saved_world_rename_panel: could not create %s" % name)
 			return 1
-	var scene = await mount_ui_scene(preload("res://flagoria_main.tscn"), root.size, 1)
+	var scene = await mount_ui_scene(MAIN_SCENE, root.size, 1)
 	var menu = scene.get_node("CanvasLayer2/MainMenu")
 	menu.get_node(WORLDS_BUTTON).pressed.emit()
 	var list: ItemList = scene.get_node(WORLD_LIST)
@@ -229,7 +276,7 @@ func _test_legacy_save_stays_in_the_list() -> int:
 	out.store_buffer(source)
 	out.close()
 	var before := FileAccess.get_file_as_bytes(path)
-	var scene = load("res://flagoria_main.tscn").instantiate()
+	var scene = MAIN_SCENE.instantiate()
 	root.add_child(scene)
 	scene.host_port = _free_udp_port()
 	await process_frame
@@ -311,7 +358,7 @@ func _test_world_save_preview() -> int:
 	var fail := 0
 	var map_gen = root.get_node("/root/MapGen")
 	var saved_params: MapGenParams = map_gen.params.duplicate_params()
-	var scene = load("res://flagoria_main.tscn").instantiate()
+	var scene = MAIN_SCENE.instantiate()
 	root.add_child(scene)
 	var world: TileMap = scene.get_node("World/worldMap")
 	var params := MapGenParams.make_defaults()
