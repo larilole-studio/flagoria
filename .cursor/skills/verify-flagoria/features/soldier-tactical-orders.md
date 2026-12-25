@@ -12,10 +12,12 @@ Source: Scripts/mechanics/npcs/soldier_saves.gd
 Source: Scripts/mechanics/npcs/soldier_target.gd
 
 Open **Orders** at the bottom of the HUD, press **4**, or tap an owned formation.
-A formation tap selects that company. Choose **All troops** to include every
-living owned formation. The scope shows the number of soldiers, and rings
-highlight the recipients on the map.
+Tap on or near an owned squad to select it. Use the Orders arrows to cycle
+through squads and **All**, or tap **All** directly to include every living
+owned formation. Each scope shows its troop count, and rings highlight the
+recipients on the map.
 
+- **Split** sends part of a squad to [defend a separate point](soldier-group-split.md).
 - **Defend** arms a map tap. Soldiers go to the position and defend around it.
 - **Hold here** in the Defend prompt keeps recipients at their current positions.
 - **Focus attack** arms a tap on an enemy. Soldiers focus it and hold afterward.
