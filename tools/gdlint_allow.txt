@@ -217,8 +217,6 @@ tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated load
 tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mechanics/building/test_build_placement.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mechanics/building/test_build_tower.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
-tests/mechanics/building/test_build_wall.gd	max-line-length	Max allowed line length (100) exceeded	21529ec3cdfb72de
-tests/mechanics/building/test_build_wall.gd	max-line-length	Max allowed line length (100) exceeded	579a3ba73d110721
 tests/mechanics/building/test_building_seam.gd	load-constant-name	Constant (load/preload) name "_WorldMap" is not valid
 tests/mechanics/building/test_construction_castle.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/mechanics/building/test_construction_placer.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
