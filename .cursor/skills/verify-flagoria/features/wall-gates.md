@@ -12,7 +12,7 @@ In interact mode, tap a nearby palisade segment you built to convert it into
 a gate. Tap it again to restore the wall. The host verifies reach and wall
 ownership. The Wall tool and the default Cut tool both accept the tap.
 In normal play, double-click or double-tap the segment to toggle it once.
-Clicks on a reachable owned wall are reserved for the gate gesture.
+The second mouse press of that gesture goes to the gate action.
 Double-tapping open ground still resets camera zoom.
 Walls from earlier saves still load, with no owner assigned.
 
