@@ -6,7 +6,9 @@ const PROBE := "res://tests/bomb_probe.gd"
 
 func _test_bomb_two_players() -> int:
 	print("-- test_bomb_two_players")
-	var session := saved_probe_session("bomb_two_players", PROBE, _inland_params(11), [])
+	var params := _inland_params(11)
+	params.starter_grove = [11, 0, 1, 0]
+	var session := saved_probe_session("bomb_two_players", PROBE, params, [])
 	if session.is_empty():
 		return 1
 	var launch: Callable = session["launch"]
@@ -17,15 +19,19 @@ func _test_bomb_two_players() -> int:
 	var ready := await wait_until(
 		func() -> bool:
 			var marks := {"1": [8.0, 8.0], client.call(): [168.0, 8.0]}
-			return read.call(0).get("peers") == marks and read.call(1).get("peers") == marks,
+			for peer in [read.call(0), read.call(1)]:
+				if peer.get("peers") != marks or peer.get("trees") != [true, true]:
+					return false
+			return true,
 		25000
 	)
 	var fail := 0
-	var matches := func(host_hp: int, client_hp: int) -> bool:
+	var matches := func(host_hp: int, client_hp: int, trees: Array) -> bool:
 		var health := {"1": float(host_hp), client.call(): float(client_hp)}
 		for peer in [read.call(0), read.call(1)]:
 			if (
 				peer.get("health") != health
+				or peer.get("trees") != trees
 				or peer.get("phases_seen") != 3
 				or peer.get("warning_seen") != true
 				or not is_equal_approx(float(peer.get("warning_radius", 0.0)), 40.0)
@@ -38,11 +44,15 @@ func _test_bomb_two_players() -> int:
 	if not ready:
 		printerr("FAIL bomb_two_players: peers did not settle")
 		fail = 1
-	elif not fire.call(0) or not await wait_until(matches.bind(6, 4), 6000):
-		printerr("FAIL bomb_two_players: host bomb did not damage only the client on both peers")
+	elif not fire.call(0) or not await wait_until(matches.bind(6, 4, [false, true]), 6000):
+		printerr(
+			"FAIL bomb_two_players: host bomb did not clear its tree and damage the client on both peers"
+		)
 		fail = 1
-	elif not fire.call(1) or not await wait_until(matches.bind(4, 4), 6000):
-		printerr("FAIL bomb_two_players: client request did not damage only the host on both peers")
+	elif not fire.call(1) or not await wait_until(matches.bind(4, 4, [false, false]), 6000):
+		printerr(
+			"FAIL bomb_two_players: client request did not clear its tree and damage the host on both peers"
+		)
 		fail = 1
 	if fail or read.call(0).get("errors", []) != [] or read.call(1).get("errors", []) != []:
 		printerr("FAIL bomb_two_players: host %s / client %s" % [read.call(0), read.call(1)])

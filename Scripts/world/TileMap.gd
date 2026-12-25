@@ -277,6 +277,14 @@ func has_live_rock(cell: Vector2i) -> bool:
 	return _object_removals.decor_at(cell) == TileCatalog.STONES
 
 
+func blast_tree(cell: Vector2i) -> bool:
+	return _tree_cuts.blast_tree(cell)
+
+
+func suppresses_tree(cell: Vector2i) -> bool:
+	return _tree_cuts.suppresses_tree(cell)
+
+
 func cut_grown(cell: Vector2i) -> InteractableType:
 	return _tree_cuts.cut_grown(cell)
 

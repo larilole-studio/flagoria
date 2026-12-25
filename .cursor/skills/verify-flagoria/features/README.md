@@ -46,6 +46,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Combat and aiming](./combat-and-aiming.md)
 - [Client combat](./client-combat.md) — listen-host sword aim, mob damage, client death and respawn, and per-player inventory retention (#895).
 - [Bomb throw](./bomb-throw.md)
+- [Bomb clearing](./bomb-trees.md)
 - [Tool wheel](./tool-wheel.md)
 - [Shared radial menu](./radial-menu.md)
 - [Mobs](./mobs.md)

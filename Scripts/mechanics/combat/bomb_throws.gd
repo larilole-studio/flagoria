@@ -252,6 +252,7 @@ func _blast(pot: Pot) -> void:
 
 func _blast_cells(pot: Pot) -> void:
 	var buildings := {}
+	var trees: Array[Vector2i] = []
 	var radii := BombShot.radii(pot.radius)
 	var first := _map.local_to_map(_map.to_local(pot.end - radii))
 	var last := _map.local_to_map(_map.to_local(pot.end + radii))
@@ -261,6 +262,8 @@ func _blast_cells(pot: Pot) -> void:
 			var center := _map.to_global(_map.map_to_local(cell))
 			if not BombShot.contains(pot.end, pot.radius, center):
 				continue
+			if pot.damage > 0 and _map.blast_tree(cell):
+				trees.append(cell)
 			var id := _buildings.placement_at(center)
 			if id > 0:
 				buildings[id] = true
@@ -268,3 +271,11 @@ func _blast_cells(pot: Pot) -> void:
 				_structures.host_damage_wall(cell)
 	for id: int in buildings:
 		_buildings.host_damage(id, pot.damage, pot.sender_id)
+	if not trees.is_empty() and Interaction.multiplayer_on(multiplayer):
+		apply_tree_blast.rpc(trees)
+
+
+@rpc("authority", "call_remote", "reliable")
+func apply_tree_blast(cells: Array[Vector2i]) -> void:
+	for cell in cells:
+		_map.blast_tree(cell)

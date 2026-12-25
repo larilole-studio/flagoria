@@ -142,6 +142,12 @@ the same pass as the cuts; a sprout is dropped on a load when the map no
 longer grows that tree on that cell. Joining peers get them in the same cut
 list.
 
+## Bomb-cleared trees
+
+A bomb-cleared cell stores `{"blasted_tree": true}` in `world.object_changes`.
+The flag suppresses the generated tree. If a new tree sprouts there, the
+entry also stores its `sprout` key and any subsequent chop state.
+
 ## Picked flowers and depleted rocks
 
 A cell where a flower was picked up, or a walkable rock was depleted, is a
