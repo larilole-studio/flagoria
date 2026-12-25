@@ -108,8 +108,10 @@ func _set_sprite_art() -> void:
 	UnitAppearance.for_soldier(sprite, owner_peer, _standing_body_rect().position.y)
 
 
-func map_hit(at: Vector2) -> bool:
-	return is_visible_in_tree() and _standing_body_rect().grow(4.0).has_point(to_local(at))
+func map_hit(at: Vector2, padding := 0.0) -> bool:
+	return (
+		is_visible_in_tree() and _standing_body_rect().grow(4.0 + padding).has_point(to_local(at))
+	)
 
 
 func retain_order_context(source: Soldier) -> void:
