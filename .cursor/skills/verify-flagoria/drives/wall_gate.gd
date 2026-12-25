@@ -65,8 +65,10 @@ func run() -> void:
 
 func _place_tower(interaction: Interaction, map: TileMap, wall: Vector2i) -> bool:
 	var tower := StructurePlacer.load_named("tower_wood")
-	for x in range(4, 8):
-		for y in range(-4, 5):
+	for y in range(6, -5, -1):
+		for x in range(-4, 8):
+			if y < 5 and absi(x) < 3:
+				continue
 			var cell := wall + Vector2i(x, y)
 			if (
 				not interaction.in_reach(cell)
