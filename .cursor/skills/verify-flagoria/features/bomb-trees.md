@@ -6,6 +6,7 @@ Source: Scripts/mechanics/trees/tree_cuts.gd
 Source: Scripts/mechanics/trees/tree_sprouts.gd
 Source: Scripts/world/TileMap.gd
 Source: Scripts/world/world_chunks.gd
+Source: Scripts/world/world_map_params.gd
 Source: Scripts/world/birch_trees.gd
 
 A bomb clears trees and pines with trunks inside the blast ellipse. It leaves no stump and awards zero wood. The generated tree stays gone across save/load. New trees can sprout in cleared cells through normal forest recovery.

@@ -19,7 +19,7 @@ static func refresh(map, delta):
 	map.count += 1
 	if (map.count % map.chunk_refresh_frames) == 0:
 		map.regrow_due()
-		map._tree_cuts.sprouts.due()
+		map.tree_cuts.sprouts.due()
 	if (map.count % map.chunk_refresh_frames) == 0 and map.player_spawned:
 		var current_player_id = str(map.multiplayer.get_unique_id())
 		map.count = 0
@@ -82,9 +82,9 @@ static func set_tile_type_z1(
 		return
 	if not map.is_walkable_land(pos_vec) or map._bridges.has_bridge(pos_vec):
 		return
-	if map._tree_cuts.has_cut(pos_vec):
+	if map.tree_cuts.has_cut(pos_vec):
 		map.set_cell(
-			map.GROUND_DECOR_LAYER, pos_vec, TileCatalog.SOURCE_ID, map._tree_cuts.leftover(pos_vec)
+			map.GROUND_DECOR_LAYER, pos_vec, TileCatalog.SOURCE_ID, map.tree_cuts.leftover(pos_vec)
 		)
 		return
 	var tile: Vector2i = BirchTrees.foliage_tile(
@@ -103,10 +103,10 @@ static func set_tile_type_z1(
 		tile = TileCatalog.TREE
 	elif pos_vec == map.starter_rock:
 		tile = TileCatalog.STONES
-	if map.suppresses_tree(pos_vec) and tile != BirchTrees.TOP:
-		tile = map._tree_cuts.sprouts.tile_or(pos_vec, map.NO_PLANT)
+	if map.tree_cuts.suppresses_tree(pos_vec) and tile != BirchTrees.TOP:
+		tile = map.tree_cuts.sprouts.tile_or(pos_vec, map.NO_PLANT)
 	elif tile == map.NO_PLANT:
-		tile = map._tree_cuts.sprouts.tile_or(
+		tile = map.tree_cuts.sprouts.tile_or(
 			pos_vec, map.structure_tile(alt, moist, chance, biome_id)
 		)
 	if tile != map.NO_PLANT and BirchTrees.is_tree_tile(tile):
@@ -153,12 +153,12 @@ static func predict_cell(map, cell: Vector2i) -> Array:
 			top = TileCatalog.TREE
 		elif cell == map.starter_rock:
 			top = TileCatalog.STONES
-		if map.suppresses_tree(cell) and top != BirchTrees.TOP:
-			top = map._tree_cuts.sprouts.tile_or(cell, map.NO_PLANT)
+		if map.tree_cuts.suppresses_tree(cell) and top != BirchTrees.TOP:
+			top = map.tree_cuts.sprouts.tile_or(cell, map.NO_PLANT)
 		elif top == map.NO_PLANT:
-			top = map._tree_cuts.sprouts.tile_or(cell, map.structure_tile(alt, moist, chance, b))
-		if map._tree_cuts.has_cut(cell):
-			top = map._tree_cuts.leftover(cell)
+			top = map.tree_cuts.sprouts.tile_or(cell, map.structure_tile(alt, moist, chance, b))
+		if map.tree_cuts.has_cut(cell):
+			top = map.tree_cuts.leftover(cell)
 	var out := [ground, top]
 	map._predict_cache[cell] = out
 	return out

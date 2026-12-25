@@ -43,7 +43,7 @@ var sawmill_production := SawmillProduction.new(self)
 var starter_rock: Variant = null
 # predict_cell results by cell; cleared when the params change.
 var _predict_cache: Dictionary = {}
-var _tree_cuts := TreeCuts.new(self)
+var tree_cuts := TreeCuts.new(self)
 var _object_removals := ObjectRemovals.new(self)
 ## Placed plank bridges (Scripts/mechanics/bridges/bridge_builder.gd).
 var _bridges := BridgeBuilder.new(self)
@@ -56,9 +56,9 @@ var _castle_front: Variant = null  # outside the starting castle's gate (#271): 
 ## regrow_delay; negative (the default) uses the type's. Kept in TreeCuts.
 var regrow_delay: float:
 	get:
-		return _tree_cuts.regrow_delay
+		return tree_cuts.regrow_delay
 	set(value):
-		_tree_cuts.regrow_delay = value
+		tree_cuts.regrow_delay = value
 ## Seconds this map has been played; advanced in _process, cut times use it.
 var play_time: float = 0.0
 ## Altitude shaping (Scripts/world/terrain_shape.gd); reads this map's values.
@@ -190,50 +190,50 @@ func predicted_clear(cell: Vector2i) -> bool:
 
 
 func choppable(cell: Vector2i) -> InteractableType:
-	return _tree_cuts.choppable(cell)
+	return tree_cuts.choppable(cell)
 
 
 func has_tree(cell: Vector2i, include_unpainted := false) -> bool:
-	return _tree_cuts.has_tree(cell, include_unpainted)
+	return tree_cuts.has_tree(cell, include_unpainted)
 
 
 func cut_choppable(cell: Vector2i) -> InteractableType:
-	return _tree_cuts.cut_choppable(cell)
+	return tree_cuts.cut_choppable(cell)
 
 
 func regrow_due() -> int:
-	var cells := _tree_cuts.regrow_due()
+	var cells := tree_cuts.regrow_due()
 	if not cells.is_empty():
 		plants_regrown.emit(cells)
 	return cells.size()
 
 
 func grow_back(cell: Vector2i) -> bool:
-	return _tree_cuts.grow_back(cell)
+	return tree_cuts.grow_back(cell)
 
 
 func cut_changes() -> Dictionary[String, Dictionary]:
-	return _tree_cuts.to_changes()
+	return tree_cuts.to_changes()
 
 
 func object_changes() -> Dictionary[String, Dictionary]:
-	return _object_removals.object_changes_with(_tree_cuts)
+	return _object_removals.object_changes_with(tree_cuts)
 
 
 func restore_cuts(changes: Dictionary) -> int:
-	return _tree_cuts.restore(changes)
+	return tree_cuts.restore(changes)
 
 
 func restore_object_changes(changes: Dictionary) -> int:
-	return _object_removals.restore_with(_tree_cuts, changes)
+	return _object_removals.restore_with(tree_cuts, changes)
 
 
 func replace_cuts(changes: Dictionary) -> int:
-	return _tree_cuts.replace(changes)
+	return tree_cuts.replace(changes)
 
 
 func replace_object_changes(changes: Dictionary) -> int:
-	return _object_removals.replace_with(_tree_cuts, changes)
+	return _object_removals.replace_with(tree_cuts, changes)
 
 
 func pick_decor(cell: Vector2i) -> bool:
@@ -277,16 +277,8 @@ func has_live_rock(cell: Vector2i) -> bool:
 	return _object_removals.decor_at(cell) == TileCatalog.STONES
 
 
-func blast_tree(cell: Vector2i) -> bool:
-	return _tree_cuts.blast_tree(cell)
-
-
-func suppresses_tree(cell: Vector2i) -> bool:
-	return _tree_cuts.suppresses_tree(cell)
-
-
 func cut_grown(cell: Vector2i) -> InteractableType:
-	return _tree_cuts.cut_grown(cell)
+	return tree_cuts.cut_grown(cell)
 
 
 func build_bridge(from: Vector2i, to: Vector2i) -> bool:
@@ -308,20 +300,20 @@ func set_bridge_cell(cell: Vector2i, atlas: Vector2i) -> void:
 
 func forget_cut(cell: Vector2i) -> void:
 	## Drop stump/sprout on `cell` without regrowing (structure or wall covers it).
-	_tree_cuts.forget(cell)
+	tree_cuts.forget(cell)
 	GroundShadows.refresh_at(self, cell, true)
 
 
 func has_cut(cell: Vector2i) -> bool:
-	return _tree_cuts.has_cut(cell)
+	return tree_cuts.has_cut(cell)
 
 
 func cut_type(cell: Vector2i) -> InteractableType:
-	return _tree_cuts.cut_type(cell)
+	return tree_cuts.cut_type(cell)
 
 
 func tree_sprouts() -> TreeSprouts:
-	return _tree_cuts.sprouts
+	return tree_cuts.sprouts
 
 
 func place_wall_cells(cells: Array[Vector2i], owner := 0) -> bool:

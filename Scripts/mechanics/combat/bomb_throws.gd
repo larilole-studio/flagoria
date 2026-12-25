@@ -262,7 +262,7 @@ func _blast_cells(pot: Pot) -> void:
 			var center := _map.to_global(_map.map_to_local(cell))
 			if not BombShot.contains(pot.end, pot.radius, center):
 				continue
-			if pot.damage > 0 and _map.blast_tree(cell):
+			if pot.damage > 0 and _map.tree_cuts.blast_tree(cell):
 				trees.append(cell)
 			var id := _buildings.placement_at(center)
 			if id > 0:
@@ -278,4 +278,4 @@ func _blast_cells(pot: Pot) -> void:
 @rpc("authority", "call_remote", "reliable")
 func apply_tree_blast(cells: Array[Vector2i]) -> void:
 	for cell in cells:
-		_map.blast_tree(cell)
+		_map.tree_cuts.blast_tree(cell)
