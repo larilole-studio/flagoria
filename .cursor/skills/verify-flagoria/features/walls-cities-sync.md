@@ -45,7 +45,7 @@ about 4–7 s alone (worst 6.5 s over 50 headless runs). In the Netcode stress j
 job's tier (5 or 20). The drive is about 20–40 s under xvfb.
 
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=wall_place_two_players,city_change_two_players`.
-- **Proof.** `PASS test_wall_place_two_players` and `PASS test_city_change_two_players`, with no `FAIL` after them. The wall test fails unless a water request leaves the client on 4 wood, the accepted cell is one connecting palisade with a collar, and the free-form pieces, caps and auto junction names match on the host, the client and a late joiner. The city test fails unless the client's closed loop puts the same cities keys on both peers, a late joiner matches those keys and the walls, and opening one ring cell removes that tower's city on all three.
+- **Proof.** `PASS test_wall_place_two_players` and `PASS test_city_change_two_players`, with no `FAIL` after them. The wall test fails unless a water request leaves the client on 4 wood, the accepted palisade connects to the castle without a collar, and the free-form pieces, caps and auto junction names match on the host, the client and a late joiner. The city test fails unless the client's closed loop puts the same cities keys on both peers, a late joiner matches those keys and the walls, and opening one ring cell removes that tower's city on all three.
 - **Drive (live).** `bin/launch.sh drives/walls_cities.gd --seed 11 --display`.
   It hosts and shows the Wall tool with a peer connected. The client waits for
   the host to observe its build position, requests a wooden tower, and closes a

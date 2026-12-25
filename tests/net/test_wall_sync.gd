@@ -205,7 +205,7 @@ func _wall_placed(read: Callable) -> bool:
 
 
 func _wall_connects(data: Dictionary) -> bool:
-	## The new palisade touches stone, so it is not a bare post and it has a collar.
+	## The fixture touches the castle, which draws its own join without a collar.
 	var walls: Array = data.get("walls", [])
 	if walls.size() != 1:
 		return false
@@ -214,7 +214,7 @@ func _wall_connects(data: Dictionary) -> bool:
 	return (
 		piece.begins_with("PALISADE_")
 		and piece != "PALISADE_POST"
-		and caps != ""
+		and caps.is_empty()
 		and not data.get("autos", []).is_empty()
 	)
 
