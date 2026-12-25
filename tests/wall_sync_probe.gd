@@ -225,6 +225,14 @@ func _place_city(
 	var err := await _wait_host_position(main, me, interaction.cell_center(spot["stand"]), 5000)
 	if err != "":
 		return err
+	var sides: Array = spot["sides"]
+	if mode == "city":
+		# Submit the first side before the tower exists to exercise host-side
+		# acceptance of a freestanding run in the existing sync scenario.
+		var first: Array[Vector2i] = sides.pop_front()
+		var starter_err := await _place_wall_side_until_applied(me, requests, world, first)
+		if starter_err != "":
+			return starter_err
 	var tower_cell: Array[Vector2i] = [anchor]
 	if not requests.place(BuildCosts.TOWER, tower_cell):
 		return "tower place was not sent"
@@ -240,7 +248,7 @@ func _place_city(
 	err = await _wait_host_position(main, me, interaction.cell_center(flag), 5000)
 	if err != "":
 		return err
-	for side in spot["sides"]:
+	for side in sides:
 		var run: Array[Vector2i] = side
 		var side_err := await _place_wall_side_until_applied(me, requests, world, run)
 		if side_err != "":

@@ -119,6 +119,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier vs peer](./soldier-vs-peer.md)
 - [Footprint rotation](./footprint-rotation.md)
 - [Free-form walls](./free-form-walls.md)
+- [Freestanding castle perimeter](./freestanding-walls.md)
 - [Player-built wall gates](./wall-gates.md)
 - [Gate passage](./gate-passage.md)
 - [Castle ring exits and gates](./castle-ring.md)

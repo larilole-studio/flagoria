@@ -34,16 +34,16 @@ func run() -> void:
 	await snapshot("centered-starter")
 	var run_cells := _site(interaction, map)
 	if run_cells.size() != 3:
-		printerr("free_form_walls: no supported three-cell site in reach")
+		printerr("free_form_walls: no clear three-cell site in reach")
 		done(false)
 		return
 	var wood := inventory.count_of(Inventory.WOOD)
 	if not await _place_walls(interaction, run_cells, wood):
 		done(false)
 		return
-	var unsupported := run_cells[0] + (run_cells[1] - run_cells[0]) * 4
+	var occupied := run_cells[0]
 	if (
-		not await _check_follow_on(interaction, unsupported, wood - 9)
+		not await _check_follow_on(interaction, occupied, wood - 9)
 		or not await _check_mouse_aim(interaction)
 	):
 		done(false)
@@ -118,16 +118,16 @@ func _place_walls(interaction: Interaction, run_cells: Array[Vector2i], wood: in
 	)
 
 
-func _check_follow_on(interaction: Interaction, unsupported: Vector2i, wood: int) -> bool:
+func _check_follow_on(interaction: Interaction, occupied: Vector2i, wood: int) -> bool:
 	var map := interaction.world_map
-	step("return to Position and try an unsupported starter")
+	step("return to Position and try an occupied starter")
 	await click(WALL_ACTION)
 	if not _starter_centered(interaction):
 		printerr("free_form_walls: returning to Position did not center the starter")
 		return false
 	await snapshot("centered-follow-on-starter")
 	var offset := (
-		to_window(map, map.map_to_local(unsupported))
+		to_window(map, map.map_to_local(occupied))
 		- to_window(map, map.map_to_local(interaction.build.cells[0]))
 	)
 	var remote := _open_playfield(interaction, offset)
@@ -144,9 +144,9 @@ func _check_follow_on(interaction: Interaction, unsupported: Vector2i, wood: int
 	await click(WALL_ACTION)
 	return (
 		refused
-		and interaction.build.cells == [unsupported]
+		and interaction.build.cells == [occupied]
 		and not interaction.build.reasons.is_empty()
-		and not map.has_wall(unsupported)
+		and map.has_wall(occupied)
 		and interaction.build.available_inventory().count_of(Inventory.WOOD) == wood
 	)
 

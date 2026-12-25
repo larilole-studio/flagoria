@@ -18,7 +18,7 @@ read the result through `TileMap.placed_structures` or `structures_for_sync`.
 Registered kinds are plank, wall block, wooden tower, castle and
 barracks. Planks need a straight water run of up to 10 tiles touching land or a plank
 (#684). Walls
-need a straight land run touching a wall or structure. Named buildings take
+need a straight run on clear land. Named buildings take
 an anchor and quarter turns. Refusals describe empty cells, unknown kinds,
 wrong ground, occupancy, straightness, adjacency and insufficient resources.
 
@@ -36,9 +36,8 @@ wrong ground, occupancy, straightness, adjacency and insufficient resources.
   owned by the local peer; water, an overlapping structure/player/mob and short
   wood are refused and spend nothing (#273). A connecting client does not
   write or spend; the host places it (#497).
-- `construction-wall` a clear land cell or straight H/V run that 4-touches an
-  existing wall, tower or castle places palisade pieces for 3 wood each; water,
-  occupied (structure/wall/player/mob/tree/bush), bent, floating (not adjacent),
+- `construction-wall` a clear land cell or straight H/V run places palisade pieces for 3 wood each; water,
+  occupied (structure/wall/player/mob/tree/bush), bent,
   and short wood are refused and spend nothing. A connecting client does not
   get `multiplayer on`; the host places the run (#498).
 - `build-spend-failed` when spend refuses after the check, `BuildCosts.buy`
@@ -59,7 +58,7 @@ wrong ground, occupancy, straightness, adjacency and insufficient resources.
 
 - **Placement seam.** `test_building_seam_placement` checks named footprints,
   rotation, overlap, terrain, world bounds and wood balances.
-  `test_building_seam_runs` checks wall and plank support, geometry and
+  `test_building_seam_runs` checks freestanding wall placement, plank support, geometry and
   per-cell charges.
 - **Charge and refund seam.** `test_building_seam_refund` covers failed
   charges for planks, walls and towers and full rollback after a refused

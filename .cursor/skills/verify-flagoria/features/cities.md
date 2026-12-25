@@ -15,7 +15,7 @@ walls in the world; the parchment map paints the same walls in the owner's colou
 In multiplayer the host runs `Cities.tick` and sends the list (#498). A client
 does not rebuild. Tower ring cells (`TOWER_STONE_*`) are not barriers — a free-form or
 stone/palisade ring must enclose them. Castles use `WALL_*`, so
-their enclosed plots are cities.
+their enclosed plots are cities. A closed [freestanding perimeter](./freestanding-walls.md) adds the surrounding courtyard to the owned castle’s city.
 
 ## Sub-features
 

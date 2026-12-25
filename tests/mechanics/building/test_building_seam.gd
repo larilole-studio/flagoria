@@ -133,7 +133,7 @@ func _stage_castle_progress(
 
 
 func _test_building_seam_runs() -> int:
-	# #276 and #297: support, straightness, occupancy and per-cell charge.
+	# #276 and #297: plank support, straightness, occupancy and per-cell charge.
 	var test_name := "test_building_seam_runs"
 	print("-- ", test_name)
 	var scene := mount_seeded_tree_world(11, 0.0)
@@ -157,11 +157,6 @@ func _test_building_seam_runs() -> int:
 		placer, world, inventory, &"plank", [_SHORE + 3 * Vector2i.LEFT], 0, "not adjacent"
 	)
 	fail += _refused(placer, world, inventory, &"plank", bent_planks, 0, "not straight")
-	fail += _refused(placer, world, inventory, &"wall_block", walls, 0, "not adjacent")
-	if not world.place_wall_cells([_WALL_SUPPORT]):
-		printerr("FAIL building seam: could not seed wall support")
-		scene.queue_free()
-		return fail + 1
 	fail += _refused(placer, world, inventory, &"wall_block", [_SHORE], 0, "wrong ground")
 	fail += _refused(placer, world, inventory, &"wall_block", bent_walls, 0, "not straight")
 	for row in [
