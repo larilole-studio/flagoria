@@ -137,9 +137,7 @@ const SOUNDS := {
 const VOLUME_DB := {"notice": -12.0, "attack": -11.0, "hurt": -10.0, "death": -9.0, "idle": -12.0}
 ## Added to VOLUME_DB per mob type: the crab clips are 1-3.6 dB quieter.
 const MOB_VOLUME_DB := {"slime": 0.0, "crab": 2.0, "piglet": 0.0, "soldier": 0.0}
-## Minimum seconds between two plays of the same event on one mob.
 const COOLDOWN := {"notice": 1.0, "attack": 0.3, "hurt": 0.1, "death": 0.5, "idle": 1.0}
-## Seconds between idle sounds, picked at random per mob within this range.
 const IDLE_INTERVAL := Vector2(12.0, 30.0)
 ## px from the listener where a mob's sounds fade out (the view is about
 ## 690 x 390 px at the default zoom, so this is just past its edge).
@@ -148,9 +146,7 @@ const ATTENUATION := 1.5
 const PITCH_MIN := 0.93
 const PITCH_MAX := 1.07
 
-## Plays started per event (tests read this; playback is not observable headless).
 var plays := {"notice": 0, "attack": 0, "hurt": 0, "death": 0, "idle": 0}
-## Off stops the idle timer (tools that need a fixed set of sounds).
 var idle_enabled := true
 var mob_type := "slime"
 var idle_left := 0.0
@@ -197,7 +193,6 @@ func next_idle_delay() -> float:
 
 
 func on_state_changed(from: int, to: int) -> void:
-	## Mob.state changed on this peer (server: behaviour; others: sync).
 	match to:
 		Mob.State.CHASE:
 			if not _skip_notice:
@@ -209,13 +204,11 @@ func on_state_changed(from: int, to: int) -> void:
 		Mob.State.WALK:
 			_skip_notice = false
 		Mob.State.IDLE:
-			if from == Mob.State.CHASE:  # gave up: the next chase is a new notice
+			if from == Mob.State.CHASE:
 				_skip_notice = false
 
 
 func sword_hit_landed(killed: bool) -> void:
-	## A sword hit landed on this mob (once per hit on every peer). The mob's
-	## voice plays here; a sword impact sound would go here too.
 	_skip_notice = true
 	play_event("hurt")
 	if killed:
@@ -223,8 +216,6 @@ func sword_hit_landed(killed: bool) -> void:
 
 
 func play_event(event: String) -> bool:
-	## Play `event` unless the mob is hidden or it played less than COOLDOWN
-	## ago. Returns true if it played.
 	if not SOUNDS.has(mob_type) or not SOUNDS[mob_type].has(event) or not is_visible_in_tree():
 		return false
 	var now := Time.get_ticks_msec()
