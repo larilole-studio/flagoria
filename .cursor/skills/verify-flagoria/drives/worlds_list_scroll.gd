@@ -1,5 +1,5 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
-## launch: --display
+## launch: --seed 49
 ## Worlds list inset, action layout and touch scroll at landscape sizes.
 
 const WORLDS := "CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton"
@@ -33,6 +33,17 @@ func run() -> void:
 		if not await _capture_scroll(spec["name"], spec["size"]):
 			done(false)
 			return
+	step("new-world")
+	await click(WORLDS)
+	await click(WORLDS_ACTIONS + "/NewWorld")
+	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
+		done(false)
+		return
+	if current_scene.world_params.altitude_seed != 49:
+		printerr("worlds_list_scroll drive: New world changed the supplied seed")
+		done(false)
+		return
+	await snapshot("new-world")
 	done(true)
 
 

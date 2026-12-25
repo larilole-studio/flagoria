@@ -302,10 +302,6 @@ tests/ui/test_map_zoom.gd	duplicated-load	duplicated loading of "res://Scripts/p
 tests/ui/test_map_zoom.gd	duplicated-load	duplicated loading of "res://tools/hud_layout_dump.gd"
 tests/ui/test_number_pad.gd	duplicated-load	duplicated loading of "res://Scripts/ui/map_admin_panel.tscn"
 tests/ui/test_number_pad.gd	duplicated-load	duplicated loading of "res://Scripts/ui/number_pad.tscn"
-tests/ui/test_saved_worlds.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
-tests/ui/test_saved_worlds.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
-tests/ui/test_saved_worlds.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
-tests/ui/test_saved_worlds.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/ui/test_touch_controls.gd	duplicated-load	duplicated loading of "res://Scripts/player/character_body_2d.tscn"
 tests/ui/test_touch_controls.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/wall_sync_probe.gd	max-returns	Function "_place_city" has more than 6 return statements
