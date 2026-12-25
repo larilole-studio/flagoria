@@ -2,8 +2,11 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const BUILDINGS := "CanvasLayer1/BuildingsButton"
 const WALL_ACTION := "CanvasLayer1/WallAction"
+const POPUP := "CanvasLayer1/WallUpgrade"
+const UPGRADE := POPUP + "/Rows/Upgrade"
 const DIRECTIONS := [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]
 
 
@@ -19,29 +22,25 @@ func run() -> void:
 	if cell == Vector2i.MAX:
 		_fail("no reachable wall site near spawn")
 		return
-	await click(BUILDINGS)
-	await _choose_building(BuildPlacement.Tool.WALL)
-	var origin := to_window(map, map.map_to_local(interaction.build.cost_cell))
-	var target := to_window(map, map.map_to_local(cell))
-	await BuildDrag.drag_touch(self, origin, target)
-	await click(WALL_ACTION)
-	if map.wall_hp(cell) != 6:
-		_fail("could not place the wood wall")
+	if not await _place_wood_wall(map, interaction, cell):
 		return
-	await snapshot("wood-wall")
 
-	step("show the price and refuse when the builder has no stone")
-	await click(BUILDINGS)
-	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
-	await _tap_radial(radial, BuildToolRow.picker_tools().find(BuildPlacement.Tool.WALL_UPGRADE), 1)
-	await snapshot("stone-wall-price")
-	await _choose_building(BuildPlacement.Tool.WALL_UPGRADE, 1)
-	# Encoding the screenshot can take longer than the picker double-tap window.
-	if interaction.build.tool != BuildPlacement.Tool.WALL_UPGRADE:
-		await _choose_building(BuildPlacement.Tool.WALL_UPGRADE, 1)
+	step("double-tap to make a wooden gate")
 	await tap_cell(cell)
-	if interaction.build.reasons != [BuildCosts.NOT_ENOUGH_STONE] or map.wall_hp(cell) != 6:
-		_fail("the underfunded upgrade was not refused")
+	await _touch_at(to_window(map, map.map_to_local(cell)), true)
+	var gate: Dictionary = map.wall_state(cell)
+	if not gate.get("gate", false) or map.wall_hp(cell) != 6:
+		_fail("the double-tap did not create an intact wooden gate")
+		return
+	var wood_atlas := map.get_cell_atlas_coords(FOLIAGE_LAYER, cell)
+	await snapshot("wood-gate")
+
+	step("select the gate and show the upgrade price with insufficient funds")
+	await tap_cell(cell)
+	var popup := current_scene.get_node_or_null(POPUP) as WorldTooltip
+	var button := current_scene.get_node_or_null(UPGRADE) as Button
+	if popup == null or button == null or not button.disabled or not Bounds.check(self, popup, 1):
+		_fail("the gate upgrade should be visible and disabled with zero stone")
 		return
 	await snapshot("not-enough-stone")
 
@@ -49,36 +48,58 @@ func run() -> void:
 	await grant_resources()
 	var stone := inventory.count_of(Inventory.STONE)
 	await tap_cell(cell)
+	if button.disabled or not Bounds.check(self, popup, 1):
+		_fail("the funded gate upgrade should be available")
+		return
+	await snapshot("gate-upgrade")
+	await _touch_at(to_window(button, button.size / 2.0))
 	if (
 		map.wall_state(cell).get("family") != WallSolver.STONE
+		or not map.wall_state(cell).get("gate", false)
+		or map.wall_state(cell).get("owner") != gate.get("owner")
+		or map.get_cell_atlas_coords(FOLIAGE_LAYER, cell) == wood_atlas
 		or map.wall_hp(cell) != 9
 		or inventory.count_of(Inventory.STONE) != stone - 4
 	):
-		_fail("the upgrade did not convert and charge the wall")
-		return
-	await snapshot("stone-wall")
+		_fail("the upgrade did not convert the gate in place and spend four stone")
+	else:
+		await snapshot("stone-gate")
+		done(true)
 
-	step("strike three times and check that stone still stands")
-	await toggle_mode()
-	var at := to_window(map, map.map_to_local(cell))
-	for remaining in [8, 7, 6]:
-		for pressed in [true, false]:
-			var aim := InputEventMouseButton.new()
-			aim.button_index = MOUSE_BUTTON_LEFT
-			aim.pressed = pressed
-			aim.position = at
-			aim.global_position = at
-			Input.parse_input_event(aim)
-			await process_frame
-		if not await wait_until(
-			func() -> bool: return map.wall_hp(cell) == remaining and not hero().isAttacking, 3.0
-		):
-			_fail(
-				"stone wall has %d HP after a swing, expected %d" % [map.wall_hp(cell), remaining]
-			)
-			return
-	await snapshot("stone-after-three-sword-hits")
-	done(true)
+
+func _place_wood_wall(map: TileMap, interaction: Interaction, cell: Vector2i) -> bool:
+	step("open Buildings and place a wooden Wall")
+	await click(BUILDINGS)
+	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
+	if not radial.visible or radial.option_count() != 8:
+		return _fail("Buildings should show seven wedges and Demolish")
+	await _tap_radial(radial, BuildToolRow.picker_tools().find(BuildPlacement.Tool.WALL), 1)
+	await snapshot("wall-menu")
+	await _choose_building(BuildPlacement.Tool.WALL, 1)
+	if interaction.build.tool != BuildPlacement.Tool.WALL:
+		await _choose_building(BuildPlacement.Tool.WALL, 1)
+	var origin := to_window(map, map.map_to_local(interaction.build.cost_cell))
+	var target := to_window(map, map.map_to_local(cell))
+	await BuildDrag.drag_touch(self, origin, target)
+	await click(WALL_ACTION)
+	if map.wall_hp(cell) != 6 or map.wall_state(cell).get("family") != WallSolver.PALISADE:
+		return _fail("could not place the wooden wall")
+	await tap_key(KEY_1)
+	if interaction.mode != Interaction.Mode.COMBAT:
+		return _fail("the sword shortcut did not return to normal play")
+	await snapshot("wood-wall")
+	return true
+
+
+func _touch_at(position: Vector2, double_tap := false) -> void:
+	for pressed in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = position
+		event.pressed = pressed
+		event.double_tap = pressed and double_tap
+		Input.parse_input_event(event)
+		await process_frame
+		await process_frame
 
 
 func _wall_site(map: TileMap, interaction: Interaction) -> Vector2i:

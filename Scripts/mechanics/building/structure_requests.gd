@@ -6,7 +6,7 @@ extends Node
 ## A joining peer's starting castle is placed by the host and published here.
 ## Clients still cannot write: can_place reports multiplayer on for a raw
 ## structure place.
-
+signal wall_inspected(cell: Vector2i)
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 @export var map: _WorldMap
@@ -20,10 +20,11 @@ var _gate_press := Vector2.ZERO
 var _gate_cell := Vector2i.ZERO
 var _last_gate_tap := Vector2i.MAX
 var _repeat_gate_tap := false
+var _inspect_wall := false
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _gate_tool_active():
+	if not _gate_tool_active() or not is_instance_valid(interaction.player):
 		_gate_finger = -1
 		_last_gate_tap = Vector2i.MAX
 		return
@@ -41,12 +42,12 @@ func _gate_tool_active() -> bool:
 	)
 
 
-func targets_wall_gate(pos: Vector2) -> bool:
+func targets_wall_gate(pos: Vector2, wood_only := false) -> bool:
 	return (
 		_gate_tool_active()
-		and interaction.player != null
+		and is_instance_valid(interaction.player)
 		and not interaction.touch_on_hud(pos)
-		and _can_toggle_wall_gate(_gate_cell_at(pos))
+		and _can_toggle_wall_gate(_gate_cell_at(pos), wood_only)
 	)
 
 
@@ -60,9 +61,11 @@ func _gate_touch(event: InputEventScreenTouch) -> void:
 		_last_gate_tap = Vector2i.MAX
 		var had_pointer := _gate_finger != -1
 		_gate_finger = -1
-		if had_pointer or (interaction.mode == Interaction.Mode.COMBAT and not event.double_tap):
+		if had_pointer or interaction.touch_on_hud(event.position):
 			return
-		if targets_wall_gate(event.position):
+		_inspect_wall = interaction.mode == Interaction.Mode.COMBAT and not event.double_tap
+		wall_inspected.emit(Vector2i.MAX)
+		if targets_wall_gate(event.position, _inspect_wall):
 			_gate_finger = event.index
 			_gate_press = event.position
 			_gate_cell = _gate_cell_at(event.position)
@@ -71,20 +74,25 @@ func _gate_touch(event: InputEventScreenTouch) -> void:
 		_gate_finger = -1
 		if event.canceled or event.position.distance_to(_gate_press) > Interaction.DRAG_START:
 			return
-		var cell := _gate_cell_at(event.position)
-		if cell == _gate_cell and (_repeat_gate_tap or toggle_wall_gate(cell)):
+		if _gate_cell != _gate_cell_at(event.position):
+			return
+		if _inspect_wall:
+			wall_inspected.emit(_gate_cell)
+		elif _repeat_gate_tap or toggle_wall_gate(_gate_cell):
 			if not _repeat_gate_tap:
-				_last_gate_tap = cell
+				_last_gate_tap = _gate_cell
 			interaction.build.clear_preview()
 			interaction.cancel_build_touch()
 			get_viewport().set_input_as_handled()
 
 
-func _can_toggle_wall_gate(cell: Vector2i) -> bool:
+func _can_toggle_wall_gate(cell: Vector2i, wood_only := false) -> bool:
+	var state: Dictionary = map.wall_state(cell)
 	return (
 		interaction.in_reach(cell)
 		and not Interaction.player_dead(interaction.player)
-		and map.wall_state(cell).get("owner") == multiplayer.get_unique_id()
+		and state.get("owner") == multiplayer.get_unique_id()
+		and (not wood_only or state.get("family") == WallSolver.PALISADE)
 	)
 
 

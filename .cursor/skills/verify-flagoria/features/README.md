@@ -123,7 +123,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Gate passage](./gate-passage.md)
 - [Castle ring exits and gates](./castle-ring.md)
 - [Wall health](./wall-health.md)
-- [Wood-to-stone wall upgrades](./wall-upgrade.md) — spend four stone on an owned segment to increase its durability (#960).
+- [Wood-to-stone wall upgrades](./wall-upgrade.md) — place wooden walls and upgrade owned segments or gates in place (#1261).
 - [Castle siege](./castle-siege.md)
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — a shared plinth cast with a clear stair approach (#947).
 - [Building health](./building-health.md)

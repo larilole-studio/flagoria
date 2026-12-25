@@ -1,0 +1,79 @@
+extends WorldTooltip
+
+const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
+
+var _selected := Vector2i.MAX
+var _shortage: RichTextLabel
+var _upgrade: Button
+
+@onready var _requests: StructureRequests = $"../../World/StructureRequests"
+@onready var _interaction: Interaction = $"../../World/Interaction"
+@onready var _inventory: Inventory = $"../../Inventory"
+@onready var _menu := $"../InGameMenu"
+
+
+func _ready() -> void:
+	super._ready()
+	_requests.wall_inspected.connect(_select)
+	_interaction.mode_changed.connect(func(_mode: Interaction.Mode) -> void: _select(Vector2i.MAX))
+	var rows := VBoxContainer.new()
+	rows.name = "Rows"
+	rows.custom_minimum_size.x = 100
+	add_child(rows)
+	var cost := ResourceAmounts.resource_line(11)
+	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rows.add_child(cost)
+	ResourceAmounts.set_resource_line(
+		cost, ResourceAmounts.resource_price(BuildCosts.WALL_UPGRADE_PRICE)
+	)
+	_shortage = ResourceAmounts.resource_line(11)
+	_shortage.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_shortage.add_theme_color_override("default_color", SHORTAGE)
+	rows.add_child(_shortage)
+	_upgrade = Button.new()
+	_upgrade.name = "Upgrade"
+	_upgrade.text = "Upgrade to stone"
+	_upgrade.focus_mode = Control.FOCUS_NONE
+	_upgrade.custom_minimum_size.y = 28
+	_upgrade.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_upgrade.pressed.connect(_buy)
+	rows.add_child(_upgrade)
+	register_action(_upgrade)
+
+
+func _select(cell: Vector2i) -> void:
+	_selected = cell
+	if cell == Vector2i.MAX:
+		hide()
+
+
+func _process(_delta: float) -> void:
+	if _selected == Vector2i.MAX:
+		return
+	var state: Dictionary = _interaction.world_map.wall_state(_selected)
+	if (
+		not _interaction.in_reach(_selected)
+		or Interaction.player_dead(_interaction.player)
+		or state.get("owner") != multiplayer.get_unique_id()
+		or state.get("family") != WallSolver.PALISADE
+		or _menu.is_open()
+		or HudLayoutVisual.blocks_hud_actions()
+		or ($"../BuildingsButton" as Button).button_pressed
+		or ($"../ParchmentMap" as Control).visible
+	):
+		_select(Vector2i.MAX)
+		return
+	var short := maxi(0, BuildCosts.WALL_UPGRADE_PRICE.y - _inventory.count_of(Inventory.STONE))
+	_upgrade.disabled = short > 0
+	_shortage.visible = short > 0
+	if short > 0:
+		ResourceAmounts.set_resource_line(
+			_shortage, ["Short "] + ResourceAmounts.resource_price(Vector2i(0, short))
+		)
+	show()
+	place_at(_interaction.get_canvas_transform() * _interaction.cell_center(_selected))
+
+
+func _buy() -> void:
+	if _requests.place(BuildCosts.WALL_UPGRADE, [_selected]):
+		_select(Vector2i.MAX)

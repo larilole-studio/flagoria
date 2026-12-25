@@ -160,6 +160,14 @@ func _test_cities_closed_loop_makes_city() -> int:
 		if rec["walls"].size() < 8:
 			printerr("FAIL cities_closed_loop_makes_city: too few walls %d" % rec["walls"].size())
 			fail += 1
+		if not rec["walls"].is_empty():
+			var before := cities.city_snapshot()
+			var target: Vector2i = rec["walls"].keys()[0]
+			var upgraded: bool = t["world"].upgrade_wall_cell(target)
+			cities.rebuild()
+			if not upgraded or cities.city_snapshot() != before:
+				printerr("FAIL cities_closed_loop_makes_city: stone upgrade changed the enclosure")
+				fail += 1
 	t["scene"].queue_free()
 	return fail
 
