@@ -114,6 +114,8 @@ func _client(main: Node) -> void:
 	):
 		write_result({"error": "joiner did not receive the neutral state and player"}, true)
 		return
+	var chart: MapChart = main.get_node("CanvasLayer1/MapChart")
+	site["saw_neutral_marker"] = chart.castle_markers().get(castle) == 0
 	await _claim(main, map, site)
 
 
@@ -134,7 +136,7 @@ func _claim(main: Node, map: TileMap, site: Dictionary) -> void:
 	if not await wait_for_state(func() -> bool: return _owner(map, site.castle) == peer, 14000):
 		write_result({"error": "joiner did not receive the host's claim"}, true)
 		return
-	var state := {"peer": peer, "saw_neutral": true}
+	var state := {"peer": peer, "saw_neutral": site.get("saw_neutral_marker", false)}
 	if site.has("foundation"):
 		var inventory: Inventory = main.get_node("Inventory")
 		inventory.restore_balance(FINISH_FUNDS)
@@ -158,7 +160,12 @@ func _claim(main: Node, map: TileMap, site: Dictionary) -> void:
 
 
 func _snapshot(map: TileMap, site: Dictionary) -> Dictionary:
-	var result := {"owner": _owner(map, site.castle), "castle": WorldSave.cell_key(site.castle)}
+	var chart: MapChart = map.get_node("../../CanvasLayer1/MapChart")
+	var result := {
+		"owner": _owner(map, site.castle),
+		"castle": WorldSave.cell_key(site.castle),
+		"marker_owner": chart.castle_markers().get(site.castle, -99),
+	}
 	if site.has("foundation"):
 		var placement: Dictionary = map.structure_placement_at(site.castle)
 		(

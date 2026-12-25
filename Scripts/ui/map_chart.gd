@@ -31,6 +31,10 @@ const CITY_HOST := Color("3b70e0")
 const CITY_MOBS := Color("9b54c4")
 const CITY_NEUTRAL := Color("8c8c99")
 const CITY_OTHER := Color("e04a4a")
+const RUIN_MARKER := ["##     ##", "###   ###", "###  ####", "#########", "#### ####", "###   ###"]
+const CASTLE_MARKER := [
+	"## ## ## ", "######## ", "######## ", "######## ", "###  ### ", "###  ### "
+]
 
 ## Terrain kinds kept per cell (stored + 1, 0 = not looked up yet).
 enum Kind { WATER, SAND, SWAMP, PINE, TREE, BUSH, STONES, FLOWER, GRASS }
@@ -57,6 +61,8 @@ var facing := "Down"
 var _textures := {}  ## chunk (Vector2i) -> ImageTexture
 var _images := {}  ## chunk (Vector2i) -> Image behind its texture
 var _terrain := {}  ## chunk (Vector2i) -> PackedByteArray, a Kind per cell, see _cell_info
+var _castles: Dictionary[Vector2i, int] = {}
+var _next_castle_sample := 0
 var _frames := 0
 var _last_sample := Vector2i.MAX  ## hero cell at the previous tick
 
@@ -274,9 +280,56 @@ static func kind_colour(kind: int, shore: bool, cell: Vector2i, px: int, py: int
 	return GRASS_HI if _hash01(cell) < 0.12 else GRASS
 
 
-func paint_overlays(target: CanvasItem, origin: Vector2, window: Vector2, cell_px: int) -> void:
+func castle_markers() -> Dictionary[Vector2i, int]:
+	var markers: Dictionary[Vector2i, int] = {}
+	var map := _map()
+	if map == null:
+		return markers
+	for placement: Dictionary in map.placed_structures().values():
+		var owner: int = placement.owner
+		if placement.name == "castle" or placement.name == "castle_foundation":
+			markers[placement.anchor] = owner
+	return markers
+
+
+func paint_landmarks(target: CanvasItem, origin: Vector2, window: Vector2, cell_px: int) -> void:
 	var top_left := Vector2i((origin / float(cell_px)).floor())
 	paint_city_walls(target, top_left, Vector2i(window), cell_px)
+	if _frames >= _next_castle_sample:
+		_castles = castle_markers()
+		_next_castle_sample = _frames + CHECK_FRAMES
+	var local_peer := multiplayer.get_unique_id()
+	for cell: Vector2i in _castles:
+		var owner: int = _castles[cell]
+		var neutral := owner == StructurePlacer.OWNER_NEUTRAL
+		if not neutral and not explored.is_explored(cell):
+			continue
+		var at := ((Vector2(cell) + Vector2(0.5, 0.5)) * cell_px - origin).round()
+		if not Rect2(Vector2.ZERO, window).grow(6).has_point(at):
+			continue
+		var glyph := RUIN_MARKER if neutral else CASTLE_MARKER
+		var colour := CITY_NEUTRAL
+		if not neutral:
+			if owner == StructurePlacer.OWNER_MOBS:
+				colour = CITY_MOBS
+			else:
+				colour = CITY_HOST if owner == local_peer else CITY_OTHER
+		for y in glyph.size():
+			var row: String = glyph[y]
+			for x in row.length():
+				if row[x] == "#":
+					var pixel := at + Vector2(x - 4, y - 5)
+					target.draw_rect(Rect2(pixel - Vector2.ONE, Vector2(3, 3)), INK)
+		for y in glyph.size():
+			var row: String = glyph[y]
+			for x in row.length():
+				if row[x] == "#":
+					target.draw_rect(Rect2(at + Vector2(x - 4, y - 5), Vector2.ONE), colour)
+
+
+func paint_building_alerts(
+	target: CanvasItem, origin: Vector2, window: Vector2, cell_px: int
+) -> void:
 	var alerts := get_node_or_null("../BuildingAlerts") as BuildingAlerts
 	if alerts != null:
 		alerts.draw_markers(target, origin, cell_px, Rect2(Vector2.ZERO, window))
@@ -322,6 +375,8 @@ func _on_ground_changed(cells: Rect2i) -> void:
 	if cells.size != Vector2i.ZERO:
 		return
 	explored.clear()
+	_castles.clear()
+	_next_castle_sample = 0
 	_textures.clear()
 	_images.clear()
 	_terrain.clear()
