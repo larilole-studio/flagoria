@@ -216,61 +216,95 @@ func _test_saved_world_rename_panel() -> int:
 
 
 func _test_legacy_save_stays_in_the_list() -> int:
-	## A save written before this menu (version 1) is listed and still loads.
-	## Opening the list does not rewrite the file.
 	print("-- test_legacy_save_stays_in_the_list")
-	var fail := 0
 	var map_gen = root.get_node("/root/MapGen")
 	var saved_params: MapGenParams = map_gen.params.duplicate_params()
-	var source := FileAccess.get_file_as_bytes("res://tests/fixtures/world_save_v1.json")
+	var fail := 0
+	for fixture in ["v1", "v2", "v3", "v3_legacy_state"]:
+		fail += await _load_legacy_fixture(fixture)
+	map_gen.params = saved_params
+	map_gen.clear_loaded_world()
+	map_gen.save_to_disk()
+	if fail == 0:
+		print("PASS test_legacy_save_stays_in_the_list (versions 1 to 3 and legacy state)")
+	return fail
+
+
+func _load_legacy_fixture(fixture: String) -> int:
+	var name := "legacy-" + fixture
+	var source := "res://tests/fixtures/world_save_%s.json" % fixture
+	var path := MapSave.path_for(name)
 	DirAccess.make_dir_recursive_absolute(MapSave.SAVE_DIR)
-	var path := MapSave.path_for("legacy-v1")
-	var out := FileAccess.open(path, FileAccess.WRITE)
-	out.store_buffer(source)
-	out.close()
+	if DirAccess.copy_absolute(source, path) != OK:
+		printerr("FAIL legacy_save %s: could not install fixture" % fixture)
+		return 1
 	var before := FileAccess.get_file_as_bytes(path)
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	scene.host_port = _free_udp_port()
 	await process_frame
-	var menu = scene.get_node("CanvasLayer2/MainMenu")
-	menu.get_node(WORLDS_BUTTON).pressed.emit()
+	scene.get_node("CanvasLayer2/MainMenu/" + WORLDS_BUTTON).pressed.emit()
 	var list: ItemList = scene.get_node(WORLD_LIST)
-	var row := _row_named(list, "legacy-v1")
+	var row := _row_named(list, name)
+	var fail := 0
 	if row < 0:
-		printerr("FAIL legacy_save: list %s" % _list_text(list))
-		fail += 1
-	elif FileAccess.get_file_as_bytes(path) != before:
-		printerr("FAIL legacy_save: the list rewrote the file")
+		printerr("FAIL legacy_save %s: missing from Worlds" % fixture)
 		fail += 1
 	else:
 		list.select(row)
 		scene.get_node(WORLDS_CONTENT + "/Body/Actions/Load").pressed.emit()
 		await process_frame
 		await process_frame
+		var loaded_seed := 11 if fixture == "v3_legacy_state" else 4242
 		if (
 			scene.world_params == null
-			or scene.world_params.altitude_seed != 4242
-			or FileAccess.get_file_as_bytes(path) != before
+			or scene.world_params.altitude_seed != loaded_seed
+			or not scene.has_node("World/1")
 		):
+			printerr("FAIL legacy_save %s: Load did not start the saved world" % fixture)
+			fail += 1
+		elif fixture == "v3_legacy_state":
+			fail += _check_legacy_state(scene)
+	if FileAccess.get_file_as_bytes(path) != before:
+		printerr("FAIL legacy_save %s: opening the world rewrote its save" % fixture)
+		fail += 1
+	_release_scene(scene)
+	MapSave.delete_save(name)
+	await process_frame
+	return fail
+
+
+func _check_legacy_state(scene: Node) -> int:
+	var fail := 0
+	var map: TileMap = scene.get_node("World/worldMap")
+	var castle: Dictionary = map.structure_placement_at(Vector2i(50, 72))
+	var tower: Dictionary = map.structure_placement_at(Vector2i(55, 74))
+	if (
+		castle.get("name") != "castle"
+		or castle.get("owner") != 1
+		or tower.get("name") != "tower_wood"
+		or tower.get("owner") != -1
+	):
+		printerr("FAIL legacy_save: saved castle or tower missing")
+		fail += 1
+	if Vector2i(58, 75) not in map.free_wall_cells():
+		printerr("FAIL legacy_save: saved wall missing")
+		fail += 1
+	var player := PlayerSave.capture(scene)
+	var expected := {"position": [808.0, 1179.0], "health": 4, "wood": 23, "stone": 11}
+	for key in expected:
+		if player.get(key) != expected[key]:
 			printerr(
 				(
-					"FAIL legacy_save: seed %s file changed %s"
-					% [
-						scene.world_params.altitude_seed if scene.world_params else 0,
-						FileAccess.get_file_as_bytes(path) != before
-					]
+					"FAIL legacy_save: player %s = %s, expected %s"
+					% [key, player.get(key), expected[key]]
 				)
 			)
 			fail += 1
-	_release_scene(scene)
-	map_gen.params = saved_params
-	map_gen.clear_loaded_world()
-	map_gen.save_to_disk()
-	DirAccess.remove_absolute(path)
-	await process_frame
-	if fail == 0:
-		print("PASS test_legacy_save_stays_in_the_list")
+	var appearance: Dictionary = scene.get_node("PlayerSessions").appearance_for(1)
+	if appearance != {"color": "teal", "emblem": "crown"}:
+		printerr("FAIL legacy_save: host appearance = %s" % appearance)
+		fail += 1
 	return fail
 
 
@@ -356,17 +390,9 @@ func _test_world_save_preview() -> int:
 	if row < 0:
 		printerr("FAIL world_save_preview: legacy missing from %s" % _list_text(list))
 		fail += 1
-	elif list.get_item_icon(row) == null:
-		printerr("FAIL world_save_preview: legacy row has no icon")
+	elif list.get_item_icon(row) in [null, WorldSavePreview.placeholder()]:
+		printerr("FAIL world_save_preview: legacy row has a placeholder instead of terrain")
 		fail += 1
-	else:
-		list.select(row)
-		scene.get_node(WORLDS_CONTENT + "/Body/Actions/Load").pressed.emit()
-		await process_frame
-		await process_frame
-		if scene.world_params == null or scene.world_params.altitude_seed != 4242:
-			printerr("FAIL world_save_preview: legacy load seed %s" % scene.world_params)
-			fail += 1
 	DirAccess.remove_absolute(saved["path"])
 	DirAccess.remove_absolute(legacy_path)
 	WorldSavePreview.remove("preview-fixture")
