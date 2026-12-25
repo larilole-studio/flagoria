@@ -346,6 +346,7 @@ func _test_build_wall_first_must_touch_structure() -> int:
 
 
 func _test_wall_gate_pointer_gestures() -> int:
+	const HudLayoutDump := preload("res://tools/hud_layout_dump.gd")
 	var setup := await _boot_wall_scene()
 	var scene: Node = setup.scene
 	var map: TileMap = setup.world
@@ -376,6 +377,23 @@ func _test_wall_gate_pointer_gestures() -> int:
 		if map.wall_state(cell).get("gate") != false:
 			printerr("FAIL wall_gate_pointer_gestures: double-tap did not restore the wall")
 			failures += 1
+		interaction.set_mode(Interaction.Mode.COMBAT)
+		var popup: WorldTooltip = scene.get_node("CanvasLayer1/WallUpgrade")
+		var old_size := root.size
+		for size in [
+			Vector2i(1920, 1080), Vector2i(2400, 1080), Vector2i(960, 540), Vector2i(1080, 1920)
+		]:
+			await HudLayoutDump.resize(tree, size)
+			_send_wall_tap(viewport, _cell_vp(interaction, map, cell), false)
+			await process_frame
+			await process_frame
+			if not (
+				preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
+				. check(tree, popup, 1)
+			):
+				printerr("FAIL wall upgrade popup bounds at ", size)
+				failures += 1
+		await HudLayoutDump.resize(tree, old_size)
 	scene.queue_free()
 	await process_frame
 	return failures

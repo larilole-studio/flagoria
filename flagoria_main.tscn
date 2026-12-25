@@ -1,7 +1,8 @@
-[gd_scene load_steps=56 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=57 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://Scripts/ui/production_upgrade_popup.gd" id="730_production_popup"]
 [ext_resource type="Script" path="res://Scripts/ui/foundation_finish_popup.gd" id="1220_foundation_popup"]
+[ext_resource type="Script" path="res://Scripts/ui/wall_upgrade_popup.gd" id="wall_upgrade_popup"]
 
 [ext_resource type="Script" path="res://flagoria_main.gd" id="1_p55uv"]
 [ext_resource type="Script" path="res://addons/virtual_joystick/scripts/virtual_joystick.gd" id="2_54anv"]
@@ -212,6 +213,10 @@ script = ExtResource("20_soldier_controls")
 
 [node name="ProductionUpgradePopup" type="Node" parent="CanvasLayer1"]
 script = ExtResource("730_production_popup")
+
+[node name="WallUpgrade" type="PanelContainer" parent="CanvasLayer1"]
+visible = false
+script = ExtResource("wall_upgrade_popup")
 
 [node name="FoundationFinishPopup" type="Node" parent="CanvasLayer1"]
 script = ExtResource("1220_foundation_popup")

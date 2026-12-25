@@ -105,6 +105,18 @@ func _test_wall_health_damage_and_save() -> int:
 					)
 				)
 				fail += 1
+	if fail == 0:
+		var cell := line[1]
+		var legacy := {WorldSave.chunk_key(cell): {WorldSave.cell_key(cell): {"wall": "stone"}}}
+		world.replace_wall_cells_from_host([])
+		if (
+			StructureSaves.restore(legacy, world) != 1
+			or world.wall_state(cell).get("family") != WallSolver.STONE
+			or world.wall_state(cell).get("owner") != 0
+			or world.wall_hp(cell) != 9
+		):
+			printerr("FAIL wall_health: legacy stone wall did not load at full health")
+			fail += 1
 	s.scene.queue_free()
 	await process_frame
 	if fail == 0:
