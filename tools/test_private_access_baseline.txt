@@ -14,7 +14,6 @@
 3 _bridges tests/mechanics/bridges/test_bridge_planks.gd
 2 _structures tests/mechanics/building/test_build_barracks.gd
 1 _structures tests/mechanics/building/test_build_tower.gd
-3 _structures tests/mechanics/building/test_build_wall.gd
 2 _apply_params_to_world tests/mechanics/building/test_construction_castle.gd
 1 _restore_loaded_world tests/mechanics/building/test_construction_castle.gd
 2 _structures tests/mechanics/building/test_construction_castle.gd

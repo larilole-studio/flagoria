@@ -48,8 +48,8 @@ by the gameplay drive job. No new headless test.
 
 ## Gotchas
 
-- The first palisade has to touch the castle. The ring then runs two cells
-  out so the four building approaches stay inside it. A second run starts
+- This route starts next to the castle and runs two cells out so the four
+  building approaches stay inside it. A [freestanding perimeter](./freestanding-walls.md) can start on open land. A second run starts
   after leaving the Wall tool, because the tip cannot jump to the other branch.
 - Water on the southwest is not a wall cell. It still blocks walking, which
   is why that corner has no palisade.
