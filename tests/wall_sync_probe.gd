@@ -125,7 +125,7 @@ func _place_one_wall(
 	_refused_wood = inventory.count_of(Inventory.WOOD)
 	if _refused_wood != before:
 		return "refused request spent wood (%d -> %d)" % [before, _refused_wood]
-	var spot: Vector2i = castle_touch(world)
+	var spot: Vector2i = castle_touch(world, true)
 	if spot.x == 1 << 20:
 		return "no clear cell touching the castle"
 	var stand := _stand_near(world, spot)
