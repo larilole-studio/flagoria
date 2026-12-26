@@ -23,10 +23,12 @@ saved HP at full health.
 
 ## Verification
 
-- **Focused tests.** Wall health and save/load exercise 14 and 28 HP, damage
-  persistence, clamping, and collision. The two-peer wall tests cover hit and
-  upgrade replication, removal, and late-join state. The bomb test covers the
-  blast's wall damage and its radius.
+- **Focused tests.** `test_wall_health_damage_and_save` exercises 14 and 28 HP,
+  damage persistence, clamping, and collision. `test_structure_wall_classification`
+  checks which wall shapes block movement and count toward city perimeters.
+  `test_wall_break_two_players` covers hit replication, removal, and late-join
+  state. The upgrade sync test covers damaged upgrades, and the bomb test covers
+  blast damage and radius.
 - **Displayed fixture.** Run `bin/launch.sh drives/wall_health.gd --display`.
   The fixture places straight runs nearby. The player walks into reach and
   swings through the attack control. For both materials, the drive checks

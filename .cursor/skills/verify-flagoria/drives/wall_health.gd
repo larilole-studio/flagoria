@@ -80,7 +80,10 @@ func _breach(
 			return false
 		for i in 8:
 			await physics_frame
-	await snapshot(material + "-breached")
+	if material == "wood":
+		await snapshot("wood-breached")
+	else:
+		await snapshot("stone-breached")
 	return true
 
 
