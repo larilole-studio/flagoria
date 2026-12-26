@@ -212,8 +212,8 @@ free-form palisade wall cell (#276) is an entry on its cell:
 | `home_owner` | Optional original assignee of a starting castle. Capture changes the current owner. Older saves use the recorded owner as the assignee. |
 | `rotation` | Optional quarter turns clockwise (0–3) for a footprint structure placed in a rotated orientation (#493). Omitted when zero. |
 | `production_elapsed` | For a mine, host game seconds elapsed in the current 60-second cycle (#723). A missing field starts a fresh cycle. |
-| `wall` | `palisade`: a free-form wall cell. Its piece is solved again on load. |
-| `hp` | Optional remaining HP. Free-form walls save 1 or 2 hits (#35). Named buildings save remaining HP, including zero for a starting castle (#763). Omitted means full health. |
+| `wall` | `palisade` or `stone` for a free-form wall cell. Its piece is solved again on load. |
+| `hp` | Optional remaining HP. Omitted means full health for the wall family or building type. An explicit value preserves the saved remaining HP, including zero for a starting castle (#763). |
 
 `StructureSaves.to_changes` writes the entries and `StructureSaves.restore`
 reads them back, placements first so the walls join the structure walls.

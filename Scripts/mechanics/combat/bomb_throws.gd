@@ -267,8 +267,8 @@ func _blast_cells(pot: Pot) -> void:
 			var id := _buildings.placement_at(center)
 			if id > 0:
 				buildings[id] = true
-			for hit in range(mini(pot.damage, _map.wall_hp(cell))):
-				_structures.host_damage_wall(cell)
+			if _map.has_wall(cell):
+				_structures.host_damage_wall(cell, pot.damage * 4)
 	for id: int in buildings:
 		_buildings.host_damage(id, pot.damage, pot.sender_id)
 	if not trees.is_empty() and Interaction.multiplayer_on(multiplayer):

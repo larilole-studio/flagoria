@@ -14,8 +14,8 @@ an owned wooden wall or gate within reach, then press **Upgrade to stone** in th
 popup. Upgrade a connected run one segment at a time. Double-click or
 double-tap still toggles the gate.
 
-Each upgrade costs four stone and adds three HP, raising a full wall from six
-to nine HP. The owner, gate state and existing damage carry over. Corners
+Each upgrade costs four stone and adds 14 HP, raising a full wall from 14
+to 28 HP. The owner, gate state and existing damage carry over. Corners
 and junctions use the existing stone pieces. The action stays visible and
 disabled when the player is short on stone.
 

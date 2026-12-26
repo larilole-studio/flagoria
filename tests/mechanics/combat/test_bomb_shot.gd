@@ -80,7 +80,7 @@ func _test_bomb_shot() -> int:
 	if not await wait_until(func() -> bool: return bombs.has_phase(BombThrows.Phase.FUSE), 1500):
 		printerr("FAIL bomb_shot: pot did not land")
 		fail += 1
-	elif target.health.health != 6 or enemy.hp != 5 or map.wall_hp(blast_wall) != 6:
+	elif target.health.health != 6 or enemy.hp != 5 or map.wall_hp(blast_wall) != 14:
 		printerr("FAIL bomb_shot: applied damage before the fuse elapsed")
 		fail += 1
 	if not await wait_until(func() -> bool: return target.health.health == 4, 2000):
@@ -96,9 +96,9 @@ func _test_bomb_shot() -> int:
 		)
 		fail += 1
 	if (
-		map.wall_hp(flight_wall) != 6
-		or map.wall_hp(blast_wall) != 4
-		or map.wall_hp(outside_wall) != 6
+		map.wall_hp(flight_wall) != 14
+		or map.wall_hp(blast_wall) != 6
+		or map.wall_hp(outside_wall) != 14
 	):
 		printerr("FAIL bomb_shot: walls did not receive exactly two hits inside the ellipse")
 		fail += 1

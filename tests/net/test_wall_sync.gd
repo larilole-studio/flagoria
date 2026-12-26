@@ -86,7 +86,7 @@ func _run_wall_upgrade(session: Dictionary) -> bool:
 func _stone_wall(data: Dictionary) -> bool:
 	var walls: Array = data.get("walls", [])
 	return (
-		walls.size() == 1 and str(walls[0][2]).begins_with("WALL_GATE_") and int(walls[0][5]) == 8
+		walls.size() == 1 and str(walls[0][2]).begins_with("WALL_GATE_") and int(walls[0][5]) == 27
 	)
 
 

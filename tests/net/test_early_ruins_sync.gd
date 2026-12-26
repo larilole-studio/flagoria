@@ -94,7 +94,7 @@ func _matches_group(state: Dictionary, peer: int) -> bool:
 		group.size() == 4
 		and int(group[0]) == peer
 		and int(group[1]) == peer
-		and int(group[2]) == 8
+		and int(group[2]) == 27
 		and group[3] == true
 		and not state.get("pending", true)
 	)
