@@ -340,8 +340,8 @@ func wall_hp(cell: Vector2i) -> int:
 	return _walls.hp(cell)
 
 
-func damage_wall_cell(cell: Vector2i) -> int:
-	return _walls.damage(cell) if multiplayer.is_server() else -1
+func damage_wall_cell(cell: Vector2i, amount := 1) -> int:
+	return _walls.damage(cell, amount) if multiplayer.is_server() else -1
 
 
 func erase_wall_cells(cells: Array[Vector2i]) -> bool:

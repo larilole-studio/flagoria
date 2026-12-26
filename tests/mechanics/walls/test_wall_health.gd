@@ -23,7 +23,7 @@ func _wall_line(world) -> Array[Vector2i]:
 
 
 func _test_wall_health_damage_and_save() -> int:
-	## Non-walls and castle auto-walls reject damage; six hits remove listing
+	## Non-walls and castle auto-walls reject damage; fourteen hits reach zero
 	## at 0 hp; a damaged segment keeps collision; saves keep hp under max.
 	## Time cost: ~0.8 s in verify.
 	print("-- test_wall_health_damage_and_save")
@@ -63,8 +63,8 @@ func _test_wall_health_damage_and_save() -> int:
 	elif fail == 0:
 		var target := line[1]
 		var left: int = world.damage_wall_cell(target)
-		if left != 5:
-			printerr("FAIL wall_health: first hit want 5, got %d" % left)
+		if world.wall_hp(line[0]) != 14 or left != 13:
+			printerr("FAIL wall_health: first hit want 13, got %d" % left)
 			fail += 1
 		else:
 			var snap := StructureSaves.to_changes(world)
@@ -77,21 +77,21 @@ func _test_wall_health_damage_and_save() -> int:
 					)
 				)
 				fail += 1
-			elif world.wall_hp(target) != 5:
-				printerr("FAIL wall_health: reloaded hp want 5, got %d" % world.wall_hp(target))
+			elif world.wall_hp(target) != 13:
+				printerr("FAIL wall_health: reloaded hp want 13, got %d" % world.wall_hp(target))
 				fail += 1
 		if fail == 0:
-			for remaining in [4, 3, 2, 1, 0]:
+			for remaining in range(12, -1, -1):
 				var actual: int = world.damage_wall_cell(target)
 				if actual != remaining:
 					printerr("FAIL wall_health: hit left %d HP, expected %d" % [actual, remaining])
 					fail += 1
 					break
 			if world.wall_hp(target) != 0:
-				printerr("FAIL wall_health: wall still had health after six hits")
+				printerr("FAIL wall_health: wall still had health after fourteen hits")
 				fail += 1
 		if fail == 0:
-			for _hit in 5:
+			for _hit in 13:
 				world.damage_wall_cell(line[0])
 			var atlas: Vector2i = world.get_cell_atlas_coords(1, line[0])
 			var piece_name := WallBuilder.atlas_wall_name(atlas)
@@ -113,9 +113,12 @@ func _test_wall_health_damage_and_save() -> int:
 			StructureSaves.restore(legacy, world) != 1
 			or world.wall_state(cell).get("family") != WallSolver.STONE
 			or world.wall_state(cell).get("owner") != 0
-			or world.wall_hp(cell) != 9
+			or world.wall_hp(cell) != 28
 		):
 			printerr("FAIL wall_health: legacy stone wall did not load at full health")
+			fail += 1
+		elif world.damage_wall_cell(cell, 30) != 0:
+			printerr("FAIL wall_health: an overkill hit must stop at zero")
 			fail += 1
 	s.scene.queue_free()
 	await process_frame

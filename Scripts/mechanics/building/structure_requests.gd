@@ -344,28 +344,28 @@ func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int) -> String:
 	return ""
 
 
-func host_damage_wall(cell: Vector2i) -> bool:
+func host_damage_wall(cell: Vector2i, amount := 1) -> bool:
 	## Host applies one sword hit to a free-form wall (#35). At 0 hp the cell
 	## is removed through host_erase_wall so cities stay in sync.
 	if not multiplayer.is_server():
 		return false
-	var left := map.damage_wall_cell(cell)
+	var left := map.damage_wall_cell(cell, amount)
 	if left < 0:
 		return false
+	WallImpact.show_hit(map, cell, amount, left)
+	var hit := [cell, amount, left]
 	if left == 0:
-		return host_erase_wall(cell)
-	_publish()
+		return host_erase_wall(cell, hit)
+	_publish(hit)
 	return true
 
 
-func host_erase_wall(cell: Vector2i) -> bool:
+func host_erase_wall(cell: Vector2i, hit: Array = []) -> bool:
 	## Host removes one free-form wall and sends the chain and the cities.
 	## A loop that opens dissolves on the host; peers receive that list.
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or not map.erase_wall_cells([cell]):
 		return false
-	if not map.erase_wall_cells([cell]):
-		return false
-	_publish()
+	_publish(hit)
 	return true
 
 
@@ -387,19 +387,17 @@ func sync_to_peer(peer_id: int) -> void:
 	## just joined. Cities are sent by Cities.sync_to_peer after this.
 	if not multiplayer.is_server():
 		return
-	var snap := _wall_snapshot()
-	apply_wall_state.rpc_id(peer_id, snap[0], snap[1])
+	apply_wall_state.rpc_id(peer_id, _wall_snapshot(), [])
 	# The placement list has already been sent on the same reliable channel.
 	map.mine_production.sync_phases(peer_id)
 	map.sawmill_production.sync_phases(peer_id)
 
 
-func _publish() -> void:
+func _publish(hit: Array = []) -> void:
 	## Walls first, then Cities.tick, so a closed or opened loop is the host's
 	## decision and leaves on the same reliable channel.
 	if not multiplayer.get_peers().is_empty():
-		var snap := _wall_snapshot()
-		apply_wall_state.rpc(snap[0], snap[1])
+		apply_wall_state.rpc(_wall_snapshot(), hit)
 	if cities != null:
 		cities.tick()
 
@@ -483,13 +481,15 @@ func _apply_production_phases(resource: StringName, phases: Dictionary) -> void:
 
 
 @rpc("authority", "reliable", "call_remote")
-func apply_wall_state(free_cells: Array, autos: Array) -> void:
+func apply_wall_state(snapshot: Array, hit: Array) -> void:
 	## Free-form chain, solved auto junctions and remaining hp the host decided.
 	## A late joiner and a live place both use this, so the pieces match.
 	if multiplayer.get_remote_sender_id() != 1:
 		return
-	map.replace_wall_cells_from_host(free_cells)
-	for entry in autos:
+	if not hit.is_empty():
+		WallImpact.show_hit(map, hit[0], hit[1], hit[2])
+	map.replace_wall_cells_from_host(snapshot[0])
+	for entry in snapshot[1]:
 		if (
 			entry is Array
 			and entry.size() >= 2

@@ -135,7 +135,7 @@ func _walls(main) -> Dictionary:
 		for chunk: Dictionary in StructureSaves.to_changes(world).values():
 			for key: String in chunk:
 				if chunk[key].has("wall"):
-					walls[key] = chunk[key].get("hp", 6)
+					walls[key] = chunk[key].get("hp", 14)
 	return walls
 
 

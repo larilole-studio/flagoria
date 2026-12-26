@@ -61,7 +61,7 @@ func _exercise_claim(scene: Node, map: TileMap, site: Dictionary) -> String:
 func _group_transferred(
 	map: TileMap, site: Dictionary, broken: Vector2i, damaged: Vector2i
 ) -> bool:
-	if _owner(map, site.castle) != 1 or map.wall_hp(damaged) != 8:
+	if _owner(map, site.castle) != 1 or map.wall_hp(damaged) != 27:
 		return false
 	for tower: Vector2i in site.towers:
 		if _owner(map, tower) != 1:

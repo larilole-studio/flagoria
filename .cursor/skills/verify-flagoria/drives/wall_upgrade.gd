@@ -29,7 +29,7 @@ func run() -> void:
 	await tap_cell(cell)
 	await _touch_at(to_window(map, map.map_to_local(cell)), true)
 	var gate: Dictionary = map.wall_state(cell)
-	if not gate.get("gate", false) or map.wall_hp(cell) != 6:
+	if not gate.get("gate", false) or map.wall_hp(cell) != 14:
 		_fail("the double-tap did not create an intact wooden gate")
 		return
 	var wood_atlas := map.get_cell_atlas_coords(FOLIAGE_LAYER, cell)
@@ -58,7 +58,7 @@ func run() -> void:
 		or not map.wall_state(cell).get("gate", false)
 		or map.wall_state(cell).get("owner") != gate.get("owner")
 		or map.get_cell_atlas_coords(FOLIAGE_LAYER, cell) == wood_atlas
-		or map.wall_hp(cell) != 9
+		or map.wall_hp(cell) != 28
 		or inventory.count_of(Inventory.STONE) != stone - 4
 	):
 		_fail("the upgrade did not convert the gate in place and spend four stone")
@@ -82,7 +82,7 @@ func _place_wood_wall(map: TileMap, interaction: Interaction, cell: Vector2i) ->
 	var target := to_window(map, map.map_to_local(cell))
 	await BuildDrag.drag_touch(self, origin, target)
 	await click(WALL_ACTION)
-	if map.wall_hp(cell) != 6 or map.wall_state(cell).get("family") != WallSolver.PALISADE:
+	if map.wall_hp(cell) != 14 or map.wall_state(cell).get("family") != WallSolver.PALISADE:
 		return _fail("could not place the wooden wall")
 	await tap_key(KEY_1)
 	if interaction.mode != Interaction.Mode.COMBAT:
