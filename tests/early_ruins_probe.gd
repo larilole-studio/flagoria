@@ -211,7 +211,7 @@ func _received(map: TileMap, site: Dictionary, owner: int, expected := "") -> bo
 		and (expected.is_empty() or state.get("name") == expected)
 		and (
 			not site.has("gate")
-			or (state.group == [owner, owner, 8, true] and state.pending == (owner == 0))
+			or (state.group == [owner, owner, 27, true] and state.pending == (owner == 0))
 		)
 	)
 
