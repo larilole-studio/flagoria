@@ -46,6 +46,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Combat and aiming](./combat-and-aiming.md)
 - [Client combat](./client-combat.md) — listen-host sword aim, mob damage, client death and respawn, and per-player inventory retention (#895).
 - [Bomb throw](./bomb-throw.md)
+- [Bomb clearing](./bomb-trees.md)
 - [Tool wheel](./tool-wheel.md)
 - [Shared radial menu](./radial-menu.md)
 - [Mobs](./mobs.md)
@@ -106,11 +107,10 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Produce stone at placed mines](./mine-production.md)
 - [Mine cart animation](./mine-cart.md)
 - [Train soldier](./train-soldier.md)
-- [Long-press Move to](./soldier-move-to.md)
-- [Soldier tactical orders](./soldier-tactical-orders.md)
-- [Command tool](./command-tool.md)
+- [Scoped soldier orders](./soldier-tactical-orders.md)
 - [Soldier sight and pursuit](./soldier-sight.md)
 - [Soldier formations](./soldier-formations.md)
+- [Detach to defend](./soldier-group-split.md)
 - [Soldier and Command visuals](./soldier-visuals.md)
 - [Owner appearance on units](./unit-appearance.md)
 - [Soldier fight](./soldier-fight.md)
@@ -120,15 +120,17 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier vs peer](./soldier-vs-peer.md)
 - [Footprint rotation](./footprint-rotation.md)
 - [Free-form walls](./free-form-walls.md)
+- [Freestanding castle perimeter](./freestanding-walls.md)
 - [Player-built wall gates](./wall-gates.md)
 - [Gate passage](./gate-passage.md)
 - [Castle ring exits and gates](./castle-ring.md)
 - [Wall health](./wall-health.md)
-- [Wood-to-stone wall upgrades](./wall-upgrade.md) — spend four stone on an owned segment to increase its durability (#960).
+- [Wood-to-stone wall upgrades](./wall-upgrade.md) — place wooden walls and upgrade owned segments or gates in place (#1261).
 - [Castle siege](./castle-siege.md)
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — a shared plinth cast with a clear stair approach (#947).
 - [Building health](./building-health.md)
 - [Wall and tower junctions](./wall-junctions.md)
+- [Castle wall connections](./castle-wall-connections.md)
 - [Wall and enclosure ground casts](./wall-ground-cast.md) — four-pixel southeast casts, open approaches and clear courtyards (#944).
 - [Stone wall fronts](./stone-wall-fronts.md)
 - [Walls and bridges](./walls-and-bridges.md)
@@ -150,6 +152,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Multiplayer tuning](./tuning-sync.md)
 - [Interact mode](./interact-mode.md)
 - [Points](./points.md)
+- [Castle conquest points](./castle-conquest-points.md)
 - [Points scoreboard](./points-scoreboard.md)
 - [Touch controls](./touch-controls.md)
 - [Run control](./run-control.md)
@@ -162,6 +165,9 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Structure placement](./structure-placement.md)
 - [Biome overlay](./biome-overlay.md) — F3 shows the biome, tile coordinates and distance to the edge where the world is bounded.
 - [Starting castle](./start-castle.md)
+- [Early ruins](./early-ruins.md)
+- [Abandoned citadels](./abandoned-citadels.md)
+- [Castle foundations](./castle-foundations.md)
 - [Castle elevation](./castle-lineup.md)
 - [Cities](./cities.md)
 - [Tower capture](./tower-capture.md)

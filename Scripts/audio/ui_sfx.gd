@@ -30,11 +30,8 @@ const SOUNDS := {
 const VOLUME_DB := {
 	"click": -9.0, "back": -10.0, "menu_open": -10.0, "menu_close": -10.0, "saved": -10.0
 }
-## Minimum seconds between two plays of the same event (stops a double fire
-## in one frame, not a fast second press).
 const COOLDOWN := {"click": 0.04, "back": 0.04, "menu_open": 0.1, "menu_close": 0.1, "saved": 0.3}
 
-## Plays started per event (tests read this; playback is not observable headless).
 var plays := {"click": 0, "back": 0, "menu_open": 0, "menu_close": 0, "saved": 0}
 var _players := {}
 var _last_ms := {}
@@ -85,7 +82,7 @@ func _watch(node: Node) -> void:
 
 func _watch_button(button: BaseButton) -> void:
 	if button.has_meta(&"ui_sfx_button"):
-		return  # re-entering the tree: already connected
+		return
 	button.set_meta(&"ui_sfx_button", true)
 	var cb := _on_button_pressed.bind(button)
 	# Signals call in connection order, and the scene's own connections are
@@ -113,7 +110,6 @@ func _on_menu_visibility(item: CanvasItem) -> void:
 
 
 func play_event(event: String) -> bool:
-	## Play `event` unless it played less than COOLDOWN ago. Returns true if it played.
 	if not SOUNDS.has(event):
 		return false
 	var now := Time.get_ticks_msec()

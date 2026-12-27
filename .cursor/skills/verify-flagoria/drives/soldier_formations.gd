@@ -85,16 +85,11 @@ func _click_train(button: Button) -> bool:
 
 
 func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
-	var command: SoldierCommand = hero().get_node("SoldierCommand")
-	step("select the squad and point to its destination")
-	await tap_key(KEY_4)
-	await tap_key(KEY_SPACE)
-	var expected := PackedStringArray([str(squad.name)])
-	if not await wait_until(func() -> bool: return command.selected_names == expected, 1.0):
-		printerr(
-			"soldier_formations: Command selected ", command.selected_names, ", expected ", expected
-		)
-		return false
+	step("order the squad to defend a destination")
+	var orders := "CanvasLayer1/SoldierOrderButton"
+	await click(orders)
+	await click(orders + "/Strip/Rows/ScopeRow/All")
+	await click(orders + "/Strip/Rows/Actions/Defend")
 	var start := squad.position
 	await tap_cell(destination)
 	if not await wait_until(func() -> bool: return squad.position.distance_to(start) > 24, 2.0):
@@ -103,7 +98,7 @@ func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
 	await snapshot("squad-moving")
 	var goal := map.map_to_local(destination)
 	var arrived := await wait_until(
-		func() -> bool: return squad.order == "hold" and squad.position.distance_to(goal) <= 16.0,
+		func() -> bool: return squad.order == "guard" and squad.position.distance_to(goal) <= 16.0,
 		6.0
 	)
 	await snapshot("squad-arrived")

@@ -115,8 +115,8 @@ static func neighbor_mask(walls: Dictionary, cell: Vector2i) -> int:
 
 
 static func caps(walls: Dictionary) -> Dictionary:
-	## Palisade cell -> every CAP_COLLAR_* on a stone side, N then E then S then W.
-	## Each name is drawn on its own cap layer, in that order.
+	## Palisade cell -> CAP_COLLAR_* overlays in N, E, S, W order.
+	## The elevated castle draws its own join to its recessed sprite.
 	var out := {}
 	for cell: Vector2i in walls:
 		var w: Dictionary = walls[cell]
@@ -125,7 +125,7 @@ static func caps(walls: Dictionary) -> Dictionary:
 		var list: Array[String] = []
 		for i in STEPS.size():
 			var at: Vector2i = cell + STEPS[i]
-			if walls.has(at) and _is_stone(walls[at]):
+			if walls.has(at) and _is_stone(walls[at]) and not walls[at].get("hide_collar", false):
 				list.append("CAP_COLLAR_" + SIDE[i])
 		if not list.is_empty():
 			out[cell] = list

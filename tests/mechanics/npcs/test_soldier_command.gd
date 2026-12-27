@@ -1,32 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
 
 
-func _test_soldier_command_range() -> int:
-	print("-- test_soldier_command_range")
-	var units: Array[Soldier] = []
-	for row in [
-		["east", 2, Vector2(40, 0), 3],
-		["south", 2, Vector2(0, 24), 3],
-		["outside", 2, Vector2(0, 25), 3],
-		["foreign", 3, Vector2.ZERO, 3],
-		["fallen", 2, Vector2.ZERO, 0],
-	]:
-		var unit := Soldier.new()
-		unit.name = row[0]
-		unit.owner_peer = row[1]
-		unit.position = row[2]
-		unit.hp = row[3]
-		units.append(unit)
-	var names := SoldierCommand.names_in_range(units, 2, Vector2.ZERO, 40)
-	for unit in units:
-		unit.free()
-	if names != PackedStringArray(["east", "south"]):
-		printerr("FAIL soldier_command_range: selected %s" % [names])
-		return 1
-	print("PASS test_soldier_command_range")
-	return 0
-
-
 func _test_soldier_command_host_rules() -> int:
 	print("-- test_soldier_command_host_rules")
 	var scene = load("res://flagoria_main.tscn").instantiate()
@@ -44,6 +18,10 @@ func _test_soldier_command_host_rules() -> int:
 		requests.spawn_saved(
 			{"name": row[0], "owner": row[1], "hp": row[2], "pos": pos, "order": "hold"}
 		)
+	var anchors: Array[Vector2i] = [start, start, start, start, start]
+	var company := requests.spawn_saved(
+		{"name": "company", "owner": 1, "pos": pos, "order": "hold", "members": anchors, "hp": 20}
+	)
 	var own := requests.get_node("own") as Soldier
 	var foreign := requests.get_node("foreign") as Soldier
 	var fallen := requests.get_node("fallen") as Soldier
@@ -52,10 +30,20 @@ func _test_soldier_command_host_rules() -> int:
 	ok = ok and requests.host_move(1, PackedStringArray(["own", "own", "foreign"]), pos)
 	ok = ok and own.order == "move" and own.move_target == pos
 	ok = ok and foreign.order == "hold" and fallen.order == "hold"
+	var company_names := PackedStringArray(["company"])
+	ok = ok and not requests.host_move(1, company_names, pos, "guard", 0, 5)
+	ok = ok and not requests.host_move(1, company_names, pos, "guard", 6, 5)
+	ok = ok and not requests.host_move(1, company_names, pos, "guard", 2, 4)
+	ok = ok and not requests.host_move(1, company_names, Vector2.INF, "guard", 2, 5)
+	ok = ok and not requests.host_move(1, PackedStringArray(["foreign"]), pos, "guard", 1, 1)
+	ok = ok and requests.soldiers().size() == 4 and company.order == "hold" and company.hp == 20
 	var saved := SoldierSaves.capture(scene)
 	ok = ok and saved[0]["order"] == "hold" and saved[0]["pos"] == [pos.x, pos.y]
-	requests.host_set_order(1)
-	ok = ok and own.order == "follow" and foreign.order == "hold"
+	var mixed_names := PackedStringArray(["own", "foreign"])
+	ok = ok and not requests.host_move(1, mixed_names, Vector2.ZERO, "follow")
+	ok = ok and own.order == "move" and foreign.order == "hold"
+	ok = ok and requests.host_move(1, PackedStringArray(["own"]), Vector2.ZERO, "follow")
+	ok = ok and own.order == "follow" and company.order == "hold" and foreign.order == "hold"
 	scene.queue_free()
 	await process_frame
 	if not ok:

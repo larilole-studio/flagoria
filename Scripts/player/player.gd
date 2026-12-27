@@ -120,10 +120,6 @@ func _process(_delta):
 	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
 
 
-func _wall_cover(map: TileMap) -> float:
-	return CharacterWallDraw.wall_cover(map, global_position, STANDING_BODY_RECT)
-
-
 func set_chop_pose(direction: String, col: int) -> void:
 	## Interaction's chop (local only): show chop sheet column `col` facing
 	## `direction` in place of the walk sprite, or the walk sprite again for -1.
@@ -162,7 +158,7 @@ func _unhandled_input(event):
 	if PlayerCamera.overlay_covers_play(get_tree()):
 		return
 
-	if not event.is_action_pressed("attack") or command_armed():
+	if not event.is_action_pressed("attack"):
 		return
 	if bomb_armed():
 		var aim := get_node_or_null("AttackAim") as AttackAim
@@ -170,11 +166,6 @@ func _unhandled_input(event):
 			PlayerCombat.throw_bomb(self, null)
 	else:
 		attack_animation.rpc()
-
-
-func command_armed() -> bool:
-	var wheel := get_node_or_null(PlayerCombat.TOOL_WHEEL_PATH) as ToolWheel
-	return wheel != null and wheel.tool == ToolWheel.Tool.COMMAND
 
 
 func bomb_armed() -> bool:

@@ -310,6 +310,7 @@ func _draw_map() -> void:
 			if tex:
 				var at := Vector2(Vector2i(cx, cy) * ExploredMap.CHUNK * cell_px) - origin
 				_view.draw_texture_rect(tex, Rect2(at, Vector2(chunk_px, chunk_px)), false)
+	chart.paint_landmarks(_view, origin, window, cell_px)
 	var marker: Texture2D = MapChart.HERO.get(chart.facing, MapChart.HERO["Down"])
 	var marker_scale := float(cell_px) / float(MapChart.CELL_PX)
 	var marker_size := marker.get_size() * marker_scale
@@ -320,7 +321,7 @@ func _draw_map() -> void:
 		- Vector2(MapChart.HERO_ANCHOR) * marker_scale
 	)
 	_view.draw_texture_rect(marker, Rect2(hero_at, marker_size), false)
-	chart.paint_overlays(_view, origin, window, cell_px)
+	chart.paint_building_alerts(_view, origin, window, cell_px)
 
 
 func _origin() -> Vector2:

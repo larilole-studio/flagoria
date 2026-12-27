@@ -86,9 +86,9 @@ func _break_sequence(main, world, me: Node2D) -> String:
 		func() -> bool: return host_sees_position(peer_id, me.global_position), 5000
 	):
 		return "could not stand south"
-	if not await swing_wall(self, me, "Down", PI / 2.0) or _wall_hp(world, spot) != 6:
-		return "away swing did not finish with hp 6"
-	for hp in [5, 4, 3, 2, 1, -1]:
+	if not await swing_wall(self, me, "Down", PI / 2.0) or _wall_hp(world, spot) != 14:
+		return "away swing did not finish with hp 14"
+	for hp in [11, 8, 5, 2, -1]:
 		if not await swing_wall(self, me, "Up", -PI / 2.0):
 			return "swing did not finish"
 		if not await wait_for_state(func() -> bool: return _wall_hp(world, spot) == hp, 5000):
@@ -109,7 +109,7 @@ func _wall_hp(world, cell: Vector2i) -> int:
 	var entry: Dictionary = StructureSaves.to_changes(world).get(WorldSave.chunk_key(cell), {}).get(
 		WorldSave.cell_key(cell), {}
 	)
-	return int(entry.get("hp", 6))
+	return int(entry.get("hp", 14))
 
 
 func _spawn_touch(world) -> Vector2i:
@@ -147,7 +147,7 @@ func _write(main, world, me: Node2D) -> void:
 				if not entry.has("wall"):
 					continue
 				var cell: Vector2i = WorldSave.parse_cell(key)
-				var hp := int(entry.get("hp", 6))
+				var hp := int(entry.get("hp", 14))
 				var atlas: Vector2i = world.get_cell_atlas_coords(1, cell)
 				walls[key] = [hp, atlas.x, atlas.y]
 				_saw_hp2 = _saw_hp2 or hp == 2

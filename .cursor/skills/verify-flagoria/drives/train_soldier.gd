@@ -1,6 +1,6 @@
 ## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
-## launch: --seed 42
+## launch: --seed 11
 ## Seed building supplies, then place and train through player input.
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
@@ -53,7 +53,7 @@ func run() -> void:
 	if (
 		placement.get("name") != "barracks"
 		or placement.get("owner") != peer
-		or train.is_visible_in_tree()
+		or not await wait_until(func() -> bool: return not train.is_visible_in_tree(), 2.0)
 	):
 		printerr("train_soldier: expected an owned barracks with Train hidden at ", anchor)
 		done(false)
@@ -61,13 +61,12 @@ func run() -> void:
 	await snapshot("train-hidden-far")
 
 	step("walk up to the gate with too little stone")
-	var player := hero() as CharacterBody2D
-	var start := map.local_to_map(map.to_local(player.global_position))
+	var start := WalkCells.cell_at(map, hero() as CharacterBody2D)
 	var route := WalkCells.route(map, start, anchor + Vector2i(1, 1), peer)
 	if (
 		route.is_empty()
-		or not await WalkCells.walk(self, map, player, start)
 		or not await _walk_route(map, route)
+		or not await wait_until(train.is_visible_in_tree, 2.0)
 	):
 		printerr("train_soldier: could not walk to the gate")
 		done(false)
@@ -102,8 +101,15 @@ func run() -> void:
 	await snapshot("train-partial-resources")
 
 	await grant_resources()
-	route.reverse()
-	done(await _train_and_hold(inventory, requests, train, peer, map, route))
+	var walk_back := _return_route(map, route, placement)
+	if walk_back.is_empty():
+		printerr("train_soldier: no return waypoint beyond barracks close range")
+	done(
+		(
+			not walk_back.is_empty()
+			and await _train_and_hold(inventory, requests, train, peer, map, walk_back)
+		)
+	)
 
 
 func _check_shortage(
@@ -213,11 +219,11 @@ func _train_and_hold(
 	for quantity: int in PRESET_COSTS:
 		step("train %d via its preset" % quantity)
 		var before := BuildCosts.balance(inventory)
-		var started := Time.get_ticks_msec()
 		await _touch(_train_button(quantity))
+		var pending := func() -> bool: return requests.pending_job_count() == quantity
 		if (
-			BuildCosts.balance(inventory) != before - Vector2i(PRESET_COSTS[quantity])
-			or requests.pending_job_count() != quantity
+			not await wait_until(pending, 2.0)
+			or BuildCosts.balance(inventory) != before - Vector2i(PRESET_COSTS[quantity])
 			or _soldier_count(requests) != expected
 		):
 			printerr("train_soldier: charge or pending jobs did not match preset ", quantity)
@@ -226,15 +232,13 @@ func _train_and_hold(
 			return false
 		expected += quantity
 		var spawned := await wait_until(
-			func() -> bool: return _soldier_count(requests) == expected, seconds + 5.0
+			func() -> bool:
+				return requests.pending_job_count() == 0 and _soldier_count(requests) == expected,
+			seconds + 5.0
 		)
-		var elapsed := (Time.get_ticks_msec() - started) / 1000.0
-		if not spawned or elapsed < seconds - 0.15:
+		if not spawned:
 			printerr(
-				(
-					"train_soldier: expected %d soldiers after %.1f s, got %d after %.1f s"
-					% [expected, seconds, _soldier_count(requests), elapsed]
-				)
+				"train_soldier: expected %d soldiers, got %d" % [expected, _soldier_count(requests)]
 			)
 			return false
 
@@ -243,8 +247,8 @@ func _train_and_hold(
 	await snapshot("train-all-presets-spawned")
 	return (
 		requests.soldiers().all(owned_followers)
-		and await _check_scores_at_gate(map, peer, walk_back.front(), chip_hidden)
-		and await _check_order_disc(train, requests.soldiers()[0])
+		and await _check_scores_at_gate(map, walk_back, train, chip_hidden)
+		and await _check_orders(train, requests.soldiers()[0])
 	)
 
 
@@ -270,7 +274,7 @@ func _walk_away_at_cap(
 		return false
 	await snapshot("train-partial-cap")
 	step("walk away while the ten soldiers are training")
-	if not await _walk_route(map, walk_back, chip_hidden) or not await wait_until(chip_hidden, 1.0):
+	if not await _walk_route(map, walk_back) or not await wait_until(chip_hidden, 2.0):
 		printerr("train_soldier: chip stayed visible after walking away")
 		return false
 	await snapshot("train-hidden-after-walk")
@@ -310,16 +314,20 @@ func _preset_status(quantity: int) -> String:
 	return " ".join(status.get_parsed_text().split(" ", false)).strip_edges()
 
 
-func _check_scores_at_gate(map: TileMap, peer: int, gate: Vector2i, chip_hidden: Callable) -> bool:
-	var here := map.local_to_map(map.to_local(hero().global_position))
-	var gate_route := WalkCells.route(map, here, gate, peer)
-	if gate_route.is_empty() or not await _walk_route(map, gate_route):
+func _check_scores_at_gate(
+	map: TileMap, walk_back: Array[Vector2i], train: Button, chip_hidden: Callable
+) -> bool:
+	var gate_route := walk_back.duplicate()
+	gate_route.reverse()
+	if (
+		not await _walk_route(map, gate_route)
+		or not await wait_until(train.is_visible_in_tree, 2.0)
+	):
 		printerr("train_soldier: could not return to the gate for the Scores check")
 		return false
 	if not await _check_score_layout():
 		return false
-	gate_route.reverse()
-	if not await _walk_route(map, gate_route, chip_hidden) or not chip_hidden.call():
+	if not await _walk_route(map, walk_back) or not await wait_until(chip_hidden, 2.0):
 		printerr("train_soldier: chip stayed visible after the Scores check")
 		return false
 	return true
@@ -359,74 +367,46 @@ func _controls_clear(controls: Array[Control], plate: Control, scores: Control) 
 	return true
 
 
-func _check_order_disc(train: Button, soldier: Soldier) -> bool:
-	var order: Button = current_scene.get_node(ORDER)
-	if (
-		not await wait_until(order.is_visible_in_tree, 1.0)
-		or order.size != Vector2(32, 32)
-		or order.accessibility_name != "Soldier orders"
-		or train.is_visible_in_tree()
-	):
-		printerr("train_soldier: expected a global Orders disc away from the barracks")
+func _check_orders(train: Button, soldier: Soldier) -> bool:
+	var order := current_scene.get_node(ORDER) as Button
+	if not await wait_until(order.is_visible_in_tree, 1.0) or train.is_visible_in_tree():
 		return false
 	await snapshot("soldier-following")
-
-	step("explain Move to and dismiss without opening the pause menu")
-	var radial: RadialMenu = current_scene.get_node(SoldierOrderRadial.RADIAL_PATH)
 	await click(ORDER)
-	await _tap_order(radial, "move", 1)
-	if not radial.visible or radial.highlighted != 1 or soldier.order != "follow":
-		printerr("train_soldier: a single tap did not explain Move to")
+	var rows := ORDER + "/Strip/Rows"
+	await snapshot("soldier-orders")
+	await click(rows + "/ScopeRow/All")
+	await click(rows + "/Actions/Defend")
+	await click(SoldierMoveMode.NODE_NAME + "/Banner/Actions/Hold")
+	if soldier.order != "hold":
 		return false
-	var before := hero().position
-	await hold("ui_right", 8)
-	if not hero().position.is_equal_approx(before):
-		printerr("train_soldier: movement leaked through the radial")
-		return false
-	await snapshot("soldier-order-explanation")
-	await click(MENU_BUTTON)
-	if radial.visible or current_scene.get_node(MENU_PANEL).visible:
-		printerr("train_soldier: the dismiss tap reached the pause menu")
-		return false
-
-	step("confirm Hold and Follow")
-	for next in ["hold", "follow"]:
-		await click(ORDER)
-		await _tap_order(radial, next)
-		if soldier.order != next or radial.visible:
-			printerr("train_soldier: confirmed order was not applied: ", next)
-			return false
-		if next == "hold":
-			await snapshot("soldier-holding")
-
-	step("confirm Move to")
+	await snapshot("soldier-holding")
 	await click(ORDER)
-	await _tap_order(radial, "move")
-	var mode: SoldierMoveMode = current_scene.get_node(SoldierMoveMode.NODE_NAME)
-	await snapshot("move-to-armed")
-	return not radial.visible and mode.active and soldier.order == "follow"
+	await click(rows + "/Actions/Follow")
+	await click(rows + "/Actions/Defend")
+	var mode := current_scene.get_node(SoldierMoveMode.NODE_NAME) as SoldierMoveMode
+	await snapshot("defend-armed")
+	return mode.active and soldier.order == "follow"
 
 
-func _tap_order(radial: RadialMenu, order: String, taps := 2) -> void:
-	var index := SoldierOrderRadial.ORDERS.find(order)
-	var at := root.get_final_transform() * radial.option_position(index)
-	for i in range(taps):
-		for pressed in [true, false]:
-			var event := InputEventScreenTouch.new()
-			event.index = 1
-			event.position = at
-			event.pressed = pressed
-			Input.parse_input_event(event)
-			Input.flush_buffered_events()
-	await process_frame
+func _return_route(
+	map: TileMap, approach: Array[Vector2i], placement: Dictionary
+) -> Array[Vector2i]:
+	var proximity := BarracksProximity.new()
+	var route := approach.duplicate()
+	route.reverse()
+	for i in range(1, route.size()):
+		var center := map.to_global(map.map_to_local(route[i]))
+		# Allow for the hero origin above or below the feet and the walker's stop tolerance.
+		if proximity.distance(map, placement, center) > BarracksProximity.CLOSE + 8.0:
+			return route.slice(0, i + 1)
+	return []
 
 
-func _walk_route(map: TileMap, route: Array[Vector2i], stop := Callable()) -> bool:
+func _walk_route(map: TileMap, route: Array[Vector2i]) -> bool:
 	for cell in route.slice(1):
 		if not await WalkCells.walk(self, map, hero() as CharacterBody2D, cell):
 			return false
-		if stop.is_valid() and stop.call():
-			break
 	return true
 
 

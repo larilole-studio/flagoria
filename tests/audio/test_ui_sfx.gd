@@ -76,7 +76,7 @@ func _test_ui_sfx_presses() -> int:
 	var scene = await mount_ui_scene(preload("res://flagoria_main.tscn"), root.size, 1)
 	var layer: Node = scene.get_node("CanvasLayer2")
 	var menu = layer.get_node("MainMenu")
-	menu.get_node("MarginContainer/VBoxContainer/WorldsButton").pressed.emit()
+	menu.get_node("RootLayout/Controls/WorldsButton").pressed.emit()
 	var worlds: Control = layer.get_node("WorldsPanel/Margin/VBox")
 	var buttons := layer.find_children("*", "BaseButton", true, false)
 	var names := []
@@ -116,7 +116,7 @@ func _test_ui_sfx_presses() -> int:
 	# Real presses that stay local (Host and Join start networking).
 	var panel = menu.admin_panel
 	var settings = menu.get_node("SettingsPanel/SettingsLayout")
-	var top: Control = menu.get_node("MarginContainer/VBoxContainer")
+	var top: Control = menu.get_node("RootLayout/Controls")
 	var multiplayer: Control = menu.get_node("MultiplayerPanel/VBoxContainer")
 	var presses := [
 		[worlds.get_node("Body/Actions/MapSettingsButton"), "click"],

@@ -128,10 +128,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end = event.position
 			if not event.canceled:
 				_refresh_build_preview()
-				if build.tool == BuildPlacement.Tool.WALL_UPGRADE and not build.reasons.is_empty():
-					cancel_build_touch()
-					get_viewport().set_input_as_handled()
-					return
 				if not build.targets_on_tap() or not _dragging:
 					build.finish_pointer()
 			_cancel()

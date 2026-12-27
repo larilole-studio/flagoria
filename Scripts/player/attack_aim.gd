@@ -246,7 +246,7 @@ func _input(event: InputEvent) -> void:
 	# Touches go here, not to _unhandled_input: the move stick and the map
 	# zoom read touches in _input too, and a finger on the button must be seen
 	# whatever they do with the other fingers.
-	if player.command_armed() or HudLayoutVisual.blocks_hud_actions():
+	if HudLayoutVisual.blocks_hud_actions():
 		return
 	if _parchment_open():
 		if _touch_index != -1:
@@ -309,9 +309,7 @@ func _on_touch(event: InputEventScreenTouch) -> void:
 
 
 func _process(_delta: float) -> void:
-	if player.command_armed() and (aiming or _touch_index != -1):
-		_drop_touch()
-	elif aiming and not can_aim():
+	if aiming and not can_aim():
 		cancel()
 	if aiming:
 		queue_redraw()  # the player and the camera move under a still cursor
@@ -320,8 +318,7 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if (
-		player.command_armed()
-		or not (event is InputEventMouse)
+		not (event is InputEventMouse)
 		or event.device == InputEvent.DEVICE_ID_EMULATION
 		or _touch_index != -1
 	):
@@ -340,6 +337,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if button.pressed and not aiming and can_aim() and not _on_hud(button.position):
 			var traders := player.get_node_or_null("../Traders") as TraderPost
 			if traders != null and traders.claims_pointer_at(button.position):
+				return
+			var structures := player.get_node_or_null("../StructureRequests") as StructureRequests
+			if (
+				structures != null
+				and structures.targets_wall_gate(button.position, not button.double_click)
+			):
 				return
 			_start_aim()
 			_pointer = button.position

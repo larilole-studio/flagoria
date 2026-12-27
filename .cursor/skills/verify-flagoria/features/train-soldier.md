@@ -2,7 +2,7 @@
 
 Drive: drives/train_soldier.gd
 Source: Scripts/mechanics/npcs/soldier_requests.gd
-Source: Scripts/ui/soldier_order_radial.gd
+Source: Scripts/ui/soldier_order_strip.gd
 Source: Scripts/mechanics/npcs/soldier_stats.gd
 Source: Scripts/ui/barracks_train_chip.gd
 Source: Scripts/ui/soldier_controls.gd
@@ -29,14 +29,12 @@ The Soldiers tuning group defaults to 8 wood, 4 stone, 4 seconds, and 20
 soldiers per barracks. Pending jobs and living soldiers count toward the cap.
 Accepted jobs continue after the hero leaves. If the host cannot spawn
 a soldier, it returns the resources paid for the job. Host saves preserve
-the queue, completed soldiers, and tuning overrides. The Orders disc
-is available wherever the player has living soldiers. It opens the centered
-B2 radial. Tap once to see what an order does and twice to confirm. Follow and
-Hold apply to the player's living soldiers. Move to arms a long press on the map. An outside tap dismisses the picker.
+the queue, completed soldiers, and tuning overrides.
+[Orders](soldier-tactical-orders.md) becomes available when the player has living soldiers.
 
 ## Preconditions
 
-Host a solo match on seed 42. The drive seeds just enough stone to build the
+Host a solo match on seed 11. The drive seeds just enough stone to build the
 barracks, then uses the Buildings picker, movement, and HUD controls. Grant
 resources through the in-game menu after checking all three shortage states and
 the state where only the single-soldier preset is affordable.
@@ -55,15 +53,17 @@ the state where only the single-soldier preset is affordable.
 - `train-hidden-after-walk` shows the hero leaving while training continues.
 - `soldier-controls-scores` and `soldier-controls-closed-scores` show Train and
   Orders together at the barracks, with Scores open and then closed.
-- `soldier-following` and `soldier-holding` show the Orders disc away from the gate.
-- `soldier-order-explanation` shows the Move to explanation on the left.
-- `move-to-armed` shows the map targeting tooltip and Cancel button.
+- `soldier-following` and `soldier-holding` show the Orders button away from the gate.
+- `soldier-orders` shows the scope picker.
+- `defend-armed` shows the scoped aim prompt and Cancel button.
 
 ## Proof
 
 - **Unit.** `PASS test_soldier_train` in `tests/mechanics/npcs/test_soldier_train.gd`
   covers the tighter range and the 512 px rejection, no charge with a wood, stone, or combined
   shortage, the tuned cap, saving remaining time, and refunding a failed spawn.
+  It advances training explicitly to check that the default job stays pending
+  just before four simulation seconds and spawns at exactly four seconds.
 - **Net.** `PASS test_soldier_train_two_players` in `tests/net/test_soldier_sync.gd`
   uses `tests/soldier_sync_probe.gd`. The client trains five with one request.
   The host charges the requesting client the saved price for five and the host's
@@ -73,13 +73,13 @@ the state where only the single-soldier preset is affordable.
   their barracks on the host and despawn on every peer after lethal hits.
 - **Drive.** `drives/train_soldier.gd` checks tooltip visibility before and after
   walking. It clicks and taps outside Train to dismiss it in place, then
-  clicks and taps the barracks to reopen it. It checks all three shortages, taps the disabled single-soldier
-  preset and checks availability when only one soldier is affordable.
+  clicks and taps the barracks to reopen it. It checks all three shortages, taps
+  the disabled single-soldier preset and checks availability when only one
+  soldier is affordable.
   `WorldTooltipBounds.check` verifies that all three buttons fit inside both
   the tooltip and viewport in the shortage, funded and capped states. The funded
   layout is checked at 1920×1080, 2400×1080, 960×540 and 1080×1920. The drive taps
   each preset and checks its charge, pending count and completed soldiers.
   It opens and closes Scores with both controls visible and checks their bounds
   against the status plate and open panel. Away from the barracks, it confirms
-  Follow, Hold and Move to and checks that the pause button and movement are
-  blocked while the order ring is open.
+  Follow, Hold and the scoped Defend prompt.

@@ -78,7 +78,7 @@ static func _swing_at_structure(player) -> void:
 	var arc := AttackAimScript.ARC
 	var wall: Vector2i = map._walls.nearest_in_arc(origin, swing, reach, arc)
 	if wall != WallBuilder.NO_WALL:
-		requests.host_damage_wall(wall)
+		requests.host_damage_wall(wall, 3)
 		return
 	var id := buildings.nearest_in_arc(origin, swing, reach, arc)
 	if id > 0:

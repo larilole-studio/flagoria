@@ -174,7 +174,7 @@ func _test_mob_spawn_rate() -> int:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var worlds_button: Button = scene.get_node(
-		"CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
+		"CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton"
 	)
 	worlds_button.pressed.emit()
 	(

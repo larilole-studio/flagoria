@@ -58,7 +58,7 @@ func _test_build_picker_switches_tool() -> int:
 	var picker: RadialMenu = scene.get_node(BuildPlacement.RADIAL_PATH)
 	var buildings: Button = scene.get_node("CanvasLayer1/BuildingsButton")
 	buildings.set_pressed(true)
-	if not picker.visible or picker.option_count() != 9:
+	if not picker.visible or picker.option_count() != 8:
 		printerr("FAIL build_picker_switches_tool: picker did not offer all tools")
 		fail += 1
 	interaction.set_mode(Interaction.Mode.INTERACT)
@@ -609,6 +609,12 @@ func _test_bridge_picked_from_combat_places() -> int:
 			)
 		)
 		fail += 1
+	if (
+		interaction.mode != Interaction.Mode.INTERACT
+		or interaction.build.tool != BuildPlacement.Tool.PLANK
+	):
+		printerr("FAIL bridge_picked_from_combat_places: placed bridge disarmed Plank")
+		fail += 1
 	if prompt.visible:
 		printerr("FAIL bridge_picked_from_combat_places: bridge text card visible after release")
 		fail += 1
@@ -872,7 +878,7 @@ func _check_picker_buttons(
 	var fail := 0
 	for i in tools.size():
 		buildings.button_pressed = true
-		if not picker.visible or picker.option_count() != 9:
+		if not picker.visible or picker.option_count() != 8:
 			printerr("FAIL build_picker_buttons: unavailable (multiplayer=%s)" % online)
 			return fail + 1
 		RadialInput.tap(root, picker, i)

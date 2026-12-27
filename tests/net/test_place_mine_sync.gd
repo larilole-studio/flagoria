@@ -73,13 +73,16 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 	var host_body := _add_body(host_requests.world, 1, joiner_position)
 
 	joiner_requests.interaction.bind(_add_body(joiner_requests.world, joiner_id, joiner_position))
-	if not _send_joiner_requests(joiner, joiner_requests, host_map):
+	if not await _send_joiner_requests(joiner, joiner_requests, host_map):
 		return false
 
-	# Both requests use the same reliable channel. The valid replica confirms
-	# the host handled the stale request before it handled the valid one.
 	if not await wait_until(
-		func() -> bool: return not joiner_map.structure_placement_at(JOINER_SITE).is_empty(), 5000
+		func() -> bool:
+			return (
+				not joiner_map.structure_placement_at(JOINER_SITE).is_empty()
+				and joiner_requests.interaction.mode == Interaction.Mode.COMBAT
+			),
+		5000
 	):
 		printerr("FAIL mine_sync: joiner's valid mine did not replicate")
 		return false
@@ -180,6 +183,16 @@ func _send_joiner_requests(
 		or not build.commit()
 	):
 		printerr("FAIL mine_sync: could not submit the stale request")
+		return false
+	if (
+		interaction.mode != Interaction.Mode.INTERACT
+		or not await wait_until(
+			func() -> bool: return build.reasons == ["not adjacent to a rock"], 5000
+		)
+		or interaction.mode != Interaction.Mode.INTERACT
+		or build.tool != BuildPlacement.Tool.MINE
+	):
+		printerr("FAIL mine_sync: host refusal did not leave the tool armed")
 		return false
 	_preview_mine(interaction, JOINER_SITE)
 	if build.cost != 15 or not build.commit():

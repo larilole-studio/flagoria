@@ -1,7 +1,7 @@
 extends SceneTree
 ## Smoke checks for the generated art the game ships: the hero sheet, the app
-## icon and the main menu theme. Each check loads the committed output the way
-## the game does and checks the shape it was generated with. A broken re-run of
+## icon, the boot splash and the main menu theme. Each check loads the committed
+## output the way the game does and checks its shape. A broken re-run of
 ## tools/hero/make_hero.py or tools/icon/make_icon.py, or a theme edit that
 ## drops a style, then fails here instead of in a play-test.
 ##
@@ -30,6 +30,7 @@ var _failures := 0
 func _initialize() -> void:
 	_check_hero()
 	_check_icon()
+	_check_boot_splash()
 	_check_menu_theme()
 	if _failures == 0:
 		print("GENERATOR_SMOKE_OK")
@@ -111,6 +112,26 @@ func _check_icon() -> void:
 			_fail("%s (%s) is %s, expected %d px square" % [key, path, got, want])
 	if _failures == before:
 		print("PASS app icon and %d launcher icons" % LAUNCHER_ICONS.size())
+
+
+func _check_boot_splash() -> void:
+	var before := _failures
+	var path := String(ProjectSettings.get_setting("application/boot_splash/image", ""))
+	var splash := Image.new()
+	if (
+		path.is_empty()
+		or splash.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK
+		or splash.get_size() != Vector2i(1080, 1080)
+	):
+		_fail("boot splash must point to a readable 1080×1080 image")
+		return
+	var background: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	if background.to_html(false) != "1b2f30":
+		_fail("boot splash background must be #1B2F30")
+	if ProjectSettings.get_setting("application/boot_splash/use_filter"):
+		_fail("boot splash filtering must be disabled")
+	if _failures == before:
+		print("PASS boot splash image, background and filtering")
 
 
 func _check_menu_theme() -> void:

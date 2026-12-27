@@ -1,0 +1,61 @@
+name: native-auto-merge
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no PR code is checked out or run
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: native-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  enable:
+    name: Enable native squash auto-merge
+    if: github.event.pull_request.user.login == 'peterdays' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Enable auto-merge while merge requirements are pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [[ $(gh api "repos/$REPO" --jq .allow_auto_merge) != true ]]; then
+            echo 'Repository auto-merge is disabled.'
+            exit 0
+          fi
+
+          pr=$(gh pr view "$PR" --repo "$REPO" \
+            --json autoMergeRequest,baseRefName,headRefOid,id,isDraft,mergeStateStatus,state)
+          if jq -e --arg head "$HEAD_SHA" '.state != "OPEN" or .isDraft or
+            .baseRefName != "main" or .headRefOid != $head' <<< "$pr" >/dev/null; then
+            echo 'PR is closed, is a draft, or has changed base or head.'
+            exit 0
+          fi
+          if jq -e '.autoMergeRequest != null' <<< "$pr" >/dev/null; then
+            echo 'Auto-merge is already enabled.'
+            exit 0
+          fi
+          case $(jq -r .mergeStateStatus <<< "$pr") in
+            CLEAN|HAS_HOOKS|UNSTABLE)
+              echo 'PR is already mergeable. Native auto-merge requires a pending merge requirement.'
+              exit 0
+              ;;
+          esac
+
+          # gh pr merge --auto can merge immediately if requirements clear between API calls.
+          gh api graphql -f id="$(jq -r .id <<< "$pr")" -f head="$HEAD_SHA" -f query='
+            mutation($id: ID!, $head: GitObjectID!) {
+              enablePullRequestAutoMerge(input: {
+                pullRequestId: $id, expectedHeadOid: $head, mergeMethod: SQUASH
+              }) { clientMutationId }
+            }' --silent
+          echo 'Native squash auto-merge enabled.'

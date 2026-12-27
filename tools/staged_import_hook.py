@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local pre-commit guard for staged Godot .import files.
+"""Local pre-commit guard for staged Godot imports and GDScript hygiene.
 
 Off until this checkout runs:
 
@@ -244,12 +244,15 @@ def main(argv: list[str]) -> int:
             return 1
         return 0
     if len(argv) >= 1 and argv[0] == HOOK_NAME:
-        errors = check_commit(os.getcwd())
+        repo = work_tree(os.getcwd())
+        errors = check_commit(str(repo))
         if errors:
             for error in errors:
                 print(error, file=sys.stderr)
             return 1
-        return 0
+        return subprocess.call(
+            [sys.executable, str(repo / "tools/script_pre_lint.py"), "--staged"]
+        )
     print("usage: python3 tools/staged_import_hook.py install", file=sys.stderr)
     return 2
 

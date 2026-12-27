@@ -20,7 +20,8 @@ func _test_player_save_round_trip() -> int:
 	body.health.set_health_now(4)
 	scene.get_node("Inventory").add(Inventory.WOOD, 3)
 	scene.get_node("Inventory").add(Inventory.STONE, 7)
-	scene.get_node("Points").award(1, 8, "test")
+	var site := Vector2i(18, 24)
+	scene.get_node("Points").award_conquest(1, site)
 	var found := {"3,-1": 1, "-2,0": 1}
 	scene.get_node("Discovery").restore_found(found)
 	var chart_now: ExploredMap = scene.get_node("CanvasLayer1/MapChart").explored
@@ -48,7 +49,8 @@ func _test_player_save_round_trip() -> int:
 		or int(section.get("health", -1)) != 4
 		or int(section.get("wood", -1)) != 3
 		or int(section.get("stone", -1)) != 7
-		or int(section.get("score", -1)) != 8
+		or int(section.get("score", -1)) != 25
+		or section.get("conquest_sites") != ["18,24"]
 		or section.get("discovered", {}).get("3,-1", 0) != 1
 		or not section.get("charted", {}) is Dictionary
 		or section["charted"].is_empty()
@@ -77,6 +79,7 @@ func _test_player_save_round_trip() -> int:
 		again._restore_loaded_world()
 		again.add_player(1)
 		var loaded: Node2D = again.get_node("World/1")
+		var points: Points = again.get_node("Points")
 		if (
 			not is_equal_approx(loaded.position.x, spot.x)
 			or not is_equal_approx(loaded.position.y, spot.y)
@@ -87,7 +90,8 @@ func _test_player_save_round_trip() -> int:
 			loaded.health.health != 4
 			or again.get_node("Inventory").count_of(Inventory.WOOD) != 3
 			or again.get_node("Inventory").count_of(Inventory.STONE) != 7
-			or again.get_node("Points").total_of(1) != 8
+			or points.earned_of(1) != 25
+			or points.award_conquest(1, site)
 		):
 			printerr("FAIL player_save_round_trip: health, inventory or earned score changed")
 			fail += 1

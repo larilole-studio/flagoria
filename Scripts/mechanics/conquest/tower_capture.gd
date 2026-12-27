@@ -23,6 +23,7 @@ const CAPTURE_TIME := 5.0  ## s for one side alone to take a tower
 const CAPTURE_RADIUS := 32.0  ## px (2 cells) from the flag cell's centre
 const CAPTURE_CUE := preload("res://art/audio/sfx/world/tower_capture_01.wav")
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 const BAR_SIZE := Vector2(16, 3)  ## px, drawn above the flag cell
 const BAR_OFFSET := Vector2(-8, -14)  ## px from the flag cell's centre
 const BAR_BACK := Color(0.08, 0.07, 0.12, 0.85)
@@ -39,8 +40,10 @@ var progress: Dictionary = {}
 ## Placement id -> its `team` flag cells; refreshed on ground_changed.
 var _towers: Dictionary = {}
 var _castle_ids: Array[int] = []
+var _foundation_ids: Array[int] = []
 var _breached := {}
 var _flags := Node2D.new()
+var _ruins
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 @onready var _mobs: Node = get_node_or_null("../Mobs")
 
@@ -56,6 +59,7 @@ func _ready() -> void:
 	if sessions != null:
 		sessions.appearances_changed.connect(_refresh_colours)
 	if _map != null and _map.has_signal("ground_changed"):
+		_ruins = RuinedSites.for_map(_map)
 		_map.ground_changed.connect(_on_ground_changed)
 		_map._structures.health_display_changed.connect(_refresh_breached_flags)
 	_refresh_towers()
@@ -73,14 +77,18 @@ func _on_ground_changed(_cells: Rect2i) -> void:
 func _refresh_towers() -> void:
 	## One deep copy when the map's structures change; ticks read `_towers`.
 	_castle_ids.clear()
+	_foundation_ids.clear()
 	if _map == null or _map._structures == null:
 		_towers = {}
 		return
 	var placer: StructurePlacer = _map._structures
 	_towers = placer.towers()
 	for id: int in _towers:
-		if placer.placement_details(id).get("name") == "castle":
-			_castle_ids.append(id)
+		match placer.placement_details(id).get("name"):
+			"castle":
+				_castle_ids.append(id)
+			"castle_foundation":
+				_foundation_ids.append(id)
 
 
 func _refresh_breached_flags() -> void:
@@ -117,13 +125,20 @@ func tick(delta: float) -> bool:
 	var players := _player_list()
 	var changed := false
 	for id: int in _towers:
+		var owner := placer.owner_of(id)
+		if owner == StructurePlacer.OWNER_NEUTRAL and _ruins.is_pending_satellite(id):
+			changed = progress.erase(id) or changed
+			continue
+		var allow_mobs := not id in _foundation_ids
 		if id in _castle_ids:
 			var castle := placer.placement_details(id)
-			if castle.get("start_castle", false) and castle.get("hp", 1) > 0:
+			var home: bool = castle.get("start_castle", false)
+			if home and castle.get("hp", 1) > 0:
 				changed = progress.erase(id) or changed
 				continue
-		var sides := sides_near(_centre(_towers[id][0]), players)
-		changed = _step(placer, id, placer.owner_of(id), sides, delta) or changed
+			allow_mobs = home or owner != StructurePlacer.OWNER_NEUTRAL
+		var sides := sides_near(_centre(_towers[id][0]), players, allow_mobs)
+		changed = _step(placer, id, owner, sides, delta) or changed
 	for id in progress.keys():
 		if not _towers.has(id):
 			progress.erase(id)
@@ -154,6 +169,29 @@ func sync_to_peer(peer_id: int) -> void:
 		receive_capture_state.rpc_id(peer_id, capture_snapshot())
 
 
+func sync_ruins_to_peer(peer_id: int) -> void:
+	if multiplayer.is_server() and _ruins != null:
+		receive_ruin_membership.rpc_id(peer_id, _ruins.snapshot())
+
+
+@rpc("authority", "reliable", "call_remote")
+func receive_ruin_membership(rows: Array) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or _ruins == null:
+		return
+	_ruins.restore(rows)
+	progress.clear()
+	_map.player_spawned = true
+
+
+@rpc("authority", "reliable", "call_remote")
+func receive_ruin_claim(id: int, batch: Dictionary) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or _ruins == null:
+		return
+	if _ruins.apply_claim(batch) and _towers.has(id):
+		progress.erase(id)
+		_play_capture_cue(id)
+
+
 @rpc("authority", "reliable", "call_remote")
 func receive_capture_state(entries: Array, live := false) -> void:
 	## Owner and progress the host decided. Ignored unless peer 1 sent it.
@@ -171,6 +209,9 @@ func receive_capture_state(entries: Array, live := false) -> void:
 		var prog := float(entry[3])
 		seen[id] = true
 		if _towers.has(id) and _map._structures.owner_of(id) != owner:
+			# Group ownership arrives as a reliable batch before this snapshot.
+			if _ruins.is_pending_castle(id) or _ruins.is_pending_satellite(id):
+				continue
 			_capture(_map._structures, id, owner, live)
 		if prog <= 0.0:
 			progress.erase(id)
@@ -193,7 +234,21 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 	else:
 		state["progress"] = maxf(0.0, before - delta)
 	if state["progress"] >= CAPTURE_TIME:
-		_capture(placer, id, state["side"], true)
+		var conqueror: int = state["side"]
+		if _ruins.is_pending_castle(id):
+			var batch: Dictionary = _ruins.claim(id, conqueror)
+			if batch.is_empty():
+				progress.erase(id)
+				return true
+			if Interaction.multiplayer_on(multiplayer):
+				receive_ruin_claim.rpc(id, batch)
+			_play_capture_cue(id)
+		else:
+			_capture(placer, id, conqueror, true)
+		if conqueror > 0 and id in _castle_ids:
+			var points := get_node_or_null("../../Points") as Points
+			if points != null:
+				points.award_conquest(conqueror, placer.placement_details(id)["anchor"])
 		progress.erase(id)
 	elif state["progress"] <= 0.0:
 		progress.erase(id)
@@ -208,15 +263,20 @@ func _capture(placer: StructurePlacer, id: int, owner: int, play_cue: bool) -> v
 	if id in _castle_ids and placer.placement_details(id).get("start_castle", false):
 		placer.set_building_hp(id, Tuning.building_max_hp("castle"))
 	if play_cue:
-		var cue := AudioStreamPlayer2D.new()
-		cue.stream = CAPTURE_CUE
-		cue.bus = &"SFX"
-		cue.volume_db = -9.0
-		cue.max_distance = 320.0
-		cue.position = to_local(_centre(_towers[id][0]))
-		cue.autoplay = true
-		cue.finished.connect(cue.queue_free)
-		add_child(cue)
+		_play_capture_cue(id)
+
+
+func _play_capture_cue(id: int) -> void:
+	_flags.queue_redraw()
+	var cue := AudioStreamPlayer2D.new()
+	cue.stream = CAPTURE_CUE
+	cue.bus = &"SFX"
+	cue.volume_db = -9.0
+	cue.max_distance = 320.0
+	cue.position = to_local(_centre(_towers[id][0]))
+	cue.autoplay = true
+	cue.finished.connect(cue.queue_free)
+	add_child(cue)
 
 
 func _player_list() -> Array:
@@ -231,7 +291,7 @@ func _player_list() -> Array:
 	return out
 
 
-func sides_near(centre: Vector2, players: Variant = null) -> Dictionary:
+func sides_near(centre: Vector2, players: Variant = null, allow_mobs := true) -> Dictionary:
 	## Side -> true for every living player and live mob within CAPTURE_RADIUS
 	## of `centre` (world px). Pass the list from `_player_list` so a tick
 	## scans World children once; omit it for a one-off call.
@@ -240,7 +300,7 @@ func sides_near(centre: Vector2, players: Variant = null) -> Dictionary:
 	for node in list:
 		if node.global_position.distance_to(centre) <= CAPTURE_RADIUS:
 			out[int(str(node.name))] = true
-	if _mobs != null:
+	if allow_mobs and _mobs != null:
 		for node in _mobs.get_children():
 			if (
 				node is Mob

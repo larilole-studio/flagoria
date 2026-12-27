@@ -1,12 +1,5 @@
-## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/production_pair.gd"
-## launch: --seed 4
-
-
-func host_from_menu() -> void:
-	var params: MapGenParams = root.get_node("MapGen").params
-	params.set_island_size(MapGenParams.MEDIUM)
-	await super.host_from_menu()
+## launch: --seed 42
 
 
 func is_mine() -> bool:

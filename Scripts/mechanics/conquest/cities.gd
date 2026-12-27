@@ -23,6 +23,7 @@ const TINT_OTHER := Color(0.88, 0.29, 0.29, 0.35)
 const TRIM_BLUE := preload("res://art/flagoria/city_wall_trim_blue.png")
 const TRIM_RED := preload("res://art/flagoria/city_wall_trim_red.png")
 const TILE_SIZE := Vector2(16, 16)
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 
 ## tower id -> {"walls": Dictionary cell->true, "interior": Dictionary cell->true}
 var cities: Dictionary = {}
@@ -98,19 +99,46 @@ func rebuild() -> bool:
 		cities = before
 		return false
 	var towers: Dictionary = _map._structures.towers()
+	var has_free_walls: bool = not _map.free_wall_cells().is_empty()
 	for id: int in towers:
 		var seeds: Array = towers[id]
 		var placement: Dictionary = _map._structures.placement_details(id)
+		if placement["name"] == BuildCosts.CASTLE_FOUNDATION:
+			continue
+		var found: Dictionary
 		if placement["name"] == "castle":
-			# The capture point is on the boundary. Flood from behind the gate
-			# so the enclosed plot keeps contributing land score.
-			var angle := FootprintOrientation.angle_rad(int(placement.get("rotation", 0)))
-			var inward := Vector2.UP.rotated(angle)
-			seeds = [seeds[0] + Vector2i(inward.round())]
-		var found := _city_from_tower(seeds)
+			found = _city_from_castle(seeds[0], placement, has_free_walls)
+		else:
+			found = _city_from_tower(seeds)
 		if not found.is_empty():
 			cities[id] = found
 	return _cities_differ(before, cities)
+
+
+func _city_from_castle(flag: Vector2i, placement: Dictionary, has_free_walls: bool) -> Dictionary:
+	# The capture point is on the boundary. Flood from behind the gate
+	# so the enclosed plot keeps contributing land score.
+	var angle := FootprintOrientation.angle_rad(int(placement.get("rotation", 0)))
+	var inward := Vector2i(Vector2.UP.rotated(angle).round())
+	var plot := _city_from_tower([flag + inward])
+	if not has_free_walls or int(placement["owner"]) <= 0:
+		return plot
+
+	var footprint: Array[Vector2i] = placement["cells"]
+	var outside := {}
+	for cell in footprint:
+		for side in STEPS:
+			var neighbor := cell + side
+			if neighbor not in footprint:
+				outside[neighbor] = true
+	var courtyard := _city_from_tower(outside.keys())
+	if courtyard.is_empty():
+		return plot
+	if plot.is_empty():
+		return courtyard
+	plot["walls"].merge(courtyard["walls"])
+	plot["interior"].merge(courtyard["interior"])
+	return plot
 
 
 func owner_of(tower_id: int) -> int:
@@ -223,8 +251,13 @@ func _geometry_stamp() -> int:
 	var placed: Dictionary = _map.placed_structures()
 	h = (h + placed.size() * 99991) & 0x7fffffff
 	for id in placed:
-		var a: Vector2i = placed[id]["anchor"]
-		h = ((h * 17) + id * 101 + a.x * 13 + a.y + int(placed[id]["owner"]) * 7919) & 0x7fffffff
+		var placement: Dictionary = placed[id]
+		var a: Vector2i = placement.anchor
+		var kind_hash := hash(placement.name)
+		h = (
+			((h * 17) + id * 101 + a.x * 13 + a.y + int(placement.owner) * 7919 + kind_hash)
+			& 0x7fffffff
+		)
 	return h
 
 
@@ -260,8 +293,11 @@ func _draw() -> void:
 	if _map == null:
 		return
 	var placed: Dictionary = _map.placed_structures()
+	var sites = RuinedSites.for_map(_map)
 	for id: int in cities:
 		var owner: int = placed.get(id, {}).get("owner", 0)
+		if owner == 0 and (sites.is_pending_castle(id) or sites.is_pending_satellite(id)):
+			continue
 		var colour: Color = TINT.get(owner, TINT_OTHER)
 		var trim: Texture2D
 		if owner > 0:

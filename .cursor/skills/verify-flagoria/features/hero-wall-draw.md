@@ -9,7 +9,7 @@ Source: Scripts/mechanics/npcs/soldier.gd
 
 The hero, mobs, and soldiers draw one layer above the top wall cap when their standing body grazes a wall. At two thirds coverage or more, the character returns to z 0 and the wall draws over them. Clear ground also uses z 0, so trees can still cover characters.
 
-The overlap uses each character's standing art relative to its feet or formation origin. The hero uses the 16 px walk body. Mobs use their idle sprite bounds, and lone soldiers, squads, and companies each use their own idle bounds, including the sheet offset. Stone walls, palisades, stone tower walls, and open gate lintels count toward coverage. The elevated castle uses its placed foundation for characters standing south of it. Direct edits to collision under elevated structure art are repainted from the footprint. Clearing placements through the structure API clears the art and collision together.
+The overlap uses each character's standing art relative to its feet or formation origin. The hero uses the 16 px walk body. Mobs use their idle sprite bounds, and lone soldiers, squads, and companies each use their own idle bounds, including the sheet offset. Stone walls, palisades, and open gate lintels count toward coverage. Placed towers sort characters at their visible stone base, as covered by the [building exits drive](./building-exits.md). The elevated castle uses its placed foundation for characters standing south of it. Direct edits to collision under elevated structure art are repainted from the footprint. Clearing placements through the structure API clears the art and collision together.
 
 ## How to get to it
 

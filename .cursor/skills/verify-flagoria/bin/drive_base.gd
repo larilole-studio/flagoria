@@ -18,7 +18,7 @@ extends SceneTree
 ## sets to artifacts/out/runs/<run-id>/ (see bin/collect-evidence.sh).
 
 const MAIN := "res://flagoria_main.tscn"
-const MENU_ROOT := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer"
+const MENU_ROOT := "CanvasLayer2/MainMenu/RootLayout/Controls"
 const WORLDS_BUTTON := MENU_ROOT + "/WorldsButton"
 const WORLDS_VIEW := "CanvasLayer2/WorldsPanel/Margin/VBox"
 const GAMEPLAY_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/GameplaySettingsButton"

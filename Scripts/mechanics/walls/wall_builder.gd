@@ -5,6 +5,7 @@ extends RefCounted
 ## cap layer, in N, E, S, W order. Caps add no collision.
 
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 
 const CAP_LAYER := 3
 const CAP_LAYER_2 := 4
@@ -13,8 +14,8 @@ const CAP_LAYER_4 := 6
 const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
 ## Alternatives 2–5 lower a rear collar to wall height on cap layers 3–6.
 const FIRST_REAR_CAP_ALT := 2
-const MAX_HP := 6
-const STONE_HP := 9
+const MAX_HP := 14
+const STONE_HP := 28
 const ABUTMENT_RINGS := ["barracks"]
 const ABUTMENT_STONE := Color("#8e97a3")
 const ABUTMENT_LIGHT := Color("#c9cfd6")
@@ -84,19 +85,20 @@ func cap_names(cell: Vector2i) -> Array:
 
 
 func clear() -> void:
+	RuinedSites.for_map(_map).clear()
 	_wall_cells.clear()
 	_pieces.clear()
 	_caps.clear()
 	_rear_caps.clear()
 	_hp.clear()
+	WallImpact.clear(_map)
 	_abutment_trim.clear()
 	var empty: Dictionary[Vector2i, int] = {}
 	_refresh_abutment_art(empty)
 
 
 func erase_cells(cells: Array[Vector2i]) -> bool:
-	## Remove free-form walls on `cells` and re-solve the whole junction set.
-	## True when at least one cell was a free-form wall.
+	## Remove the selected free walls and re-solve when a wall changed.
 	var removed := false
 	for cell in cells:
 		if not _wall_cells.has(cell):
@@ -109,8 +111,7 @@ func erase_cells(cells: Array[Vector2i]) -> bool:
 
 
 func place_cells(cells: Array[Vector2i], owner := 0) -> bool:
-	## Write plain palisade walls on `cells` and re-solve. False and nothing
-	## written when `cells` is empty or any cell is already a free-form wall.
+	## Place the palisade run only when every cell is free and on land.
 	if cells.is_empty():
 		return false
 	for cell in cells:
@@ -123,12 +124,12 @@ func place_cells(cells: Array[Vector2i], owner := 0) -> bool:
 	return true
 
 
-func damage(cell: Vector2i) -> int:
+func damage(cell: Vector2i, amount := 1) -> int:
 	## One sword hit on a free-form palisade (#35). Returns the remainder, or
 	## -1 when `cell` is not a free-form wall. Does not erase; the host erases at 0.
-	if not _wall_cells.has(cell):
+	if not has_wall(cell) or amount <= 0:
 		return -1
-	var left: int = hp(cell) - 1
+	var left := maxi(0, hp(cell) - amount)
 	_hp[cell] = left
 	_paint_free(cell)
 	return left
@@ -163,9 +164,25 @@ func state(cell: Vector2i) -> Dictionary:
 	return (_wall_cells.get(cell, {}) as Dictionary).duplicate()
 
 
-func allows_passage(cell: Vector2i, peer_id: int) -> bool:
+func allows_passage(cell: Vector2i, peer_id: int, allow_ruin := false) -> bool:
 	var entry: Dictionary = _wall_cells.get(cell, {})
-	return peer_id > 0 and entry.get("gate", false) and entry["owner"] == peer_id
+	return (
+		peer_id > 0
+		and entry.get("gate", false)
+		and (
+			entry["owner"] == peer_id
+			or (
+				allow_ruin
+				and entry["owner"] == 0
+				and RuinedSites.for_map(_map).allows_neutral_gate(cell)
+			)
+		)
+	)
+
+
+func set_neutral_owners(cells: Array, owner: int) -> void:
+	for cell: Vector2i in cells:
+		_wall_cells[cell]["owner"] = owner
 
 
 func toggle_gate(cell: Vector2i, owner: int) -> bool:
@@ -253,6 +270,7 @@ func paint_cell(cell: Vector2i) -> void:
 	## Redraw one free-form wall after a chunk draw. has_wall must be true.
 	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, _display_atlas(cell))
 	_paint_caps(cell)
+	WallImpact.refresh(_map, cell, hp(cell), _max_hp(cell))
 	GroundShadows.refresh_at(_map, cell)
 
 
@@ -393,9 +411,7 @@ func _paint_free(cell: Vector2i) -> void:
 		return
 	_map.erase_cell(1, cell)
 	_map.erase_cell(_WorldMap.GROUND_DECOR_LAYER, cell)
-	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, _display_atlas(cell))
-	_paint_caps(cell)
-	GroundShadows.refresh_at(_map, cell)
+	paint_cell(cell)
 
 
 func _paint_caps(cell: Vector2i) -> void:
@@ -413,11 +429,13 @@ func _paint_caps(cell: Vector2i) -> void:
 
 
 func _erase_free(cell: Vector2i) -> void:
+	RuinedSites.for_map(_map).forget_wall(cell)
 	_wall_cells.erase(cell)
 	_pieces.erase(cell)
 	_caps.erase(cell)
 	_rear_caps.erase(cell)
 	_hp.erase(cell)
+	WallImpact.forget(_map, cell)
 	_map.tree_sprouts().untouch(cell)
 	_map.invalidate_painted_cell(cell)
 	_erase_tiles(cell)
@@ -435,16 +453,13 @@ func _display_atlas(cell: Vector2i) -> Vector2i:
 	## Solved piece in `_pieces`, with crack or chunk overlay when damaged (#35).
 	var base: Vector2i = _pieces[cell]
 	var amount: int = hp(cell)
-	if amount >= _max_hp(cell):
+	if amount <= 0 or amount >= _max_hp(cell):
 		return base
 	var name := atlas_wall_name(base)
 	if not (name.ends_with("_H") or name.ends_with("_V")):
 		return base
-	var dmg := name
-	if amount > 1:
-		dmg = name + "_DMG_CRACK"
-	elif amount == 1:
-		dmg = name + "_DMG_CHUNK" if name.ends_with("_H") else name + "_DMG_CRACK"
+	var critical_horizontal := amount <= _max_hp(cell) * 0.30 and name.ends_with("_H")
+	var dmg := name + ("_DMG_CHUNK" if critical_horizontal else "_DMG_CRACK")
 	if not TileCatalog.TILES.has(dmg):
 		return base
 	var atlas: Vector2i = TileCatalog.TILES[dmg]["atlas"]

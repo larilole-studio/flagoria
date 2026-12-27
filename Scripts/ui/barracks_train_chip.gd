@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_child(rows)
 
 	var soldier := AtlasTexture.new()
-	soldier.atlas = Soldier.FORMATION_BLUE[1]
+	soldier.atlas = preload("res://Scripts/mechanics/npcs/soldier_art.gd").BLUE[1]
 	soldier.region = Rect2(0, 0, 16, 16)
 	for quantity in quantities:
 		var button := Button.new()

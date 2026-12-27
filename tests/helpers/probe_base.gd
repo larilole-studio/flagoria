@@ -200,10 +200,11 @@ func park_mobs(main: Node) -> void:
 			node.global_position = Vector2(100000, 100000)
 
 
-func castle_touch(world) -> Vector2i:
+func castle_touch(world, require_join := false) -> Vector2i:
 	# A synced castle can be available before the client's first chunk refresh.
 	# Use predicted terrain, as the placement rules do, so painting can lag.
 	var placer := ConstructionPlacer.new(world)
+	var auto_walls: Array = world.auto_structure_cells()
 	for entry in world.placed_structures().values():
 		if str(entry["name"]) != "castle":
 			continue
@@ -214,6 +215,13 @@ func castle_touch(world) -> Vector2i:
 				var cell := anchor + Vector2i(dx, dy)
 				if not world.predicted_clear(cell):
 					rejected["predicted_clear false"] += 1
+					continue
+				if (
+					require_join
+					and not WallSolver.STEPS.any(
+						func(step: Vector2i) -> bool: return auto_walls.has(cell + step)
+					)
+				):
 					continue
 				var one: Array[Vector2i] = [cell]
 				var reasons := placer.can_place_geometry(BuildCosts.WALL_BLOCK, one)

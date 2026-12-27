@@ -6,7 +6,7 @@ extends Node
 ## A joining peer's starting castle is placed by the host and published here.
 ## Clients still cannot write: can_place reports multiplayer on for a raw
 ## structure place.
-
+signal wall_inspected(cell: Vector2i)
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 @export var map: _WorldMap
@@ -18,14 +18,15 @@ const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 var _gate_finger := -1
 var _gate_press := Vector2.ZERO
 var _gate_cell := Vector2i.ZERO
+var _last_gate_tap := Vector2i.MAX
+var _repeat_gate_tap := false
+var _inspect_wall := false
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not interaction or interaction.mode != Interaction.Mode.INTERACT:
+	if not _gate_tool_active() or not is_instance_valid(interaction.player):
 		_gate_finger = -1
-		return
-	if interaction.build.tool not in [BuildPlacement.Tool.CUT, BuildPlacement.Tool.WALL]:
-		_gate_finger = -1
+		_last_gate_tap = Vector2i.MAX
 		return
 	if event is InputEventScreenDrag and event.index == _gate_finger:
 		if event.position.distance_to(_gate_press) > Interaction.DRAG_START:
@@ -34,33 +35,71 @@ func _unhandled_input(event: InputEvent) -> void:
 		_gate_touch(event)
 
 
+func _gate_tool_active() -> bool:
+	return (
+		interaction != null
+		and interaction.build.tool in [BuildPlacement.Tool.CUT, BuildPlacement.Tool.WALL]
+	)
+
+
+func targets_wall_gate(pos: Vector2, wood_only := false) -> bool:
+	return (
+		_gate_tool_active()
+		and is_instance_valid(interaction.player)
+		and not interaction.touch_on_hud(pos)
+		and _can_toggle_wall_gate(_gate_cell_at(pos), wood_only)
+	)
+
+
+func _gate_cell_at(pos: Vector2) -> Vector2i:
+	return map.local_to_map(map.to_local(interaction.to_world(pos)))
+
+
 func _gate_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
-		if _gate_finger != -1:
-			_gate_finger = -1
-		elif not interaction.touch_on_hud(event.position) and interaction.player != null:
-			var cell := map.local_to_map(map.to_local(interaction.to_world(event.position)))
-			if map.wall_state(cell).get("owner") == multiplayer.get_unique_id():
-				_gate_finger = event.index
-				_gate_press = event.position
-				_gate_cell = cell
+		var previous := _last_gate_tap
+		_last_gate_tap = Vector2i.MAX
+		var had_pointer := _gate_finger != -1
+		_gate_finger = -1
+		if had_pointer or interaction.touch_on_hud(event.position):
+			return
+		_inspect_wall = interaction.mode == Interaction.Mode.COMBAT and not event.double_tap
+		wall_inspected.emit(Vector2i.MAX)
+		if targets_wall_gate(event.position, _inspect_wall):
+			_gate_finger = event.index
+			_gate_press = event.position
+			_gate_cell = _gate_cell_at(event.position)
+			_repeat_gate_tap = event.double_tap and _gate_cell == previous
 	elif event.index == _gate_finger:
 		_gate_finger = -1
 		if event.canceled or event.position.distance_to(_gate_press) > Interaction.DRAG_START:
 			return
-		var cell := map.local_to_map(map.to_local(interaction.to_world(event.position)))
-		if cell == _gate_cell and toggle_wall_gate(cell):
+		if _gate_cell != _gate_cell_at(event.position):
+			return
+		if _inspect_wall:
+			wall_inspected.emit(_gate_cell)
+		elif _repeat_gate_tap or toggle_wall_gate(_gate_cell):
+			if not _repeat_gate_tap:
+				_last_gate_tap = _gate_cell
 			interaction.build.clear_preview()
 			interaction.cancel_build_touch()
 			get_viewport().set_input_as_handled()
 
 
+func _can_toggle_wall_gate(cell: Vector2i, wood_only := false) -> bool:
+	var state: Dictionary = map.wall_state(cell)
+	return (
+		interaction.in_reach(cell)
+		and not Interaction.player_dead(interaction.player)
+		and state.get("owner") == multiplayer.get_unique_id()
+		and (not wood_only or state.get("family") == WallSolver.PALISADE)
+	)
+
+
 func toggle_wall_gate(cell: Vector2i) -> bool:
-	if not interaction.in_reach(cell) or Interaction.player_dead(interaction.player):
+	if not _can_toggle_wall_gate(cell):
 		return false
 	var peer_id := multiplayer.get_unique_id()
-	if map.wall_state(cell).get("owner") != peer_id:
-		return false
 	if multiplayer.is_server():
 		return _host_toggle_wall_gate(cell, peer_id)
 	var peer := multiplayer.multiplayer_peer
@@ -91,7 +130,7 @@ func request_toggle_wall_gate(cell: Vector2i) -> void:
 
 
 func place(
-	kind: StringName, cells: Array[Vector2i], quarter_turns: int = 0, wall_request_id: int = 0
+	kind: StringName, cells: Array[Vector2i], quarter_turns: int = 0, request_id: int = 0
 ) -> bool:
 	## Alone, ConstructionPlacer spends and writes. With peers, the host decides
 	## and a client only sends the request. A connecting client sends nothing.
@@ -115,7 +154,7 @@ func place(
 	var peer := multiplayer.multiplayer_peer
 	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return false
-	return rpc_id(1, &"request_place", String(kind), cells, quarter_turns, wall_request_id) == OK
+	return rpc_id(1, &"request_place", String(kind), cells, quarter_turns, request_id) == OK
 
 
 func host_place(
@@ -198,16 +237,12 @@ func _placement_reach_refusal(peer_id: int, cells: Array[Vector2i]) -> String:
 
 func demolish(cell: Vector2i) -> bool:
 	if multiplayer.is_server():
-		return host_demolish(cell, multiplayer.get_unique_id())
+		return _host_demolish(cell, multiplayer.get_unique_id()).is_empty()
 	var peer := multiplayer.multiplayer_peer
 	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return false
 	request_demolish.rpc_id(1, cell)
 	return true
-
-
-func host_demolish(cell: Vector2i, peer_id: int) -> bool:
-	return _host_demolish(cell, peer_id).is_empty()
 
 
 func _host_demolish(cell: Vector2i, peer_id: int) -> String:
@@ -309,28 +344,28 @@ func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int) -> String:
 	return ""
 
 
-func host_damage_wall(cell: Vector2i) -> bool:
+func host_damage_wall(cell: Vector2i, amount := 1) -> bool:
 	## Host applies one sword hit to a free-form wall (#35). At 0 hp the cell
 	## is removed through host_erase_wall so cities stay in sync.
 	if not multiplayer.is_server():
 		return false
-	var left := map.damage_wall_cell(cell)
+	var left := map.damage_wall_cell(cell, amount)
 	if left < 0:
 		return false
+	WallImpact.show_hit(map, cell, amount, left)
+	var hit := [cell, amount, left]
 	if left == 0:
-		return host_erase_wall(cell)
-	_publish()
+		return host_erase_wall(cell, hit)
+	_publish(hit)
 	return true
 
 
-func host_erase_wall(cell: Vector2i) -> bool:
+func host_erase_wall(cell: Vector2i, hit: Array = []) -> bool:
 	## Host removes one free-form wall and sends the chain and the cities.
 	## A loop that opens dissolves on the host; peers receive that list.
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or not map.erase_wall_cells([cell]):
 		return false
-	if not map.erase_wall_cells([cell]):
-		return false
-	_publish()
+	_publish(hit)
 	return true
 
 
@@ -352,19 +387,17 @@ func sync_to_peer(peer_id: int) -> void:
 	## just joined. Cities are sent by Cities.sync_to_peer after this.
 	if not multiplayer.is_server():
 		return
-	var snap := _wall_snapshot()
-	apply_wall_state.rpc_id(peer_id, snap[0], snap[1])
+	apply_wall_state.rpc_id(peer_id, _wall_snapshot(), [])
 	# The placement list has already been sent on the same reliable channel.
 	map.mine_production.sync_phases(peer_id)
 	map.sawmill_production.sync_phases(peer_id)
 
 
-func _publish() -> void:
+func _publish(hit: Array = []) -> void:
 	## Walls first, then Cities.tick, so a closed or opened loop is the host's
 	## decision and leaves on the same reliable channel.
 	if not multiplayer.get_peers().is_empty():
-		var snap := _wall_snapshot()
-		apply_wall_state.rpc(snap[0], snap[1])
+		apply_wall_state.rpc(_wall_snapshot(), hit)
 	if cities != null:
 		cities.tick()
 
@@ -380,9 +413,7 @@ func _wall_snapshot() -> Array:
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_place(
-	kind: String, cells: Array, quarter_turns: int = 0, wall_request_id: int = 0
-) -> void:
+func request_place(kind: String, cells: Array, quarter_turns: int = 0, request_id: int = 0) -> void:
 	if not multiplayer.is_server():
 		return
 	var parsed: Array[Vector2i] = []
@@ -392,13 +423,12 @@ func request_place(
 	var peer := multiplayer.get_remote_sender_id()
 	var refusal := BuildCosts.NOT_PLACED
 	var build_kind := StringName(kind)
-	if (
-		parsed.size() == cells.size()
-		and (wall_request_id == 0 or build_kind == BuildCosts.WALL_BLOCK)
-	):
+	if parsed.size() == cells.size() and (request_id == 0 or BuildCosts.is_requestable(build_kind)):
 		refusal = _host_place(build_kind, parsed, peer, quarter_turns)
-	if wall_request_id != 0:
-		_receive_wall_result.rpc_id(peer, wall_request_id, refusal)
+	if request_id != 0 and build_kind == BuildCosts.WALL_BLOCK:
+		_receive_wall_result.rpc_id(peer, request_id, refusal)
+	elif request_id != 0 and BuildCosts.NAMED_STRUCTURES.has(build_kind) and not parsed.is_empty():
+		_receive_footprint_result.rpc_id(peer, request_id, build_kind, parsed[0], refusal)
 	elif not parsed.is_empty() and not refusal.is_empty():
 		receive_build_refusal.rpc_id(peer, build_kind, parsed[0], refusal)
 
@@ -407,6 +437,14 @@ func request_place(
 func _receive_wall_result(request_id: int, refusal: String) -> void:
 	if multiplayer.get_remote_sender_id() == 1 and interaction != null:
 		interaction.build.wall.receive_wall_result(request_id, refusal)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_footprint_result(
+	request_id: int, kind: StringName, cell: Vector2i, why: String
+) -> void:
+	if multiplayer.get_remote_sender_id() == 1 and request_id != 0 and interaction != null:
+		interaction.build.receive_footprint_result(request_id, kind, cell, why)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -443,13 +481,15 @@ func _apply_production_phases(resource: StringName, phases: Dictionary) -> void:
 
 
 @rpc("authority", "reliable", "call_remote")
-func apply_wall_state(free_cells: Array, autos: Array) -> void:
+func apply_wall_state(snapshot: Array, hit: Array) -> void:
 	## Free-form chain, solved auto junctions and remaining hp the host decided.
 	## A late joiner and a live place both use this, so the pieces match.
 	if multiplayer.get_remote_sender_id() != 1:
 		return
-	map.replace_wall_cells_from_host(free_cells)
-	for entry in autos:
+	if not hit.is_empty():
+		WallImpact.show_hit(map, hit[0], hit[1], hit[2])
+	map.replace_wall_cells_from_host(snapshot[0])
+	for entry in snapshot[1]:
 		if (
 			entry is Array
 			and entry.size() >= 2

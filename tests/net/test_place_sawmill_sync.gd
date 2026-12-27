@@ -74,15 +74,14 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 	var host_body := _add_body(host_requests.world, 1, joiner_position)
 
 	joiner_requests.interaction.bind(_add_body(joiner_requests.world, joiner_id, joiner_position))
-	if not _send_joiner_requests(joiner, joiner_requests, host_map):
+	if not await _send_joiner_requests(joiner, joiner_requests, host_map):
 		return false
 
-	# Both requests use the same reliable channel. The valid replica confirms
-	# the host handled the stale request before it handled the valid one.
 	if not await wait_until(
 		func() -> bool:
 			return (
 				not joiner_map.structure_placement_at(JOINER_SITE).is_empty()
+				and joiner_requests.interaction.mode == Interaction.Mode.COMBAT
 				and joiner_inventory.count_of(Inventory.STONE) <= 14
 			),
 		5000
@@ -155,6 +154,8 @@ func _check_cap(host: StructureRequests, joiner: StructureRequests, buyer: int) 
 	joiner_body.global_position = host_body.global_position
 	host.inventory.set_peer_balance(buyer, Vector2i(30, 20))
 	joiner.inventory.restore_balance(Vector2i(30, 20))
+	joiner.interaction.set_mode(Interaction.Mode.INTERACT)
+	joiner.interaction.build.set_tool(BuildPlacement.Tool.SAWMILL)
 	_preview_sawmill(joiner.interaction, next)
 	var build := joiner.interaction.build
 	if (
@@ -244,6 +245,16 @@ func _send_joiner_requests(
 		or not build.commit()
 	):
 		printerr("FAIL sawmill_sync: could not submit the stale request")
+		return false
+	if (
+		interaction.mode != Interaction.Mode.INTERACT
+		or not await wait_until(
+			func() -> bool: return build.reasons == ["not adjacent to a tree"], 5000
+		)
+		or interaction.mode != Interaction.Mode.INTERACT
+		or build.tool != BuildPlacement.Tool.SAWMILL
+	):
+		printerr("FAIL sawmill_sync: host refusal did not leave the tool armed")
 		return false
 	_preview_sawmill(interaction, JOINER_SITE)
 	if build.price != Vector2i(0, 8) or not build.commit():

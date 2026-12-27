@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       drives:
-        description: "Drive names in drives/, space separated (empty: smoke)"
+        description: "Drive names in drives/, space separated (empty: smoke; smoke_random: random map)"
         required: false
         default: "smoke"
   pull_request:
@@ -93,12 +93,19 @@ jobs:
         if: steps.pick.outputs.gameplay == 'true' && steps.pick.outputs.drives != ''
         env:
           DRIVES: ${{ steps.pick.outputs.drives }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -uo pipefail
           skill=.cursor/skills/verify-flagoria
           failed=0
           for name in ${DRIVES}; do
-            if [[ ! "${name}" =~ ^[a-z0-9_]+$ || ! -f "${skill}/drives/${name}.gd" ]]; then
+            drive="${name}"
+            seed_args=()
+            if [[ "${EVENT}" == "workflow_dispatch" && "${name}" == "smoke_random" ]]; then
+              drive=smoke
+              seed_args=(--seed 0)
+            fi
+            if [[ ! "${name}" =~ ^[a-z0-9_]+$ || ! -f "${skill}/drives/${drive}.gd" ]]; then
               echo "::error::no drive drives/${name}.gd"
               failed=1
               continue
@@ -109,7 +116,7 @@ jobs:
             fi
             echo "::group::drive ${name} (--display)"
             out="$(mktemp)"
-            "${skill}/bin/launch.sh" "drives/${name}.gd" --display | tee "${out}"
+            "${skill}/bin/launch.sh" "drives/${drive}.gd" --display "${seed_args[@]}" | tee "${out}"
             code="${PIPESTATUS[0]}"
             run="$(sed -n 's/^launch: run=\([^ ]*\) .*/\1/p' "${out}" | head -n 1)"
             if [[ "${code}" -eq 0 ]] && grep -q '^VERIFY_IDLE' "${out}"; then

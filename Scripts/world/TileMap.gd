@@ -41,9 +41,9 @@ var terrain_stones: bool = false
 var mine_production := MineProduction.new(self)
 var sawmill_production := SawmillProduction.new(self)
 var starter_rock: Variant = null
+var tree_cuts := TreeCuts.new(self)
 # predict_cell results by cell; cleared when the params change.
 var _predict_cache: Dictionary = {}
-var _tree_cuts := TreeCuts.new(self)
 var _object_removals := ObjectRemovals.new(self)
 ## Placed plank bridges (Scripts/mechanics/bridges/bridge_builder.gd).
 var _bridges := BridgeBuilder.new(self)
@@ -56,9 +56,9 @@ var _castle_front: Variant = null  # outside the starting castle's gate (#271): 
 ## regrow_delay; negative (the default) uses the type's. Kept in TreeCuts.
 var regrow_delay: float:
 	get:
-		return _tree_cuts.regrow_delay
+		return tree_cuts.regrow_delay
 	set(value):
-		_tree_cuts.regrow_delay = value
+		tree_cuts.regrow_delay = value
 ## Seconds this map has been played; advanced in _process, cut times use it.
 var play_time: float = 0.0
 ## Altitude shaping (Scripts/world/terrain_shape.gd); reads this map's values.
@@ -190,50 +190,50 @@ func predicted_clear(cell: Vector2i) -> bool:
 
 
 func choppable(cell: Vector2i) -> InteractableType:
-	return _tree_cuts.choppable(cell)
+	return tree_cuts.choppable(cell)
 
 
 func has_tree(cell: Vector2i, include_unpainted := false) -> bool:
-	return _tree_cuts.has_tree(cell, include_unpainted)
+	return tree_cuts.has_tree(cell, include_unpainted)
 
 
 func cut_choppable(cell: Vector2i) -> InteractableType:
-	return _tree_cuts.cut_choppable(cell)
+	return tree_cuts.cut_choppable(cell)
 
 
 func regrow_due() -> int:
-	var cells := _tree_cuts.regrow_due()
+	var cells := tree_cuts.regrow_due()
 	if not cells.is_empty():
 		plants_regrown.emit(cells)
 	return cells.size()
 
 
 func grow_back(cell: Vector2i) -> bool:
-	return _tree_cuts.grow_back(cell)
+	return tree_cuts.grow_back(cell)
 
 
 func cut_changes() -> Dictionary[String, Dictionary]:
-	return _tree_cuts.to_changes()
+	return tree_cuts.to_changes()
 
 
 func object_changes() -> Dictionary[String, Dictionary]:
-	return _object_removals.object_changes_with(_tree_cuts)
+	return _object_removals.object_changes_with(tree_cuts)
 
 
 func restore_cuts(changes: Dictionary) -> int:
-	return _tree_cuts.restore(changes)
+	return tree_cuts.restore(changes)
 
 
 func restore_object_changes(changes: Dictionary) -> int:
-	return _object_removals.restore_with(_tree_cuts, changes)
+	return _object_removals.restore_with(tree_cuts, changes)
 
 
 func replace_cuts(changes: Dictionary) -> int:
-	return _tree_cuts.replace(changes)
+	return tree_cuts.replace(changes)
 
 
 func replace_object_changes(changes: Dictionary) -> int:
-	return _object_removals.replace_with(_tree_cuts, changes)
+	return _object_removals.replace_with(tree_cuts, changes)
 
 
 func pick_decor(cell: Vector2i) -> bool:
@@ -278,7 +278,7 @@ func has_live_rock(cell: Vector2i) -> bool:
 
 
 func cut_grown(cell: Vector2i) -> InteractableType:
-	return _tree_cuts.cut_grown(cell)
+	return tree_cuts.cut_grown(cell)
 
 
 func build_bridge(from: Vector2i, to: Vector2i) -> bool:
@@ -300,20 +300,20 @@ func set_bridge_cell(cell: Vector2i, atlas: Vector2i) -> void:
 
 func forget_cut(cell: Vector2i) -> void:
 	## Drop stump/sprout on `cell` without regrowing (structure or wall covers it).
-	_tree_cuts.forget(cell)
+	tree_cuts.forget(cell)
 	GroundShadows.refresh_at(self, cell, true)
 
 
 func has_cut(cell: Vector2i) -> bool:
-	return _tree_cuts.has_cut(cell)
+	return tree_cuts.has_cut(cell)
 
 
 func cut_type(cell: Vector2i) -> InteractableType:
-	return _tree_cuts.cut_type(cell)
+	return tree_cuts.cut_type(cell)
 
 
 func tree_sprouts() -> TreeSprouts:
-	return _tree_cuts.sprouts
+	return tree_cuts.sprouts
 
 
 func place_wall_cells(cells: Array[Vector2i], owner := 0) -> bool:
@@ -340,8 +340,8 @@ func wall_hp(cell: Vector2i) -> int:
 	return _walls.hp(cell)
 
 
-func damage_wall_cell(cell: Vector2i) -> int:
-	return _walls.damage(cell) if multiplayer.is_server() else -1
+func damage_wall_cell(cell: Vector2i, amount := 1) -> int:
+	return _walls.damage(cell, amount) if multiplayer.is_server() else -1
 
 
 func erase_wall_cells(cells: Array[Vector2i]) -> bool:
@@ -360,8 +360,8 @@ func structure_object_at(cell: Vector2i) -> Vector2i:
 	return _structures.object_at(cell) if _structures.has_cell(cell) else NO_PLANT
 
 
-func is_castle_foundation(cell: Vector2i) -> bool:
-	return _structures.is_castle_foundation(cell)
+func structure_front_y_at(cell: Vector2i, kind: StringName) -> float:
+	return _structures.front_y_at(cell, kind)
 
 
 func apply_solved_auto_junction(cell: Vector2i, tile_name: String) -> void:
@@ -389,7 +389,7 @@ func is_owned_gate(cell: Vector2i, peer_id: int) -> bool:
 
 
 func is_hero_exit(cell: Vector2i, peer_id: int) -> bool:
-	return _structures.is_hero_exit(cell, peer_id) or is_owned_gate(cell, peer_id)
+	return _structures.is_hero_exit(cell, peer_id) or _walls.allows_passage(cell, peer_id, true)
 
 
 func structure_placement_at(cell: Vector2i) -> Dictionary:

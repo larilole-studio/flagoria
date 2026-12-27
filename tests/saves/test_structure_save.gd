@@ -65,6 +65,80 @@ func _test_castle_wall_tint_save_reload() -> int:
 	return 0
 
 
+func _test_freestanding_castle_city_save_reload() -> int:
+	# A 7×5 castle inside an 11×9 perimeter. The castle scores 15 cells
+	# alone and 33 with the courtyard at the standard five-cell flag range.
+	print("-- test_freestanding_castle_city_save_reload")
+	var scene := _structure_save_scene()
+	var world: TileMap = scene.get_node("World/worldMap")
+	var cities: Cities = scene.get_node("World/Cities")
+	var land: LandScore = scene.get_node("World/LandScore")
+	var requests: StructureRequests = scene.get_node("World/StructureRequests")
+	var params := _inland_params(11)
+	scene.world_params = params
+	world.apply_map_params(params)
+	var anchor := Vector2i(16, 16)
+	world.generate_chunk(world.map_to_local(anchor))
+	var ring: Array[Vector2i] = []
+	for y in range(-6, 3):
+		for x in range(-5, 6):
+			var cell := anchor + Vector2i(x, y)
+			world.cut_grown(cell)
+			world.destroy_decor(cell)
+			if absi(x) == 5 or y in [-6, 2]:
+				ring.append(cell)
+	var id: int = world.place_structure(StartCastle.structure(), anchor, 1)
+	var old_range := LandScore.range_cells
+	LandScore.range_cells = 5
+	var gap := anchor + Vector2i(0, 2)
+	var courtyard := anchor + Vector2i.DOWN
+	var fail := 0
+	if id <= 0 or not world.place_wall_cells(ring, 1):
+		printerr("FAIL freestanding castle city: could not place the fixture")
+		fail += 1
+	else:
+		cities.tick()
+		if (
+			cities.owner_of(id) != 1
+			or not cities.cities[id]["walls"].has(gap)
+			or not cities.cities[id]["interior"].has(courtyard)
+			or land.covered_of(1) != 33
+		):
+			printerr(
+				"FAIL freestanding castle city: missing courtyard or score ", land.covered_of(1)
+			)
+			fail += 1
+		var before := _castle_city_snapshot(world, cities)
+		var saved := _save_and_read_world(scene)
+		if saved == null:
+			fail += 1
+		else:
+			world.apply_map_params(saved.params)
+			world.restore_object_changes(saved.object_changes)
+			StructureSaves.restore(saved.structures, world)
+			if (
+				_castle_city_snapshot(world, cities) != before
+				or world.wall_state(gap).get("owner") != 1
+				or land.covered_of(1) != 33
+			):
+				printerr("FAIL freestanding castle city: save lost the ring, ownership or score")
+				fail += 1
+			if not requests.host_erase_wall(gap):
+				fail += 1
+			cities.tick()
+			if land.covered_of(1) != 15:
+				printerr(
+					"FAIL freestanding castle city: open ring still scores ", land.covered_of(1)
+				)
+				fail += 1
+	LandScore.range_cells = old_range
+	scene.queue_free()
+	await process_frame
+	if fail == 0:
+		print("PASS test_freestanding_castle_city_save_reload")
+	return fail
+
+
 func _test_structure_save_round_trip() -> int:
 	print("-- test_structure_save_round_trip")
 	var scene := _structure_save_scene()

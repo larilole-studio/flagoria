@@ -1,7 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const MAIN := preload("res://flagoria_main.tscn")
 const MENU := "CanvasLayer2/MainMenu"
-const TOP := MENU + "/MarginContainer/VBoxContainer"
+const TOP := MENU + "/RootLayout/Controls"
 const WORLDS := "CanvasLayer2/WorldsPanel/Margin/VBox"
 const MAP_SETTINGS := "CanvasLayer2/MapAdminPanel"
 const MULTIPLAYER := MENU + "/MultiplayerPanel/VBoxContainer"
@@ -24,9 +25,12 @@ func _test_main_menu_landscape_layout() -> int:
 	var original_size := root.size
 	var fail := 0
 	for size in [Vector2i(2400, 1080), Vector2i(480, 270)]:
-		var scene := await mount_ui_scene(preload("res://flagoria_main.tscn"), size, 5)
+		var scene := await mount_ui_scene(MAIN, size, 5)
 		fail += await check_menu_navigation(scene)
 		await free_ui_scene(scene)
+	var portrait := await mount_ui_scene(MAIN, Vector2i(540, 960), 5)
+	fail += check_root_layout(portrait.get_node(TOP))
+	await free_ui_scene(portrait)
 	root.size = original_size
 	if fail == 0:
 		print("PASS test_main_menu_landscape_layout")
@@ -34,15 +38,8 @@ func _test_main_menu_landscape_layout() -> int:
 
 
 func check_menu_navigation(scene: Node) -> int:
-	var top: VBoxContainer = scene.get_node(TOP)
-	var names := []
-	for child in top.get_children():
-		if child is Button:
-			names.append(child.text)
-	if names != ["Worlds", "Multiplayer", "Settings"] or top.get_child_count() != 4:
-		printerr("FAIL main_menu_landscape_layout: unexpected root controls %s" % names)
-		return 1
-	var fail := check_menu_bounds(top)
+	var top: Control = scene.get_node(TOP)
+	var fail := check_root_layout(top)
 
 	fail += await check_worlds_navigation(scene, top)
 	if not top.is_visible_in_tree():
@@ -107,7 +104,7 @@ func check_settings_navigation(scene: Node, top: Control) -> int:
 	if settings.is_visible_in_tree() or not top.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: Settings Back did not return to the root")
 		fail += 1
-	return fail + check_menu_bounds(top)
+	return fail + check_root_layout(top)
 
 
 func check_worlds_navigation(scene: Node, top: Control) -> int:
@@ -169,6 +166,38 @@ func check_gameplay_settings(worlds: Control, button: Button) -> int:
 		printerr("FAIL main_menu_landscape_layout: Gameplay Settings Back did not return to Worlds")
 		return fail + 1
 	return fail
+
+
+func check_root_layout(top: Control) -> int:
+	var worlds: Button = top.get_node("WorldsButton")
+	var multiplayer: Button = top.get_node("MultiplayerButton")
+	var settings: Button = top.get_node("SettingsButton")
+	var frame := top.get_viewport_rect().grow(-8)
+	for control: Control in [
+		top.get_node("Banner"), worlds, multiplayer, settings, top.get_node("Footer")
+	]:
+		if not frame.encloses(control.get_global_rect()):
+			printerr("FAIL main menu: %s exceeds screen margins" % control.name)
+			return 1
+		if (
+			frame.size.y > frame.size.x
+			and control is Button
+			and control.get_global_rect().size.y < 40
+		):
+			printerr("FAIL main menu: %s is too short for portrait touch input" % control.name)
+			return 1
+	if (
+		worlds.text != "Worlds"
+		or multiplayer.text != "Multiplayer"
+		or settings.text != "Settings"
+		or worlds.size.x <= maxf(multiplayer.size.x, settings.size.x)
+		or worlds.get_global_rect().end.y >= multiplayer.get_global_rect().position.y
+		or multiplayer.position.y != settings.position.y
+		or multiplayer.get_global_rect().end.x >= settings.get_global_rect().position.x
+	):
+		printerr("FAIL main menu: expected Worlds above paired Multiplayer and Settings")
+		return 1
+	return 0
 
 
 func check_menu_bounds(top: Control) -> int:

@@ -20,9 +20,10 @@ A palisade that touches stone (`WALL_*` or `TOWER_STONE_*`) gets a
 baked join piece. The collars are drawn on `wall_caps`, `wall_caps_2`,
 `wall_caps_3` and `wall_caps_4`, one existing piece per side, so three and four
 stone sides all show. Caps have no collision; the palisade underneath keeps
-its own. Removing a cell clears every cap layer; placing it again restores
-them. A loop closing or opening still repaints distant inside and outside
-corners.
+its own. The castle has a hidden collision ring and draws
+[its own masonry joins](./castle-wall-connections.md) to the sprite.
+Removing a cell clears every cap layer. Placing it again restores them.
+A loop closing or opening still repaints distant inside and outside corners.
 
 Palisades expose four rows of south front under the stake tops. Stone collars
 span the transition at tiles that touch a stone wall and follow the stone

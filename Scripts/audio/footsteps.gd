@@ -1,7 +1,5 @@
 class_name Footsteps
 extends AudioStreamPlayer2D
-## Terrain footsteps for one player instance.
-##
 ## Runs on every peer for every visible player: steps follow the player's
 ## (replicated) position, so no RPC is needed and each peer plays each
 ## player's steps exactly once. One player node, so steps never overlap.
@@ -40,21 +38,14 @@ const SOUNDS := {
 }
 const FALLBACK_SURFACE := "grass"
 
-## TileCatalog name -> surface. Names not listed use FALLBACK_SURFACE.
 const SURFACE_BY_TILE := {
 	"SAND": "sand",
 	"SWAMP": "swamp",
 	"SWAMP_SPECIAL": "swamp",
-	"GRASS_A": "grass",
-	"GRASS_B": "grass",
-	"GRASS_C": "grass",
-	"GRASS_D": "grass",
 }
 
-## Steps started so far (tests read this; audio playback is not observable headless).
 var steps_played := 0
 var last_surface := ""
-## Tests set this to pick a surface without a world map.
 var surface_override := ""
 var _travelled := 0.0
 var _last_pos := Vector2.ZERO
@@ -74,8 +65,6 @@ func _physics_process(_delta: float) -> void:
 
 
 func advance(pos: Vector2) -> void:
-	## Feed the player's position for this frame; plays a step every
-	## STEP_DISTANCE pixels walked. No movement, no steps.
 	if not _has_last_pos:
 		_last_pos = pos
 		_has_last_pos = true
@@ -89,8 +78,6 @@ func advance(pos: Vector2) -> void:
 	if _travelled < STEP_DISTANCE:
 		return
 	_travelled = 0.0
-	# Every stride plays. At or below top speed the previous clip has already
-	# ended (see STEP_DISTANCE), and max_polyphony = 1 means a step never stacks.
 	_play_step(surface_override if surface_override != "" else surface_at(pos))
 
 

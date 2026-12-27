@@ -27,8 +27,11 @@ static func _on_host_button_pressed(menu: PanelContainer):
 
 static func _begin_host(menu: PanelContainer) -> void:
 	var map_gen = menu.get_node("/root/MapGen")
-	map_gen.save_to_disk()
-	menu.emit_signal("new_server_created", map_gen.params.duplicate_params())
+	var draft: MapGenParams = map_gen.params
+	if not map_gen.has_loaded_world():
+		map_gen.save_to_disk()
+	menu.emit_signal("new_server_created", draft.duplicate_params())
+	map_gen.params = draft
 	var sessions := menu.get_node("/root/Flagoria/PlayerSessions")
 	sessions.choose_initial_appearance(1, menu.host_appearance())
 	menu.close_for_match()

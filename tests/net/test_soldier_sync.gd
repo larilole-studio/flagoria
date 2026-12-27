@@ -260,7 +260,10 @@ func _test_soldier_orders_two_players() -> int:
 	if ok:
 		stage = "foreign orders rejected after reliable round trip"
 		ok = await _order_step(
-			session, 2, "foreign", _guard_unchanged.bind(read, guard_end, 2, {"1": false})
+			session,
+			2,
+			"foreign",
+			_guard_unchanged.bind(read, guard_end, 2, {"1": false, "2": false})
 		)
 	if ok:
 		stage = "invalid targets and order rejected after reliable round trip"
@@ -268,7 +271,9 @@ func _test_soldier_orders_two_players() -> int:
 			session,
 			1,
 			"invalid",
-			_guard_unchanged.bind(read, guard_end, 1, {"1": false, "2": false, "3": false})
+			_guard_unchanged.bind(
+				read, guard_end, 1, {"1": false, "2": false, "3": false, "4": false}
+			)
 		)
 	if ok:
 		stage = "Regroup reached the client on all peers"

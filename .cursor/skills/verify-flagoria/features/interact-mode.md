@@ -11,8 +11,9 @@ Chop on the tool wheel (`Scripts/ui/tool_wheel.gd`, [Tool wheel](./tool-wheel.md
 Chop swings pick flowers, fell trees and bushes, and strike mineable rocks.
 The host resolves the chop and flower sweep from its copy of the requesting
 player and publishes object changes. Buildings exposes Plank, Wall, Tower,
-Castle, Guard, Barracks, Mine, Sawmill, Stone wall and Demolish. Wall has separate
-starter and extension confirmations and a tap on an owned wall toggles its gate.
+Castle, Barracks, Mine, Sawmill and Demolish. Wall has separate starter and
+extension confirmations. In interact mode a tap on an owned wall toggles its
+gate. In normal play a tap offers the [stone upgrade](./wall-upgrade.md).
 Near an owned barracks, Train submits a job. Near the trader, Exchange asks the
 host to validate the current offer, reach and wood balance.
 

@@ -70,6 +70,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/building/construction_placer.gd`
 - `Scripts/mechanics/building/construction_remover.gd`
 - `Scripts/mechanics/building/footprint_orientation.gd`
+- `Scripts/mechanics/building/foundation_requests.gd`
 - `Scripts/mechanics/building/structure_requests.gd`
 
 #### `combat/`
@@ -133,6 +134,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/npcs/barracks_proximity.gd`
 - `Scripts/mechanics/npcs/soldier.gd`
+- `Scripts/mechanics/npcs/soldier_art.gd`
 - `Scripts/mechanics/npcs/soldier_formations.gd`
 - `Scripts/mechanics/npcs/soldier_requests.gd`
 - `Scripts/mechanics/npcs/soldier_saves.gd`
@@ -180,6 +182,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 #### `walls/`
 
 - `Scripts/mechanics/walls/wall_builder.gd`
+- `Scripts/mechanics/walls/wall_impact.gd`
 - `Scripts/mechanics/walls/wall_solver.gd`
 
 ### `Scripts/net/`
@@ -238,6 +241,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/biome_overlay.gd`
 - `Scripts/ui/building_alerts.gd`
 - `Scripts/ui/building_health_display.gd`
+- `Scripts/ui/foundation_finish_popup.gd`
 - `Scripts/ui/hearts_hud.gd`
 - `Scripts/ui/hud_layout.gd`
 - `Scripts/ui/hud_layout_defaults.gd`
@@ -257,10 +261,11 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/scoreboard_panel.gd`
 - `Scripts/ui/soldier_controls.gd`
 - `Scripts/ui/soldier_move_mode.gd`
-- `Scripts/ui/soldier_order_radial.gd`
+- `Scripts/ui/soldier_order_strip.gd`
 - `Scripts/ui/status_plate_hud.gd`
 - `Scripts/ui/tool_wheel.gd`
 - `Scripts/ui/trader_panel.gd`
+- `Scripts/ui/wall_upgrade_popup.gd`
 - `Scripts/ui/world_save_preview.gd`
 - `Scripts/ui/world_tooltip.gd`
 
@@ -280,6 +285,8 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/world/plant_picker.gd`
 - `Scripts/world/reed_marsh.gd`
 - `Scripts/world/rock_variants.gd`
+- `Scripts/world/ruined_kingdom_planner.gd`
+- `Scripts/world/ruined_sites.gd`
 - `Scripts/world/sand_fringe.gd`
 - `Scripts/world/sky_islands.gd`
 - `Scripts/world/spawn_finder.gd`
@@ -290,6 +297,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/world/world_cell_queries.gd`
 - `Scripts/world/world_chunks.gd`
 - `Scripts/world/world_map_params.gd`
+- `Scripts/world/world_opening.gd`
 
 ### `dev_tools/`
 

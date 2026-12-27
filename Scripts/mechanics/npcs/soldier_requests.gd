@@ -2,7 +2,7 @@ class_name SoldierRequests
 extends Node2D
 ## Host pipeline for soldier training and orders.
 
-signal map_order_result(sequence: int, accepted: bool)
+signal map_order_result(sequence: int, accepted: bool, formation_name: String)
 
 const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const REMOTE_TRAIN_SLACK := 4.0
@@ -176,25 +176,51 @@ static func _finite_number(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value)
 
 
-func host_move(peer_id: int, names: PackedStringArray, target: Vector2, next := "move") -> bool:
+func host_move(
+	peer_id: int,
+	names: PackedStringArray,
+	target: Vector2,
+	next := "move",
+	send_count := 0,
+	expected_count := 0
+) -> bool:
+	return host_order(peer_id, names, target, next, send_count, expected_count) != null
+
+
+func host_order(
+	peer_id: int,
+	names: PackedStringArray,
+	target: Vector2,
+	next := "move",
+	send_count := 0,
+	expected_count := 0
+) -> Soldier:
 	if not multiplayer.is_server():
-		return false
-	return SoldierFormations.order_at(self, peer_id, names, target, next)
+		return null
+	return _formations.order_at(self, peer_id, names, target, next, send_count, expected_count)
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_move(names: PackedStringArray, target: Vector2, next := "move", sequence := 0) -> void:
+func request_move(
+	names: PackedStringArray,
+	target: Vector2,
+	next := "move",
+	sequence := 0,
+	send_count := 0,
+	expected_count := 0
+) -> void:
 	if not multiplayer.is_server():
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	var accepted := host_move(sender, names, target, next)
+	var recipient := host_order(sender, names, target, next, send_count, expected_count)
 	if sequence > 0:
-		receive_map_order_result.rpc_id(sender, sequence, accepted)
+		var formation_name := str(recipient.name) if recipient != null and send_count > 0 else ""
+		receive_map_order_result.rpc_id(sender, sequence, recipient != null, formation_name)
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_map_order_result(sequence: int, accepted: bool) -> void:
-	map_order_result.emit(sequence, accepted)
+func receive_map_order_result(sequence: int, accepted: bool, formation_name: String) -> void:
+	map_order_result.emit(sequence, accepted, formation_name)
 
 
 func spawn_saved(row: Dictionary) -> Soldier:
@@ -424,17 +450,6 @@ func training_offer() -> Dictionary:
 	}
 
 
-func local_order() -> String:
-	var peer := multiplayer.get_unique_id()
-	var order := ""
-	for unit: Soldier in soldiers():
-		if unit.is_owned_alive(peer):
-			if not order.is_empty() and order != unit.order:
-				return "mixed"
-			order = unit.order
-	return order
-
-
 static func _training_preset(
 	quantity: int, cost: Vector2i, slots: int, distance: float, inventory: Inventory
 ) -> Dictionary:
@@ -482,18 +497,3 @@ func train_at_current_barracks(quantity: int) -> void:
 	)
 	if preset["reason"].is_empty():
 		train(anchor, quantity)
-
-
-func choose_order(next: String) -> void:
-	var peer := multiplayer.get_unique_id()
-	var command := get_parent().get_node_or_null("%d/SoldierCommand" % peer) as SoldierCommand
-	if next in SoldierMoveMode.HINTS:
-		if command != null:
-			command.arm_move_to(next)
-		return
-	if command != null:
-		command.cancel_map_order()
-	if multiplayer.is_server():
-		host_set_order(peer, next)
-	else:
-		request_order.rpc_id(1, next)

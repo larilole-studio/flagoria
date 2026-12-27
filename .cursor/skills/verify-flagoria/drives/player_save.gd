@@ -3,7 +3,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Walk, chop the nearest plant, save, leave, and load that world.
 ## before_save and loaded record the chart and show the same western terrain.
 
-const WORLDS := "CanvasLayer2/MainMenu/MarginContainer/VBoxContainer/WorldsButton"
+const WORLDS := "CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton"
 const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
 const STATUS := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/Status"
 const LIST := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/ListInset/Scroll/List"

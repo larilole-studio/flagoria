@@ -6,6 +6,7 @@ signal health_display_changed
 signal flags_removed
 
 const StructureArt := preload("res://Scripts/mechanics/structures/structure_art.gd")
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const _FootprintOrientation := preload("res://Scripts/mechanics/building/footprint_orientation.gd")
 
@@ -17,13 +18,8 @@ const OVERLAPS_STRUCTURE := "overlaps another structure"
 const OVERLAPS_PLAYER := "overlaps a player"
 const OVERLAPS_MOB := "overlaps a mob"
 const MULTIPLAYER_ON := "multiplayer on"
-## Owners that are not a peer id (#274): a tower nobody holds, and one the
-## mobs took.
 const OWNER_NEUTRAL := 0
 const OWNER_MOBS := -1
-## Owner -> flag tile for `team` legend entries. The host is blue, a neutral
-## tower grey, a mob tower purple, and every other peer red until more owner
-## colours exist.
 const OWNER_FLAGS := {
 	1: "PROP_FLAG_BLUE", OWNER_NEUTRAL: "PROP_FLAG_NEUTRAL", OWNER_MOBS: "PROP_FLAG_MOBS"
 }
@@ -90,13 +86,17 @@ func restore_objects(changed_cells: Array[Vector2i]) -> void:
 			paint_object(cell)
 
 
-func is_castle_foundation(cell: Vector2i) -> bool:
+func front_y_at(cell: Vector2i, kind: StringName) -> float:
 	var id := placement_at(cell)
-	return (
-		_art.has_sprite(id)
-		and _placed[id]["name"] == "castle"
-		and object_at(cell) != _WorldMap.NO_PLANT
-	)
+	if id == 0 or _placed[id]["name"] != kind:
+		return INF
+	match kind:
+		DefenseStats.WOOD:
+			return _art.tower_front_y(id)
+		&"castle":
+			if _art.has_sprite(id) and object_at(cell) != _WorldMap.NO_PLANT:
+				return _map.map_to_local(cell).y + _map.tile_set.tile_size.y / 2.0
+	return INF
 
 
 func placements() -> Dictionary:
@@ -136,10 +136,11 @@ func mark_start_castle(id: int, home_owner := 0) -> void:
 		_placed[id]["home_owner"] = home_owner if home_owner > 0 else _placed[id]["owner"]
 
 
-func remove(id: int) -> bool:
+func remove(id: int, publish := true) -> bool:
 	if not _placed.has(id) or _placed[id].get("start_castle", false):
 		return false
 	var cells: Array[Vector2i] = _footprints[id]
+	RuinedSites.for_map(_map).forget_placement(id)
 	_placed.erase(id)
 	_art.erase(id)
 	if _production_sprites.has(id):
@@ -149,7 +150,7 @@ func remove(id: int) -> bool:
 	_map.mine_production.remove_mine(id)
 	_map.sawmill_production.remove_sawmill(id)
 	_footprints.erase(id)
-	if _flags.erase(id):
+	if _flags.erase(id) and publish:
 		flags_removed.emit()
 	var marker := _markers.get(id) as Sprite2D
 	if is_instance_valid(marker):
@@ -167,8 +168,9 @@ func remove(id: int) -> bool:
 			_map.repaint_ground_cell(cell)
 		_map.invalidate_painted_cell(cell)
 		bounds = bounds.expand(cell)
-	_map._walls.resolve()
-	_map.ground_changed.emit(bounds)
+	if publish:
+		_map._walls.resolve()
+		_map.ground_changed.emit(bounds)
 	return true
 
 
@@ -239,7 +241,8 @@ func can_place(
 	anchor_cell: Vector2i,
 	quarter_turns: int = 0,
 	from_host := false,
-	actors := true
+	actors := true,
+	replacing := 0
 ) -> Array[String]:
 	## Why `structure` cannot go with its anchor on `anchor_cell`; empty when
 	## it can. Each reason appears once, in the order of the constants above.
@@ -272,7 +275,8 @@ func can_place(
 			found[BUSH] = true
 		if _outside_world(cell):
 			found[OUT_OF_MAP] = true
-		if _cells.has(cell) or _map.has_wall(cell):
+		var occupant := placement_at(cell)
+		if (occupant != 0 and occupant != replacing) or _map.has_wall(cell):
 			found[OVERLAPS_STRUCTURE] = true
 		if actors and WorldCellQueries.overlaps_player(_map, players, cell):
 			found[OVERLAPS_PLAYER] = true
@@ -295,11 +299,7 @@ func can_place(
 
 
 func place(structure: Structure, anchor_cell: Vector2i, owner: int, quarter_turns: int = 0) -> int:
-	## Write `structure` with its anchor on `anchor_cell` for peer `owner`:
-	## ground cells, then object cells. Auto walls and tower rings are solved
-	## with every other wall (an `open` gate drawn open). The owner's flag
-	## colour is applied. Plants, decor and stumps under it are removed.
-	## Returns the placement ID, or -1 if the footprint is refused.
+	## Returns the placement ID, or -1 if its footprint is refused.
 	if not can_place(structure, anchor_cell, quarter_turns).is_empty():
 		return -1
 	return _write(structure, anchor_cell, owner, quarter_turns)
@@ -310,12 +310,27 @@ func place_from_host(
 	anchor_cell: Vector2i,
 	owner: int,
 	quarter_turns: int = 0,
-	placement_id: int = 0
+	placement_id: int = 0,
+	publish := true
 ) -> int:
 	## Apply a host-approved footprint without the local multiplayer gate.
 	if not can_place(structure, anchor_cell, quarter_turns, true).is_empty():
 		return -1
-	return _write(structure, anchor_cell, owner, quarter_turns, placement_id)
+	return _write(structure, anchor_cell, owner, quarter_turns, placement_id, publish)
+
+
+func finish_foundation(id: int, owner: int, castle: Structure) -> bool:
+	## Replace geometry and metadata under the same saved and replicated identity.
+	var entry: Dictionary = _placed.get(id, {})
+	if (
+		castle == null
+		or entry.get("name") != BuildCosts.CASTLE_FOUNDATION
+		or entry.get("owner") != owner
+		or not remove(id, false)
+	):
+		return false
+	_write(castle, entry.anchor, owner, entry.get("rotation", 0), id)
+	return true
 
 
 func to_sync(include_identity := false) -> Array:
@@ -323,35 +338,7 @@ func to_sync(include_identity := false) -> Array:
 
 
 func replace_from_host(list: Array) -> int:
-	## Restore authoritative join or save rows before chunks draw.
-	clear()
-	for entry in list:
-		if (
-			not entry is Array
-			or entry.size() < 3
-			or not entry[0] is String
-			or not entry[1] is int
-			or not entry[2] is Vector2i
-		):
-			continue
-		entry = StructureSaves.normalize_tower_row(entry)
-		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
-		var structure := load_named(entry[0])
-		if structure != null:
-			var id := int(entry[4]) if entry.size() >= 5 else 0
-			var placed_id := _write(structure, entry[2], entry[1], turns, id)
-			if entry.size() >= 6 and entry[5] == true:
-				mark_start_castle(placed_id, int(entry[8]) if entry.size() >= 9 else 0)
-			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
-				var hp := int(entry[6])
-				if hp > 0 or (hp == 0 and _placed[placed_id].get("start_castle", false)):
-					if (
-						entry.size() < 8
-						or entry[7] == null
-						or not set_upgrade_level(placed_id, int(entry[7]), hp)
-					):
-						set_building_hp(placed_id, hp)
-	return _placed.size()
+	return StructureSaves.apply_sync_rows(self, list)
 
 
 static func load_named(structure_name: String) -> Structure:
@@ -371,7 +358,8 @@ func _write(
 	anchor_cell: Vector2i,
 	owner: int,
 	quarter_turns: int,
-	placement_id: int = 0
+	placement_id: int = 0,
+	publish := true
 ) -> int:
 	var id := placement_id if placement_id > 0 else _next_id
 	_next_id = maxi(_next_id, id + 1)
@@ -431,8 +419,9 @@ func _write(
 		_flags[id] = flags
 	if not is_mine and not is_sawmill:
 		_FootprintOrientation.sync_sprite(_map, _markers, id, anchor_cell, turns)
-	_map._walls.resolve()
-	_map.ground_changed.emit(Rect2i(anchor_cell - placed.anchor, placed.size))
+	if publish:
+		_map._walls.resolve()
+		_map.ground_changed.emit(Rect2i(anchor_cell - placed.anchor, placed.size))
 	return id
 
 
@@ -453,6 +442,7 @@ func _remember_auto(
 	if tile.begins_with("WALL_"):
 		_auto[cell] = {
 			"family": WallSolver.STONE,
+			"hide_collar": structure.name == "castle",
 			"gate": tile.contains("GATE"),
 			"open": "open" in attrs,
 		}
@@ -468,7 +458,7 @@ func owner_of(id: int) -> int:
 	return _placed[id]["owner"] if _placed.has(id) else 0
 
 
-func set_owner(id: int, owner: int) -> void:
+func set_owner(id: int, owner: int, publish := true) -> void:
 	## Hand placement `id` to `owner` (a captured tower, #274).
 	if not _placed.has(id):
 		return
@@ -482,12 +472,17 @@ func set_owner(id: int, owner: int) -> void:
 		_map._predict_cache.erase(cell)
 		if _map.get_cell_source_id(1, cell) != -1:
 			paint_object(cell)
-	if _placed[id].has("hp"):
+	if publish and _placed[id].has("hp"):
 		health_display_changed.emit()
 
 
 static func footprint(structure: Structure, anchor_cell: Vector2i) -> Dictionary:
-	var reserve_all := [MineProduction.STRUCTURE_NAME, BuildCosts.SAWMILL, BuildCosts.BARRACKS]
+	var reserve_all := [
+		MineProduction.STRUCTURE_NAME,
+		BuildCosts.SAWMILL,
+		BuildCosts.BARRACKS,
+		BuildCosts.CASTLE_FOUNDATION
+	]
 	return structure.footprint_at(anchor_cell, structure.name in reserve_all)
 
 

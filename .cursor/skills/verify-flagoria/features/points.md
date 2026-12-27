@@ -17,6 +17,8 @@ Players earn points for discovering ground and for killing mobs. The host owns e
 - `points-flags-held` `FlagsHeldPoints` (`Scripts/mechanics/conquest/flags_held_points.gd`): `FLAGS_HELD_POINTS` 1 per owned flag tower every `INTERVAL` (5 s), reason `flags_held`; host alone. The timer is off while land score is on. See [Flags held points](./flags-held-points.md).
 - `points-land` `LandScore` (`Scripts/mechanics/conquest/land_score.gd`): the count of interior city cells inside an owned flag's range, reason `land`. See [Land score](./land-score.md).
 
+- `points-castle-conquest`: the first capture of each castle site adds the tuned award to the conqueror’s earned score. See [Castle conquest points](./castle-conquest-points.md).
+
 ## How to get to it (user POV)
 
 - Host, watch the top-left score, walk to new ground, kill a mob.

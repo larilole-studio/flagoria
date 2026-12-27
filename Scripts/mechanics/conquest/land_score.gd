@@ -77,8 +77,9 @@ func covered_counts() -> Dictionary:
 	var placed: Dictionary = _map._structures.placements()
 	var origins := {}
 	for id in towers:
-		var owner := int(placed.get(id, {}).get("owner", 0))
-		if owner <= 0:
+		var entry: Dictionary = placed.get(id, {})
+		var owner := int(entry.get("owner", 0))
+		if owner <= 0 or entry.get("name") == BuildCosts.CASTLE_FOUNDATION:
 			continue
 		if not origins.has(owner):
 			origins[owner] = []
@@ -168,6 +169,8 @@ func _draw() -> void:
 
 func _tower_at(cell: Vector2i) -> int:
 	if _map == null or _map._structures == null:
+		return -1
+	if _map.structure_placement_at(cell).get("name") == BuildCosts.CASTLE_FOUNDATION:
 		return -1
 	var towers: Dictionary = _map._structures.towers()
 	for id in towers:

@@ -49,7 +49,8 @@ func _run() -> void:
 	var requests: SoldierRequests = main.get_node("World/Soldiers")
 	if mode in ["orders", "orders_observer"]:
 		requests.map_order_result.connect(
-			func(seq: int, accepted: bool) -> void: _order_results[str(seq)] = accepted
+			func(seq: int, accepted: bool, _formation_name: String) -> void:
+				_order_results[str(seq)] = accepted
 		)
 	if mode == "hud":
 		main.get_node("World/Mobs").set_physics_process(false)
@@ -179,17 +180,17 @@ func _orders_step(main: Node, me: Node2D, requests: SoldierRequests, host: bool)
 			_place_error = await _wait_host_position(main, me, post, 5000)
 			if not _place_error.is_empty():
 				return
-			requests.choose_order("regroup")
+			requests.request_order.rpc_id(1, "regroup")
 		"follow", "hold":
-			requests.choose_order(command)
+			requests.request_move.rpc_id(1, names, Vector2.ZERO, command)
 		"foreign":
 			requests.request_move.rpc_id(1, names, target + Vector2(48, 0), "guard", 1)
-			requests.choose_order("follow")
+			requests.request_move.rpc_id(1, names, Vector2.ZERO, "follow", 2)
 		"invalid":
 			requests.request_move.rpc_id(1, names, Vector2.INF, "guard", 1)
 			requests.request_move.rpc_id(1, names, target, "attack", 2)
 			requests.request_move.rpc_id(1, names, Vector2(2097152, 0), "guard", 3)
-			requests.choose_order("unknown")
+			requests.request_move.rpc_id(1, names, Vector2.ZERO, "unknown", 4)
 	if not host and not await wait_for_round_trip(main):
 		_place_error = "no host round trip for " + command
 	_order_step = command
@@ -215,6 +216,27 @@ func _hud_fixture(requests: SoldierRequests, peers: PackedInt32Array) -> void:
 				}
 			)
 			index += 1
+	elif _order_step == "company":
+		var coordinates: Array = command["positions"][0]
+		var at := Vector2(coordinates[0], coordinates[1])
+		var map := requests.get_parent().get_node("worldMap") as TileMap
+		var cell := map.local_to_map(map.to_local(at))
+		var members: Array[Vector2i] = []
+		for i in 20:
+			members.append(cell if i < 9 else cell + Vector2i.RIGHT)
+		requests.spawn_saved(
+			{
+				"name": "orders_company",
+				"owner": peers[0],
+				"pos": at,
+				"order": "guard",
+				"move_target": at,
+				"members": members,
+				"hp": 78
+			}
+		)
+	elif _order_step == "remove":
+		requests.get_node("orders_0").queue_free()
 	elif _order_step == "target":
 		var pos: Array = command["positions"][0]
 		requests.spawn_saved(

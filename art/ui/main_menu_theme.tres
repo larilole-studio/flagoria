@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=29 format=3]
+[gd_resource type="Theme" load_steps=35 format=3]
 
 [ext_resource type="FontFile" uid="uid://c6bqgdjqevaiv" path="res://art/Sprites/NinjaAdventure/HUD/Font/NormalFont.ttf" id="1_font"]
 
@@ -251,6 +251,84 @@ border_width_bottom = 2
 border_color = Color(0.078, 0.106, 0.106, 1)
 anti_aliasing = false
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_StartPrimary_normal"]
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
+bg_color = Color(1, 0.882, 0.553, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 3
+border_color = Color(0.078, 0.106, 0.106, 1)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_StartPrimary_hover"]
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
+bg_color = Color(1, 0.929, 0.678, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 3
+border_color = Color(0.078, 0.106, 0.106, 1)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_StartPrimary_pressed"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 1.0
+bg_color = Color(0.851, 0.69, 0.388, 1)
+border_width_left = 1
+border_width_top = 3
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.078, 0.106, 0.106, 1)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_StartSecondary_normal"]
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
+bg_color = Color(0.153, 0.298, 0.318, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 3
+border_color = Color(0.078, 0.106, 0.106, 1)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_StartSecondary_hover"]
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
+bg_color = Color(0.224, 0.396, 0.416, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 3
+border_color = Color(0.078, 0.106, 0.106, 1)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_StartSecondary_pressed"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 1.0
+bg_color = Color(0.106, 0.224, 0.239, 1)
+border_width_left = 1
+border_width_top = 3
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.078, 0.106, 0.106, 1)
+anti_aliasing = false
+
 [resource]
 default_font = SubResource("FontVariation_pixel")
 default_font_size = 8
@@ -323,6 +401,26 @@ ScreenMargin/constants/margin_bottom = 12
 ScreenMargin/constants/margin_left = 12
 ScreenMargin/constants/margin_right = 12
 ScreenMargin/constants/margin_top = 12
+StartMenu/base_type = &"PanelContainer"
+StartMenu/styles/panel = SubResource("StyleBox_empty")
+StartPrimary/base_type = &"Button"
+StartPrimary/font_sizes/font_size = 16
+StartPrimary/colors/font_color = Color(0.078, 0.106, 0.106, 1)
+StartPrimary/colors/font_focus_color = Color(0.078, 0.106, 0.106, 1)
+StartPrimary/colors/font_hover_color = Color(0.078, 0.106, 0.106, 1)
+StartPrimary/colors/font_hover_pressed_color = Color(0.078, 0.106, 0.106, 1)
+StartPrimary/colors/font_pressed_color = Color(0.078, 0.106, 0.106, 1)
+StartPrimary/constants/outline_size = 1
+StartPrimary/styles/normal = SubResource("StyleBox_StartPrimary_normal")
+StartPrimary/styles/hover = SubResource("StyleBox_StartPrimary_hover")
+StartPrimary/styles/pressed = SubResource("StyleBox_StartPrimary_pressed")
+StartPrimary/styles/hover_pressed = SubResource("StyleBox_StartPrimary_pressed")
+StartSecondary/base_type = &"Button"
+StartSecondary/font_sizes/font_size = 12
+StartSecondary/styles/normal = SubResource("StyleBox_StartSecondary_normal")
+StartSecondary/styles/hover = SubResource("StyleBox_StartSecondary_hover")
+StartSecondary/styles/pressed = SubResource("StyleBox_StartSecondary_pressed")
+StartSecondary/styles/hover_pressed = SubResource("StyleBox_StartSecondary_pressed")
 TitleLabel/base_type = &"Label"
 TitleLabel/colors/font_color = Color(1, 0.882, 0.553, 1)
 TitleLabel/colors/font_outline_color = Color(0.078, 0.106, 0.106, 1)

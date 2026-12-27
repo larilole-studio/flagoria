@@ -1,91 +1,48 @@
 #!/usr/bin/env python3
-"""Render the Flagoria app icon from the hand-authored pixel grid.
+"""Render and verify the Flagoria app and Android launcher icons."""
 
-Source of truth: art/icon/tower_32.txt (32x32 characters, legend below).
-Everything is upscaled with nearest-neighbour so pixels stay crisp.
-
-Outputs (art/icon/):
-  icon.png                     256x256 project / window icon
-  launcher_main_192.png        Android main icon (pre-Android 8)
-  launcher_fg_432.png          Android adaptive foreground (transparent)
-  launcher_bg_432.png          Android adaptive background (sky)
-
-Usage:
-  python3 tools/icon/make_icon.py [--preview DIR]
-"""
+import argparse
 import math
-import os
-import sys
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ART = os.path.join(ROOT, "art", "icon")
-GRID = os.path.join(ART, "tower_32.txt")
-
-# Colours picked from art/Sprites/NinjaAdventure/Palette.png so the icon
-# matches the in-game look.
+ART = Path(__file__).resolve().parents[2] / "art" / "icon"
+GRID = ART / "crest_128.txt"
+GRID_SIZE = 128
+BACKGROUND = (27, 47, 48, 255)
 PALETTE = {
-    "O": (0x14, 0x1B, 0x1B),  # outline
-    "L": (0xAB, 0xC2, 0xBC),  # stone, lit
-    "M": (0x8D, 0x97, 0x7F),  # stone
-    "D": (0x5F, 0x71, 0x60),  # stone, shade / mortar
-    "K": (0x3B, 0x36, 0x43),  # doorway, deep shade
-    "P": (0x81, 0x68, 0x55),  # flag pole
-    "Y": (0xFF, 0xE1, 0x8D),  # gold finial / highlights
-    "W": (0xF1, 0xC4, 0x71),  # lit window
-    "R": (0xE0, 0x39, 0x4C),  # flag
-    "r": (0x8F, 0x3E, 0x56),  # flag, shade
-    "F": (0xF2, 0xEA, 0xF1),  # flag emblem
-    "G": (0x74, 0xA3, 0x34),  # grass
-    "g": (0x56, 0x86, 0x4C),  # grass, shade
+    "O": (20, 27, 27),  # outline and shadow
+    "T": (36, 59, 59),  # inner teal panel
+    "B": (129, 96, 71),  # outer bevel shadow
+    "r": (143, 62, 86),  # flag shadow
+    "b": (180, 140, 80),  # inner bevel shadow
+    "G": (212, 166, 84),  # gold trim and pole
+    "R": (224, 57, 76),  # flag
+    "g": (232, 189, 112),  # inner bevel highlight
+    "H": (244, 91, 89),  # flag highlight
+    "Y": (255, 225, 141),  # outer bevel and pole highlight
 }
-# Sky bands, top to bottom (also from the game palette).
-SKY = [(0x2D, 0x69, 0x7B), (0x54, 0x87, 0x89), (0x79, 0xB8, 0xCE), (0x8F, 0xEF, 0xF1)]
-CLOUD = (0xF2, 0xEA, 0xF1)
-CLOUD_SHADE = (0xB8, 0xDC, 0xE5)
 
-# Adaptive icons: 108dp layer, critical art inside a centred 66dp circle.
+# Android layer, visible viewport and safe circle are 108dp, 72dp and 66dp.
 ADAPTIVE = 432
-SAFE_RADIUS = ADAPTIVE * 66 / 108 / 2  # 132 px
+SAFE_RADIUS = 132
 
 
 def load_grid():
-    with open(GRID, encoding="utf-8") as f:
-        rows = [line.rstrip("\n") for line in f if line.strip("\n")]
-    if len(rows) != 32 or any(len(r) != 32 for r in rows):
-        sys.exit("tower_32.txt must be 32 rows of 32 characters")
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    rows = GRID.read_text(encoding="utf-8").splitlines()
+    if len(rows) != GRID_SIZE or any(len(row) != GRID_SIZE for row in rows):
+        raise SystemExit(f"{GRID.name} must be {GRID_SIZE} rows of {GRID_SIZE} characters")
+    art = Image.new("RGBA", (GRID_SIZE, GRID_SIZE))
     for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch == ".":
-                continue
-            if ch not in PALETTE:
-                sys.exit("unknown colour '%s' at %d,%d" % (ch, x, y))
-            img.putpixel((x, y), PALETTE[ch] + (255,))
-    return img
+        for x, symbol in enumerate(row):
+            if symbol != ".":
+                art.putpixel((x, y), PALETTE[symbol] + (255,))
+    return art
 
 
-def sky(n):
-    """n x n pixel sky: colour bands plus two small clouds."""
-    img = Image.new("RGBA", (n, n))
-    d = ImageDraw.Draw(img)
-    for y in range(n):
-        band = min(len(SKY) - 1, y * len(SKY) // n)
-        d.line([(0, y), (n - 1, y)], fill=SKY[band] + (255,))
-
-    def cloud(cx, cy, w):
-        d.rectangle([cx, cy, cx + w, cy + 1], fill=CLOUD)
-        d.rectangle([cx + 1, cy - 1, cx + w // 2, cy - 1], fill=CLOUD)
-        d.line([(cx, cy + 2), (cx + w, cy + 2)], fill=CLOUD_SHADE)
-
-    cloud(n * 3 // 32, n * 9 // 32, max(3, n * 4 // 32))
-    cloud(n * 23 // 32, n * 18 // 32, max(3, n * 5 // 32))
-    return img
-
-
-def up(img, s):
-    return img.resize((img.width * s, img.height * s), Image.NEAREST)
+def up(img, scale):
+    return img.resize((img.width * scale, img.height * scale), Image.Resampling.NEAREST)
 
 
 def fits_safe_zone(art, scale, ox, oy):
@@ -102,56 +59,71 @@ def fits_safe_zone(art, scale, ox, oy):
 
 
 def foreground(art):
-    bbox = art.getbbox()
-    crop = art.crop(bbox)
-    for scale in range(12, 0, -1):
-        w, h = crop.width * scale, crop.height * scale
-        ox, oy = (ADAPTIVE - w) // 2, (ADAPTIVE - h) // 2
-        if fits_safe_zone(crop, scale, ox, oy):
-            fg = Image.new("RGBA", (ADAPTIVE, ADAPTIVE), (0, 0, 0, 0))
-            fg.paste(up(crop, scale), (ox, oy))
-            return fg, scale
-    sys.exit("art does not fit the adaptive safe zone")
+    for scale in range(SAFE_RADIUS * 2 // GRID_SIZE, 0, -1):
+        offset = (ADAPTIVE - GRID_SIZE * scale) // 2
+        if fits_safe_zone(art, scale, offset, offset):
+            fg = Image.new("RGBA", (ADAPTIVE, ADAPTIVE))
+            fg.paste(up(art, scale), (offset, offset))
+            return fg
+    raise SystemExit("crest does not fit the adaptive safe zone")
 
 
 def full_icon(art, size):
-    """Square icon: sky plus art, art scaled by an integer factor."""
-    s = size // 32
-    img = up(sky(32), s)
-    img.alpha_composite(up(art, s))
-    return img
+    img = Image.new("RGBA", art.size, BACKGROUND)
+    img.alpha_composite(art)
+    return img.resize((size, size), Image.Resampling.NEAREST)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="compare generated and committed pixels")
+    parser.add_argument("--preview", type=Path, help="write launcher previews to this folder")
+    args = parser.parse_args()
     art = load_grid()
-    full_icon(art, 256).save(os.path.join(ART, "icon.png"))
-    full_icon(art, 192).save(os.path.join(ART, "launcher_main_192.png"))
-    fg, scale = foreground(art)
-    fg.save(os.path.join(ART, "launcher_fg_432.png"))
-    bg = up(sky(ADAPTIVE // scale + 1), scale).crop((0, 0, ADAPTIVE, ADAPTIVE))
-    bg.save(os.path.join(ART, "launcher_bg_432.png"))
-    print("icons written; adaptive foreground scale x%d" % scale)
-    if "--preview" in sys.argv:
-        preview(sys.argv[sys.argv.index("--preview") + 1], art, fg, bg)
+    fg = foreground(art)
+    bg = Image.new("RGBA", fg.size, BACKGROUND)
+    outputs = {
+        "icon.png": full_icon(art, 256),
+        "launcher_main_192.png": full_icon(art, 192),
+        "launcher_fg_432.png": fg,
+        "launcher_bg_432.png": bg,
+    }
+    for name, generated in outputs.items():
+        path = ART / name
+        if not args.check:
+            generated.save(path)
+            continue
+        with Image.open(path) as committed:
+            if committed.size != generated.size or committed.convert("RGBA").tobytes() != generated.tobytes():
+                raise SystemExit(f"{name} differs from generated pixels; run tools/icon/make_icon.py")
+    if args.check:
+        print("PASS app icon and launcher icons regenerate identically")
+    if args.preview:
+        preview(args.preview, art, fg, bg)
 
 
-def adaptive_masked(fg, bg, size):
-    """What a launcher shows: layers composited, outer 18dp cropped, circle mask."""
+def adaptive_masked(fg, bg, size, *, circle=True):
+    """Composite the visible 72dp viewport with an optional circular mask."""
     comp = bg.copy()
     comp.alpha_composite(fg)
     inset = ADAPTIVE * 18 // 108
     comp = comp.crop((inset, inset, ADAPTIVE - inset, ADAPTIVE - inset))
-    comp = comp.resize((size, size), Image.LANCZOS)
-    mask = Image.new("L", (size * 4, size * 4), 0)
-    ImageDraw.Draw(mask).ellipse([0, 0, size * 4 - 1, size * 4 - 1], fill=255)
-    comp.putalpha(mask.resize((size, size), Image.LANCZOS))
+    comp = comp.resize((size, size), Image.Resampling.NEAREST)
+    if circle:
+        mask = Image.new("L", (size * 4, size * 4))
+        ImageDraw.Draw(mask).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
+        comp.putalpha(mask.resize((size, size), Image.Resampling.LANCZOS))
     return comp
 
 
 def preview(out, art, fg, bg):
-    os.makedirs(out, exist_ok=True)
-    full_icon(art, 512).save(os.path.join(out, "icon_512.png"))
-    adaptive_masked(fg, bg, 512).save(os.path.join(out, "icon_adaptive_512.png"))
+    out.mkdir(parents=True, exist_ok=True)
+    full_icon(art, 512).save(out / "icon_512.png")
+    adaptive_masked(fg, bg, 512).save(out / "icon_adaptive_512.png")
+    small = Image.new("RGBA", (120, 64))
+    small.alpha_composite(adaptive_masked(fg, bg, 48, circle=False), (8, 8))
+    small.alpha_composite(adaptive_masked(fg, bg, 48), (64, 8))
+    small.save(out / "launcher_masks_48.png")
     # Safe-zone overlay for review.
     ov = bg.copy()
     ov.alpha_composite(fg)
@@ -159,7 +131,7 @@ def preview(out, art, fg, bg):
     c = ADAPTIVE / 2
     d.ellipse([c - SAFE_RADIUS, c - SAFE_RADIUS, c + SAFE_RADIUS, c + SAFE_RADIUS],
               outline=(255, 0, 255, 255), width=2)
-    ov.save(os.path.join(out, "adaptive_safe_zone.png"))
+    ov.save(out / "adaptive_safe_zone.png")
     # Phone home-screen mock with the icon at 48 px among placeholder icons.
     w, h = 360, 640
     phone = Image.new("RGBA", (w, h))
@@ -189,8 +161,8 @@ def preview(out, art, fg, bg):
         tw = pd.textlength(label)
         pd.text((cx + 24 - tw / 2, cy + 54), label, fill=(255, 255, 255, 255))
     pd.rounded_rectangle([20, h - 40, w - 20, h - 12], radius=14, fill=(92, 80, 128, 255))
-    phone.save(os.path.join(out, "phone_mock_48.png"))
-    up(phone, 2).save(os.path.join(out, "phone_mock_48_x2.png"))
+    phone.save(out / "phone_mock_48.png")
+    up(phone, 2).save(out / "phone_mock_48_x2.png")
     print("previews written to", out)
 
 

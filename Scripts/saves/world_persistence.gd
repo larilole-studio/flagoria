@@ -2,10 +2,28 @@ class_name WorldPersistence
 extends RefCounted
 ## Assemble live world changes and restore them before the host admits peers.
 
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
+
+
+static func server_port_from_args(args: PackedStringArray, default_port: int) -> int:
+	## Port for `-- --server [--port N]`, 0 without --server, -1 for a bad port.
+	if not args.has("--server"):
+		return 0
+	var port_text := str(default_port)
+	for i in args.size():
+		if args[i] == "--port":
+			port_text = args[i + 1] if i + 1 < args.size() else ""
+		elif args[i].begins_with("--port="):
+			port_text = args[i].trim_prefix("--port=")
+	if not port_text.is_valid_int():
+		return -1
+	var port := port_text.to_int()
+	return port if port >= 1 and port <= 65535 else -1
+
 
 static func load_server_input(args: PackedStringArray) -> Dictionary:
 	## Map params for `--params <file>` or `--params=<file>`, a map save
-	## (MapSave). {"params": MapGenParams, or null without --params, "error"}.
+	## (MapSave). Only startup without an input file marks a fresh world.
 	var path := ""
 	for i in args.size():
 		if args[i] == "--params":
@@ -17,7 +35,7 @@ static func load_server_input(args: PackedStringArray) -> Dictionary:
 			if path == "":
 				return {"params": null, "error": "--params needs a map save file"}
 	if path == "":
-		return {"params": null, "error": ""}
+		return {"params": null, "error": "", "fresh_world": true}
 	var loaded := MapSave.load_world(path)
 	var world: WorldSave = loaded["world"]
 	return {
@@ -34,6 +52,7 @@ static func capture(game: Node, params: MapGenParams, player: Dictionary) -> Wor
 	saved.object_changes = map.object_changes()
 	saved.tile_edits = BridgeBuilder.to_changes(map.bridges_for_sync())
 	saved.structures = StructureSaves.to_changes(map)
+	saved.ruined_sites = RuinedSites.for_map(map).snapshot()
 	SoldierSaves.capture_world(saved, game)
 	saved.player = player.duplicate(true)
 	game.get_node("PlayerSessions").capture_save(saved)
@@ -45,9 +64,7 @@ static func capture(game: Node, params: MapGenParams, player: Dictionary) -> Wor
 static func restore_edits(world: TileMap, soldiers: Node, loaded: WorldSave) -> int:
 	var bridges: int = world.replace_bridges(BridgeBuilder.from_changes(loaded.tile_edits, world))
 	var cuts: int = world.restore_object_changes(loaded.object_changes)
-	return (
-		cuts
-		+ bridges
-		+ StructureSaves.restore(loaded.structures, world)
-		+ SoldierSaves.restore_world(loaded, soldiers)
-	)  # after cuts: a structure clears its cells
+	# Restore membership only after placements and free walls have their runtime identities.
+	var structures := StructureSaves.restore(loaded.structures, world)
+	RuinedSites.for_map(world).restore(loaded.ruined_sites)
+	return cuts + bridges + structures + SoldierSaves.restore_world(loaded, soldiers)

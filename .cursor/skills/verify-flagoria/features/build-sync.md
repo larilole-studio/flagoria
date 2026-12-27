@@ -57,8 +57,8 @@ Run `python3 tools/stress_netcode.py -n 4 --only=construction_passage_two_player
 removal. The client adds two plank runs and a branch, then removes the branch.
 Both heroes walk the deck. The client places a wall run, converts the center
 to its gate and walks through it. The host swings its sword at the end wall.
-Both peers must show 2 HP after the first hit and the wall gone after the
-third. A late joiner must replay the remaining deck, gate and wall tiles.
+Both peers must show 11 HP after the first hit and the wall gone after the
+fifth. A late joiner must replay the remaining deck, gate and wall tiles.
 
 For player input and screenshots, pick an unused UDP port. From the
 verification skill directory, launch the host first, wait for `VERIFY_READY`,

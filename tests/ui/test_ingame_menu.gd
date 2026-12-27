@@ -337,7 +337,7 @@ func _test_quit_prompt_on_back() -> int:
 	var quits := []
 	scene.quit_hook = func() -> void: quits.append(true)
 
-	var top: Control = scene.get_node("CanvasLayer2/MainMenu/MarginContainer/VBoxContainer")
+	var top: Control = scene.get_node("CanvasLayer2/MainMenu/RootLayout/Controls")
 	top.get_node("WorldsButton").pressed.emit()
 	var worlds: Control = scene.get_node("CanvasLayer2/WorldsPanel/Margin/VBox")
 	worlds.get_node("Body/Actions/MapSettingsButton").pressed.emit()

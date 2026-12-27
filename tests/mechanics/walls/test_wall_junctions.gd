@@ -59,6 +59,15 @@ func _test_wall_junctions() -> int:
 		scene.queue_free()
 		return 1
 	fail += _expect_prefix(world, post_at + Vector2i(-2, -3), "WALL_CORNER_OUT_", "barracks corner")
+	var barracks_wall := post_at + Vector2i(-3, -1)
+	var barracks_cells: Array[Vector2i] = [barracks_wall]
+	world.generate_chunk(world.map_to_local(barracks_wall))
+	if world.place_wall_cells(barracks_cells):
+		fail += _expect_junction(world, barracks_wall, "PALISADE_END_W", ["CAP_COLLAR_E"])
+		world.erase_wall_cells(barracks_cells)
+	else:
+		printerr("FAIL wall_junctions: barracks palisade refused")
+		fail += 1
 	var tower := StructurePlacer.load_named("tower_wood")
 	var a := Vector2i(-3, -36)
 	var gap := Vector2i(-1, -37)
@@ -193,21 +202,47 @@ func _test_wall_junctions() -> int:
 
 
 func _check_castle_attachment(world: TileMap, id: int, gate: Vector2i) -> int:
-	var cells: Array[Vector2i] = [gate + Vector2i(-2, -5)]
 	var attachment := NodePath("CastleAttachments%d" % id)
-	if not world.place_wall_cells(cells, 1):
-		printerr("FAIL wall_junctions: rear castle palisade refused")
-		return 1
-	var drew := world.has_node(attachment)
-	var gate_atlas: Vector2i = world.predict_cell(gate)[1]
-	world.erase_wall_cells(cells)
-	if not drew or world.has_node(attachment):
-		printerr("FAIL wall_junctions: castle attachment did not follow the rear wall")
-		return 1
-	if gate_atlas != TileCatalog.WALL_GATE_H:
-		printerr("FAIL wall_junctions: rear castle join changed the closed gate")
-		return 1
-	return 0
+	var fail := 0
+	var sides := [
+		[Vector2i(-2, -5), Vector2i.UP, "PALISADE_V"],
+		[Vector2i(4, -1), Vector2i.RIGHT, "PALISADE_H"],
+		[Vector2i(2, 1), Vector2i.DOWN, "PALISADE_V"],
+		[Vector2i(-4, -1), Vector2i.LEFT, "PALISADE_H"],
+	]
+	for side in sides:
+		var near: Vector2i = gate + side[0]
+		var far: Vector2i = near + side[1]
+		var separated: Array[Vector2i] = [far]
+		var adjacent: Array[Vector2i] = [near]
+		if not world.is_drawn(far):
+			world.generate_chunk(world.map_to_local(far))
+		if not world.is_drawn(near):
+			world.generate_chunk(world.map_to_local(near))
+		if not world.place_wall_cells(separated, 1):
+			printerr("FAIL castle attachment: separated wall refused at %s" % far)
+			return fail + 1
+		fail += _expect_junction(world, far, "PALISADE_POST", [])
+		if world.has_node(attachment):
+			printerr("FAIL castle attachment: drew across the gap at %s" % near)
+			fail += 1
+		if not world.place_wall_cells(adjacent, 1):
+			printerr("FAIL castle attachment: adjacent wall refused at %s" % near)
+			return fail + 1
+		fail += _expect_junction(world, near, side[2], [])
+		if not world.has_node(attachment):
+			printerr("FAIL castle attachment: missing join at %s" % near)
+			fail += 1
+		world.erase_wall_cells(adjacent)
+		fail += _expect_junction(world, far, "PALISADE_POST", [])
+		if world.has_node(attachment):
+			printerr("FAIL castle attachment: join remained after removal at %s" % near)
+			fail += 1
+		world.erase_wall_cells(separated)
+	if world.predict_cell(gate)[1] != TileCatalog.WALL_GATE_H:
+		printerr("FAIL castle attachment: join changed the closed gate")
+		fail += 1
+	return fail
 
 
 func _test_stone_abutments() -> int:
