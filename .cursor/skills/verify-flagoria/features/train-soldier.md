@@ -69,7 +69,7 @@ The fixture sets a one-soldier cap before queueing training to show a full barra
   hero still at the gate, then clicks and taps the barracks to reopen it. It
   checks the missing amounts for all three resource combinations
   and taps each disabled action. `WorldTooltipBounds.check` verifies the actual
-  Train button fits inside both the tooltip and viewport in the shortage,
+  Train and Armour Upgrade buttons fit inside both the tooltip and viewport in the shortage,
   funded, and full-barracks states. The drive then
   waits for the pending job after tapping Train, checks payment and the
   full-barracks reason, then walks past close range and waits for Train to hide

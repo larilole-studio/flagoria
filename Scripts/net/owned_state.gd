@@ -20,6 +20,9 @@ static func saved_owners(save: WorldSave) -> Array[int]:
 	for owner in save.owner_appearances:
 		if owner > 1:
 			owners.append(owner)
+	for owner in save.soldier_armour_owners:
+		if owner > 1:
+			owners.append(owner)
 	return owners
 
 
@@ -34,6 +37,9 @@ static func replace_saved_owners(save: WorldSave, replacements: Dictionary) -> v
 	for row in save.soldier_training:
 		if _has_training_owner(row) and replacements.has(int(row[0])):
 			row[0] = replacements[int(row[0])]
+	for i in save.soldier_armour_owners.size():
+		var owner := save.soldier_armour_owners[i]
+		save.soldier_armour_owners[i] = replacements.get(owner, owner)
 	var found := _discovery_owners(save)
 	for chunk in found:
 		var owner = found[chunk]

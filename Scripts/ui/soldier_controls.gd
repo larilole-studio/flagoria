@@ -27,6 +27,7 @@ func _create_controls() -> void:
 	_training.name = "BarracksTrain"
 	_training.hide()
 	_training.train_requested.connect(_requests.train_at_current_barracks)
+	_training.armour_requested.connect(func() -> void: _requests.buy_armour(_nearby_anchor))
 	hud.add_child(_training)
 	hud.move_child(_training, _menu.get_index())
 
@@ -78,7 +79,7 @@ func _process(_delta: float) -> void:
 		and not HudLayoutVisual.blocks_hud_actions()
 	)
 	if _training.visible:
-		_training.present(offer["cost"], offer["reason"], BuildCosts.balance(_inventory))
+		_training.present(offer, BuildCosts.balance(_inventory))
 		var canvas := _map.get_global_transform_with_canvas()
 		_training.place_at(canvas * _map.map_to_local(anchor))
 

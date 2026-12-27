@@ -23,7 +23,7 @@ func _test_soldier_formation_losses_and_save() -> int:
 	for i in 5:
 		formations.refresh(troops)
 	var active := troops.soldiers()
-	var ok: bool = active.size() == 1 and active[0].member_count() == 20 and active[0].hp == 80
+	var ok: bool = active.size() == 1 and active[0].member_count() == 20 and active[0].hp == 120
 	if not ok:
 		printerr("FAIL soldier_formation_losses_and_save: 20 soldiers did not form a company")
 		scene.queue_free()
@@ -36,13 +36,13 @@ func _test_soldier_formation_losses_and_save() -> int:
 	ok = SoldierSaves.restore(saved, troops) == 1 and troops.soldiers().size() == 1
 	company = troops.soldiers()[0]
 	ok = ok and company.member_count() == 20 and company.member_anchors.count(Vector2i.ZERO) == 10
-	ok = ok and company.strike_damage() == 4 and company.take_hit(2, 60)
+	ok = ok and company.strike_damage() == 4 and company.take_hit(2, 90)
 	formations.refresh(troops)
 	var pieces := troops.soldiers()
-	ok = ok and pieces.size() == 1 and pieces[0].member_count() == 5 and pieces[0].hp == 20
+	ok = ok and pieces.size() == 1 and pieces[0].member_count() == 5 and pieces[0].hp == 30
 	if ok:
 		var squad: Soldier = pieces[0]
-		ok = squad.take_hit(2, 6)
+		ok = squad.take_hit(2, 7)
 		formations.refresh(troops)
 		pieces = troops.soldiers()
 		ok = ok and pieces.size() == 4
@@ -50,7 +50,7 @@ func _test_soldier_formation_losses_and_save() -> int:
 		for piece: Soldier in pieces:
 			ok = ok and piece.member_count() == 1
 			hp += piece.hp
-		ok = ok and hp == 14
+		ok = ok and hp == 23
 	scene.queue_free()
 	await process_frame
 	if ok:

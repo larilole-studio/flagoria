@@ -67,9 +67,7 @@ static func _has_castle_garrison(map: WorldMap, owner: int) -> bool:
 	var living := 0
 	for soldier: Soldier in soldiers.soldiers():
 		if soldier.is_owned_alive(owner):
-			living += mini(
-				soldier.member_count(), ceili(float(soldier.hp) / SoldierFormations.single_hp())
-			)
+			living += soldier.living_members()
 			if living >= _CASTLE_SOLDIERS:
 				return true
 	return false

@@ -7,18 +7,9 @@ signal map_order_result(sequence: int, accepted: bool, formation_name: String)
 const BarracksProximity := preload("res://Scripts/mechanics/npcs/barracks_proximity.gd")
 const REMOTE_TRAIN_SLACK := 4.0
 
-const NEIGHBOR_CLOCK := [
-	Vector2i(1, 0),
-	Vector2i(0, 1),
-	Vector2i(-1, 0),
-	Vector2i(0, -1),
-	Vector2i(1, 1),
-	Vector2i(-1, 1),
-	Vector2i(-1, -1),
-	Vector2i(1, -1)
-]
-
 const FORMATION_INTERVAL := 0.25
+
+var armoured_owners: Array[int] = []
 
 var _jobs: Array[Dictionary] = []
 var _formation_cd := 0.0
@@ -31,7 +22,7 @@ var _remote_pending: Dictionary[Vector2i, int] = {}
 func _ready() -> void:
 	var spawner := get_node_or_null("MultiplayerSpawner") as MultiplayerSpawner
 	if spawner:
-		spawner.spawn_function = _make_soldier
+		spawner.spawn_function = Soldier.make_spawned
 	multiplayer.peer_connected.connect(_sync_pending_to_peer)
 
 
@@ -78,15 +69,7 @@ func train(anchor: Vector2i) -> void:
 func host_train(peer_id: int, anchor: Vector2i) -> bool:
 	if not multiplayer.is_server():
 		return false
-	var map := _map()
-	var body := get_parent().get_node_or_null(str(peer_id)) as Node2D
-	if map == null or body == null or Interaction.player_dead(body):
-		return false
-	var entry := _barracks_entry(peer_id, anchor)
-	if entry.is_empty():
-		return false
-	var slack := REMOTE_TRAIN_SLACK if peer_id != multiplayer.get_unique_id() else 0.0
-	if _proximity.distance(map, entry, body.global_position) > BarracksProximity.OPEN + slack:
+	if not _can_use_barracks(peer_id, anchor):
 		return false
 	if _slots_used(peer_id, anchor) >= int(Tuning.value(&"soldiers.cap_per_barracks")):
 		return false
@@ -113,6 +96,60 @@ func request_train(anchor: Vector2i) -> void:
 	if not multiplayer.is_server():
 		return
 	host_train(multiplayer.get_remote_sender_id(), anchor)
+
+
+func buy_armour(anchor: Vector2i) -> bool:
+	if multiplayer.is_server():
+		return _host_buy_armour(multiplayer.get_unique_id(), anchor)
+	return rpc_id(1, &"_request_armour", anchor) == OK
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _request_armour(anchor: Vector2i) -> void:
+	if multiplayer.is_server():
+		_host_buy_armour(multiplayer.get_remote_sender_id(), anchor)
+
+
+func _host_buy_armour(peer_id: int, anchor: Vector2i) -> bool:
+	if (
+		not multiplayer.is_server()
+		or peer_id in armoured_owners
+		or not _can_use_barracks(peer_id, anchor)
+	):
+		return false
+	if not _charge(peer_id, SoldierStats.ARMOUR_COST):
+		return false
+	armoured_owners.append(peer_id)
+	for soldier: Soldier in soldiers():
+		if soldier.is_owned_alive(peer_id):
+			soldier.equip_armour()
+	_sync_armour(peer_id)
+	return true
+
+
+func _sync_armour(peer_id: int) -> void:
+	if peer_id in armoured_owners and peer_id in multiplayer.get_peers():
+		_receive_armour.rpc_id(peer_id)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_armour() -> void:
+	var peer := multiplayer.get_unique_id()
+	if peer not in armoured_owners:
+		armoured_owners.append(peer)
+
+
+func _can_use_barracks(peer_id: int, anchor: Vector2i) -> bool:
+	var map := _map()
+	var body := get_parent().get_node_or_null(str(peer_id)) as Node2D
+	if map == null or body == null or Interaction.player_dead(body):
+		return false
+	var entry := _barracks_entry(peer_id, anchor)
+	var slack := REMOTE_TRAIN_SLACK if peer_id != multiplayer.get_unique_id() else 0.0
+	return (
+		not entry.is_empty()
+		and _proximity.distance(map, entry, body.global_position) <= BarracksProximity.OPEN + slack
+	)
 
 
 func host_set_order(peer_id: int, next := "") -> bool:
@@ -232,7 +269,7 @@ func spawn_saved(row: Dictionary) -> Soldier:
 	if spawner == null:
 		return null
 	var name := str(row.get("name", "soldier_saved"))
-	var saved := _spawn_dict(name, row)
+	var saved := Soldier.spawn_payload(name, row, int(row.get("owner", 0)) in armoured_owners)
 	var map := _map()
 	if map != null:
 		saved["pos"] = StartCastle.clear_saved_position(map, saved["pos"])
@@ -256,6 +293,11 @@ func rebind_owner(from: int, to: int) -> void:
 	for job in _jobs:
 		if job["peer_id"] == from:
 			job["peer_id"] = to
+	if from in armoured_owners:
+		armoured_owners.erase(from)
+		if to not in armoured_owners:
+			armoured_owners.append(to)
+	_sync_armour(to)
 	_sync_pending_to_peer(to)
 
 
@@ -279,53 +321,14 @@ func _spawn_job(job: Dictionary) -> bool:
 		"pos": pos,
 		"owner": peer_id,
 		"order": "follow",
-		"hp": MobCatalog.stat(MobCatalog.SOLDIER, "hp"),
 		"barracks_anchor": anchor,
 		"seed": hash(Vector2i(peer_id, index)),
 	}
-	return spawner.spawn(_spawn_dict(node_name, data)) != null
+	return spawner.spawn(Soldier.spawn_payload(node_name, data, peer_id in armoured_owners)) != null
 
 
 static func spawn_cell(map: TileMap, anchor: Vector2i, rotation: int) -> Vector2:
-	var base := StructurePlacer.load_named("barracks")
-	if base == null:
-		return Vector2.INF
-	var structure := Structure.rotated(base, rotation)
-	var footprint := StructurePlacer.footprint(structure, anchor)
-	for off: Vector2i in NEIGHBOR_CLOCK:
-		var cell: Vector2i = anchor + off
-		if footprint.has(cell):
-			continue
-		if WorldCellQueries.on_land(map, cell) and map.predicted_clear(cell):
-			return map.map_to_local(cell)
-	return Vector2.INF
-
-
-func _spawn_dict(name: String, data: Dictionary) -> Dictionary:
-	var saved_pos: Variant = data.get("pos", Vector2.ZERO)
-	var pos := Vector2(float(saved_pos[0]), float(saved_pos[1]))
-	var anchors := Soldier.read_members(data)
-	var saved_target: Variant = data.get("move_target", Vector2.ZERO)
-	var target := Vector2(float(saved_target[0]), float(saved_target[1]))
-	return {
-		"name": name,
-		"type": MobCatalog.SOLDIER,
-		"pos": pos,
-		"seed": int(data.get("seed", 0)),
-		"owner": int(data.get("owner", 0)),
-		"order": str(data.get("order", "follow")),
-		"hp": int(data.get("hp", MobCatalog.stat(MobCatalog.SOLDIER, "hp"))),
-		"barracks_anchor": anchors[0],
-		"members": anchors,
-		"move_target": target,
-	}
-
-
-func _make_soldier(data: Dictionary) -> Node:
-	var soldier: Soldier = load(Soldier.SOLDIER_SCENE).instantiate()
-	soldier.name = data["name"]
-	soldier.setup_soldier(data)
-	return soldier
+	return BarracksProximity.spawn_cell(map, anchor, rotation)
 
 
 func _map() -> TileMap:
@@ -366,7 +369,7 @@ func _pending_count(peer_id: int, anchor: Vector2i) -> int:
 
 func _sync_pending(peer_id: int, anchor: Vector2i) -> void:
 	if peer_id != multiplayer.get_unique_id() and peer_id in multiplayer.get_peers():
-		receive_pending.rpc_id(peer_id, anchor, _pending_count(peer_id, anchor))
+		_receive_pending.rpc_id(peer_id, anchor, _pending_count(peer_id, anchor))
 
 
 func _sync_pending_to_peer(peer_id: int) -> void:
@@ -378,11 +381,11 @@ func _sync_pending_to_peer(peer_id: int) -> void:
 			var anchor: Vector2i = job["anchor"]
 			counts[anchor] = counts.get(anchor, 0) + 1
 	for anchor in counts:
-		receive_pending.rpc_id(peer_id, anchor, counts[anchor])
+		_receive_pending.rpc_id(peer_id, anchor, counts[anchor])
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_pending(anchor: Vector2i, count: int) -> void:
+func _receive_pending(anchor: Vector2i, count: int) -> void:
 	if count > 0:
 		_remote_pending[anchor] = count
 	else:
@@ -446,7 +449,20 @@ func training_offer() -> Dictionary:
 		"player_position": body.global_position,
 		"cost": cost,
 		"reason": _train_reason(peer, anchor, distance, cost),
+		"armour_reason": _armour_reason(peer, distance),
 	}
+
+
+func _armour_reason(peer: int, distance: float) -> String:
+	if peer in armoured_owners:
+		return "Armour upgraded"
+	var inventory := get_node_or_null("../../Inventory") as Inventory
+	if inventory == null:
+		return "unavailable"
+	var shortage := BuildCosts.shortage(BuildCosts.balance(inventory), SoldierStats.ARMOUR_COST)
+	if not shortage.is_empty():
+		return shortage
+	return "" if distance <= BarracksProximity.OPEN else "step closer"
 
 
 func _train_reason(peer: int, anchor: Vector2i, distance: float, cost: Vector2i) -> String:

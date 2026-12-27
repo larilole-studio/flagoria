@@ -107,6 +107,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Produce stone at placed mines](./mine-production.md)
 - [Mine cart animation](./mine-cart.md)
 - [Train soldier](./train-soldier.md)
+- [Barracks Armour Upgrade](./barracks-armour.md) — a stone-funded upgrade for existing and future recruits.
 - [Scoped soldier orders](./soldier-tactical-orders.md)
 - [Soldier sight and pursuit](./soldier-sight.md)
 - [Soldier formations](./soldier-formations.md)

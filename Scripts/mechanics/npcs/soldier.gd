@@ -18,6 +18,12 @@ const FACING_ROWS := [0, 2, 3, 1]
 		owner_peer = value
 		if is_node_ready():
 			sprite.get_node(UnitAppearance.BADGE_NAME).set_owner_peer(value)
+@export var armoured := false:
+	set(value):
+		armoured = value
+		if is_node_ready():
+			var badge := sprite.get_node(UnitAppearance.BADGE_NAME)
+			badge.set_soldier_texture(sprite, Art.texture(member_count(), armoured))
 @export var order: String = "follow"
 @export var move_target := Vector2.ZERO
 @export var barracks_anchor: Vector2i = Vector2i.ZERO
@@ -50,26 +56,41 @@ func setup_soldier(data: Dictionary) -> void:
 	move_target = data.get("move_target", Vector2.ZERO)
 	member_anchors = read_members(data)
 	barracks_anchor = member_anchors[0]
-	if data.has("hp"):
-		hp = int(data["hp"])
+	armoured = data.get("armoured", false)
+	hp = int(data.get("hp", member_count() * SoldierStats.member_hp(armoured)))
 	_hold_pos = position
 
 
 func setup_from_save(row: Dictionary) -> void:
-	var pos_arr: Array = row.get("pos", [0.0, 0.0])
-	var anchor_arr: Array = row.get("barracks_anchor", [0, 0])
-	setup_soldier(
-		{
-			"type": MobCatalog.SOLDIER,
-			"pos": Vector2(float(pos_arr[0]), float(pos_arr[1])),
-			"seed": int(row.get("seed", 0)),
-			"owner": int(row.get("owner", 0)),
-			"order": str(row.get("order", "follow")),
-			"barracks_anchor": Vector2i(int(anchor_arr[0]), int(anchor_arr[1])),
-			"members": row.get("members", []),
-			"hp": int(row.get("hp", MobCatalog.stat(MobCatalog.SOLDIER, "hp"))),
-		}
-	)
+	setup_soldier(spawn_payload(str(name), row, row.get("armoured", false)))
+
+
+static func spawn_payload(name: String, data: Dictionary, armoured: bool) -> Dictionary:
+	var saved_pos: Variant = data.get("pos", Vector2.ZERO)
+	var pos := Vector2(float(saved_pos[0]), float(saved_pos[1]))
+	var anchors := read_members(data)
+	var saved_target: Variant = data.get("move_target", Vector2.ZERO)
+	var target := Vector2(float(saved_target[0]), float(saved_target[1]))
+	return {
+		"name": name,
+		"type": MobCatalog.SOLDIER,
+		"pos": pos,
+		"seed": int(data.get("seed", 0)),
+		"owner": int(data.get("owner", 0)),
+		"armoured": armoured,
+		"order": str(data.get("order", "follow")),
+		"hp": int(data.get("hp", anchors.size() * SoldierStats.member_hp(armoured))),
+		"barracks_anchor": anchors[0],
+		"members": anchors,
+		"move_target": target,
+	}
+
+
+static func make_spawned(data: Dictionary) -> Node:
+	var soldier: Soldier = load(SOLDIER_SCENE).instantiate()
+	soldier.name = data["name"]
+	soldier.setup_soldier(data)
+	return soldier
 
 
 static func read_members(data: Dictionary) -> Array[Vector2i]:
@@ -89,6 +110,16 @@ func member_count() -> int:
 	return maxi(1, member_anchors.size())
 
 
+func living_members() -> int:
+	return clampi(ceili(float(hp) / SoldierStats.member_hp(armoured)), 0, member_count())
+
+
+func equip_armour() -> void:
+	if not armoured and is_owned_alive(owner_peer):
+		hp += living_members() * (SoldierStats.member_hp(true) - SoldierStats.member_hp(false))
+		armoured = true
+
+
 func can_group() -> bool:
 	return (
 		is_owned_alive(owner_peer)
@@ -103,7 +134,7 @@ func strike_damage() -> int:
 
 
 func _set_sprite_art() -> void:
-	Art.apply(self, sprite, $ContactShadow, member_count())
+	Art.apply(self, sprite, $ContactShadow, member_count(), armoured)
 	_displayed_strikes = attacks
 	UnitAppearance.for_soldier(sprite, owner_peer, _standing_body_rect().position.y)
 

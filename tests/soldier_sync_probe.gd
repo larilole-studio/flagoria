@@ -232,7 +232,7 @@ func _hud_fixture(requests: SoldierRequests, peers: PackedInt32Array) -> void:
 				"order": "guard",
 				"move_target": at,
 				"members": members,
-				"hp": 78
+				"hp": 118
 			}
 		)
 	elif _order_step == "remove":
@@ -326,7 +326,10 @@ func _do_place(main, world, me: Node2D, requests: SoldierRequests) -> String:
 	err = await _ready_to_build(main, me, interaction.cell_center(land) + Vector2(0, 24))
 	if err != "":
 		return err
-	return await _train_at_barracks(main, requests, inventory, land)
+	var training_error := await _train_at_barracks(main, requests, inventory, land)
+	if training_error.is_empty():
+		training_error = await _buy_armour(main, requests, inventory, land)
+	return training_error
 
 
 func _train_at_barracks(
@@ -349,6 +352,30 @@ func _train_at_barracks(
 	if not await wait_for_round_trip(main):
 		return "host did not acknowledge the request at the living soldier cap"
 	_training_charge = before - BuildCosts.balance(inventory)
+	return ""
+
+
+func _buy_armour(
+	main: Node, requests: SoldierRequests, inventory: Inventory, land: Vector2i
+) -> String:
+	await fund_fixture(main, Vector2i(0, 40))
+	var before_armour := BuildCosts.balance(inventory)
+	requests.buy_armour(land)
+	requests.buy_armour(land)
+	var peer := main.multiplayer.get_unique_id()
+	if not await wait_for_state(
+		func() -> bool:
+			return (
+				peer in requests.armoured_owners
+				and requests.soldiers().size() == 1
+				and requests.soldiers()[0].armoured
+				and requests.soldiers()[0].hp == 10
+			),
+		5000
+	):
+		return "armour did not reach the owner and existing soldier"
+	if before_armour - BuildCosts.balance(inventory) != Vector2i(0, 20):
+		return "armour did not charge exactly once"
 	return ""
 
 
@@ -469,7 +496,7 @@ func _soldier_rows(requests: SoldierRequests) -> Array:
 func _soldier_ownership(requests: SoldierRequests) -> Array:
 	var rows: Array = []
 	for unit: Soldier in requests.soldiers():
-		rows.append([str(unit.name), unit.owner_peer])
+		rows.append([str(unit.name), unit.owner_peer, unit.hp, unit.armoured])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return str(a) < str(b))
 	return rows
 

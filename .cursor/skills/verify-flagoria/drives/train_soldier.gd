@@ -110,7 +110,7 @@ func _check_shortage(
 		train.disabled
 		and status.is_visible_in_tree()
 		and visible_text == expected
-		and Bounds.check(self, popup, 1)
+		and Bounds.check(self, popup, 2)
 	)
 	var before := BuildCosts.balance(inventory)
 	await _touch(train)
@@ -188,7 +188,7 @@ func _train_and_hold(
 		train.disabled
 		or train.accessibility_name != "Train, %d wood, %d stone" % [cost.x, cost.y]
 		or train.size.y < 32.0
-		or not Bounds.check(self, popup, 1)
+		or not Bounds.check(self, popup, 2)
 	):
 		printerr("train_soldier: incorrect or disabled Train chip")
 		return false
@@ -205,7 +205,7 @@ func _train_and_hold(
 		or not await wait_until(full, 2.0)
 		or BuildCosts.balance(inventory) != before - cost
 		or not requests.soldiers().is_empty()
-		or not Bounds.check(self, popup, 1)
+		or not Bounds.check(self, popup, 2)
 	):
 		printerr("train_soldier: training charge, pending job, or full chip did not match")
 		return false

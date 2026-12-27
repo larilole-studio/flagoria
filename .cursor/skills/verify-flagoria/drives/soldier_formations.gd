@@ -39,7 +39,7 @@ func _train_squad(requests: SoldierRequests) -> Soldier:
 	step("train five recruits at the barracks")
 	for recruit in 5:
 		var before := requests.pending_job_count()
-		if not await _click_train(button) or requests.pending_job_count() != before + 1:
+		if not await _click_action(button) or requests.pending_job_count() != before + 1:
 			printerr(
 				"soldier_formations: Train click failed for recruit ",
 				recruit + 1,
@@ -60,7 +60,7 @@ func _train_squad(requests: SoldierRequests) -> Soldier:
 	return requests.soldiers()[0]
 
 
-func _click_train(button: Button) -> bool:
+func _click_action(button: Button) -> bool:
 	# The world-anchored chip can move while the camera settles. Wait until
 	# the viewport routes the pointer to Train, then send one click there.
 	if not await wait_until(
@@ -105,7 +105,7 @@ func _send_squad(map: WorldMap, squad: Soldier, destination: Vector2i) -> bool:
 	return arrived and squad.member_count() == 5
 
 
-func _stage_barracks(map: WorldMap) -> Vector2i:
+func _stage_barracks(map: WorldMap, hero_offset := Vector2(0, 3)) -> Vector2i:
 	var origin := map.local_to_map(map.to_local(hero().global_position))
 	var barracks := StructurePlacer.load_named("barracks")
 	for dy in range(-6, 0):
@@ -124,7 +124,7 @@ func _stage_barracks(map: WorldMap) -> Vector2i:
 					continue
 				if map.place_structure(barracks, anchor, 1) <= 0:
 					continue
-				hero().global_position = map.to_global(spawn + Vector2(0, 3))
+				hero().global_position = map.to_global(spawn + hero_offset)
 				return start + direction * 4
 	return Vector2i.MAX
 
