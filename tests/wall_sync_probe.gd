@@ -205,17 +205,17 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 			or (expected_hp.has(level) and world.wall_hp(target) != expected_hp[level])
 		):
 			return "incorrect wall state after upgrading to level %d" % level
-	if not await wait_for_round_trip(main) or BuildCosts.balance(inventory) != previous_balance:
-		return "progression did not charge the expected 119 wood and 133 stone"
 	var cap_test_balance := Vector2i(20, 20)
 	if (
-		not await fund_fixture(main, cap_test_balance)
+		not await wait_for_round_trip(main)
+		or BuildCosts.balance(inventory) != previous_balance
+		or not await fund_fixture(main, cap_test_balance)
 		or not requests.place(BuildCosts.WALL_UPGRADE, [target])
 		or not await wait_for_round_trip(main)
 		or world.wall_hp(target) != 52
 		or BuildCosts.balance(inventory) != previous_balance + cap_test_balance
 	):
-		return "max level upgrade altered the gate or charged resources"
+		return "incorrect charges or wall state at level 15"
 	return ""
 
 
