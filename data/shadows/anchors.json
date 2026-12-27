@@ -8,9 +8,15 @@
     "tower_wood": "art/structures/tower_neutral.png"
   },
   "sprites": {
+    "art/structures/barracks_armour_blue.png": {"row": 30},
+    "art/structures/barracks_armour_neutral.png": {"row": 30},
+    "art/structures/barracks_armour_red.png": {"row": 30},
     "art/structures/castle_a_blue.png": {"row": 126},
     "art/structures/castle_a_neutral.png": {"row": 126},
     "art/structures/castle_a_red.png": {"row": 126},
+    "art/structures/castle_armour_blue.png": {"row": 126},
+    "art/structures/castle_armour_neutral.png": {"row": 126},
+    "art/structures/castle_armour_red.png": {"row": 126},
     "art/structures/castle_foundation.png": null,
     "art/structures/mine_cart_sheet.png": {"row": 31, "crop": [576, 0, 48, 32]},
     "art/structures/sawmill_sheet.png": {"row": 31, "crop": [0, 0, 48, 32]},

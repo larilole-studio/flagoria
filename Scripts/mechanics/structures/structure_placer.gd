@@ -69,7 +69,7 @@ func paint_object(cell: Vector2i) -> void:
 	if atlas != _WorldMap.NO_PLANT:
 		var id := placement_at(cell)
 		var kind: String = _placed[id]["name"]
-		var elevated := _art.has_sprite(id) and (_auto.has(cell) or DefenseStats.TYPES.has(kind))
+		var elevated := _art.has_sprite(id) and DefenseStats.TYPES.has(kind)
 		var hidden := kind == "castle" or _production_sprites.has(id) or elevated
 		var alternative := INVISIBLE_COLLISION_TILE if hidden else 0
 		var painted_atlas := TileCatalog.CASTLE_KEEP_SOLID if kind == "castle" else atlas
@@ -208,6 +208,8 @@ func set_upgrade_level(id: int, level: int, hp: int) -> bool:
 		return false
 	if DefenseStats.TYPES.has(kind):
 		_art.set_tower_level(id, level)
+	elif BuildingLevels.has_forge(kind):
+		_art.set_armour_level(id, level)
 	else:
 		_art.set_level_marker(_production_sprites.get(id), level)
 	_placed[id]["upgrade_level"] = level
@@ -413,7 +415,7 @@ func _write(
 	elif is_sawmill:
 		_map.sawmill_production.register_sawmill(id)
 		_production_sprites[id] = SawmillAnim.attach(_map, id, anchor_cell - placed.anchor, turns)
-	if BuildingLevels.supports(structure.name):
+	if is_mine or is_sawmill:
 		_art.attach_production(id, structure.name, owner, _production_sprites[id])
 	if not flags.is_empty():
 		_flags[id] = flags

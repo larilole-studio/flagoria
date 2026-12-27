@@ -2,6 +2,9 @@ class_name BuildingLevels
 extends RefCounted
 ## Upgrade prices and production rates. Saved placements count upgrades from zero.
 
+const FORGE_PRICE := Vector2i(5, 0)
+const FORGE_HALF_HEARTS := 2
+
 const TOWER_COSTS := [Vector2i(10, 8), Vector2i(20, 16)]
 
 const PROFILES := {
@@ -17,12 +20,26 @@ const PROFILES := {
 		"cycle": &"sawmill.cycle_seconds",
 		"output": &"sawmill.wood_per_cycle",
 	},
+	"castle": {"costs": [Vector2i(40, 30)], "forge": true},
+	"barracks": {"costs": [Vector2i(25, 20)], "forge": true},
 	DefenseStats.WOOD: {"costs": TOWER_COSTS},
 }
 
 
 static func supports(kind: String) -> bool:
-	return PROFILES.has(kind) and PROFILES[kind].has("output")
+	return is_producer(kind) or has_forge(kind)
+
+
+static func is_producer(kind: String) -> bool:
+	return PROFILES.get(kind, {}).has("output")
+
+
+static func has_forge(kind: String) -> bool:
+	return PROFILES.get(kind, {}).has("forge")
+
+
+static func can_forge(kind: String, upgrade: int) -> bool:
+	return has_forge(kind) and valid_upgrade(kind, upgrade)
 
 
 static func valid_upgrade(kind: String, upgrade: int) -> bool:

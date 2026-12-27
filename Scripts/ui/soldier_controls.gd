@@ -13,6 +13,7 @@ var _dismissed := false
 @onready var _interaction: Interaction = $"../../World/Interaction"
 @onready var _menu = $"../InGameMenu"
 @onready var _scores: ScoreboardPanel = $"../ScoreboardPanel"
+@onready var _upgrades := $"../ProductionUpgradePopup"
 
 
 func _ready() -> void:
@@ -74,6 +75,7 @@ func _process(_delta: float) -> void:
 	_training.visible = (
 		not offer.is_empty()
 		and not _dismissed
+		and not _upgrades.shows_barracks_at(anchor)
 		and not _menu.is_open()
 		and not HudLayoutVisual.blocks_hud_actions()
 	)
