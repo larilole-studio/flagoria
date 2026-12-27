@@ -82,7 +82,6 @@
 3 _zoom_at tests/ui/test_parchment_map.gd
 1 _on_worlds_back_pressed tests/ui/test_worlds_list_scroll.gd
 1 _on_worlds_pressed tests/ui/test_worlds_list_scroll.gd
-2 _atlas_wall_name tests/wall_sync_probe.gd
 3 _structures tests/wall_sync_probe.gd
 2 _walls tests/wall_sync_probe.gd
 2 _process tests/world/test_chunk_refresh_frames.gd
