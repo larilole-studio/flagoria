@@ -2,6 +2,13 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const CASTLE := Vector2i(24, -50)
 const BARRACKS := Vector2i(19, -59)
+# Stored upgrade level, remaining HP after seven damage, maximum HP, total debit.
+const CASTLE_MILESTONES := {
+	1: [58, 65, Vector2i(40, 30)],
+	5: [78, 85, Vector2i(250, 190)],
+	10: [103, 110, Vector2i(625, 480)],
+	14: [123, 130, Vector2i(1015, 784)],
+}
 
 
 func _test_structure_armour_sync() -> int:
@@ -41,7 +48,10 @@ func _test_structure_armour_sync() -> int:
 
 
 func _upgrade_both(host: Node, joiner: Node, buyer: int) -> bool:
-	var rows := [["castle", buyer, CASTLE, 0, 1], ["barracks", buyer, BARRACKS, 1, 2]]
+	var rows := [
+		["castle", buyer, CASTLE, 0, 1, false, 53],
+		["barracks", buyer, BARRACKS, 1, 2],
+	]
 	for scene in [host, joiner]:
 		var map: TileMap = scene.get_node("World/worldMap")
 		map.apply_map_params(_spawn_params(11, 0.003))
@@ -54,7 +64,7 @@ func _upgrade_both(host: Node, joiner: Node, buyer: int) -> bool:
 		scene.get_node("World").add_child(body)
 	var host_map: TileMap = host.get_node("World/worldMap")
 	var joiner_map: TileMap = joiner.get_node("World/worldMap")
-	var funds := Vector2i(70, 50)
+	var funds := Vector2i(1165, 899)
 	var host_inventory: Inventory = host.get_node("Inventory")
 	var joiner_inventory: Inventory = joiner.get_node("Inventory")
 	host_inventory.set_peer_balance(buyer, funds)
@@ -62,30 +72,59 @@ func _upgrade_both(host: Node, joiner: Node, buyer: int) -> bool:
 	var body := host.get_node("World/%d" % buyer) as CharacterBody2D
 	var host_requests := host.get_node("World/ProductionUpgrades")
 	var joiner_requests := joiner.get_node("World/ProductionUpgrades")
-	for id in [1, 2]:
-		var cell := CASTLE if id == 1 else BARRACKS
-		body.global_position = host_map.to_global(host_map.map_to_local(cell + Vector2i.DOWN))
-		if host_requests.host_forge(id, buyer):
-			return false
-		joiner_requests.upgrade(id)
+	var host_health := host.get_node("World/BuildingHealth") as BuildingHealth
+	var replica_health := joiner.get_node("World/BuildingHealth") as BuildingHealth
+	body.global_position = host_map.to_global(host_map.map_to_local(CASTLE + Vector2i.DOWN))
+	if host_requests.host_forge(1, buyer) or host_health.max_hp(1) != 60:
+		return false
+	for level in range(1, 15):
+		joiner_requests.upgrade(1)
 		if not await wait_until(
 			func() -> bool:
-				return joiner_map.structure_placement_at(cell).get("upgrade_level") == 1,
+				return joiner_map.structure_placement_at(CASTLE).get("upgrade_level") == level,
 			5000
 		):
+			printerr("FAIL castle upgrade did not replicate: level ", level + 1)
 			return false
+		if CASTLE_MILESTONES.has(level):
+			var milestone: Array = CASTLE_MILESTONES[level]
+			var balance: Vector2i = funds - milestone[2]
+			if (
+				host_health.hp(1) != milestone[0]
+				or replica_health.hp(1) != milestone[0]
+				or host_health.max_hp(1) != milestone[1]
+				or replica_health.max_hp(1) != milestone[1]
+				or host_inventory.peer_balance(buyer) != balance
+				or not await wait_until(
+					func() -> bool: return BuildCosts.balance(joiner_inventory) == balance, 5000
+				)
+			):
+				printerr("FAIL castle HP or debit: level ", level + 1)
+				return false
+	var capped: bool = not host_requests.host_upgrade(1, buyer)
+	body.global_position = host_map.to_global(host_map.map_to_local(BARRACKS + Vector2i.DOWN))
+	if host_requests.host_forge(2, buyer):
+		return false
+	joiner_requests.upgrade(2)
+	if not await wait_until(
+		func() -> bool:
+			return joiner_map.structure_placement_at(BARRACKS).get("upgrade_level") == 1,
+		5000
+	):
+		return false
 	var joiner_health := joiner.get_node("World/%d/Health" % buyer) as PlayerHealth
 	joiner_requests.forge(2)
 	return (
-		await wait_until(
+		capped
+		and await wait_until(
 			func() -> bool:
 				return (
 					joiner_health.armour == 2
-					and BuildCosts.balance(joiner_inventory) == Vector2i.ZERO
+					and BuildCosts.balance(joiner_inventory) == Vector2i(120, 95)
 				),
 			5000
 		)
-		and host_inventory.peer_balance(buyer) == Vector2i.ZERO
+		and host_inventory.peer_balance(buyer) == Vector2i(120, 95)
 		and host_map.structures_for_sync(true) == joiner_map.structures_for_sync(true)
 		and joiner_map.get_children().any(_is_armoured_barracks)
 	)

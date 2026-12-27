@@ -5,6 +5,10 @@ extends RefCounted
 const FORGE_PRICE := Vector2i(5, 0)
 const FORGE_HALF_HEARTS := 2
 
+const CASTLE_MAX_LEVEL := 15
+const CASTLE_HP_PER_UPGRADE := 5
+const CASTLE_TIER_SIZE := 5
+
 const TOWER_COSTS := [Vector2i(10, 8), Vector2i(20, 16)]
 
 const PROFILES := {
@@ -20,7 +24,7 @@ const PROFILES := {
 		"cycle": &"sawmill.cycle_seconds",
 		"output": &"sawmill.wood_per_cycle",
 	},
-	"castle": {"costs": [Vector2i(40, 30)], "forge": true},
+	"castle": {"forge": true},
 	"barracks": {"costs": [Vector2i(25, 20)], "forge": true},
 	DefenseStats.WOOD: {"costs": TOWER_COSTS},
 }
@@ -43,11 +47,22 @@ static func can_forge(kind: String, upgrade: int) -> bool:
 
 
 static func valid_upgrade(kind: String, upgrade: int) -> bool:
+	if kind == "castle":
+		return upgrade > 0 and upgrade < CASTLE_MAX_LEVEL
 	return upgrade > 0 and PROFILES.has(kind) and upgrade <= PROFILES[kind]["costs"].size()
 
 
 static func price(kind: String, upgrade: int) -> Vector2i:
-	return PROFILES[kind]["costs"][upgrade - 1] if valid_upgrade(kind, upgrade) else Vector2i.ZERO
+	if not valid_upgrade(kind, upgrade):
+		return Vector2i.ZERO
+	if kind == "castle":
+		return Vector2i(40, 30) + (upgrade - 1) * Vector2i(5, 4)
+	return PROFILES[kind]["costs"][upgrade - 1]
+
+
+static func castle_tier(upgrade: int) -> int:
+	@warning_ignore("integer_division")
+	return 1 + clampi(upgrade, 0, CASTLE_MAX_LEVEL - 1) / CASTLE_TIER_SIZE
 
 
 static func per_minute(kind: String, upgrade: int) -> float:

@@ -15,11 +15,14 @@ func run() -> void:
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var player := hero() as CharacterBody2D
 	var center := WalkCells.cell_at(map, player)
-	var castle := center + Vector2i(4, -2)
+	var citadel := center + Vector2i(4, -2)
+	var keep := citadel + Vector2i(-9, 0)
+	var original := keep + Vector2i(-9, 0)
 	var barracks := center + Vector2i(4, 6)
 	var rows := [
-		["castle", 1, castle + Vector2i(-9, 0), 0, 1, true, 180, null, 1],
-		["castle", 1, castle],
+		["castle", 1, original, 0, 1, true, 60, null, 1],
+		["castle", 1, keep, 0, 2, false, 80, 4],
+		["castle", 1, citadel, 0, 3, false, 105, 9],
 		["barracks", 1, barracks + Vector2i(-9, 0)],
 		["barracks", 1, barracks],
 	]
@@ -31,9 +34,13 @@ func run() -> void:
 	clock.seek_phase("day")
 	await tap_key(KEY_3)
 	if (
-		not await _buy_at(map, player, castle, "Castle")
-		or not await _buy_at(map, player, barracks, "Barracks")
+		not await _buy_at(map, player, keep, "Castle", 6, 2)
+		or not await _buy_at(map, player, citadel, "Castle", 11, 2)
 	):
+		done(false)
+		return
+	await snapshot("citadel-upgrade")
+	if not await _buy_at(map, player, barracks, "Barracks", 2, 1):
 		done(false)
 		return
 	step("forge a shield heart at the upgraded Barracks")
@@ -49,19 +56,21 @@ func run() -> void:
 		if map.get_cell_source_id(1, wall) < 0 or map.get_cell_alternative_tile(1, wall) != 0:
 			_fail("armour upgrade: Barracks wall art is missing")
 			return
-	step("compare level one on the left with level two on the right")
+	step("compare level 1, 6, and 11 castles from left to right")
 	current_scene.get_node("CanvasLayer1").hide()
 	var camera := Camera2D.new()
 	camera.zoom = Vector2(1.05, 1.05)
 	current_scene.add_child(camera)
-	camera.global_position = map.to_global(map.map_to_local(center + Vector2i(0, -1)))
+	camera.global_position = map.to_global(map.map_to_local(keep + Vector2i(0, -2)))
 	camera.make_current()
-	await snapshot("castle-barracks-levels")
+	await snapshot("castle-tiers")
 	done(true)
 
 
-func _buy_at(map: TileMap, player: CharacterBody2D, cell: Vector2i, title: String) -> bool:
-	step("walk to the %s and buy level two" % title)
+func _buy_at(
+	map: TileMap, player: CharacterBody2D, cell: Vector2i, title: String, level: int, actions: int
+) -> bool:
+	step("walk to the %s and buy level %d" % [title, level])
 	var popup: WorldTooltip = current_scene.get_node(POPUP)
 	var button: Button = current_scene.get_node(ACTION)
 	var stand := cell + Vector2i(0, 3)
@@ -79,10 +88,13 @@ func _buy_at(map: TileMap, player: CharacterBody2D, cell: Vector2i, title: Strin
 	if not await wait_until(func() -> bool: return popup.visible and not button.disabled, 3.0):
 		printerr("armour upgrade: no available upgrade for ", title)
 		return false
-	if not Bounds.check(self, popup, 1):
+	if not Bounds.check(self, popup, actions):
 		return false
 	await click(ACTION)
-	if map.structure_placement_at(cell).get("upgrade_level") != 1 or button.text != "Forge armour":
-		printerr("armour upgrade: level two did not unlock the forge at ", title)
+	if map.structure_placement_at(cell).get("upgrade_level") != level - 1:
+		printerr("armour upgrade: ", title, " did not reach level ", level)
 		return false
-	return Bounds.check(self, popup, 1)
+	if title == "Barracks" and button.text != "Forge armour":
+		printerr("armour upgrade: level two did not unlock the Barracks forge")
+		return false
+	return Bounds.check(self, popup, actions)

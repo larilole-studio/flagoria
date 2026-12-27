@@ -209,7 +209,7 @@ func set_upgrade_level(id: int, level: int, hp: int) -> bool:
 	if DefenseStats.TYPES.has(kind):
 		_art.set_tower_level(id, level)
 	elif BuildingLevels.has_forge(kind):
-		_art.set_armour_level(id, level)
+		_art.set_forge_building_level(id, level)
 	else:
 		_art.set_level_marker(_production_sprites.get(id), level)
 	_placed[id]["upgrade_level"] = level
