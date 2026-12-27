@@ -22,7 +22,6 @@ func run() -> void:
 
 func _upgrade_army(map: WorldMap, requests: SoldierRequests, post: Vector2i) -> bool:
 	var popup := current_scene.get_node(PANEL) as WorldTooltip
-	var train := current_scene.get_node(TRAIN) as Button
 	var armour := popup.get_node("Rows/ArmourButton") as Button
 	if not await wait_until(
 		func() -> bool: return armour.is_visible_in_tree() and not armour.disabled, 3.0
@@ -36,13 +35,13 @@ func _upgrade_army(map: WorldMap, requests: SoldierRequests, post: Vector2i) -> 
 		Input.parse_input_event(zoom)
 		await process_frame
 	step("train a recruit while the armour offer is available")
-	if not await _click_action(train) or not await _wait_for_recruit(requests):
+	await click(TRAIN)
+	if not await _wait_for_recruit(requests):
 		return false
 	await snapshot("unarmoured-recruit")
 	step("train four more recruits to form a squad")
 	for i in 4:
-		if not await _click_action(train):
-			return false
+		await click(TRAIN)
 	if not await wait_until(
 		func() -> bool:
 			return requests.soldiers().size() == 1 and requests.soldiers()[0].member_count() == 5,
@@ -55,11 +54,11 @@ func _upgrade_army(map: WorldMap, requests: SoldierRequests, post: Vector2i) -> 
 		return false
 	if not popup.visible:
 		await tap_cell(anchor)
-	return await _buy_and_train(requests, squad, popup, armour, train)
+	return await _buy_and_train(requests, squad, popup, armour)
 
 
 func _buy_and_train(
-	requests: SoldierRequests, squad: Soldier, popup: WorldTooltip, armour: Button, train: Button
+	requests: SoldierRequests, squad: Soldier, popup: WorldTooltip, armour: Button
 ) -> bool:
 	if not await wait_until(
 		func() -> bool: return armour.is_visible_in_tree() and not armour.disabled, 3.0
@@ -85,7 +84,8 @@ func _buy_and_train(
 		return false
 	await snapshot("armoured-squad")
 	step("train a new recruit after the upgrade")
-	if not await _click_action(train) or not await _wait_for_recruit(requests, true):
+	await click(TRAIN)
+	if not await _wait_for_recruit(requests, true):
 		return false
 	await snapshot("armoured-recruit")
 	return await _check_bounds(popup)
