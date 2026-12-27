@@ -11,8 +11,8 @@ var _dismissed := false
 @onready var _requests: SoldierRequests = $"../../World/Soldiers"
 @onready var _map: TileMap = $"../../World/worldMap"
 @onready var _interaction: Interaction = $"../../World/Interaction"
-@onready var _inventory: Inventory = $"../../Inventory"
 @onready var _menu = $"../InGameMenu"
+@onready var _scores: ScoreboardPanel = $"../ScoreboardPanel"
 
 
 func _ready() -> void:
@@ -78,9 +78,10 @@ func _process(_delta: float) -> void:
 		and not HudLayoutVisual.blocks_hud_actions()
 	)
 	if _training.visible:
-		_training.present(offer["cost"], offer["reason"], BuildCosts.balance(_inventory))
+		_training.present(offer["presets"])
 		var canvas := _map.get_global_transform_with_canvas()
-		_training.place_at(canvas * _map.map_to_local(anchor))
+		var avoid := _scores.get_global_rect() if _scores.visible else Rect2()
+		_training.place_at(canvas * _map.map_to_local(anchor), false, avoid)
 
 	var player = _interaction.player
 	var command: SoldierCommand
