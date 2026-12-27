@@ -112,6 +112,7 @@ func _test_wall_health_damage_and_save() -> int:
 		if (
 			StructureSaves.restore(legacy, world) != 1
 			or world.wall_state(cell).get("family") != WallSolver.STONE
+			or world.wall_state(cell).get("level") != 6
 			or world.wall_state(cell).get("owner") != 0
 			or world.wall_hp(cell) != 28
 		):

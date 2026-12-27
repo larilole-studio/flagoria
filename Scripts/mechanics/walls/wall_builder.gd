@@ -14,7 +14,7 @@ const CAP_LAYER_4 := 6
 const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
 ## Alternatives 2–5 lower a rear collar to wall height on cap layers 3–6.
 const FIRST_REAR_CAP_ALT := 2
-const MAX_HP := 14
+const MAX_HP := WallProgression.BASE_HP
 const STONE_HP := 28
 const ABUTMENT_RINGS := ["barracks"]
 const ABUTMENT_STONE := Color("#8e97a3")
@@ -54,19 +54,23 @@ func hp(cell: Vector2i) -> int:
 	## Remaining hits on a free-form wall, or -1 when `cell` is not one.
 	if not _wall_cells.has(cell):
 		return -1
-	return int(_hp.get(cell, _max_hp(cell)))
-
-
-func _max_hp(cell: Vector2i) -> int:
-	return STONE_HP if _wall_cells.get(cell, {}).get("family") == WallSolver.STONE else MAX_HP
+	return int(_hp.get(cell, WallProgression.max_hp(_wall_cells[cell]["level"])))
 
 
 func upgrade(cell: Vector2i) -> bool:
-	if not has_wall(cell) or _max_hp(cell) == STONE_HP:
+	if not has_wall(cell):
 		return false
-	_hp[cell] = hp(cell) + STONE_HP - MAX_HP
-	_wall_cells[cell]["family"] = WallSolver.STONE
-	resolve()
+	var wall: Dictionary = _wall_cells[cell]
+	var level: int = wall["level"]
+	if level >= WallProgression.MAX_LEVEL:
+		return false
+	_hp[cell] = hp(cell) + WallProgression.max_hp(level + 1) - WallProgression.max_hp(level)
+	wall["level"] = level + 1
+	if wall["level"] == WallProgression.STONE_LEVEL:
+		wall["family"] = WallSolver.STONE
+		resolve()
+	else:
+		_paint_free(cell)
 	return true
 
 
@@ -222,10 +226,7 @@ func snapshot() -> Array:
 	var rows: Array = []
 	for cell: Vector2i in _wall_cells:
 		var entry: Dictionary = _wall_cells[cell]
-		var row := [cell, entry["owner"], entry["gate"], hp(cell)]
-		if entry["family"] == WallSolver.STONE:
-			row.append(true)
-		rows.append(row)
+		rows.append([cell, entry["owner"], entry["gate"], hp(cell), entry["level"]])
 	return rows
 
 
@@ -245,32 +246,33 @@ func replace_from_host(rows: Array) -> void:
 	var repaints: Array[Vector2i] = []
 	for cell: Vector2i in keep:
 		var row: Array = keep[cell]
-		var entry := _entry(int(row[1]), row[2] == true)
-		var stone: bool = row.size() == 5 and row[4] == true
-		if stone:
-			entry["family"] = WallSolver.STONE
-		var left := clampi(int(row[3]), 0, STONE_HP if stone else MAX_HP)
-		if has_wall(cell) and hp(cell) != left:
+		var level := WallProgression.snapshot_level(row)
+		var entry := _entry(int(row[1]), row[2] == true, level)
+		var left := clampi(int(row[3]), 0, WallProgression.max_hp(level))
+		var old: Dictionary = _wall_cells.get(cell, {})
+		if old.get("family") != entry["family"] or old.get("gate") != entry["gate"]:
+			changed = true
+		elif old.get("level") != level or hp(cell) != left:
 			repaints.append(cell)
 		_hp[cell] = left
-		if _wall_cells.get(cell) != entry:
-			_wall_cells[cell] = entry
-			changed = true
+		_wall_cells[cell] = entry
 	if changed:
 		resolve()
 	for cell in repaints:
 		_paint_free(cell)
 
 
-static func _entry(owner: int, gate: bool) -> Dictionary:
-	return {"family": WallSolver.PALISADE, "owner": owner, "gate": gate}
+static func _entry(owner: int, gate: bool, level := 1) -> Dictionary:
+	var family := WallSolver.STONE if level >= WallProgression.STONE_LEVEL else WallSolver.PALISADE
+	return {"family": family, "owner": owner, "gate": gate, "level": level}
 
 
 func paint_cell(cell: Vector2i) -> void:
 	## Redraw one free-form wall after a chunk draw. has_wall must be true.
-	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, _display_atlas(cell))
+	var atlas := WallProgression.display_atlas(_display_atlas(cell), _wall_cells[cell]["level"])
+	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas)
 	_paint_caps(cell)
-	WallImpact.refresh(_map, cell, hp(cell), _max_hp(cell))
+	WallImpact.refresh(_map, cell, hp(cell), _wall_cells[cell]["level"])
 	GroundShadows.refresh_at(_map, cell)
 
 
@@ -453,12 +455,13 @@ func _display_atlas(cell: Vector2i) -> Vector2i:
 	## Solved piece in `_pieces`, with crack or chunk overlay when damaged (#35).
 	var base: Vector2i = _pieces[cell]
 	var amount: int = hp(cell)
-	if amount <= 0 or amount >= _max_hp(cell):
+	var maximum := WallProgression.max_hp(_wall_cells[cell]["level"])
+	if amount <= 0 or amount >= maximum:
 		return base
 	var name := atlas_wall_name(base)
 	if not (name.ends_with("_H") or name.ends_with("_V")):
 		return base
-	var critical_horizontal := amount <= _max_hp(cell) * 0.30 and name.ends_with("_H")
+	var critical_horizontal := amount <= maximum * 0.30 and name.ends_with("_H")
 	var dmg := name + ("_DMG_CHUNK" if critical_horizontal else "_DMG_CRACK")
 	if not TileCatalog.TILES.has(dmg):
 		return base
@@ -478,10 +481,6 @@ func _tile_blocks(atlas: Vector2i) -> bool:
 static func is_structure_wall(atlas: Vector2i) -> bool:
 	var name := atlas_wall_name(atlas)
 	return name.begins_with("WALL_") or name.begins_with("PALISADE_")
-
-
-static func _atlas_wall_name(atlas: Vector2i) -> String:
-	return atlas_wall_name(atlas)
 
 
 static func atlas_wall_name(atlas: Vector2i) -> String:

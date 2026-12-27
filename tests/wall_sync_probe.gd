@@ -160,11 +160,12 @@ func _stage_wall_upgrade_save(main: Node, world: TileMap, save: String) -> Strin
 	if walls.is_empty():
 		return ""
 	var target: Vector2i = walls[0]
-	if world.wall_hp(target) == 14:
+	var level: int = world.wall_state(target)["level"]
+	if level == 1 and world.wall_hp(target) == 14:
 		var requests: StructureRequests = main.get_node("World/StructureRequests")
 		if not requests.host_damage_wall(target):
 			return "could not damage the wooden wall"
-	elif world.wall_hp(target) == 27:
+	elif level == 15:
 		main.save_name = save.get_file().get_basename()
 		var menu: Node = main.get_node("CanvasLayer1/InGameMenu")
 		var result: Dictionary = menu.save_world()
@@ -191,21 +192,30 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 		or inventory.count_of(Inventory.STONE) != 0
 	):
 		return "unaffordable upgrade did not preserve the damaged wall and stone"
-	await fund_fixture(main, Vector2i(0, 4))
+	var previous_balance := BuildCosts.balance(inventory)
+	if not await fund_fixture(main, Vector2i(119, 133)):
+		return "could not fund wall progression"
+	var expected_hp := {5: 24, 6: 27, 10: 38, 11: 41, 15: 52}
+	for level in range(2, 16):
+		if (
+			not requests.place(BuildCosts.WALL_UPGRADE, [target])
+			or not await wait_for_state(
+				func() -> bool: return world.wall_state(target).get("level") == level, 5000
+			)
+			or (expected_hp.has(level) and world.wall_hp(target) != expected_hp[level])
+		):
+			return "incorrect wall state after upgrading to level %d" % level
+	var cap_test_balance := Vector2i(20, 20)
 	if (
-		not requests.place(BuildCosts.WALL_UPGRADE, [target])
-		or not await wait_for_state(
-			func() -> bool:
-				return world.wall_hp(target) == 27 and inventory.count_of(Inventory.STONE) == 0,
-			5000
-		)
+		not await wait_for_round_trip(main)
+		or BuildCosts.balance(inventory) != previous_balance
+		or not await fund_fixture(main, cap_test_balance)
+		or not requests.place(BuildCosts.WALL_UPGRADE, [target])
+		or not await wait_for_round_trip(main)
+		or world.wall_hp(target) != 52
+		or BuildCosts.balance(inventory) != previous_balance + cap_test_balance
 	):
-		return "the host did not upgrade and charge the wall"
-	await fund_fixture(main, Vector2i(0, 4))
-	if not requests.place(BuildCosts.WALL_UPGRADE, [target]) or not await wait_for_round_trip(main):
-		return "could not send a repeat upgrade request"
-	if world.wall_hp(target) != 27 or inventory.count_of(Inventory.STONE) != 4:
-		return "repeat upgrade altered the wall or charged stone"
+		return "incorrect charges or wall state at level 15"
 	return ""
 
 
@@ -471,10 +481,11 @@ func _write(main, world, me: Node2D) -> void:
 				[
 					cell.x,
 					cell.y,
-					WallBuilder._atlas_wall_name(world._walls.piece(cell)),
+					WallBuilder.atlas_wall_name(world._walls.piece(cell)),
 					",".join(caps),
 					world.wall_state(cell).get("owner", 0),
-					world.wall_hp(cell)
+					world.wall_hp(cell),
+					world.wall_state(cell).get("level", 0)
 				]
 			)
 		var auto_cells: Array = world._structures.auto_cells().keys()
@@ -483,7 +494,7 @@ func _write(main, world, me: Node2D) -> void:
 		)
 		for cell: Vector2i in auto_cells:
 			autos.append(
-				[cell.x, cell.y, WallBuilder._atlas_wall_name(world._structures.object_at(cell))]
+				[cell.x, cell.y, WallBuilder.atlas_wall_name(world._structures.object_at(cell))]
 			)
 		var node = main.get_node("World/Cities")
 		var ids: Array = node.cities.keys()

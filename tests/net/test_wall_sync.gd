@@ -59,12 +59,12 @@ func _run_wall_upgrade(session: Dictionary) -> bool:
 		func() -> bool:
 			return (
 				read.call(0).get("saved_upgrade", false)
-				and _stone_wall(read.call(0))
+				and _ironbound_gate(read.call(0))
 				and _same_built(read.call(1), read.call(0))
 			),
 		25000
 	):
-		printerr("FAIL wall upgrade: host or owner did not confirm the saved stone wall")
+		printerr("FAIL wall upgrade: host or owner did not confirm the saved Ironbound gate")
 		return false
 	launch.call(["--mode=watch"])
 	if not await wait_until(func() -> bool: return _same_built(read.call(2), read.call(0)), 15000):
@@ -77,16 +77,19 @@ func _run_wall_upgrade(session: Dictionary) -> bool:
 		return false
 	original_host["pid"] = -1
 	launch.call(host_args + ["--reload"])
-	if not await wait_until(func() -> bool: return _stone_wall(read.call(3)), 15000):
-		printerr("FAIL wall upgrade: reload lost the stone wall or its HP")
+	if not await wait_until(func() -> bool: return _ironbound_gate(read.call(3)), 15000):
+		printerr("FAIL wall upgrade: reload lost the Ironbound gate, level or HP")
 		return false
 	return true
 
 
-func _stone_wall(data: Dictionary) -> bool:
+func _ironbound_gate(data: Dictionary) -> bool:
 	var walls: Array = data.get("walls", [])
 	return (
-		walls.size() == 1 and str(walls[0][2]).begins_with("WALL_GATE_") and int(walls[0][5]) == 27
+		walls.size() == 1
+		and str(walls[0][2]).begins_with("WALL_GATE_")
+		and int(walls[0][5]) == 52
+		and int(walls[0][6]) == 15
 	)
 
 

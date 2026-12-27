@@ -42,12 +42,12 @@ func _gate_tool_active() -> bool:
 	)
 
 
-func targets_wall_gate(pos: Vector2, wood_only := false) -> bool:
+func targets_wall_gate(pos: Vector2) -> bool:
 	return (
 		_gate_tool_active()
 		and is_instance_valid(interaction.player)
 		and not interaction.touch_on_hud(pos)
-		and _can_toggle_wall_gate(_gate_cell_at(pos), wood_only)
+		and _can_toggle_wall_gate(_gate_cell_at(pos))
 	)
 
 
@@ -65,7 +65,7 @@ func _gate_touch(event: InputEventScreenTouch) -> void:
 			return
 		_inspect_wall = interaction.mode == Interaction.Mode.COMBAT and not event.double_tap
 		wall_inspected.emit(Vector2i.MAX)
-		if targets_wall_gate(event.position, _inspect_wall):
+		if targets_wall_gate(event.position):
 			_gate_finger = event.index
 			_gate_press = event.position
 			_gate_cell = _gate_cell_at(event.position)
@@ -86,13 +86,11 @@ func _gate_touch(event: InputEventScreenTouch) -> void:
 			get_viewport().set_input_as_handled()
 
 
-func _can_toggle_wall_gate(cell: Vector2i, wood_only := false) -> bool:
-	var state: Dictionary = map.wall_state(cell)
+func _can_toggle_wall_gate(cell: Vector2i) -> bool:
 	return (
 		interaction.in_reach(cell)
 		and not Interaction.player_dead(interaction.player)
-		and state.get("owner") == multiplayer.get_unique_id()
-		and (not wood_only or state.get("family") == WallSolver.PALISADE)
+		and map.wall_state(cell).get("owner") == multiplayer.get_unique_id()
 	)
 
 
@@ -329,17 +327,19 @@ func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int) -> String:
 		return reach_refusal
 	var local := peer_id == multiplayer.get_unique_id()
 	var balance := BuildCosts.balance(inventory) if local else inventory.peer_balance(peer_id)
-	var refusal := BuildCosts.wall_upgrade_refusal(map.wall_state(cell), peer_id, balance)
+	var state := map.wall_state(cell)
+	var refusal := BuildCosts.wall_upgrade_refusal(state, peer_id, balance)
 	if not refusal.is_empty():
 		return refusal
-	if local and not BuildCosts.charge(inventory, BuildCosts.WALL_UPGRADE_PRICE):
-		return BuildCosts.NOT_ENOUGH_STONE
+	var price := BuildCosts.wall_upgrade_price(state["level"])
+	if local and not BuildCosts.charge(inventory, price):
+		return BuildCosts.SPEND_FAILED
 	if not map.upgrade_wall_cell(cell):
 		if local:
-			BuildCosts.credit(inventory, BuildCosts.WALL_UPGRADE_PRICE)
+			BuildCosts.credit(inventory, price)
 		return BuildCosts.NOT_PLACED
 	if not local:
-		interaction.issue_charge(peer_id, BuildCosts.WALL_UPGRADE_PRICE)
+		interaction.issue_charge(peer_id, price)
 	_publish()
 	return ""
 
