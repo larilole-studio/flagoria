@@ -428,7 +428,7 @@ func _receive_training_refund(cost: Vector2i) -> void:
 		BuildCosts.credit(inventory, cost)
 
 
-func training_offer() -> Dictionary:
+func training_offer(select_nearby := true) -> Dictionary:
 	## Read the local training offer and pin its barracks while in range.
 	var peer := multiplayer.get_unique_id()
 	var map := _map()
@@ -436,7 +436,11 @@ func training_offer() -> Dictionary:
 	if map == null or body == null or Interaction.player_dead(body):
 		_proximity.pinned_id = 0
 		return {}
-	var entry := _proximity.select(map, peer, body.global_position)
+	var entry := (
+		_proximity.select(map, peer, body.global_position)
+		if select_nearby
+		else _proximity.current(map, peer)
+	)
 	if entry.is_empty():
 		return {}
 	var anchor: Vector2i = entry["anchor"]
@@ -447,18 +451,13 @@ func training_offer() -> Dictionary:
 	var presets: Array[Dictionary] = []
 	for quantity in TRAIN_QUANTITIES:
 		presets.append(_training_preset(quantity, unit_cost * quantity, slots, distance, inventory))
+	var armour := _training_preset(1, SoldierStats.ARMOUR_COST, 1, distance, inventory)
 	return {
 		"anchor": anchor,
 		"presets": presets,
-		"armour_reason": _armour_reason(peer, distance),
-		"armour_missing": _armour_shortage(inventory),
+		"armour_reason": "Armour upgraded" if peer in armoured_owners else armour["reason"],
+		"armour_missing": armour["missing"].y,
 	}
-
-
-static func _armour_shortage(inventory: Inventory) -> int:
-	if inventory == null:
-		return 0
-	return maxi(0, SoldierStats.ARMOUR_COST.y - BuildCosts.balance(inventory).y)
 
 
 static func _training_preset(
@@ -481,18 +480,6 @@ static func _training_preset(
 	return {"quantity": quantity, "cost": cost, "reason": reason, "missing": missing}
 
 
-func _armour_reason(peer: int, distance: float) -> String:
-	if peer in armoured_owners:
-		return "Armour upgraded"
-	var inventory := get_node_or_null("../../Inventory") as Inventory
-	if inventory == null:
-		return "unavailable"
-	var shortage := BuildCosts.shortage(BuildCosts.balance(inventory), SoldierStats.ARMOUR_COST)
-	if not shortage.is_empty():
-		return shortage
-	return "" if distance <= BarracksProximity.OPEN else "step closer"
-
-
 func _owner_order(peer_id: int) -> String:
 	for child in get_children():
 		if child is Soldier and child.is_owned_alive(peer_id) and child.order != "follow":
@@ -501,22 +488,10 @@ func _owner_order(peer_id: int) -> String:
 
 
 func train_at_current_barracks(quantity: int) -> void:
-	if quantity not in TRAIN_QUANTITIES:
+	var offer := training_offer(false)
+	if offer.is_empty():
 		return
-	var peer := multiplayer.get_unique_id()
-	var map := _map()
-	var body := get_parent().get_node_or_null(str(peer)) as Node2D
-	if map == null or body == null or Interaction.player_dead(body):
-		return
-	var entry := _proximity.current(map, peer)
-	if entry.is_empty():
-		return
-	var anchor: Vector2i = entry["anchor"]
-	var distance := _proximity.distance(map, entry, body.global_position)
-	var slots := _slots_available(peer, anchor)
-	var inventory := get_node_or_null("../../Inventory") as Inventory
-	var preset := _training_preset(
-		quantity, _training_cost() * quantity, slots, distance, inventory
-	)
-	if preset["reason"].is_empty():
-		train(anchor, quantity)
+	for preset: Dictionary in offer["presets"]:
+		if preset["quantity"] == quantity and preset["reason"].is_empty():
+			train(offer["anchor"], quantity)
+			return
