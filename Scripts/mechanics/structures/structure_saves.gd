@@ -101,7 +101,7 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 		order += 1
 	for row: Array in map.free_wall_cells(true):
 		var level: int = row[4]
-		var material := STONE_WALL if level >= WallBuilder.STONE_LEVEL else PALISADE
+		var material := STONE_WALL if level >= WallProgression.STONE_LEVEL else PALISADE
 		var entry := {"wall": material}
 		if level > 1:
 			entry["level"] = level
@@ -109,7 +109,7 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 			entry["owner"] = row[1]
 		if row[2]:
 			entry["gate"] = true
-		if row[3] < WallBuilder.max_hp_for_level(level):
+		if row[3] < WallProgression.max_hp(level):
 			entry["hp"] = row[3]
 		_put(out, row[0], entry)
 	return out
@@ -179,12 +179,14 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			elif (
 				entry.get("wall") in [PALISADE, STONE_WALL] and WorldCellQueries.on_land(map, cell)
 			):
-				var legacy_level := WallBuilder.STONE_LEVEL if entry["wall"] == STONE_WALL else 1
+				var legacy_level := (
+					WallProgression.STONE_LEVEL if entry["wall"] == STONE_WALL else 1
+				)
 				var raw_level: Variant = entry.get("level", legacy_level)
 				var level := legacy_level
 				if raw_level is int or raw_level is float:
-					level = clampi(int(raw_level), 1, WallBuilder.MAX_LEVEL)
-				var maximum := WallBuilder.max_hp_for_level(level)
+					level = clampi(int(raw_level), 1, WallProgression.MAX_LEVEL)
+				var maximum := WallProgression.max_hp(level)
 				walls.append(
 					[
 						cell,

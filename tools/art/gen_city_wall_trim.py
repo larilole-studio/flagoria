@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Generate the two team trim textures from the stone wall atlas."""
 
-import re
-
 from PIL import Image
 
-from gen_stone_wall_tiles import ARMS, ATLAS, CATALOG, COLORS, FORTRESS
+from gen_stone_wall_tiles import ARMS, ATLAS, COLORS, FORTRESS, ROOT
+from generate_shadows import tile_coordinates
 
 TEAMS = {
     "blue": ("#3b6fe0", "#26439a"),
@@ -49,10 +48,10 @@ def main():
         atlas = source.convert("RGBA")
     for team, colors in TEAMS.items():
         sheet = Image.new("RGBA", atlas.size)
-        for name, col, row in re.findall(r"const (\w+) := Vector2i\((\d+), (\d+)\)", CATALOG.read_text()):
+        for name, (col, row) in tile_coordinates(ROOT).items():
             if not name.startswith(("WALL_", "ARCHER_POST_STONE_")):
                 continue
-            x, y = 16 * int(col), 16 * int(row)
+            x, y = 16 * col, 16 * row
             source = atlas.crop((x, y, x + 16, y + 16))
             sheet.paste(trim(source, name, colors), (x, y))
         sheet.save(ATLAS.with_name(f"city_wall_trim_{team}.png"), optimize=True)

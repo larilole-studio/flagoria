@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Redraw the stone and moss walls in the game atlas. Requires Pillow."""
 
-import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from generate_shadows import tile_coordinates
+
 ROOT = Path(__file__).resolve().parents[2]
 ATLAS = ROOT / "art/flagoria/flagoria_tiles_v4.png"
-CATALOG = ROOT / "Scripts/world/tile_catalog.gd"
 COLORS = {
     "outline": "#2a2238",
     "shadow": "#3d3a5c",
@@ -246,7 +246,7 @@ def archer_post(axis):
 def main():
     with Image.open(ATLAS) as source:
         atlas = source.convert("RGBA")
-    for name, x, y in re.findall(r"const (\w+) := Vector2i\((\d+), (\d+)\)", CATALOG.read_text()):
+    for name, (x, y) in tile_coordinates(ROOT).items():
         if name.startswith("WALL_BANDED_"):
             image = banded_wall(name.removeprefix("WALL_BANDED_"))
         elif name.startswith("WALL_FORTRESS_"):
@@ -259,7 +259,7 @@ def main():
             image = archer_post(name[-1])
         else:
             continue
-        atlas.paste(image, (16 * int(x), 16 * int(y)))
+        atlas.paste(image, (16 * x, 16 * y))
     atlas.save(ATLAS, optimize=True)
 
 

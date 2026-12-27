@@ -8,6 +8,7 @@ Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/build_tool_row.gd
 Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/mechanics/walls/wall_builder.gd
+Source: Scripts/mechanics/walls/wall_progression.gd
 Source: Scripts/mechanics/structures/structure_saves.gd
 
 Choose **Wall** in Buildings to place level 1 wooden segments. Tap an owned wall

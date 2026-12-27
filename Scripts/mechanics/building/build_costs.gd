@@ -103,7 +103,7 @@ static func wall_upgrade_refusal(state: Dictionary, peer_id: int, balance: Vecto
 	if state.get("owner") != peer_id:
 		return "wall belongs to another player"
 	var level: int = state["level"]
-	if level >= WallBuilder.MAX_LEVEL:
+	if level >= WallProgression.MAX_LEVEL:
 		return "wall is at maximum level"
 	return shortage(balance, wall_upgrade_price(level))
 

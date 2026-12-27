@@ -44,7 +44,7 @@ static func show_hit(map: TileMap, cell: Vector2i, damage: int, left: int) -> vo
 
 
 static func refresh(map: TileMap, cell: Vector2i, left: int, level: int) -> void:
-	var maximum := WallBuilder.max_hp_for_level(level)
+	var maximum := WallProgression.max_hp(level)
 	var impact := _at(map, cell)
 	if impact == null and left > 0 and left <= maximum * 0.30:
 		impact = _ensure(map, cell)
@@ -92,9 +92,9 @@ static func _ensure(map: TileMap, cell: Vector2i) -> WallImpact:
 
 
 func _update_wall(left: int, level: int) -> void:
-	var maximum := WallBuilder.max_hp_for_level(level)
+	var maximum := WallProgression.max_hp(level)
 	_ratio = float(left) / maximum
-	_stone = level >= WallBuilder.STONE_LEVEL
+	_stone = level >= WallProgression.STONE_LEVEL
 	if left <= 0 or left == maximum:
 		bar_alpha = 0.0
 	queue_redraw()

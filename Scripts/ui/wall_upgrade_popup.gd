@@ -63,7 +63,7 @@ func _process(_delta: float) -> void:
 		_select(Vector2i.MAX)
 		return
 	var level: int = state["level"]
-	var can_upgrade := level < WallBuilder.MAX_LEVEL
+	var can_upgrade := level < WallProgression.MAX_LEVEL
 	_level_label.text = "%s Lv %d" % ["Gate" if state["gate"] else "Wall", level]
 	if not can_upgrade:
 		_level_label.text += " (max)"

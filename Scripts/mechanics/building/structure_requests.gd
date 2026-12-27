@@ -87,11 +87,10 @@ func _gate_touch(event: InputEventScreenTouch) -> void:
 
 
 func _can_toggle_wall_gate(cell: Vector2i) -> bool:
-	var state: Dictionary = map.wall_state(cell)
 	return (
 		interaction.in_reach(cell)
 		and not Interaction.player_dead(interaction.player)
-		and state.get("owner") == multiplayer.get_unique_id()
+		and map.wall_state(cell).get("owner") == multiplayer.get_unique_id()
 	)
 
 

@@ -481,7 +481,7 @@ func _write(main, world, me: Node2D) -> void:
 				[
 					cell.x,
 					cell.y,
-					WallBuilder._atlas_wall_name(world._walls.piece(cell)),
+					WallBuilder.atlas_wall_name(world._walls.piece(cell)),
 					",".join(caps),
 					world.wall_state(cell).get("owner", 0),
 					world.wall_hp(cell),
@@ -494,7 +494,7 @@ func _write(main, world, me: Node2D) -> void:
 		)
 		for cell: Vector2i in auto_cells:
 			autos.append(
-				[cell.x, cell.y, WallBuilder._atlas_wall_name(world._structures.object_at(cell))]
+				[cell.x, cell.y, WallBuilder.atlas_wall_name(world._structures.object_at(cell))]
 			)
 		var node = main.get_node("World/Cities")
 		var ids: Array = node.cities.keys()

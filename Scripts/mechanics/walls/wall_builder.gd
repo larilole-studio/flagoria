@@ -14,10 +14,8 @@ const CAP_LAYER_4 := 6
 const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
 ## Alternatives 2–5 lower a rear collar to wall height on cap layers 3–6.
 const FIRST_REAR_CAP_ALT := 2
-const MAX_HP := 14
+const MAX_HP := WallProgression.BASE_HP
 const STONE_HP := 28
-const STONE_LEVEL := 6
-const MAX_LEVEL := 15
 const ABUTMENT_RINGS := ["barracks"]
 const ABUTMENT_STONE := Color("#8e97a3")
 const ABUTMENT_LIGHT := Color("#c9cfd6")
@@ -56,15 +54,7 @@ func hp(cell: Vector2i) -> int:
 	## Remaining hits on a free-form wall, or -1 when `cell` is not one.
 	if not _wall_cells.has(cell):
 		return -1
-	return int(_hp.get(cell, _max_hp(cell)))
-
-
-static func max_hp_for_level(level: int) -> int:
-	return MAX_HP + roundi((level - 1) * 2.8)
-
-
-func _max_hp(cell: Vector2i) -> int:
-	return max_hp_for_level(_wall_cells[cell]["level"])
+	return int(_hp.get(cell, WallProgression.max_hp(_wall_cells[cell]["level"])))
 
 
 func upgrade(cell: Vector2i) -> bool:
@@ -72,11 +62,11 @@ func upgrade(cell: Vector2i) -> bool:
 		return false
 	var wall: Dictionary = _wall_cells[cell]
 	var level: int = wall["level"]
-	if level >= MAX_LEVEL:
+	if level >= WallProgression.MAX_LEVEL:
 		return false
-	_hp[cell] = hp(cell) + max_hp_for_level(level + 1) - max_hp_for_level(level)
+	_hp[cell] = hp(cell) + WallProgression.max_hp(level + 1) - WallProgression.max_hp(level)
 	wall["level"] = level + 1
-	if wall["level"] == STONE_LEVEL:
+	if wall["level"] == WallProgression.STONE_LEVEL:
 		wall["family"] = WallSolver.STONE
 		resolve()
 	else:
@@ -256,14 +246,9 @@ func replace_from_host(rows: Array) -> void:
 	var repaints: Array[Vector2i] = []
 	for cell: Vector2i in keep:
 		var row: Array = keep[cell]
-		var level := 1
-		if row.size() == 5:
-			if row[4] is int:
-				level = clampi(row[4], 1, MAX_LEVEL)
-			elif row[4] == true:
-				level = STONE_LEVEL
+		var level := WallProgression.snapshot_level(row)
 		var entry := _entry(int(row[1]), row[2] == true, level)
-		var left := clampi(int(row[3]), 0, max_hp_for_level(level))
+		var left := clampi(int(row[3]), 0, WallProgression.max_hp(level))
 		var old: Dictionary = _wall_cells.get(cell, {})
 		if old.get("family") != entry["family"] or old.get("gate") != entry["gate"]:
 			changed = true
@@ -278,13 +263,13 @@ func replace_from_host(rows: Array) -> void:
 
 
 static func _entry(owner: int, gate: bool, level := 1) -> Dictionary:
-	var family := WallSolver.STONE if level >= STONE_LEVEL else WallSolver.PALISADE
+	var family := WallSolver.STONE if level >= WallProgression.STONE_LEVEL else WallSolver.PALISADE
 	return {"family": family, "owner": owner, "gate": gate, "level": level}
 
 
 func paint_cell(cell: Vector2i) -> void:
 	## Redraw one free-form wall after a chunk draw. has_wall must be true.
-	var atlas := TileCatalog.wall_level_atlas(_display_atlas(cell), _wall_cells[cell]["level"])
+	var atlas := WallProgression.display_atlas(_display_atlas(cell), _wall_cells[cell]["level"])
 	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas)
 	_paint_caps(cell)
 	WallImpact.refresh(_map, cell, hp(cell), _wall_cells[cell]["level"])
@@ -470,12 +455,13 @@ func _display_atlas(cell: Vector2i) -> Vector2i:
 	## Solved piece in `_pieces`, with crack or chunk overlay when damaged (#35).
 	var base: Vector2i = _pieces[cell]
 	var amount: int = hp(cell)
-	if amount <= 0 or amount >= _max_hp(cell):
+	var maximum := WallProgression.max_hp(_wall_cells[cell]["level"])
+	if amount <= 0 or amount >= maximum:
 		return base
 	var name := atlas_wall_name(base)
 	if not (name.ends_with("_H") or name.ends_with("_V")):
 		return base
-	var critical_horizontal := amount <= _max_hp(cell) * 0.30 and name.ends_with("_H")
+	var critical_horizontal := amount <= maximum * 0.30 and name.ends_with("_H")
 	var dmg := name + ("_DMG_CHUNK" if critical_horizontal else "_DMG_CRACK")
 	if not TileCatalog.TILES.has(dmg):
 		return base
@@ -495,10 +481,6 @@ func _tile_blocks(atlas: Vector2i) -> bool:
 static func is_structure_wall(atlas: Vector2i) -> bool:
 	var name := atlas_wall_name(atlas)
 	return name.begins_with("WALL_") or name.begins_with("PALISADE_")
-
-
-static func _atlas_wall_name(atlas: Vector2i) -> String:
-	return atlas_wall_name(atlas)
 
 
 static func atlas_wall_name(atlas: Vector2i) -> String:
