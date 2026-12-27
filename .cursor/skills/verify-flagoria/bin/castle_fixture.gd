@@ -32,7 +32,6 @@ static func stage_squad(map: TileMap, soldiers: SoldierRequests) -> bool:
 					"owner": 1,
 					"order": "hold",
 					"members": [home, home, home, home, home],
-					"hp": 20,
 				}
 			)
 		)
