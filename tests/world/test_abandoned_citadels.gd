@@ -34,8 +34,11 @@ func _exercise_claim(scene: Node, map: TileMap, site: Dictionary) -> String:
 	cities.rebuild()
 	if not breached or _encloses(cities, tower_id, castle_gate):
 		return "a breached ring still closed the courtyard"
-	if not map.place_wall_cells(removed) or not map.upgrade_wall_cell(broken):
+	if not map.place_wall_cells(removed):
 		return "fixture did not rebuild the breached cell"
+	for _level in range(1, 6):
+		if not map.upgrade_wall_cell(broken):
+			return "fixture did not rebuild the stone wall"
 	var capture := scene.get_node("World/TowerCapture") as TowerCapture
 	var stand := map.to_global(map.map_to_local(castle_gate))
 	var defending := add_combat_actor(scene, stand)

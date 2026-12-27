@@ -19,14 +19,29 @@ func run() -> void:
 	if wood == NO_SITE or not await _breach(wood, "wood", 14, [11, 8, 5, 2, -1], 2):
 		done(false)
 		return
-	var stone := _place_line()
-	if stone == NO_SITE or not _map.upgrade_wall_cell(stone):
+	var stone := _place_line(6)
+	if (
+		stone == NO_SITE
+		or not await _breach(stone, "stone", 28, [25, 22, 19, 16, 13, 10, 7, 4, 1, -1], 7)
+	):
 		done(false)
 		return
-	done(await _breach(stone, "stone", 28, [25, 22, 19, 16, 13, 10, 7, 4, 1, -1], 7))
+	var ironbound := _place_line(11)
+	done(
+		(
+			ironbound != NO_SITE
+			and await _breach(
+				ironbound,
+				"ironbound",
+				42,
+				[39, 36, 33, 30, 27, 24, 21, 18, 15, 12, 9, 6, 3, -1],
+				12
+			)
+		)
+	)
 
 
-func _place_line() -> Vector2i:
+func _place_line(level := 1) -> Vector2i:
 	var here := Walk.cell_at(_map, hero())
 	for offset in range(2, 12):
 		for dy in [-offset, offset]:
@@ -40,6 +55,10 @@ func _place_line() -> Vector2i:
 			):
 				continue
 			if _map.place_wall_cells(line, 1):
+				for segment in line:
+					for _step in range(1, level):
+						if not _map.upgrade_wall_cell(segment):
+							return NO_SITE
 				return cell
 	printerr("wall_health: no clear wall line within walking distance")
 	return NO_SITE

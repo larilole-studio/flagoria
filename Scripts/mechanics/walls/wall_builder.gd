@@ -16,6 +16,8 @@ const CAP_LAYERS: Array[int] = [3, 4, 5, 6]
 const FIRST_REAR_CAP_ALT := 2
 const MAX_HP := 14
 const STONE_HP := 28
+const STONE_LEVEL := 6
+const MAX_LEVEL := 15
 const ABUTMENT_RINGS := ["barracks"]
 const ABUTMENT_STONE := Color("#8e97a3")
 const ABUTMENT_LIGHT := Color("#c9cfd6")
@@ -57,16 +59,28 @@ func hp(cell: Vector2i) -> int:
 	return int(_hp.get(cell, _max_hp(cell)))
 
 
+static func max_hp_for_level(level: int) -> int:
+	return MAX_HP + roundi((level - 1) * 2.8)
+
+
 func _max_hp(cell: Vector2i) -> int:
-	return STONE_HP if _wall_cells.get(cell, {}).get("family") == WallSolver.STONE else MAX_HP
+	return max_hp_for_level(_wall_cells[cell]["level"])
 
 
 func upgrade(cell: Vector2i) -> bool:
-	if not has_wall(cell) or _max_hp(cell) == STONE_HP:
+	if not has_wall(cell):
 		return false
-	_hp[cell] = hp(cell) + STONE_HP - MAX_HP
-	_wall_cells[cell]["family"] = WallSolver.STONE
-	resolve()
+	var wall: Dictionary = _wall_cells[cell]
+	var level: int = wall["level"]
+	if level >= MAX_LEVEL:
+		return false
+	_hp[cell] = hp(cell) + max_hp_for_level(level + 1) - max_hp_for_level(level)
+	wall["level"] = level + 1
+	if wall["level"] == STONE_LEVEL:
+		wall["family"] = WallSolver.STONE
+		resolve()
+	else:
+		_paint_free(cell)
 	return true
 
 
@@ -222,10 +236,7 @@ func snapshot() -> Array:
 	var rows: Array = []
 	for cell: Vector2i in _wall_cells:
 		var entry: Dictionary = _wall_cells[cell]
-		var row := [cell, entry["owner"], entry["gate"], hp(cell)]
-		if entry["family"] == WallSolver.STONE:
-			row.append(true)
-		rows.append(row)
+		rows.append([cell, entry["owner"], entry["gate"], hp(cell), entry["level"]])
 	return rows
 
 
@@ -245,32 +256,38 @@ func replace_from_host(rows: Array) -> void:
 	var repaints: Array[Vector2i] = []
 	for cell: Vector2i in keep:
 		var row: Array = keep[cell]
-		var entry := _entry(int(row[1]), row[2] == true)
-		var stone: bool = row.size() == 5 and row[4] == true
-		if stone:
-			entry["family"] = WallSolver.STONE
-		var left := clampi(int(row[3]), 0, STONE_HP if stone else MAX_HP)
-		if has_wall(cell) and hp(cell) != left:
+		var level := 1
+		if row.size() == 5:
+			if row[4] is int:
+				level = clampi(row[4], 1, MAX_LEVEL)
+			elif row[4] == true:
+				level = STONE_LEVEL
+		var entry := _entry(int(row[1]), row[2] == true, level)
+		var left := clampi(int(row[3]), 0, max_hp_for_level(level))
+		var old: Dictionary = _wall_cells.get(cell, {})
+		if old.get("family") != entry["family"] or old.get("gate") != entry["gate"]:
+			changed = true
+		elif old.get("level") != level or hp(cell) != left:
 			repaints.append(cell)
 		_hp[cell] = left
-		if _wall_cells.get(cell) != entry:
-			_wall_cells[cell] = entry
-			changed = true
+		_wall_cells[cell] = entry
 	if changed:
 		resolve()
 	for cell in repaints:
 		_paint_free(cell)
 
 
-static func _entry(owner: int, gate: bool) -> Dictionary:
-	return {"family": WallSolver.PALISADE, "owner": owner, "gate": gate}
+static func _entry(owner: int, gate: bool, level := 1) -> Dictionary:
+	var family := WallSolver.STONE if level >= STONE_LEVEL else WallSolver.PALISADE
+	return {"family": family, "owner": owner, "gate": gate, "level": level}
 
 
 func paint_cell(cell: Vector2i) -> void:
 	## Redraw one free-form wall after a chunk draw. has_wall must be true.
-	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, _display_atlas(cell))
+	var atlas := TileCatalog.wall_level_atlas(_display_atlas(cell), _wall_cells[cell]["level"])
+	_map.set_cell(1, cell, TileCatalog.SOURCE_ID, atlas)
 	_paint_caps(cell)
-	WallImpact.refresh(_map, cell, hp(cell), _max_hp(cell))
+	WallImpact.refresh(_map, cell, hp(cell), _wall_cells[cell]["level"])
 	GroundShadows.refresh_at(_map, cell)
 
 

@@ -3,92 +3,94 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
-const BUILDINGS := "CanvasLayer1/BuildingsButton"
+const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
 const WALL_ACTION := "CanvasLayer1/WallAction"
 const POPUP := "CanvasLayer1/WallUpgrade"
-const UPGRADE := POPUP + "/Rows/Upgrade"
-const DIRECTIONS := [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]
+const RUN_LENGTH := 9
+
+var _map: TileMap
+var _interaction: Interaction
 
 
 func run() -> void:
 	if not await start_game():
 		return
-	var map: TileMap = current_scene.get_node(WORLD_MAP)
-	var interaction: Interaction = current_scene.get_node(INTERACTION)
-	var inventory: Inventory = current_scene.get_node(INVENTORY)
+	_map = current_scene.get_node(WORLD_MAP)
+	_interaction = current_scene.get_node(INTERACTION)
 	await grant_resources("AddWood")
 	await hold("ui_down", 12)
-	var cell := _wall_site(map, interaction)
-	if cell == Vector2i.MAX:
-		_fail("no reachable wall site near spawn")
-		return
-	if not await _place_wood_wall(map, interaction, cell):
+	var cells := await _find_site()
+	if cells.is_empty() or not await _place_run(cells):
+		_fail("could not place a reachable wooden wall run")
 		return
 
-	step("double-tap to make a wooden gate")
-	await tap_cell(cell)
-	await _touch_at(to_window(map, map.map_to_local(cell)), true)
-	var gate: Dictionary = map.wall_state(cell)
-	if not gate.get("gate", false) or map.wall_hp(cell) != 14:
-		_fail("the double-tap did not create an intact wooden gate")
-		return
-	var wood_atlas := map.get_cell_atlas_coords(FOLIAGE_LAYER, cell)
-	await snapshot("wood-gate")
+	step("double-tap once in each group to make three gates")
+	for index in [1, 4, 7]:
+		var cell := cells[index]
+		await tap_cell(cell)
+		await _touch_at(to_window(_map, _map.map_to_local(cell)), true)
+		if not _map.wall_state(cell).get("gate", false):
+			_fail("the double-tap did not create a gate at %s" % cell)
+			return
 
-	step("select the gate and show the upgrade price with insufficient funds")
-	await tap_cell(cell)
-	var popup := current_scene.get_node_or_null(POPUP) as WorldTooltip
-	var button := current_scene.get_node_or_null(UPGRADE) as Button
-	if popup == null or button == null or not button.disabled or not Bounds.check(self, popup, 1):
+	step("inspect the wooden gate with insufficient funds")
+	var popup := current_scene.get_node(POPUP) as WorldTooltip
+	var button := popup.get_node("Rows/Upgrade") as Button
+	await tap_cell(cells[4])
+	if not button.disabled or not Bounds.check(self, popup, 1):
 		_fail("the gate upgrade should be visible and disabled with zero stone")
 		return
-	await snapshot("not-enough-stone")
+	await snapshot("gate-shortage")
 
-	step("buy the stone upgrade for four stone")
 	await grant_resources()
-	var stone := inventory.count_of(Inventory.STONE)
-	await tap_cell(cell)
-	if button.disabled or not Bounds.check(self, popup, 1):
-		_fail("the funded gate upgrade should be available")
+	step("upgrade the middle three segments to stone")
+	if not await _upgrade_group(cells.slice(3, 6), 6, button):
 		return
-	await snapshot("gate-upgrade")
-	await _touch_at(to_window(button, button.size / 2.0))
-	if (
-		map.wall_state(cell).get("family") != WallSolver.STONE
-		or not map.wall_state(cell).get("gate", false)
-		or map.wall_state(cell).get("owner") != gate.get("owner")
-		or map.get_cell_atlas_coords(FOLIAGE_LAYER, cell) == wood_atlas
-		or map.wall_hp(cell) != 28
-		or inventory.count_of(Inventory.STONE) != stone - 4
-	):
-		_fail("the upgrade did not convert the gate in place and spend four stone")
-	else:
-		await snapshot("stone-gate")
-		done(true)
+	step("upgrade the right three segments to Ironbound")
+	if not await _upgrade_group(cells.slice(6, 9), 11, button):
+		return
+	await snapshot("wood-stone-ironbound")
+	await tap_cell(cells[7])
+	if button.disabled or not Bounds.check(self, popup, 1):
+		_fail("the Ironbound gate should show its next upgrade")
+		return
+	await snapshot("ironbound-upgrade")
+	done(true)
 
 
-func _place_wood_wall(map: TileMap, interaction: Interaction, cell: Vector2i) -> bool:
-	step("open Buildings and place a wooden Wall")
-	await click(BUILDINGS)
-	var radial: RadialMenu = current_scene.get_node(BuildPlacement.RADIAL_PATH)
-	if not radial.visible or radial.option_count() != 8:
-		return _fail("Buildings should show seven wedges and Demolish")
-	await _tap_radial(radial, BuildToolRow.picker_tools().find(BuildPlacement.Tool.WALL), 1)
-	await snapshot("wall-menu")
-	await _choose_building(BuildPlacement.Tool.WALL, 1)
-	if interaction.build.tool != BuildPlacement.Tool.WALL:
-		await _choose_building(BuildPlacement.Tool.WALL, 1)
-	var origin := to_window(map, map.map_to_local(interaction.build.cost_cell))
-	var target := to_window(map, map.map_to_local(cell))
-	await BuildDrag.drag_touch(self, origin, target)
-	await click(WALL_ACTION)
-	if map.wall_hp(cell) != 14 or map.wall_state(cell).get("family") != WallSolver.PALISADE:
-		return _fail("could not place the wooden wall")
-	await tap_key(KEY_1)
-	if interaction.mode != Interaction.Mode.COMBAT:
-		return _fail("the sword shortcut did not return to normal play")
-	await snapshot("wood-wall")
+func _upgrade_group(cells: Array[Vector2i], target: int, button: Button) -> bool:
+	for cell in cells:
+		var wooden_atlas := _map.get_cell_atlas_coords(FOLIAGE_LAYER, cell)
+		for level in range(2, target + 1):
+			await tap_cell(cell)
+			if not button.is_visible_in_tree() or button.disabled:
+				return _fail("upgrade to level %d unavailable at %s" % [level, cell])
+			await _touch_at(to_window(button, button.size / 2.0))
+			if _map.wall_state(cell).get("level") != level:
+				return _fail("upgrade to level %d did not apply at %s" % [level, cell])
+		if _map.get_cell_atlas_coords(FOLIAGE_LAYER, cell) == wooden_atlas:
+			return _fail("the segment did not change appearance at %s" % cell)
+	if not _map.wall_state(cells[1]).get("gate", false):
+		return _fail("the upgraded gate did not survive")
 	return true
+
+
+func _place_run(cells: Array[Vector2i]) -> bool:
+	step("place and extend a wooden wall with the Wall tool")
+	await click("CanvasLayer1/BuildingsButton")
+	await _choose_building(BuildPlacement.Tool.WALL)
+	var origin := to_window(_map, _map.map_to_local(_interaction.build.cost_cell))
+	var starter := to_window(_map, _map.map_to_local(cells[0]))
+	var end := to_window(_map, _map.map_to_local(cells.back()))
+	await BuildDrag.drag_touch(self, origin, starter)
+	await click(WALL_ACTION)
+	if not _map.has_wall(cells[0]):
+		return false
+	await click(WALL_ACTION)
+	var from := to_window(hero(), Vector2(0, -50))
+	await BuildDrag.drag_touch(self, from, from + end - starter)
+	await tap_key(KEY_1)
+	return cells.all(func(cell: Vector2i) -> bool: return _map.has_wall(cell))
 
 
 func _touch_at(position: Vector2, double_tap := false) -> void:
@@ -102,15 +104,24 @@ func _touch_at(position: Vector2, double_tap := false) -> void:
 		await process_frame
 
 
-func _wall_site(map: TileMap, interaction: Interaction) -> Vector2i:
-	var placer := ConstructionPlacer.new(map)
-	var origin := map.local_to_map(map.to_local(hero().global_position))
-	for direction: Vector2i in DIRECTIONS:
-		for distance in [1, 2]:
-			var target: Vector2i = origin + direction * distance
-			var offset := interaction.cell_center(target) - hero().global_position
-			if offset.length() < 14 or offset.length() > 26:
-				continue
-			if placer.can_place_geometry(BuildCosts.WALL_BLOCK, [target]).is_empty():
-				return target
-	return Vector2i.MAX
+func _find_site() -> Array[Vector2i]:
+	var here := Walk.cell_at(_map, hero())
+	var placer := ConstructionPlacer.new(_map)
+	for radius in range(9):
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				if maxi(absi(dx), absi(dy)) != radius:
+					continue
+				var stand := here + Vector2i(dx, dy)
+				if stand != here and not _map.predicted_clear(stand):
+					continue
+				var cells: Array[Vector2i] = []
+				for x in RUN_LENGTH:
+					cells.append(stand + Vector2i(x - 4, -2))
+				if not placer.can_place_geometry(BuildCosts.WALL_BLOCK, cells).is_empty():
+					continue
+				if Walk.route(_map, here, stand, 1).is_empty():
+					continue
+				if await Walk.follow(self, _map, hero(), stand):
+					return cells
+	return []
