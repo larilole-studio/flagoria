@@ -46,6 +46,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Combat and aiming](./combat-and-aiming.md)
 - [Client combat](./client-combat.md) — listen-host sword aim, mob damage, client death and respawn, and per-player inventory retention (#895).
 - [Bomb throw](./bomb-throw.md)
+- [Bomb clearing](./bomb-trees.md)
 - [Tool wheel](./tool-wheel.md)
 - [Shared radial menu](./radial-menu.md)
 - [Mobs](./mobs.md)
@@ -119,11 +120,12 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Soldier vs peer](./soldier-vs-peer.md)
 - [Footprint rotation](./footprint-rotation.md)
 - [Free-form walls](./free-form-walls.md)
+- [Freestanding castle perimeter](./freestanding-walls.md)
 - [Player-built wall gates](./wall-gates.md)
 - [Gate passage](./gate-passage.md)
 - [Castle ring exits and gates](./castle-ring.md)
 - [Wall health](./wall-health.md)
-- [Wood-to-stone wall upgrades](./wall-upgrade.md) — spend four stone on an owned segment to increase its durability (#960).
+- [Wood-to-stone wall upgrades](./wall-upgrade.md) — place wooden walls and upgrade owned segments or gates in place (#1261).
 - [Castle siege](./castle-siege.md)
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — a shared plinth cast with a clear stair approach (#947).
 - [Building health](./building-health.md)

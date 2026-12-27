@@ -3,6 +3,8 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const Fixture := preload("res://tests/helpers/ruin_fixture.gd")
 const Walk := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
+const MAP_BUTTON := "CanvasLayer1/MapButton"
+const PARCHMENT := "CanvasLayer1/ParchmentMap"
 
 
 func host_from_menu() -> void:
@@ -22,10 +24,35 @@ func run() -> void:
 		_fail("ruin drive: expected the opening castle at its fixture anchor")
 		return
 	await snapshot("home-castle")
+	if not await _map_snapshot("unclaimed-ruin-map"):
+		return
+	var desktop_size := root.size
+	if DisplayServer.get_name() != "headless":
+		root.size = Vector2i(960, 540)
+		await process_frame
+	await click(PARCHMENT + "/ZoomOutButton")
+	await snapshot("unclaimed-ruin-map-min-zoom")
+	if DisplayServer.get_name() != "headless":
+		root.size = desktop_size
+		await process_frame
+	await click(PARCHMENT + "/CloseButton")
 	var ruin := await _discover(map)
 	if not ruin.is_empty() and await _claim(map, ruin):
 		await snapshot("claimed-ruin")
-		done(true)
+		if not await _walk_to(map, Fixture.OUTSIDE + Vector2i.DOWN * 5):
+			_fail("ruin drive: could not step away from the claimed castle")
+			return
+		done(await _map_snapshot("claimed-ruin-map"))
+
+
+func _map_snapshot(label: String) -> bool:
+	step(label)
+	await click(MAP_BUTTON)
+	var parchment: ParchmentMap = current_scene.get_node(PARCHMENT)
+	if not await wait_until(parchment.is_open, 2.0):
+		return _fail("ruin drive: map did not open")
+	await snapshot(label)
+	return true
 
 
 func _discover(map: TileMap) -> Dictionary:

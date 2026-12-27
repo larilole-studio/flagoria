@@ -9,21 +9,28 @@ Source: Scripts/mechanics/npcs/soldier_requests.gd
 Source: Scripts/ui/soldier_order_strip.gd
 Source: Scripts/ui/soldier_move_mode.gd
 
-Tap an owned formation and choose **Detach**. The count starts at half the
-formation. Adjust it with the stepper, choose **Defend**, then tap a point.
-The aim prompt shows the count and offers Cancel. A rejected target leaves
-the prompt armed.
+Open **Orders** and choose **Split** from **All troops** or from a selected
+squad. All troops takes the detachment from the largest available squad.
+If the army has only separate soldiers, Split sends one soldier. The count
+starts at half the source squad. Use **Half**, **−** or **+** to adjust it.
+Choose **Send** and tap the destination. The prompt shows the count and
+offers **Cancel**. A rejected target leaves the prompt armed.
 
-The host validates the sender, formation, expected count and target. The
-remainder keeps its order, and both groups keep their member origins and
-share of the pooled health. Once the detachment arrives on the client, the
-Orders strip selects it and shows its count. **All troops** and **Follow**
-can recall both groups and reform a company when they gather.
+The host validates the sender, source squad, expected count and target.
+The remainder keeps its order, and both groups keep their member origins
+and their share of the pooled health. Once the detachment replicates, Orders
+selects it and displays its count. Use the arrows to cycle through squads
+and **All**, or tap near a squad on the map. **All** and **Follow** recall
+the army.
 
-Run `bin/launch.sh drives/soldier_group_split.gd --display`. The client drive
-detaches six from a 20-soldier company by touch, gives the six Hold here, and
-checks that the other 14 remain at their guard post. It recalls both groups,
-waits for the company to reform, and repeats the split with the mouse. The
-drive checks the stepper and aim banner at 1920×1080, 2400×1080, 960×540 and
-1080×1920. Review `detach-count-landscape`, `detach-count-portrait`,
-`detach-aim-landscape`, `detach-aim-portrait`, and `detachment-selected`.
+Run `bin/launch.sh drives/soldier_group_split.gd --display`. The client uses
+touch at 960×540 to send two detachments to separate guard posts from
+All troops while preserving the original guard order. It cycles between
+the squads, changes one squad's order, selects by a near tap, and recalls
+all troops. The drive checks the Orders strip, stepper, and aim banner at
+1920×1080, 2400×1080, 960×540 and 1080×1920.
+Review `mobile-orders`, `split-count-landscape`, `split-count-portrait`,
+`split-aim-landscape`, `first-post-marked`, `second-post-marked`, and
+`all-three-squads`. Host rejection and two-peer ownership checks are in
+`tests/mechanics/npcs/test_soldier_command.gd` and
+`tests/net/test_soldier_sync.gd`.

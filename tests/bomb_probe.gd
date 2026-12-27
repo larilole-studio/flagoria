@@ -66,6 +66,10 @@ func _run() -> void:
 
 
 func write_state(main: Node) -> void:
+	var map: TileMap = main.get_node("World/worldMap")
+	var trees := [false, false]
+	if main.world_params != null:
+		trees = [map.has_tree(Vector2i(11, 0), true), map.has_tree(Vector2i(1, 0), true)]
 	var health := {}
 	for child in main.get_node("World").get_children():
 		var player_health := child.get_node_or_null("Health") as PlayerHealth
@@ -75,6 +79,7 @@ func write_state(main: Node) -> void:
 		{
 			"id": str(main.multiplayer.get_unique_id()),
 			"health": health,
+			"trees": trees,
 			"peers": peer_positions(main),
 			"phases_seen": seen.size(),
 			"warning_seen": warning_seen,

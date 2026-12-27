@@ -62,6 +62,8 @@ func _claim_round(citadel: bool, foundation := false) -> int:
 		or not client.get("saw_neutral", false)
 		or host.get("owner") != peer
 		or client.get("owner") != peer
+		or host.get("marker_owner") != peer
+		or client.get("marker_owner") != peer
 		or not host.get("errors", []).is_empty()
 		or not client.get("errors", []).is_empty()
 	):
@@ -77,6 +79,7 @@ func _claim_round(citadel: bool, foundation := false) -> int:
 		if (
 			not host.get("contested", false)
 			or late.get("owner") != peer
+			or late.get("marker_owner") != peer
 			or not late.get("errors", []).is_empty()
 			or group_differs
 		):
@@ -91,7 +94,7 @@ func _matches_group(state: Dictionary, peer: int) -> bool:
 		group.size() == 4
 		and int(group[0]) == peer
 		and int(group[1]) == peer
-		and int(group[2]) == 8
+		and int(group[2]) == 27
 		and group[3] == true
 		and not state.get("pending", true)
 	)
@@ -108,6 +111,7 @@ func _matches_finish(host: Dictionary, client: Dictionary, late: Dictionary) -> 
 		if (
 			state.get("name") != "castle"
 			or state.get("owner") != client.get("peer")
+			or state.get("marker_owner") != client.get("peer")
 			or state.get("id", 0) == 0
 			or state.get("id") != host.get("id")
 			or state.get("rotation") != host.get("rotation")

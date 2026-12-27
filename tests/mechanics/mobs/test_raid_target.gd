@@ -180,7 +180,7 @@ func _clock_and_hp(game, director: RaidDirector, world, near: int) -> int:
 	var cell := WorldSave.cell_key(wall)
 	var after := StructureSaves.to_changes(world)
 	var hit: Dictionary = after.get(chunk, {}).get(cell, {})
-	if hit.get("hp") != 5:
+	if hit.get("hp") != 13:
 		printerr("FAIL raid_target: palisade took no damage")
 		return fail + 1
 	after[chunk][cell] = before[chunk][cell]

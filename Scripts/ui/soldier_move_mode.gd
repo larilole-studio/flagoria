@@ -35,7 +35,7 @@ func _ready() -> void:
 	_banner.add_child(row)
 	_label = Label.new()
 	_label.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
-	_label.add_theme_font_size_override("font_size", 8)
+	_label.add_theme_font_size_override("font_size", 9)
 	_label.add_theme_color_override("font_color", RadialMenu.GOLD)
 	row.add_child(_label)
 	_hold_button = _button(row, "Hold", "Hold here", hold_here)
@@ -102,9 +102,14 @@ func _press(pointer: int, at: Vector2, pressed: bool) -> void:
 	elif pointer == _pointer:
 		get_viewport().set_input_as_handled()
 		_pointer = NO_POINTER
-		if not _dragged and at.distance_to(_pressed_at) <= DRAG_SLOP and not hud_at.call(at):
-			if send_destination.call(at, _order):
-				complete_destination()
+		if (
+			not _dragged
+			and at.distance_to(_pressed_at) <= DRAG_SLOP
+			and not _banner.get_global_rect().has_point(at)
+			and not hud_at.call(at)
+			and send_destination.call(at, _order)
+		):
+			complete_destination()
 
 
 func _drag(pointer: int, at: Vector2) -> void:
@@ -129,9 +134,9 @@ func _button(row: HBoxContainer, id: String, title: String, action: Callable) ->
 	button.name = id
 	button.text = title
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = 24
+	button.custom_minimum_size = Vector2(34, 28)
 	button.add_theme_font_override("font", RadialMenu.PIXEL_FONT)
-	button.add_theme_font_size_override("font_size", 8)
+	button.add_theme_font_size_override("font_size", 9)
 	button.add_theme_stylebox_override("normal", _frame(RadialMenu.FACE, RadialMenu.SAGE))
 	button.add_theme_stylebox_override("hover", _frame(RadialMenu.FACE, RadialMenu.GOLD))
 	button.add_theme_stylebox_override("pressed", _frame(RadialMenu.SELECTED_FACE, RadialMenu.GOLD))

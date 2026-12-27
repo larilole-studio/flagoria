@@ -45,8 +45,6 @@ func refresh(
 		_present("Can't demolish" if refused else "Refund", parts, 38, refused, target)
 	elif wall_tool:
 		_present("Wall", parts, 74, refused, target)
-	elif tool == BuildPlacement.Tool.WALL_UPGRADE:
-		_present("Can't upgrade" if refused else "Upgrade wall", parts, 4, refused, target)
 	else:
 		var title := ("Can't place " if refused else "Place ") + BuildToolRow.tip(tool).to_lower()
 		_present(title, parts, 42 if BuildToolRow.can_rotate(tool) else 4, refused, target)
@@ -115,11 +113,7 @@ static func _refusal_label(build: BuildPlacement, reason: String, price_shown: b
 		BuildCosts.NOT_ENOUGH_WOOD, BuildCosts.NOT_ENOUGH_STONE, BuildCosts.NOT_ENOUGH_WOOD_AND_STONE:
 			if build.shortfall != Vector2i.ZERO:
 				return ["Short "] + ResourceAmounts.resource_price(build.shortfall)
-			var unit := (
-				BuildCosts.WALL_UPGRADE_PRICE
-				if build.tool == BuildPlacement.Tool.WALL_UPGRADE
-				else BuildCosts.price(BuildToolRow.placement_kind(build.tool))
-			)
+			var unit := BuildCosts.price(BuildToolRow.placement_kind(build.tool))
 			if reason == BuildCosts.NOT_ENOUGH_WOOD:
 				unit.y = 0
 			elif reason == BuildCosts.NOT_ENOUGH_STONE:
@@ -142,29 +136,19 @@ static func show_refusal(
 
 
 static func update_tap_target(
-	interaction: Interaction, inventory: Inventory, remover: ConstructionRemover, cell: Vector2i
+	interaction: Interaction, remover: ConstructionRemover, cell: Vector2i
 ) -> void:
 	var build := interaction.build
 	var peer_id := interaction.multiplayer.get_unique_id()
-	var why: String
 	build.reasons.clear()
-	if build.tool == BuildPlacement.Tool.WALL_UPGRADE:
-		var state: Dictionary = interaction.world_map.wall_state(cell)
-		why = BuildCosts.wall_upgrade_refusal(state, peer_id, BuildCosts.balance(inventory))
-		if not interaction.in_reach(cell):
-			why = "out of reach"
-		build.cells.assign([cell])
-		build.cell_ok.assign([why.is_empty()])
-		build.price = BuildCosts.WALL_UPGRADE_PRICE
-	else:
-		var target := remover.target_at(cell, peer_id)
-		build.cells = target["cells"]
-		build.cell_ok.resize(build.cells.size())
-		build.cell_ok.fill(false)
-		why = target["reason"]
-		if why.is_empty() and not interaction.in_reach(cell):
-			why = "out of reach"
-		build.price = target["refund"] if why.is_empty() else Vector2i.ZERO
+	var target := remover.target_at(cell, peer_id)
+	build.cells = target["cells"]
+	build.cell_ok.resize(build.cells.size())
+	build.cell_ok.fill(false)
+	var why: String = target["reason"]
+	if why.is_empty() and not interaction.in_reach(cell):
+		why = "out of reach"
+	build.price = target["refund"] if why.is_empty() else Vector2i.ZERO
 	if not why.is_empty():
 		build.reasons.append(why)
 

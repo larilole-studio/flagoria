@@ -119,7 +119,7 @@ func _arm(main) -> void:
 		_hp = int(_walls(main).get(key, -1))
 		_assigned = _assigned or (mob.state != Mob.State.CHASE and mob.pinned())
 		if (
-			(_raids and _hp == 5 and _assigned)
+			(_raids and _hp == 13 and _assigned)
 			or (not _raids and Engine.get_physics_frames() >= off_done)
 		):
 			settings.set_raids_enabled(false, false)
@@ -135,7 +135,7 @@ func _walls(main) -> Dictionary:
 		for chunk: Dictionary in StructureSaves.to_changes(world).values():
 			for key: String in chunk:
 				if chunk[key].has("wall"):
-					walls[key] = chunk[key].get("hp", 6)
+					walls[key] = chunk[key].get("hp", 14)
 	return walls
 
 

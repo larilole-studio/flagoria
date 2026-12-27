@@ -9,6 +9,8 @@ Map beside Menu, or M, opens the full parchment sheet directly. The chart reveal
 
 Drag to pan. Use +/−, the wheel, a two-finger pinch, or a trackpad magnify gesture to zoom in whole pixels per cell. Small pinch movements accumulate from the start of the pinch, and the sheet zooms at the current midpoint. The four wood buttons (−, +, recentre and close) sit flush in the sheet's top-right corner, just inside the wood frame. A short dead time after Close ignores Map and Menu so the same lift cannot open the menu. The buttons zoom at the hero, and the wheel and magnify gestures zoom at the pointer. Recentre pans back to the hero while keeping the zoom. Reopening starts at 2 pixels per cell.
 
+Small grey broken towers mark unclaimed ruins, foundations, and citadel keeps through the fog. Once claimed, they use the same team-coloured castle glyph as other castles on explored ground. See [Early ruins](./early-ruins.md) for the claim drive and save and join checks.
+
 The world keeps running while the sheet is open. The local hero cannot move or attack until Close, Esc, M, or a hit dismisses the sheet.
 
 ## Verification

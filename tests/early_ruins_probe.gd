@@ -42,7 +42,9 @@ func _host(main: Node) -> void:
 		main.add_player(1)
 		map.damage_wall_cell(site.gate)
 	host_listening()
-	var budget := WaitBudget.new(38000)
+	# The runner can wait 47 seconds for the claimant and late joiner.
+	# Its stop marker normally ends the session.
+	var budget := WaitBudget.new(60000)
 	var contested := false
 	var funded := 0
 	var inventory: Inventory = main.get_node("Inventory")
@@ -86,14 +88,23 @@ func _client(main: Node) -> void:
 		site["gate"] = WorldSave.parse_cell(started.gate)
 		site["tower"] = WorldSave.parse_cell(started.tower)
 	await join_game(main)
+	if not is_instance_valid(main) or not main.is_inside_tree():
+		write_result({"error": "game scene closed during join"}, true)
+		return
 	var map: TileMap = main.get_node("World/worldMap")
 	if has_option("--observe"):
 		var winner := int(option("--observe"))
 		var expected := "castle" if site.has("foundation") else ""
-		if await wait_for_state(_received.bind(map, site, winner, expected), 12000):
-			write_result(_snapshot(map, site), true)
-		else:
-			write_result({"error": "late joiner missed the claimed castle"}, true)
+		var budget := WaitBudget.new(12000)
+		while game_active(main, budget):
+			if _received(map, site, winner, expected):
+				write_result(_snapshot(map, site), true)
+				return
+			await process_frame
+		var error := "late joiner missed the claimed castle"
+		if not is_instance_valid(main) or not main.is_inside_tree():
+			error = "late joiner lost the game scene before receiving the claimed castle"
+		write_result({"error": error}, true)
 		return
 	if not await wait_for_state(
 		func() -> bool:
@@ -103,6 +114,8 @@ func _client(main: Node) -> void:
 	):
 		write_result({"error": "joiner did not receive the neutral state and player"}, true)
 		return
+	var chart: MapChart = main.get_node("CanvasLayer1/MapChart")
+	site["saw_neutral_marker"] = chart.castle_markers().get(castle) == 0
 	await _claim(main, map, site)
 
 
@@ -123,7 +136,7 @@ func _claim(main: Node, map: TileMap, site: Dictionary) -> void:
 	if not await wait_for_state(func() -> bool: return _owner(map, site.castle) == peer, 14000):
 		write_result({"error": "joiner did not receive the host's claim"}, true)
 		return
-	var state := {"peer": peer, "saw_neutral": true}
+	var state := {"peer": peer, "saw_neutral": site.get("saw_neutral_marker", false)}
 	if site.has("foundation"):
 		var inventory: Inventory = main.get_node("Inventory")
 		inventory.restore_balance(FINISH_FUNDS)
@@ -147,7 +160,12 @@ func _claim(main: Node, map: TileMap, site: Dictionary) -> void:
 
 
 func _snapshot(map: TileMap, site: Dictionary) -> Dictionary:
-	var result := {"owner": _owner(map, site.castle), "castle": WorldSave.cell_key(site.castle)}
+	var chart: MapChart = map.get_node("../../CanvasLayer1/MapChart")
+	var result := {
+		"owner": _owner(map, site.castle),
+		"castle": WorldSave.cell_key(site.castle),
+		"marker_owner": chart.castle_markers().get(site.castle, -99),
+	}
 	if site.has("foundation"):
 		var placement: Dictionary = map.structure_placement_at(site.castle)
 		(
@@ -193,7 +211,7 @@ func _received(map: TileMap, site: Dictionary, owner: int, expected := "") -> bo
 		and (expected.is_empty() or state.get("name") == expected)
 		and (
 			not site.has("gate")
-			or (state.group == [owner, owner, 8, true] and state.pending == (owner == 0))
+			or (state.group == [owner, owner, 27, true] and state.pending == (owner == 0))
 		)
 	)
 

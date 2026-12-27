@@ -45,12 +45,10 @@ const SOUNDS := {
 }
 ## regen uses the hurt level; its clip is mastered about 10 dB under the others.
 const VOLUME_DB := {"swing": -10.0, "hit": -8.0, "hurt": -9.0, "sting": -8.0, "regen": -9.0}
-## Minimum seconds between two plays of the same event.
 const COOLDOWN := {"swing": 0.15, "hit": 0.1, "hurt": 0.25, "sting": 0.5, "regen": 0.5}
 const PITCH_MIN := 0.93
 const PITCH_MAX := 1.07
 
-## Plays started per event (tests read this; playback is not observable headless).
 var plays := {"swing": 0, "hit": 0, "hurt": 0, "sting": 0, "regen": 0}
 var _players := {}
 var _last_ms := {}
@@ -68,7 +66,6 @@ func _ready() -> void:
 
 
 func play_event(event: String) -> bool:
-	## Play `event` unless it played less than COOLDOWN ago. Returns true if it played.
 	if not SOUNDS.has(event):
 		return false
 	var now := Time.get_ticks_msec()

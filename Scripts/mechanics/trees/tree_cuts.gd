@@ -11,6 +11,7 @@ const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 # there instead of the plant, until it regrows (regrow_due). Cleared when the
 # params change.
 var _cut_cells: Dictionary = {}
+var _blasted: Dictionary[Vector2i, bool] = {}
 ## Seconds of play after a cut before any stump turns back into its plant,
 ## overriding each type's regrow_delay (0 = never); negative, the default,
 ## uses the type's.
@@ -52,6 +53,7 @@ func is_empty() -> bool:
 
 
 func clear() -> void:
+	_blasted.clear()
 	_cut_cells.clear()
 	sprouts.clear()
 
@@ -71,6 +73,10 @@ func to_changes() -> Dictionary[String, Dictionary]:
 		out[chunk][WorldSave.cell_key(cell)] = {
 			"cut": type.save_key, "age": _map.play_time - _cut_cells[cell][0]
 		}
+	for cell in _blasted:
+		var chunk: Dictionary = out.get_or_add(WorldSave.chunk_key(cell), {})
+		var entry: Dictionary = chunk.get_or_add(WorldSave.cell_key(cell), {})
+		entry["blasted_tree"] = true
 	sprouts.to_changes(out)
 	return out
 
@@ -81,9 +87,21 @@ func restore(changes: Dictionary) -> int:
 	## puts the stumps in (a cell drawn already is swapped like a cut). Entries that are not cuts are left to their own
 	## readers. A cut is dropped when its type is unknown or the map no
 	## longer grows that type on its cell. Returns how many cuts were added.
+	var added := 0
+	for chunk in changes:
+		for key in changes[chunk]:
+			var entry = changes[chunk][key]
+			var cell = WorldSave.parse_cell(str(key))
+			if (
+				entry is Dictionary
+				and entry.get("blasted_tree", false) == true
+				and cell != null
+				and not suppresses_tree(cell)
+			):
+				_mark_blasted(cell)
+				added += 1
 	## Sprouts ("sprout") are added first, so a cut sprouted tree is kept.
 	sprouts.restore(changes)
-	var added := 0
 	for chunk in changes:
 		for key in changes[chunk]:
 			var entry = changes[chunk][key]
@@ -109,9 +127,20 @@ func replace(changes: Dictionary) -> int:
 		_cut_cells.erase(cell)
 		_redraw(cell)
 	var listed := {}
+	var blasted := {}
 	for chunk in changes:
 		for key in changes[chunk]:
-			listed[WorldSave.parse_cell(str(key))] = true
+			var cell = WorldSave.parse_cell(str(key))
+			var entry = changes[chunk][key]
+			if entry is Dictionary:
+				if entry.has("cut"):
+					listed[cell] = true
+				if entry.get("blasted_tree", false) == true:
+					blasted[cell] = true
+	for cell in _blasted.keys():
+		if not blasted.has(cell):
+			_blasted.erase(cell)
+			_redraw(cell)
 	for cell in _cut_cells.keys():
 		if not listed.has(cell):
 			_grow_back(cell)
@@ -161,6 +190,28 @@ func has_tree(cell: Vector2i, include_unpainted := false) -> bool:
 	if type == null and include_unpainted and not _map.is_drawn(cell):
 		type = InteractableCatalog.type_at(_map.predict_cell(cell)[1])
 	return type != null and (type.id == "tree" or type.id == "pine")
+
+
+func suppresses_tree(cell: Vector2i) -> bool:
+	return _blasted.has(cell)
+
+
+func blast_tree(cell: Vector2i) -> bool:
+	var type := grown(cell)
+	if type == null or (type.id != "tree" and type.id != "pine"):
+		return false
+	sprouts.erase(cell)
+	_mark_blasted(cell)
+	return true
+
+
+func _mark_blasted(cell: Vector2i) -> void:
+	_blasted[cell] = true
+	sprouts.touch(cell)
+	_map.invalidate_painted_cell(BirchTrees.top_cell(cell))
+	BirchTrees.clear_top(_map, cell)
+	_redraw(cell)
+	GroundShadows.refresh_at(_map, cell)
 
 
 func cut_choppable(cell: Vector2i) -> InteractableType:

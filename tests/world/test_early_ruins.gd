@@ -58,12 +58,14 @@ func _test_early_ruins_claimed_save() -> int:
 		return 1
 	var map: TileMap = rehost.get_node("World/worldMap")
 	var claimed: Dictionary = map.structure_placement_at(Fixture.GATE)
+	var chart: MapChart = rehost.get_node("CanvasLayer1/MapChart")
 	var still_home := StartCastle.home_anchor(map, 1) == Fixture.HOME
 	var duplicate_home: Variant = StartCastle.place_for_peer(map, 1)
 	var passed: bool = (
 		still_home
 		and duplicate_home == null
 		and claimed.get("owner") == 1
+		and chart.castle_markers().get(Fixture.GATE) == 1
 		and claimed.get("rotation", 0) == 0
 		and not claimed.get("start_castle", false)
 		and int(claimed.get("home_owner", 0)) == 0
@@ -77,7 +79,8 @@ func _test_early_ruins_claimed_save() -> int:
 
 func _save_claimed_site(scene: Node) -> Dictionary:
 	var map: TileMap = scene.get_node("World/worldMap")
-	if map.structure_placement_at(Fixture.GATE).get("owner") != 0:
+	var chart: MapChart = scene.get_node("CanvasLayer1/MapChart")
+	if chart.castle_markers().get(Fixture.GATE) != 0:
 		return {"error": "fresh host did not produce the fixture ruin"}
 	var capture := scene.get_node("World/TowerCapture") as TowerCapture
 	var stand := map.to_global(map.map_to_local(Fixture.OUTSIDE))

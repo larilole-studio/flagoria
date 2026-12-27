@@ -15,9 +15,10 @@ static func server_port_from_args(args: PackedStringArray, default_port: int) ->
 			port_text = args[i + 1] if i + 1 < args.size() else ""
 		elif args[i].begins_with("--port="):
 			port_text = args[i].trim_prefix("--port=")
-	if not port_text.is_valid_int() or port_text.to_int() < 1 or port_text.to_int() > 65535:
+	if not port_text.is_valid_int():
 		return -1
-	return port_text.to_int()
+	var port := port_text.to_int()
+	return port if port >= 1 and port <= 65535 else -1
 
 
 static func load_server_input(args: PackedStringArray) -> Dictionary:

@@ -11,7 +11,7 @@ Source: Scripts/mechanics/interact/interaction.gd
 The preview drive selects Medium before hosting to reach the western shore used by the plank run.
 
 The Buildings button opens the shared radial. It lists Plank, Wall, Tower,
-Castle, Guard, Barracks, Mine, Sawmill and Stone wall. Demolish is a single-tap
+Castle, Barracks, Mine and Sawmill. Demolish is a single-tap
 side action. Cut uses the Chop tool on the [Tool wheel](./tool-wheel.md).
 Selecting Tower, Castle,
 or Barracks enters interact mode and immediately previews the

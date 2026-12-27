@@ -125,7 +125,7 @@ func _place_one_wall(
 	_refused_wood = inventory.count_of(Inventory.WOOD)
 	if _refused_wood != before:
 		return "refused request spent wood (%d -> %d)" % [before, _refused_wood]
-	var spot: Vector2i = castle_touch(world)
+	var spot: Vector2i = castle_touch(world, true)
 	if spot.x == 1 << 20:
 		return "no clear cell touching the castle"
 	var stand := _stand_near(world, spot)
@@ -160,11 +160,11 @@ func _stage_wall_upgrade_save(main: Node, world: TileMap, save: String) -> Strin
 	if walls.is_empty():
 		return ""
 	var target: Vector2i = walls[0]
-	if world.wall_hp(target) == 6:
+	if world.wall_hp(target) == 14:
 		var requests: StructureRequests = main.get_node("World/StructureRequests")
 		if not requests.host_damage_wall(target):
 			return "could not damage the wooden wall"
-	elif world.wall_hp(target) == 8:
+	elif world.wall_hp(target) == 27:
 		main.save_name = save.get_file().get_basename()
 		var menu: Node = main.get_node("CanvasLayer1/InGameMenu")
 		var result: Dictionary = menu.save_world()
@@ -179,7 +179,7 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 		not requests.toggle_wall_gate(target)
 		or not await wait_for_state(
 			func() -> bool:
-				return world.wall_hp(target) == 5 and world.wall_state(target).get("gate", false),
+				return world.wall_hp(target) == 13 and world.wall_state(target).get("gate", false),
 			5000
 		)
 	):
@@ -187,7 +187,7 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 	if (
 		not requests.place(BuildCosts.WALL_UPGRADE, [target])
 		or not await wait_for_round_trip(main)
-		or world.wall_hp(target) != 5
+		or world.wall_hp(target) != 13
 		or inventory.count_of(Inventory.STONE) != 0
 	):
 		return "unaffordable upgrade did not preserve the damaged wall and stone"
@@ -196,7 +196,7 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 		not requests.place(BuildCosts.WALL_UPGRADE, [target])
 		or not await wait_for_state(
 			func() -> bool:
-				return world.wall_hp(target) == 8 and inventory.count_of(Inventory.STONE) == 0,
+				return world.wall_hp(target) == 27 and inventory.count_of(Inventory.STONE) == 0,
 			5000
 		)
 	):
@@ -204,7 +204,7 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 	await fund_fixture(main, Vector2i(0, 4))
 	if not requests.place(BuildCosts.WALL_UPGRADE, [target]) or not await wait_for_round_trip(main):
 		return "could not send a repeat upgrade request"
-	if world.wall_hp(target) != 8 or inventory.count_of(Inventory.STONE) != 4:
+	if world.wall_hp(target) != 27 or inventory.count_of(Inventory.STONE) != 4:
 		return "repeat upgrade altered the wall or charged stone"
 	return ""
 
@@ -225,6 +225,14 @@ func _place_city(
 	var err := await _wait_host_position(main, me, interaction.cell_center(spot["stand"]), 5000)
 	if err != "":
 		return err
+	var sides: Array = spot["sides"]
+	if mode == "city":
+		# Submit the first side before the tower exists to exercise host-side
+		# acceptance of a freestanding run in the existing sync scenario.
+		var first: Array[Vector2i] = sides.pop_front()
+		var starter_err := await _place_wall_side_until_applied(me, requests, world, first)
+		if starter_err != "":
+			return starter_err
 	var tower_cell: Array[Vector2i] = [anchor]
 	if not requests.place(BuildCosts.TOWER, tower_cell):
 		return "tower place was not sent"
@@ -240,7 +248,7 @@ func _place_city(
 	err = await _wait_host_position(main, me, interaction.cell_center(flag), 5000)
 	if err != "":
 		return err
-	for side in spot["sides"]:
+	for side in sides:
 		var run: Array[Vector2i] = side
 		var side_err := await _place_wall_side_until_applied(me, requests, world, run)
 		if side_err != "":

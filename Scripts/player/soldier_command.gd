@@ -11,12 +11,14 @@ const MOVE_BLUE := preload("res://art/soldiers/move_marker.png")
 const MOVE_RED := preload("res://art/soldiers/move_marker_red.png")
 const MARKER_SIZE := Vector2(16, 16)
 const REPLICATION_WAIT_MS := 3000
+const TOUCH_HIT_PADDING := 8.0
 
 var _selected_name := ""
 var _selection_until := 0
-var _all_selected := false
+var _all_selected := true
 var _strip_open := false
 var _aim_names := PackedStringArray()
+var _aim_expected := 0
 var _map_pointer := NO_POINTER
 var _map_down := Vector2.ZERO
 var _map_dragged := false
@@ -48,7 +50,7 @@ func _ready() -> void:
 
 
 func owned_count() -> int:
-	return _count(_owned_names())
+	return _count(formation_names())
 
 
 func selected_count() -> int:
@@ -56,7 +58,7 @@ func selected_count() -> int:
 
 
 func selected_names() -> PackedStringArray:
-	var owned := _owned_names()
+	var owned := formation_names()
 	if _all_selected:
 		return owned
 	if _selected_name in owned:
@@ -84,6 +86,27 @@ func select_all() -> void:
 	scope_changed.emit()
 
 
+func cycle_selection(step: int) -> void:
+	var names := formation_names()
+	if names.is_empty():
+		return
+	var index := names.find(_selected_name) + 1
+	var next := posmod(index + step, names.size() + 1)
+	if next == 0:
+		select_all()
+	else:
+		_select_company(names[next - 1])
+
+
+func split_source() -> Soldier:
+	var source: Soldier
+	for unit_name in selected_names():
+		var unit := _unit(unit_name)
+		if source == null or unit.member_count() > source.member_count():
+			source = unit
+	return source
+
+
 func choose_order(order: String) -> void:
 	var names := selected_names()
 	if names.is_empty() or not _can_play():
@@ -99,12 +122,12 @@ func choose_order(order: String) -> void:
 
 
 func detach_to_defend(count: int, expected: int) -> void:
-	var names := selected_names()
-	if _all_selected or names.size() != 1 or _count(names) != expected or not _can_play():
+	var source := split_source()
+	if source == null or source.member_count() != expected or not _can_play():
 		return
 	cancel_map_order()
-	var prompt := "Defend with %d of %d · Tap a point" % [count, expected]
-	_arm("guard", prompt, names, count, expected)
+	var prompt := "Tap where %d will defend" % count
+	_arm("guard", prompt, PackedStringArray([str(source.name)]), count, expected)
 
 
 func _arm(
@@ -118,6 +141,7 @@ func _arm(
 		_hud.get_parent().add_child(_move_mode)
 		tree_exiting.connect(_move_mode.queue_free)
 	_aim_names = names
+	_aim_expected = expected
 	_move_mode.send_destination = _send_aimed.bind(count, expected)
 	_move_mode.arm(order, prompt, count == 0)
 
@@ -132,7 +156,7 @@ func is_aiming() -> bool:
 	return is_instance_valid(_move_mode) and _move_mode.active
 
 
-func _owned_names() -> PackedStringArray:
+func formation_names() -> PackedStringArray:
 	var names := PackedStringArray()
 	if _requests != null:
 		var peer := multiplayer.get_unique_id()
@@ -155,8 +179,16 @@ func _count(names: PackedStringArray) -> int:
 	return total
 
 
+func _aim_is_current() -> bool:
+	var names := selected_names()
+	if _aim_expected == 0:
+		return names == _aim_names
+	var source_name := _aim_names[0]
+	return source_name in names and _unit(source_name).member_count() == _aim_expected
+
+
 func _send_aimed(at: Vector2, order: String, count: int, expected: int) -> bool:
-	if not _can_play() or _aim_names != selected_names() or _pending_sequence != 0:
+	if not _can_play() or not _aim_is_current() or _pending_sequence != 0:
 		return false
 	return _send_move(
 		get_canvas_transform().affine_inverse() * at, _aim_names, order, count, expected
@@ -203,10 +235,7 @@ func _process(delta: float) -> void:
 			scope_changed.emit()
 		elif Time.get_ticks_msec() >= _selection_until:
 			_selection_until = 0
-	if (
-		is_aiming()
-		and (not _can_play() or (_pending_sequence == 0 and selected_names() != _aim_names))
-	):
+	if is_aiming() and (not _can_play() or (_pending_sequence == 0 and not _aim_is_current())):
 		cancel_map_order()
 	if (
 		_pending_sequence == 0
@@ -273,7 +302,10 @@ func _begin_map_tap(pointer: int, pos: Vector2) -> void:
 	if not _can_select() or _on_hud(pos):
 		return
 	var target := get_canvas_transform().affine_inverse() * pos
-	_map_company = _company_at(target)
+	var padding := (
+		TOUCH_HIT_PADDING / get_canvas_transform().x.length() if pointer != MOUSE else 0.0
+	)
+	_map_company = _company_at(target, padding)
 	if _map_company == null:
 		return
 	_map_pointer = pointer
@@ -301,10 +333,15 @@ func _map_press(pointer: int, pos: Vector2, pressed: bool) -> void:
 	):
 		return
 	if _selectable(_map_company):
-		_selection_until = 0
-		_selected_name = str(_map_company.name)
-		_all_selected = false
-		scope_changed.emit()
+		_select_company(str(_map_company.name))
+
+
+func _select_company(formation_name: String) -> void:
+	cancel_map_order()
+	_selection_until = 0
+	_selected_name = formation_name
+	_all_selected = false
+	scope_changed.emit()
 
 
 func _selectable(unit: Soldier) -> bool:
@@ -316,13 +353,22 @@ func _selectable(unit: Soldier) -> bool:
 	)
 
 
-func _company_at(at: Vector2) -> Soldier:
+func _company_at(at: Vector2, padding: float) -> Soldier:
 	var picked: Soldier
+	var nearest: Soldier
+	var nearest_distance := INF
 	for unit: Soldier in _requests.soldiers():
-		if _selectable(unit) and unit.map_hit(at):
+		if not _selectable(unit):
+			continue
+		if unit.map_hit(at):
 			if picked == null or unit.global_position.y > picked.global_position.y:
 				picked = unit
-	return picked
+		elif padding > 0.0 and unit.map_hit(at, padding):
+			var distance := unit.global_position.distance_squared_to(at)
+			if distance < nearest_distance:
+				nearest = unit
+				nearest_distance = distance
+	return picked if picked != null else nearest
 
 
 func _on_hud(pos: Vector2) -> bool:
@@ -390,14 +436,19 @@ func _draw() -> void:
 	var shown := _aim_names if is_aiming() else selected_names()
 	if not _strip_open and not is_aiming() and _all_selected:
 		shown = PackedStringArray()
+	var zoom := get_canvas_transform().x.length()
+	var ring_size := (
+		SELECTION_RING.get_size() * maxf(1.0, 32.0 / (zoom * SELECTION_RING.get_width()))
+	)
 	for unit_name in shown:
 		var unit := _unit(unit_name)
 		if unit != null and unit.visible:
 			var feet := to_local(unit.global_position).round()
-			draw_texture(SELECTION_RING, feet - SELECTION_RING.get_size() / 2.0)
+			draw_texture_rect(SELECTION_RING, Rect2(feet - ring_size / 2.0, ring_size), false)
 	if _marker_left > 0.0:
-		var pos := to_local(_marker).round() - Vector2(8, 12)
 		var marker := MOVE_BLUE if multiplayer.get_unique_id() == 1 else MOVE_RED
+		var size := MARKER_SIZE * maxf(1.0, 18.0 / (zoom * MARKER_SIZE.x))
+		var pos := to_local(_marker).round() - size * Vector2(0.5, 0.75)
 		var frame := floori(Time.get_ticks_msec() / 140.0) % 3
 		var source := Rect2(Vector2(frame * MARKER_SIZE.x, 0), MARKER_SIZE)
-		draw_texture_rect_region(marker, Rect2(pos, MARKER_SIZE), source)
+		draw_texture_rect_region(marker, Rect2(pos, size), source)

@@ -55,7 +55,7 @@ static func apply_map_params(map, p: MapGenParams) -> void:
 	map.clear()
 	map._sky.clear()
 	map._predict_cache.clear()
-	map._tree_cuts.clear()
+	map.tree_cuts.clear()
 	map._object_removals.clear()
 	map._bridges.clear()
 	map._structures.clear()

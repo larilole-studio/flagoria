@@ -2,7 +2,7 @@ class_name BuildPlacement
 extends RefCounted
 ## Tracks Buildings tools, placement previews, wall tips, and demolition taps.
 
-enum Tool { CUT, PLANK, TOWER, CASTLE, WALL, BARRACKS, DEMOLISH, MINE, SAWMILL, WALL_UPGRADE }
+enum Tool { CUT, PLANK, TOWER, CASTLE, WALL, BARRACKS, DEMOLISH, MINE, SAWMILL }
 
 const RADIAL_PATH := "BuildingRadial"
 
@@ -69,7 +69,7 @@ func tracks_pointer() -> bool:
 
 
 func targets_on_tap() -> bool:
-	return tool in [Tool.DEMOLISH, Tool.WALL_UPGRADE]
+	return tool == Tool.DEMOLISH
 
 
 func set_tool(value: Tool) -> void:
@@ -161,7 +161,7 @@ func _update_preview(start_viewport: Vector2, end_viewport: Vector2) -> void:
 		return
 	set_cost_cell(cell_at(end_viewport))
 	if targets_on_tap():
-		BuildPreview.update_tap_target(_interaction, inventory, _remover, cell_at(end_viewport))
+		BuildPreview.update_tap_target(_interaction, _remover, cell_at(end_viewport))
 		return
 	if BuildToolRow.is_footprint(tool):
 		_update_footprint_preview(end_viewport, inventory, BuildToolRow.footprint_kind(tool))
@@ -208,9 +208,6 @@ func commit() -> bool:
 	if tool == Tool.DEMOLISH and (reasons.is_empty() or not _interaction.multiplayer.is_server()):
 		var requests := _interaction.get_node_or_null("../StructureRequests") as StructureRequests
 		ok = requests != null and requests.demolish(cell_at(cost_viewport))
-	elif tool == Tool.WALL_UPGRADE and reasons.is_empty():
-		var requests := _interaction.get_node_or_null("../StructureRequests") as StructureRequests
-		ok = requests != null and requests.place(BuildCosts.WALL_UPGRADE, cells)
 	elif BuildToolRow.is_footprint(tool):
 		ok = _commit_footprint(inventory, BuildToolRow.footprint_kind(tool))
 	elif tool == Tool.PLANK:

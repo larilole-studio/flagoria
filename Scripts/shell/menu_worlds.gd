@@ -263,12 +263,15 @@ func _on_load_world_pressed() -> void:
 	if save_name == "":
 		_world_status("Select a world")
 		return
-	var err := str(menu.get_node("/root/MapGen").load_map_inputs(MapSave.path_for(save_name)))
+	var map_gen = menu.get_node("/root/MapGen")
+	var draft: MapGenParams = map_gen.params
+	var err := str(map_gen.load_map_inputs(MapSave.path_for(save_name)))
 	if err != "":
 		_world_status(err)
 		return
 	menu.get_node("/root/Flagoria").save_name = save_name
 	menu._begin_host()
+	map_gen.params = draft
 
 
 func _on_delete_world_pressed() -> void:

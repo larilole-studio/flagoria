@@ -41,6 +41,7 @@ def init_repo(root: Path, name: str) -> Path:
     tools.mkdir()
     here = Path(__file__).resolve().parent
     shutil.copy(here / "staged_import_hook.py", tools / "staged_import_hook.py")
+    shutil.copy(here / "script_pre_lint.py", tools / "script_pre_lint.py")
     return work
 
 
@@ -88,6 +89,36 @@ def test_opt_out_env_allows_import_only(root: Path) -> None:
         raise SystemExit(f"opt-out commit should have passed: {result.stderr}")
 
 
+def test_pre_lint_checks_index(root: Path) -> None:
+    repo = init_repo(root, "scripts")
+    hook.install(str(repo))
+    baseline = repo / "tools/script_comment_baseline.txt"
+    baseline.write_text("", encoding="utf-8")
+    script = repo / "Scripts/example.gd"
+    script.parent.mkdir()
+    clean = (
+        'extends Node\nconst COLOR = "#cafe00"\n'
+        'const MESSAGE = """\n# inside a string\n=======\n"""\n'
+    )
+    script.write_text(clean + 'const VALUE = 1 # inline comment\n', encoding="utf-8")
+    git(repo, "add", "Scripts", "tools")
+    script.write_text(clean, encoding="utf-8")
+    rejected = git(repo, "commit", "-m", "staged comment", check=False)
+    if rejected.returncode == 0 or "Scripts/example.gd:7: comments are banned" not in rejected.stderr:
+        raise SystemExit(f"staged comment should have been rejected: {rejected.stderr}")
+
+    script.write_text(clean + "<<<<<<< HEAD\n", encoding="utf-8")
+    git(repo, "add", "Scripts")
+    rejected = git(repo, "commit", "-m", "staged conflict", check=False)
+    if rejected.returncode == 0 or "Scripts/example.gd:7: unresolved merge marker" not in rejected.stderr:
+        raise SystemExit(f"staged conflict marker should have been rejected: {rejected.stderr}")
+
+    script.write_text(clean, encoding="utf-8")
+    git(repo, "add", "Scripts")
+    script.write_text(clean + "## unstaged comment\n", encoding="utf-8")
+    git(repo, "commit", "-m", "clean index")
+
+
 def main() -> int:
     root = Path(tempfile.mkdtemp(prefix="staged-import-"))
     try:
@@ -95,6 +126,7 @@ def main() -> int:
             test_rejects_import_without_asset,
             test_accepts_import_with_asset,
             test_opt_out_env_allows_import_only,
+            test_pre_lint_checks_index,
         ]
         for test in tests:
             test(root)

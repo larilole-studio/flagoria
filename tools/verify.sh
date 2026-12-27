@@ -70,6 +70,9 @@ export XDG_DATA_HOME="${XDG_DATA_HOME:-${verify_tmp}/data}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-${verify_tmp}/cache}"
 echo "Godot user dirs: XDG_CONFIG_HOME=${XDG_CONFIG_HOME} XDG_DATA_HOME=${XDG_DATA_HOME} XDG_CACHE_HOME=${XDG_CACHE_HOME}"
 
+python3 "$ROOT/tools/script_pre_lint.py"
+python3 "$ROOT/tools/staged_import_hook_test.py"
+
 echo "== GDScript format (gdformat) =="
 gdtoolkit_bin="$("$ROOT/tools/ensure_gdtoolkit.sh")"
 gdscript_list="${verify_tmp}/gdtoolkit-files"
@@ -87,6 +90,7 @@ python3 "$ROOT/tools/check_gdlint.py" "$gdtoolkit_bin/gdlint" "${gdscript_files[
 
 python3 "$ROOT/tools/structure_wall_lint.py"
 "$gdtoolkit_bin/python" "$ROOT/tools/art/generate_shadows.py" --check
+"$gdtoolkit_bin/python" "$ROOT/tools/icon/make_icon.py" --check
 
 echo "== Drive picks (tools/verify_drive_picks.py) =="
 python3 "$ROOT/tools/verify_drive_picks.py" --self-test

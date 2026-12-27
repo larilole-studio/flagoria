@@ -182,6 +182,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 #### `walls/`
 
 - `Scripts/mechanics/walls/wall_builder.gd`
+- `Scripts/mechanics/walls/wall_impact.gd`
 - `Scripts/mechanics/walls/wall_solver.gd`
 
 ### `Scripts/net/`
@@ -264,6 +265,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/status_plate_hud.gd`
 - `Scripts/ui/tool_wheel.gd`
 - `Scripts/ui/trader_panel.gd`
+- `Scripts/ui/wall_upgrade_popup.gd`
 - `Scripts/ui/world_save_preview.gd`
 - `Scripts/ui/world_tooltip.gd`
 

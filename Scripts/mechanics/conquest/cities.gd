@@ -99,21 +99,46 @@ func rebuild() -> bool:
 		cities = before
 		return false
 	var towers: Dictionary = _map._structures.towers()
+	var has_free_walls: bool = not _map.free_wall_cells().is_empty()
 	for id: int in towers:
 		var seeds: Array = towers[id]
 		var placement: Dictionary = _map._structures.placement_details(id)
 		if placement["name"] == BuildCosts.CASTLE_FOUNDATION:
 			continue
+		var found: Dictionary
 		if placement["name"] == "castle":
-			# The capture point is on the boundary. Flood from behind the gate
-			# so the enclosed plot keeps contributing land score.
-			var angle := FootprintOrientation.angle_rad(int(placement.get("rotation", 0)))
-			var inward := Vector2.UP.rotated(angle)
-			seeds = [seeds[0] + Vector2i(inward.round())]
-		var found := _city_from_tower(seeds)
+			found = _city_from_castle(seeds[0], placement, has_free_walls)
+		else:
+			found = _city_from_tower(seeds)
 		if not found.is_empty():
 			cities[id] = found
 	return _cities_differ(before, cities)
+
+
+func _city_from_castle(flag: Vector2i, placement: Dictionary, has_free_walls: bool) -> Dictionary:
+	# The capture point is on the boundary. Flood from behind the gate
+	# so the enclosed plot keeps contributing land score.
+	var angle := FootprintOrientation.angle_rad(int(placement.get("rotation", 0)))
+	var inward := Vector2i(Vector2.UP.rotated(angle).round())
+	var plot := _city_from_tower([flag + inward])
+	if not has_free_walls or int(placement["owner"]) <= 0:
+		return plot
+
+	var footprint: Array[Vector2i] = placement["cells"]
+	var outside := {}
+	for cell in footprint:
+		for side in STEPS:
+			var neighbor := cell + side
+			if neighbor not in footprint:
+				outside[neighbor] = true
+	var courtyard := _city_from_tower(outside.keys())
+	if courtyard.is_empty():
+		return plot
+	if plot.is_empty():
+		return courtyard
+	plot["walls"].merge(courtyard["walls"])
+	plot["interior"].merge(courtyard["interior"])
+	return plot
 
 
 func owner_of(tower_id: int) -> int:

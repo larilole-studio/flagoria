@@ -171,7 +171,7 @@ func _scoped_defend(map: TileMap, layout: Array[Vector2i]) -> bool:
 	var kept_at := _squad[1].position
 	await tap_cell(layout[0])
 	var scope := current_scene.get_node(STRIP + "/ScopeRow/Scope") as Label
-	if not scope.is_visible_in_tree() or scope.text != "Company · 1":
+	if not scope.is_visible_in_tree() or scope.text != "Squad 1 · 1":
 		printerr("scoped orders: map tap did not select the first formation")
 		return false
 	await snapshot("company-orders")

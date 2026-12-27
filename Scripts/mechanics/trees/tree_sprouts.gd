@@ -301,6 +301,7 @@ func _count_square(square: Vector2i, window: Rect2i, counts: Array) -> void:
 		if not (
 			_map.has_cut(cell)
 			or _sprouts.has(cell)
+			or _map.tree_cuts.suppresses_tree(cell)
 			or _map._structures.has_cell(cell)
 			or _map.has_bridge(cell)
 		):
@@ -376,6 +377,8 @@ func _block_table(square: Vector2i) -> Array:
 func _generated_tree(cell: Vector2i, p: Array, stump: bool) -> bool:
 	## True when the generated map (no cuts, sprouts or structures) has a
 	## tree on `cell`.
+	if _map.tree_cuts.suppresses_tree(cell):
+		return _natural(cell)[2]
 	if _sprouts.has(cell):
 		return false
 	if not _map._structures.has_cell(cell):

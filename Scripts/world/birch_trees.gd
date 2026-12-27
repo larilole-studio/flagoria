@@ -75,12 +75,19 @@ static func canopy_for(map: _WorldMap, cell: Vector2i, generated_only: bool = fa
 	var ground := map.ground_tile(alt, moist, chance, b)
 	if ground == TileCatalog.SAND or not map.ground_is_walkable(ground):
 		return _WorldMap.NO_PLANT
-	if bottom_would_grow(map, below, alt, moist, chance, b) and bottom_can_place(map, below):
+	if (
+		(generated_only or not map.tree_cuts.suppresses_tree(below))
+		and bottom_would_grow(map, below, alt, moist, chance, b)
+		and bottom_can_place(map, below)
+	):
 		return TOP
 	if (
 		not generated_only
 		and map.tree_sprouts().tile_or(below, _WorldMap.NO_PLANT) == BOTTOM
-		and PlantPicker.plant_tile(map, alt, moist, chance, b) == _WorldMap.NO_PLANT
+		and (
+			map.tree_cuts.suppresses_tree(below)
+			or PlantPicker.plant_tile(map, alt, moist, chance, b) == _WorldMap.NO_PLANT
+		)
 	):
 		return TOP
 	return _WorldMap.NO_PLANT

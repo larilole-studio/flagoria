@@ -3,14 +3,14 @@ extends "res://tests/helpers/test_helpers.gd"
 const Planner := preload("res://Scripts/world/ruined_kingdom_planner.gd")
 # Digests cover ordered plots, pieces, rotations, walls, gate and approach cells.
 const EXPECTED := {
-	"Small": "1e68e50e3eaec0495c26ebc3848f5eb30e2f7ca15f608bf93c62a0c2e59e0953",
-	"Medium": "32403c36a33d10ea2b804486be691c9e0f77deaa45a1f2030f628d91b9c20c30",
-	"Big": "0b3f92f47a28a0538806d18cc2e3b1655afd0ccdee08a3a21d68a7839fd17985",
+	"Small": "8ecb3be0d4f15d7f7baa71e895e477e6da9537821b0e484f1c6e2528dc74504d",
+	"Medium": "7f4e4741bcc4371c83a14d8bbb5c4cee47afb3479719c42ba495a63d0086a776",
+	"Big": "1c2c519c4f1f1abe3a8739a521310de9e05939d3d3ec650bfcf15592a52a67b0",
 	"Home Island": "90532efbc09d57df8a55d8d1d56ff7d1a364ce8865ca7037827cc0e886ea7d95",
-	"Legacy": "ee8d28fe8cf4d39564e14a3c5b2013182d53ba57a44f13232698d97a1fb43da5",
+	"Legacy": "3c10a09e208097c02b6831409ed4fd2fd4caf64a32cac9f8d8309beafa6902f2",
 	"Unbounded": "90532efbc09d57df8a55d8d1d56ff7d1a364ce8865ca7037827cc0e886ea7d95",
 	"Marine": "90532efbc09d57df8a55d8d1d56ff7d1a364ce8865ca7037827cc0e886ea7d95",
-	"Dry Big": "292626fd068288b42bdb9a3b3485207ae8e332879f19d5facf9118d2634cfaa8",
+	"Dry Big": "fa4ef975f2ff05838a558e0c80f500be0290c6832b94b0c129336a207b27a4fb",
 }
 
 
