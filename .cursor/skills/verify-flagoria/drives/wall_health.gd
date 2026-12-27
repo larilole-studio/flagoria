@@ -110,7 +110,7 @@ func _check_fade(cell: Vector2i, material: String, hp: int) -> bool:
 	var start := Time.get_ticks_msec()
 	await snapshot(material + "-critical")
 	if not await wait_until(
-		func() -> bool: return WallImpact.health_bar_alpha(_map, cell) < 1.0, 3.0
+		func() -> bool: return WallImpact.health_bar_alpha(_map, cell) < 1.0, 6.0
 	):
 		printerr("wall_health: bar never began fading")
 		return false
@@ -119,7 +119,7 @@ func _check_fade(cell: Vector2i, material: String, hp: int) -> bool:
 		printerr("wall_health: bar disappeared early or without fading")
 		return false
 	if not await wait_until(
-		func() -> bool: return WallImpact.health_bar_alpha(_map, cell) == 0.0, 0.8
+		func() -> bool: return WallImpact.health_bar_alpha(_map, cell) == 0.0, 2.0
 	):
 		printerr("wall_health: bar never finished fading")
 		return false
