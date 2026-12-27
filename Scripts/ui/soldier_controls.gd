@@ -13,6 +13,8 @@ var _dismissed := false
 @onready var _interaction: Interaction = $"../../World/Interaction"
 @onready var _inventory: Inventory = $"../../Inventory"
 @onready var _menu = $"../InGameMenu"
+@onready var _status_plate: Control = $"../StatusPlate"
+@onready var _scores: Control = $"../ScoreboardPanel"
 
 
 func _ready() -> void:
@@ -81,7 +83,14 @@ func _process(_delta: float) -> void:
 	if _training.visible:
 		_training.present(offer, BuildCosts.balance(_inventory))
 		var canvas := _map.get_global_transform_with_canvas()
-		_training.place_at(canvas * _map.map_to_local(anchor))
+		var target := canvas * _map.map_to_local(anchor)
+		_training.place_at(target)
+		var bounds := _training.get_global_rect()
+		if (
+			bounds.intersects(_status_plate.get_global_rect())
+			or (_scores.visible and bounds.intersects(_scores.get_global_rect()))
+		):
+			_training.place_at(target, true)
 
 	var player = _interaction.player
 	var command: SoldierCommand
