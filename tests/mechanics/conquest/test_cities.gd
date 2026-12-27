@@ -163,7 +163,9 @@ func _test_cities_closed_loop_makes_city() -> int:
 		if not rec["walls"].is_empty():
 			var before := cities.city_snapshot()
 			var target: Vector2i = rec["walls"].keys()[0]
-			var upgraded: bool = t["world"].upgrade_wall_cell(target)
+			var upgraded := true
+			for _level in range(1, 6):
+				upgraded = t["world"].upgrade_wall_cell(target) and upgraded
 			cities.rebuild()
 			if not upgraded or cities.city_snapshot() != before:
 				printerr("FAIL cities_closed_loop_makes_city: stone upgrade changed the enclosure")

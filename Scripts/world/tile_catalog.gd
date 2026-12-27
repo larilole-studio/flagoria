@@ -643,4 +643,4 @@ static func _with_junctions(core: Dictionary) -> Dictionary:
 	)
 	for i in arms.size():
 		t["TOWER_STONE_" + arms[i]] = {"source_id": SOURCE_ID, "atlas": Vector2i(i, 5)}
-	return t
+	return WallProgression.with_tiles(t, SOURCE_ID)

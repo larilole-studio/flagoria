@@ -213,7 +213,8 @@ free-form palisade wall cell (#276) is an entry on its cell:
 | `rotation` | Optional quarter turns clockwise (0–3) for a footprint structure placed in a rotated orientation (#493). Omitted when zero. |
 | `production_elapsed` | For a mine, host game seconds elapsed in the current 60-second cycle (#723). A missing field starts a fresh cycle. |
 | `wall` | `palisade` or `stone` for a free-form wall cell. Its piece is solved again on load. |
-| `hp` | Optional remaining HP. Omitted means full health for the wall family or building type. An explicit value preserves the saved remaining HP, including zero for a starting castle (#763). |
+| `level` | Free-form wall and gate level (1–15). Older palisades default to level 1 and older stone walls to level 6. |
+| `hp` | Optional remaining HP. Omitted means full health for the wall level or building type. An explicit value preserves the saved remaining HP, including zero for a starting castle (#763). |
 
 `StructureSaves.to_changes` writes the entries and `StructureSaves.restore`
 reads them back, placements first so the walls join the structure walls.

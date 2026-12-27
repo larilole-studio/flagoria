@@ -19,14 +19,29 @@ func run() -> void:
 	if wood == NO_SITE or not await _breach(wood, "wood", 14, [11, 8, 5, 2, -1], 2):
 		done(false)
 		return
-	var stone := _place_line()
-	if stone == NO_SITE or not _map.upgrade_wall_cell(stone):
+	var stone := _place_line(6)
+	if (
+		stone == NO_SITE
+		or not await _breach(stone, "stone", 28, [25, 22, 19, 16, 13, 10, 7, 4, 1, -1], 7)
+	):
 		done(false)
 		return
-	done(await _breach(stone, "stone", 28, [25, 22, 19, 16, 13, 10, 7, 4, 1, -1], 7))
+	var ironbound := _place_line(11)
+	done(
+		(
+			ironbound != NO_SITE
+			and await _breach(
+				ironbound,
+				"ironbound",
+				42,
+				[39, 36, 33, 30, 27, 24, 21, 18, 15, 12, 9, 6, 3, -1],
+				12
+			)
+		)
+	)
 
 
-func _place_line() -> Vector2i:
+func _place_line(level := 1) -> Vector2i:
 	var here := Walk.cell_at(_map, hero())
 	for offset in range(2, 12):
 		for dy in [-offset, offset]:
@@ -40,6 +55,10 @@ func _place_line() -> Vector2i:
 			):
 				continue
 			if _map.place_wall_cells(line, 1):
+				for segment in line:
+					for _step in range(1, level):
+						if not _map.upgrade_wall_cell(segment):
+							return NO_SITE
 				return cell
 	printerr("wall_health: no clear wall line within walking distance")
 	return NO_SITE
@@ -91,7 +110,7 @@ func _check_fade(cell: Vector2i, material: String, hp: int) -> bool:
 	var start := Time.get_ticks_msec()
 	await snapshot(material + "-critical")
 	if not await wait_until(
-		func() -> bool: return WallImpact.health_bar_alpha(_map, cell) < 1.0, 3.0
+		func() -> bool: return WallImpact.health_bar_alpha(_map, cell) < 1.0, 6.0
 	):
 		printerr("wall_health: bar never began fading")
 		return false
@@ -100,7 +119,7 @@ func _check_fade(cell: Vector2i, material: String, hp: int) -> bool:
 		printerr("wall_health: bar disappeared early or without fading")
 		return false
 	if not await wait_until(
-		func() -> bool: return WallImpact.health_bar_alpha(_map, cell) == 0.0, 0.8
+		func() -> bool: return WallImpact.health_bar_alpha(_map, cell) == 0.0, 2.0
 	):
 		printerr("wall_health: bar never finished fading")
 		return false

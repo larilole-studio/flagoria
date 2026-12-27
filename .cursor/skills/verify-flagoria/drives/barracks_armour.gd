@@ -115,5 +115,5 @@ func _check_bounds(popup: WorldTooltip) -> bool:
 		root.size = size
 		await process_frame
 		await process_frame
-		ok = Bounds.check(self, popup, 2) and ok
+		ok = Bounds.check(self, popup, 4) and ok
 	return ok

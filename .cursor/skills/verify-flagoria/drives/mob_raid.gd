@@ -95,7 +95,7 @@ func _straight(map: TileMap, origin: Vector2i, ring: Array[Vector2i]) -> Diction
 	var centre := origin + Vector2i(3, 3)
 	for cell in ring:
 		var at: Vector2i = cell
-		var piece := WallBuilder._atlas_wall_name(map._walls.piece(at))
+		var piece := WallBuilder.atlas_wall_name(map._walls.piece(at))
 		if not (piece.ends_with("_H") or piece.ends_with("_V")):
 			continue
 		var away := at - centre

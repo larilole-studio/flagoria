@@ -3,6 +3,8 @@ extends WorldTooltip
 const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
 var _selected := Vector2i.MAX
+var _level_label: Label
+var _cost: RichTextLabel
 var _shortage: RichTextLabel
 var _upgrade: Button
 
@@ -20,19 +22,17 @@ func _ready() -> void:
 	rows.name = "Rows"
 	rows.custom_minimum_size.x = 100
 	add_child(rows)
-	var cost := ResourceAmounts.resource_line(11)
-	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	rows.add_child(cost)
-	ResourceAmounts.set_resource_line(
-		cost, ResourceAmounts.resource_price(BuildCosts.WALL_UPGRADE_PRICE)
-	)
+	_level_label = Label.new()
+	rows.add_child(_level_label)
+	_cost = ResourceAmounts.resource_line(11)
+	_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rows.add_child(_cost)
 	_shortage = ResourceAmounts.resource_line(11)
 	_shortage.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_shortage.add_theme_color_override("default_color", SHORTAGE)
 	rows.add_child(_shortage)
 	_upgrade = Button.new()
 	_upgrade.name = "Upgrade"
-	_upgrade.text = "Upgrade to stone"
 	_upgrade.focus_mode = Control.FOCUS_NONE
 	_upgrade.custom_minimum_size.y = 28
 	_upgrade.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -55,7 +55,6 @@ func _process(_delta: float) -> void:
 		not _interaction.in_reach(_selected)
 		or Interaction.player_dead(_interaction.player)
 		or state.get("owner") != multiplayer.get_unique_id()
-		or state.get("family") != WallSolver.PALISADE
 		or _menu.is_open()
 		or HudLayoutVisual.blocks_hud_actions()
 		or ($"../BuildingsButton" as Button).button_pressed
@@ -63,13 +62,25 @@ func _process(_delta: float) -> void:
 	):
 		_select(Vector2i.MAX)
 		return
-	var short := maxi(0, BuildCosts.WALL_UPGRADE_PRICE.y - _inventory.count_of(Inventory.STONE))
-	_upgrade.disabled = short > 0
-	_shortage.visible = short > 0
-	if short > 0:
-		ResourceAmounts.set_resource_line(
-			_shortage, ["Short "] + ResourceAmounts.resource_price(Vector2i(0, short))
-		)
+	var level: int = state["level"]
+	var can_upgrade := level < WallProgression.MAX_LEVEL
+	_level_label.text = "%s Lv %d" % ["Gate" if state["gate"] else "Wall", level]
+	if not can_upgrade:
+		_level_label.text += " (max)"
+	_upgrade.visible = can_upgrade
+	_cost.visible = can_upgrade
+	_shortage.hide()
+	if can_upgrade:
+		var price := BuildCosts.wall_upgrade_price(level)
+		var missing := (price - BuildCosts.balance(_inventory)).max(Vector2i.ZERO)
+		_upgrade.text = "Upgrade to Lv %d" % (level + 1)
+		_upgrade.disabled = missing != Vector2i.ZERO
+		ResourceAmounts.set_resource_line(_cost, ResourceAmounts.resource_price(price))
+		if _upgrade.disabled:
+			ResourceAmounts.set_resource_line(
+				_shortage, ["Short "] + ResourceAmounts.resource_price(missing)
+			)
+			_shortage.show()
 	show()
 	place_at(_interaction.get_canvas_transform() * _interaction.cell_center(_selected))
 

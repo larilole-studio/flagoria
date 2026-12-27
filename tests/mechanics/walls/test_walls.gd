@@ -257,10 +257,8 @@ func _test_wall_collision() -> int:
 		):
 			printerr("FAIL wall_collision: %s does not span its cell (%s..%s)" % [n, lo, hi])
 			fail += 1
-	if walls != 67:
-		printerr(
-			"FAIL wall_collision: expected 26 stone + 31 palisade + 10 moss pieces, got %d" % walls
-		)
+	if walls != 109:
+		printerr("FAIL wall_collision: expected 67 original and 42 upgrade pieces, got %d" % walls)
 		fail += 1
 	scene.free()
 	if fail == 0:

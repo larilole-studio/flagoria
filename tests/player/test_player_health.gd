@@ -316,6 +316,7 @@ func _test_player_health_sync() -> int:
 	s_player.add_child(s_health)
 	server_root.add_child(s_player)
 	s_health.take_damage(2)  # before the client exists
+	s_health.grant_armour(20)
 
 	var cpeer := ENetMultiplayerPeer.new()
 	cpeer.create_client("127.0.0.1", port)
@@ -341,8 +342,10 @@ func _test_player_health_sync() -> int:
 				await process_frame
 			return cond.call()
 
-		if not await wait.call(func() -> bool: return c_health.health == 4):
-			printerr("FAIL player_health_sync late copy has %s, server 4" % c_health.health)
+		if not await wait.call(
+			func() -> bool: return c_health.health == 4 and c_health.armour == 4
+		):
+			printerr("FAIL player_health_sync late copy did not receive health and capped armour")
 			fail += 1
 		if (
 			c_health.take_damage(1)
@@ -359,19 +362,33 @@ func _test_player_health_sync() -> int:
 			fail += 1
 		s_health.advance(s_health.invulnerable_time)
 		s_health.take_damage(1)
-		if not await wait.call(func() -> bool: return c_health.health == 3 and c_damage[0] == 1):
-			printerr(
-				(
-					"FAIL player_health_sync hit: client %s, damaged %s"
-					% [c_health.health, c_damage[0]]
-				)
-			)
+		if not await wait.call(
+			func() -> bool:
+				return c_health.health == 4 and c_health.armour == 3 and c_damage[0] == 1
+		):
+			printerr("FAIL player_health_sync shield hit changed red health or did not sync")
 			fail += 1
 		if not c_health.is_invulnerable():
 			printerr("FAIL player_health_sync client copy not invulnerable after the hit")
 			fail += 1
 		s_health.advance(s_health.invulnerable_time)
-		s_health.take_damage(3)
+		s_health.take_damage(4)
+		if not await wait.call(
+			func() -> bool: return c_health.health == 3 and c_health.armour == 0
+		):
+			printerr("FAIL player_health_sync shield break did not pass excess damage to health")
+			fail += 1
+		if c_health.grant_armour(1) or c_health.armour != 0:
+			printerr("FAIL player_health_sync client granted itself armour")
+			fail += 1
+		s_health.heal(1)
+		if not await wait.call(
+			func() -> bool: return c_health.health == 4 and c_health.armour == 0
+		):
+			printerr("FAIL player_health_sync health regeneration restored armour")
+			fail += 1
+		s_health.advance(s_health.invulnerable_time)
+		s_health.take_damage(4)
 		if not await wait.call(func() -> bool: return c_health.is_dead()):
 			printerr("FAIL player_health_sync client did not see the death (%s)" % c_health.health)
 			fail += 1
@@ -381,7 +398,12 @@ func _test_player_health_sync() -> int:
 			fail += 1
 		s_health.advance(s_health.respawn_delay)
 		if not await wait.call(
-			func() -> bool: return c_health.health == 6 and c_respawn[0] == Vector2(32, 48)
+			func() -> bool:
+				return (
+					c_health.health == 6
+					and c_health.armour == 0
+					and c_respawn[0] == Vector2(32, 48)
+				)
 		):
 			printerr(
 				"FAIL player_health_sync respawn: client %s at %s" % [c_health.health, c_respawn[0]]

@@ -339,10 +339,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if traders != null and traders.claims_pointer_at(button.position):
 				return
 			var structures := player.get_node_or_null("../StructureRequests") as StructureRequests
-			if (
-				structures != null
-				and structures.targets_wall_gate(button.position, not button.double_click)
-			):
+			if structures != null and structures.targets_wall_gate(button.position):
 				return
 			_start_aim()
 			_pointer = button.position

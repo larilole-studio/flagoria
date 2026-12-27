@@ -4,6 +4,7 @@ extends Node
 const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
 var _selected := 0
+var _forging := false
 var _panel: WorldTooltip
 var _title: Label
 var _level: Label
@@ -69,7 +70,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var anchor := _map.local_to_map(_map.to_local(_interaction.to_world(event.position)))
 		var entry: Dictionary = _map.structure_placement_at(anchor)
-		_selected = int(entry.get("id", 0)) if BuildingLevels.supports(entry.get("name", "")) else 0
+		var kind: String = entry.get("name", "")
+		_selected = 0
+		if BuildingLevels.has_forge(kind):
+			if (
+				_interaction.mode != Interaction.Mode.INTERACT
+				or _interaction.build.tracks_pointer()
+			):
+				return
+			if entry.get("owner") != multiplayer.get_unique_id():
+				return
+		if BuildingLevels.supports(kind):
+			_selected = entry["id"]
+
+
+func shows_barracks_at(anchor: Vector2i) -> bool:
+	if not is_instance_valid(_panel) or not _panel.visible:
+		return false
+	var entry: Dictionary = _requests.placement(_selected)
+	return entry.get("name") == "barracks" and entry.get("anchor") == anchor
 
 
 func _process(_delta: float) -> void:
@@ -79,31 +98,47 @@ func _process(_delta: float) -> void:
 	var entry: Dictionary = _requests.placement(_selected)
 	var kind := str(entry.get("name", ""))
 	var peer_id := multiplayer.get_unique_id()
+	if BuildingLevels.has_forge(kind) and _interaction.mode != Interaction.Mode.INTERACT:
+		_selected = 0
+		_panel.hide()
+		return
 	if not BuildingLevels.supports(kind) or not _requests.within_reach(entry, peer_id):
 		_panel.hide()
 		return
 	var upgrade := int(entry.get("upgrade_level", 0))
-	var price := BuildingLevels.price(kind, upgrade + 1)
-	var sticker := "stone" if kind == "mine" else "log"
-	var rate := BuildingLevels.per_minute(kind, upgrade)
+	_forging = BuildingLevels.can_forge(kind, upgrade)
+	var price := BuildingLevels.FORGE_PRICE if _forging else BuildingLevels.price(kind, upgrade + 1)
+	var health: PlayerHealth
+	if is_instance_valid(_interaction.player):
+		health = _interaction.player.get_node_or_null("Health") as PlayerHealth
+	var full := _forging and health != null and health.armour >= PlayerHealth.MAX_ARMOUR
 	_title.text = kind.capitalize()
 	_level.text = "Lv %d" % (upgrade + 1)
-	var rate_parts := _rate(sticker, rate)
+	_upgrade.text = "Forge armour" if _forging else "Upgrade"
 	_upgrade.visible = entry["owner"] == peer_id and price != Vector2i.ZERO
-	_next.visible = price != Vector2i.ZERO
+	_next.visible = _upgrade.visible if BuildingLevels.has_forge(kind) else price != Vector2i.ZERO
 	var funds := BuildCosts.balance(_inventory)
 	var short := (price - funds).max(Vector2i.ZERO)
-	_upgrade.disabled = short != Vector2i.ZERO
+	_upgrade.disabled = full or short != Vector2i.ZERO
 	_shortage.visible = _upgrade.visible and _upgrade.disabled
 	if _next.visible:
-		var gain := BuildingLevels.per_minute(kind, upgrade + 1) - rate
-		rate_parts.append_array(["   "] + _rate(sticker, gain, "+"))
 		ResourceAmounts.set_resource_line(_next, ResourceAmounts.resource_price(price))
 	if _shortage.visible:
-		ResourceAmounts.set_resource_line(
-			_shortage, ["Short "] + ResourceAmounts.resource_price(short)
+		var status := (
+			["Armour full"] if full else ["Short "] + ResourceAmounts.resource_price(short)
 		)
-	ResourceAmounts.set_resource_line(_info, rate_parts)
+		ResourceAmounts.set_resource_line(_shortage, status)
+	var info: Array
+	if BuildingLevels.is_producer(kind):
+		var sticker := "stone" if kind == "mine" else "log"
+		var rate := BuildingLevels.per_minute(kind, upgrade)
+		info = _rate(sticker, rate)
+		if _next.visible:
+			var gain := BuildingLevels.per_minute(kind, upgrade + 1) - rate
+			info.append_array(["   "] + _rate(sticker, gain, "+"))
+	else:
+		info = ["+1 shield heart"] if _forging else ["Unlocks armour forging"]
+	ResourceAmounts.set_resource_line(_info, info)
 	_panel.visible = not _menu.is_open() and not HudLayoutVisual.blocks_hud_actions()
 	if _panel.visible:
 		var target := _map.get_global_transform_with_canvas() * _map.map_to_local(entry["anchor"])
@@ -116,4 +151,7 @@ static func _rate(sticker: String, per_minute: float, prefix := "") -> Array:
 
 
 func _request_selected() -> void:
-	_requests.upgrade(_selected)
+	if _forging:
+		_requests.forge(_selected)
+	else:
+		_requests.upgrade(_selected)

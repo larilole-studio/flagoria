@@ -16,6 +16,7 @@ ANCHORS = Path("data/shadows/anchors.json")
 SUN = Path("data/shadows/sun.json")
 TILE_ATLAS = Path("art/flagoria/flagoria_tiles_v4.png")
 TILE_CATALOGS = (
+    Path("Scripts/mechanics/walls/wall_progression.gd"),
     Path("Scripts/world/tile_catalog.gd"),
     Path("Scripts/world/rock_variants.gd"),
 )
@@ -125,7 +126,9 @@ def tile_coordinates(root):
         key: (int(x), int(y))
         for catalog in TILE_CATALOGS
         for key, x, y in re.findall(
-            r"^const (\w+) := Vector2i\((\d+), (\d+)\)", (root / catalog).read_text(), re.M
+            r'^\s*(?:const |")([A-Z_0-9]+)(?: :=|":) Vector2i\((\d+), (\d+)\)',
+            (root / catalog).read_text(),
+            re.M,
         )
     }
 

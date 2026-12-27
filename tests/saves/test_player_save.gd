@@ -18,6 +18,7 @@ func _test_player_save_round_trip() -> int:
 	var spot := body.position + Vector2(160, -48)
 	body.position = spot
 	body.health.set_health_now(4)
+	body.health.grant_armour(3)
 	scene.get_node("Inventory").add(Inventory.WOOD, 3)
 	scene.get_node("Inventory").add(Inventory.STONE, 7)
 	var site := Vector2i(18, 24)
@@ -47,6 +48,7 @@ func _test_player_save_round_trip() -> int:
 		or doc.get("error", "") != ""
 		or not section is Dictionary
 		or int(section.get("health", -1)) != 4
+		or int(section.get("armour", -1)) != 3
 		or int(section.get("wood", -1)) != 3
 		or int(section.get("stone", -1)) != 7
 		or int(section.get("score", -1)) != 25
@@ -88,6 +90,7 @@ func _test_player_save_round_trip() -> int:
 			fail += 1
 		if (
 			loaded.health.health != 4
+			or loaded.health.armour != 3
 			or again.get_node("Inventory").count_of(Inventory.WOOD) != 3
 			or again.get_node("Inventory").count_of(Inventory.STONE) != 7
 			or points.earned_of(1) != 25
@@ -147,6 +150,7 @@ func _test_player_save_legacy_defaults() -> int:
 			body,
 			{
 				"health": "nope",
+				"armour": 5,
 				"position": [1],
 				"wood": -3,
 				"stone": 1.5,
@@ -158,6 +162,7 @@ func _test_player_save_legacy_defaults() -> int:
 	)
 	if (
 		body.health.health != body.health.max_health
+		or body.health.armour != 0
 		or body.position != Vector2(10, 20)
 		or scene.get_node("Inventory").count_of(Inventory.WOOD) != 0
 		or scene.get_node("Inventory").count_of(Inventory.STONE) != 0
@@ -267,12 +272,14 @@ func _dirt(scene: Node, body: Node) -> void:
 	scene.get_node("CanvasLayer1/MapChart").explored.reveal_cells(Vector2i(80, 40), 0)
 	if body:
 		body.health.set_health_now(2)
+		body.health.grant_armour(2)
 
 
 func _is_default(scene: Node, body: Node, label: String, expected_wood := 0) -> bool:
 	var chart: ExploredMap = scene.get_node("CanvasLayer1/MapChart").explored
 	var ok: bool = (
 		body.health.health == body.health.max_health
+		and body.health.armour == 0
 		and scene.get_node("Inventory").count_of(Inventory.WOOD) == expected_wood
 		and scene.get_node("Inventory").count_of(Inventory.STONE) == 0
 		and scene.get_node("Points").total_of(1) == 0

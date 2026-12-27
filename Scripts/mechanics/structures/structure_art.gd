@@ -53,6 +53,7 @@ var _production: Dictionary[int, Dictionary] = {}
 var _attachments: Dictionary[int, Node2D] = {}
 var _wall_joins: Dictionary[int, Array] = {}
 var _presentations: Dictionary[int, Array] = {}
+var _armour_levels: Dictionary[int, int] = {}
 
 
 func _init(map: TileMap) -> void:
@@ -63,6 +64,12 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 	match kind:
 		"castle":
 			_attach_castle(id, top_left, owner, turns)
+		"barracks":
+			var tile := Vector2(_map.tile_set.tile_size)
+			var origin := _map.map_to_local(top_left) - tile * 0.5
+			var offsets := [Vector2.ZERO, Vector2(0, 5), Vector2(5, 4), Vector2(4, 0)]
+			_attach(id, origin + offsets[turns] * tile, FootprintOrientation.angle_rad(turns))
+			update_owner(id, owner, kind)
 		"castle_foundation":
 			var tile := Vector2(_map.tile_set.tile_size)
 			var origin := _map.map_to_local(top_left) - tile * 0.5 + CASTLE_OFFSETS[turns]
@@ -120,6 +127,12 @@ func set_tower_level(id: int, level: int) -> void:
 		set_level_marker(sprite, level, Vector2(32, 2))
 
 
+func set_armour_level(id: int, level: int) -> void:
+	_armour_levels[id] = level
+	var placement := _presentations[id]
+	_apply_appearance(id, placement[0], placement[1], placement[2])
+
+
 func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -> void:
 	if sprite == null:
 		return
@@ -170,12 +183,18 @@ func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSp
 		OwnerCloth.update_badge(kind, appearance, production, mount)
 		return
 	var sprite := _sprites[id]
-	OwnerCloth.update_badge(kind, appearance, sprite, TOWER_BADGE)
+	if kind != "barracks":
+		OwnerCloth.update_badge(kind, appearance, sprite, TOWER_BADGE)
 	var color: String = appearance.get("color", "")
 	var art_owner := owner if owner <= 0 else (2 if color == "red" else 1)
-	var texture := (
-		tower_texture(art_owner) if DefenseStats.TYPES.has(kind) else castle_texture(art_owner)
-	)
+	var texture: Texture2D
+	if BuildingLevels.can_forge(kind, _armour_levels.get(id, 0)):
+		var team := "neutral" if art_owner <= 0 else ("blue" if art_owner == 1 else "red")
+		texture = load("res://art/structures/%s_armour_%s.png" % [kind, team]) as Texture2D
+	elif kind == "castle":
+		texture = castle_texture(art_owner)
+	elif DefenseStats.TYPES.has(kind):
+		texture = tower_texture(art_owner)
 	sprite.material = OwnerCloth.material_for(color)
 	if sprite.texture == texture:
 		return
@@ -430,6 +449,7 @@ func erase(id: int) -> void:
 	_erase_attachment(id)
 	_wall_joins.erase(id)
 	_presentations.erase(id)
+	_armour_levels.erase(id)
 	_production.erase(id)
 	_tower_origins.erase(id)
 	_castles.erase(id)

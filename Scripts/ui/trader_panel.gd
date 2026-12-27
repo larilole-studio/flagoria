@@ -2,6 +2,7 @@ class_name TraderPanel
 extends WorldTooltip
 
 signal exchange_requested
+signal armour_requested(hearts: int)
 
 const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
@@ -12,6 +13,7 @@ var _shortage: RichTextLabel
 
 @onready var _details: VBoxContainer = $Body/Details
 @onready var _exchange: Button = $Body/Actions/Exchange
+@onready var _armour: Array[Button] = [$Body/Armour/One, $Body/Armour/Two]
 @onready var _close: Button = $Body/Actions/Close
 
 
@@ -25,6 +27,15 @@ func _ready() -> void:
 	_close.pressed.connect(hide)
 	register_action(_exchange)
 	register_action(_close)
+	for i in _armour.size():
+		var hearts := i + 1
+		var cost := hearts * TraderPost.ARMOUR_WOOD_PER_HEART
+		var button := _armour[i]
+		button.icon = RoundHudStyle.texture("log")
+		button.text = "%d  +%d shield" % [cost, hearts]
+		button.accessibility_name = "Buy %d shield hearts for %d wood" % [hearts, cost]
+		button.pressed.connect(armour_requested.emit.bind(hearts))
+		register_action(button)
 
 
 func present(price: Vector2i, feedback: Array = []) -> void:
@@ -36,9 +47,15 @@ func present(price: Vector2i, feedback: Array = []) -> void:
 		ResourceAmounts.set_resource_line(_feedback, feedback)
 
 
-func update_availability(wood: int, pending: bool) -> void:
+func update_availability(wood: int, pending: bool, armour := 0) -> void:
 	var missing := maxi(quoted.x - wood, 0)
 	_exchange.disabled = pending or missing > 0
+	for i in _armour.size():
+		_armour[i].disabled = (
+			pending
+			or wood < (i + 1) * TraderPost.ARMOUR_WOOD_PER_HEART
+			or armour >= PlayerHealth.MAX_ARMOUR - i * 2
+		)
 	_shortage.visible = missing > 0
 	if _shortage.visible:
 		ResourceAmounts.set_resource_line(

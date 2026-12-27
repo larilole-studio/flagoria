@@ -35,21 +35,21 @@ var _audio: AudioStreamPlayer2D
 static func show_hit(map: TileMap, cell: Vector2i, damage: int, left: int) -> void:
 	if not map.has_wall(cell) or not map.is_drawn(cell):
 		return
-	var stone: bool = map.wall_state(cell).get("family") == WallSolver.STONE
 	var impact := _ensure(map, cell)
-	impact._update_wall(left, WallBuilder.STONE_HP if stone else WallBuilder.MAX_HP)
+	impact._update_wall(left, map.wall_state(cell)["level"])
 	var atlas := map.tile_set.get_source(TileCatalog.SOURCE_ID) as TileSetAtlasSource
 	impact._strike(damage, left, atlas, map.get_cell_atlas_coords(1, cell))
 	if left == 0:
 		impact.name = "WallBreak%d" % impact.get_instance_id()
 
 
-static func refresh(map: TileMap, cell: Vector2i, left: int, maximum: int) -> void:
+static func refresh(map: TileMap, cell: Vector2i, left: int, level: int) -> void:
+	var maximum := WallProgression.max_hp(level)
 	var impact := _at(map, cell)
 	if impact == null and left > 0 and left <= maximum * 0.30:
 		impact = _ensure(map, cell)
 	if impact != null:
-		impact._update_wall(left, maximum)
+		impact._update_wall(left, level)
 
 
 static func health_bar_alpha(map: TileMap, cell: Vector2i) -> float:
@@ -91,9 +91,10 @@ static func _ensure(map: TileMap, cell: Vector2i) -> WallImpact:
 	return impact
 
 
-func _update_wall(left: int, maximum: int) -> void:
+func _update_wall(left: int, level: int) -> void:
+	var maximum := WallProgression.max_hp(level)
 	_ratio = float(left) / maximum
-	_stone = maximum == WallBuilder.STONE_HP
+	_stone = level >= WallProgression.STONE_LEVEL
 	if left <= 0 or left == maximum:
 		bar_alpha = 0.0
 	queue_redraw()

@@ -42,6 +42,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Dedicated server](./dedicated-server.md)
 - [Dedicated cut-and-hit round](./dedicated-play-round.md)
 - [Match HUD](./hud-direction-c.md)
+- [Player armour](./player-armour.md)
 - [Player health](./player-health.md)
 - [Combat and aiming](./combat-and-aiming.md)
 - [Client combat](./client-combat.md) — listen-host sword aim, mob damage, client death and respawn, and per-player inventory retention (#895).
@@ -99,6 +100,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build castle](./build-castle.md) — home defense, soldiers, and expansion.
 - [Demolish construction](./demolish-construction.md)
 - [Build barracks](./build-barracks.md)
+- [Castle and Barracks armour](./structure-armour.md)
 - [Place a mine](./place-mine.md)
 - [Place a sawmill](./place-sawmill.md)
 - [Production building cap](./producer-cap.md)
@@ -126,7 +128,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Gate passage](./gate-passage.md)
 - [Castle ring exits and gates](./castle-ring.md)
 - [Wall health](./wall-health.md)
-- [Wood-to-stone wall upgrades](./wall-upgrade.md) — place wooden walls and upgrade owned segments or gates in place (#1261).
+- [Wall and gate upgrades](./wall-upgrade.md) — advance owned segments or gates through 15 levels (#1281).
 - [Castle siege](./castle-siege.md)
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — a shared plinth cast with a clear stair approach (#947).
 - [Building health](./building-health.md)

@@ -7,6 +7,7 @@ const PlayerInput := preload("res://Scripts/player/player_input.gd")
 const AttackAimScript := preload("res://Scripts/player/attack_aim.gd")
 const CharacterWallDraw := preload("res://Scripts/world/character_wall_draw.gd")
 const UnitAppearance := preload("res://Scripts/player/unit_appearance.gd")
+const ARMOUR_PICKUP := preload("res://art/mobs/armour_pickup.png")
 const CLOTH_DARK := Color("#8f3e56")
 const CLOTH_BASE := Color("#e0394c")
 # The walk frame is centered 8 px above the hero's feet.
@@ -31,6 +32,7 @@ var _last_land_position := Vector2.INF
 @onready var sword_shape: CollisionShape2D = $weapon/sword/CollisionShape2D
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 @onready var _badge := UnitAppearance.new()
+@onready var _armour_trim := Sprite2D.new()
 
 const INTERACTION_PATH := "/root/Flagoria/World/Interaction"
 const SWORD_DAMAGE := 1  ## half-hearts per sword hit
@@ -78,6 +80,7 @@ func _ready():
 	)
 	_last_land_position = position
 	reset_physics_interpolation()
+	health.armour_gained.connect(_show_armour_pickup)
 	health.damaged.connect(_on_damaged)
 	health.healed.connect(_on_healed)
 	health.died.connect(_on_died)
@@ -91,6 +94,12 @@ func _ready():
 	_badge.position.y = STANDING_BODY_RECT.position.y - 11
 	add_child(_badge)
 	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE)
+	_armour_trim.texture = ARMOUR_PICKUP
+	_armour_trim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_armour_trim.position = Vector2(5, -7)
+	_armour_trim.scale = Vector2(0.5, 0.5)
+	_armour_trim.hide()
+	add_child(_armour_trim)
 	if not is_multiplayer_authority():
 		return
 	camera.make_current()
@@ -115,6 +124,8 @@ func _process(_delta):
 	var faded := health.is_invulnerable() and (Time.get_ticks_msec() / BLINK_PERIOD_MS) % 2 == 1
 	sprite.modulate.a = 0.3 if faded else 1.0
 	chop_sprite.modulate.a = sprite.modulate.a
+	_armour_trim.visible = health.armour > 0
+	_armour_trim.modulate.a = sprite.modulate.a
 	_badge.modulate.a = 0.0 if health.is_dead() else sprite.modulate.a
 	var map := get_node_or_null("/root/Flagoria/World/worldMap") as TileMap
 	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
@@ -232,6 +243,19 @@ func spawn_position() -> Vector2:
 	if main and main.has_method("_land_spawn_position"):
 		return main._land_spawn_position(self)
 	return position
+
+
+func _show_armour_pickup() -> void:
+	var pickup := Sprite2D.new()
+	pickup.texture = ARMOUR_PICKUP
+	pickup.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pickup.position = Vector2(0, -21)
+	pickup.z_index = 1
+	add_child(pickup)
+	var rise := pickup.create_tween().set_parallel()
+	rise.tween_property(pickup, "position:y", -37.0, 0.75)
+	rise.tween_property(pickup, "modulate:a", 0.0, 0.25).set_delay(0.5)
+	rise.chain().tween_callback(pickup.queue_free)
 
 
 func _on_damaged(_amount: int):

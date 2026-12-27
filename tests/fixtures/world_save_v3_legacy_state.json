@@ -1,0 +1,135 @@
+{
+	"format": "flagoria-world",
+	"format_version": 3,
+	"game_version": "0",
+	"created": 1797499472,
+	"updated": 1797499472,
+	"params": {
+		"altitude_frequency": 0.01,
+		"altitude_seed": 11,
+		"archipelago_dense_altitude_bias": 0.05,
+		"archipelago_dense_island_density": 1.0,
+		"archipelago_island_count": 0,
+		"archipelago_island_radius": 52,
+		"archipelago_jitter": 0.5,
+		"archipelago_spacing": 112,
+		"archipelago_world_extent": 768,
+		"biome_edge": 0.2,
+		"biome_frequency": 0,
+		"birch_min_chance": 0.55,
+		"boundary_falloff_tiles": 0,
+		"bush_max_alt": 0.4,
+		"bush_min_alt": 0.3,
+		"bush_min_chance": 0.0,
+		"bushy_tree_min_moist": 0.3,
+		"cay_trees": true,
+		"chunk_height": 32,
+		"chunk_refresh_frames": 15,
+		"chunk_width": 32,
+		"continental_altitude_bias": 0.1,
+		"continental_island_density": 1.0,
+		"day_night_cycle": true,
+		"flower_max_alt": 0.3,
+		"flower_min_alt": 0.25,
+		"flower_min_chance": 0.3,
+		"fractal_gain": 0.5,
+		"fractal_lacunarity": 2.0,
+		"fractal_octaves": 5,
+		"ground_chance_a": -0.25,
+		"ground_chance_b": 0.25,
+		"ground_chance_c": 0.75,
+		"home_island_radius": 40,
+		"island_falloff": 1.0,
+		"island_preset": true,
+		"island_radius": 140,
+		"items_frequency": 1.0,
+		"items_seed": 14,
+		"moisture_frequency": 0.01,
+		"moisture_seed": 12,
+		"noise_type": 1,
+		"oceanic_altitude_bias": -0.15,
+		"oceanic_island_density": 0.2,
+		"pine_min_alt": 0.5,
+		"pine_min_chance": 0.3,
+		"pine_min_moist": -0.25,
+		"sand_max_alt": 0.25,
+		"spawn_biome": -1,
+		"starter_grove": [
+			50,
+			76,
+			39,
+			74,
+			40,
+			75,
+			40,
+			73,
+			40,
+			71,
+			41,
+			70,
+			42,
+			69,
+			44,
+			67,
+			48,
+			67,
+			45,
+			66
+		],
+		"starter_rock": [],
+		"starter_wood": true,
+		"swamp_bush_min_chance": 0.3,
+		"swamp_special_alt": 0.26,
+		"swamp_trees": true,
+		"temperate_altitude_bias": 0.0,
+		"temperate_island_density": 1.0,
+		"temperature_frequency": 0.01,
+		"temperature_seed": 13,
+		"tree_min_alt": 0.4,
+		"tree_min_chance": 0.3,
+		"water_max_alt": 0.2
+	},
+	"world": {
+		"object_changes": {},
+		"soldiers": [],
+		"structures": {
+			"1,2": {
+				"50,72": {
+					"home_owner": 1,
+					"order": 0,
+					"owner": 1,
+					"start_castle": true,
+					"structure": "castle"
+				},
+				"55,74": {
+					"order": 1,
+					"owner": -1,
+					"structure": "tower_wood"
+				},
+				"58,75": {
+					"wall": "palisade"
+				}
+			}
+		},
+		"tile_edits": {},
+		"owner_appearances": {
+			"1": {
+				"color": "teal",
+				"emblem": "crown"
+			}
+		}
+	},
+	"player": {
+		"health": 4,
+		"position": [
+			808,
+			1179
+		],
+		"score": 1,
+		"stone": 11,
+		"wood": 23
+	},
+	"clock": {
+		"elapsed": 1.28426033333333
+	}
+}

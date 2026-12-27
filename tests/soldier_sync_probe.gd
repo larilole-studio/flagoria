@@ -335,20 +335,26 @@ func _do_place(main, world, me: Node2D, requests: SoldierRequests) -> String:
 func _train_at_barracks(
 	main: Node, requests: SoldierRequests, inventory: Inventory, land: Vector2i
 ) -> String:
-	# Keep enough resources for every request so only the cap can reject it.
-	await fund_fixture(main, Vector2i(24, 15))
+	await fund_fixture(main, Vector2i(32, 20))
+	requests.train(land, 5)
+	if not await wait_for_round_trip(main) or host_snapshot().get("pending_jobs") != 0:
+		return "host did not confirm rejection of the partially affordable batch"
+
+	# Fund two complete batches so that only the cap rejects the second one.
+	await fund_fixture(main, Vector2i(48, 30))
 	var before := BuildCosts.balance(inventory)
-	requests.train(land)
-	requests.train(land)
+	requests.train(land, 2)
+	requests.train(land, 5)
+	requests.train(land, 5)
 	if not await wait_for_round_trip(main):
 		return "host did not acknowledge the pending training requests"
 	if not await wait_for_state(
-		func() -> bool: return host_snapshot().get("pending_jobs") == 1, 3000
+		func() -> bool: return host_snapshot().get("pending_jobs") == 5, 3000
 	):
-		return "host did not report one pending job at the cap"
-	if not await wait_for_state(func() -> bool: return requests.soldiers().size() == 1, 10000):
-		return "soldier did not spawn"
-	requests.train(land)
+		return "host did not queue exactly one batch of five"
+	if not await wait_for_state(func() -> bool: return requests.soldiers().size() == 5, 10000):
+		return "batch of five did not spawn"
+	requests.train(land, 5)
 	if not await wait_for_round_trip(main):
 		return "host did not acknowledge the request at the living soldier cap"
 	_training_charge = before - BuildCosts.balance(inventory)
@@ -367,13 +373,14 @@ func _buy_armour(
 		func() -> bool:
 			return (
 				peer in requests.armoured_owners
-				and requests.soldiers().size() == 1
-				and requests.soldiers()[0].armoured
-				and requests.soldiers()[0].hp == 10
+				and requests.soldiers().size() == 5
+				and requests.soldiers().all(
+					func(soldier: Soldier) -> bool: return soldier.armoured and soldier.hp == 10
+				)
 			),
 		5000
 	):
-		return "armour did not reach the owner and existing soldier"
+		return "armour did not reach the owner and existing soldiers"
 	if before_armour - BuildCosts.balance(inventory) != Vector2i(0, 20):
 		return "armour did not charge exactly once"
 	return ""
@@ -396,8 +403,11 @@ func _host_removal_step(main, world, requests: SoldierRequests, phase: String) -
 		return "failed"
 	if command == "kill" and phase == "destroyed":
 		var soldiers := requests.soldiers()
-		if soldiers.size() != 1 or not soldiers[0].take_hit(1, 100000):
-			_place_error = "host could not kill the client's soldier"
+		if soldiers.size() != 5:
+			_place_error = "host did not retain the client's five soldiers"
+		for soldier in soldiers:
+			if not soldier.take_hit(1, 100000):
+				_place_error = "host could not kill the client's soldier"
 		return "done"
 	return phase
 

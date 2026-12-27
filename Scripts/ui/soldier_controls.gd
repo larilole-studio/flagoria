@@ -11,10 +11,9 @@ var _dismissed := false
 @onready var _requests: SoldierRequests = $"../../World/Soldiers"
 @onready var _map: TileMap = $"../../World/worldMap"
 @onready var _interaction: Interaction = $"../../World/Interaction"
-@onready var _inventory: Inventory = $"../../Inventory"
 @onready var _menu = $"../InGameMenu"
-@onready var _status_plate: Control = $"../StatusPlate"
-@onready var _scores: Control = $"../ScoreboardPanel"
+@onready var _scores: ScoreboardPanel = $"../ScoreboardPanel"
+@onready var _upgrades := $"../ProductionUpgradePopup"
 
 
 func _ready() -> void:
@@ -77,20 +76,15 @@ func _process(_delta: float) -> void:
 	_training.visible = (
 		not offer.is_empty()
 		and not _dismissed
+		and not _upgrades.shows_barracks_at(anchor)
 		and not _menu.is_open()
 		and not HudLayoutVisual.blocks_hud_actions()
 	)
 	if _training.visible:
-		_training.present(offer, BuildCosts.balance(_inventory))
+		_training.present(offer)
 		var canvas := _map.get_global_transform_with_canvas()
-		var target := canvas * _map.map_to_local(anchor)
-		_training.place_at(target)
-		var bounds := _training.get_global_rect()
-		if (
-			bounds.intersects(_status_plate.get_global_rect())
-			or (_scores.visible and bounds.intersects(_scores.get_global_rect()))
-		):
-			_training.place_at(target, true)
+		var avoid := _scores.get_global_rect() if _scores.visible else Rect2()
+		_training.place_at(canvas * _map.map_to_local(anchor), false, avoid)
 
 	var player = _interaction.player
 	var command: SoldierCommand
