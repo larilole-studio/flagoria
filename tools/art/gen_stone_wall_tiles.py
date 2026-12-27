@@ -23,6 +23,17 @@ COLORS = {
     "gold": "#f2b632",
     "gold_light": "#ffe680",
 }
+FORTRESS = {
+    "light": "#9299b0",
+    "stone": "#555b76",
+    "dark": "#373a52",
+}
+IRON = {
+    "edge": "#242034",
+    "face": "#494963",
+    "light": "#77798f",
+    "rivet": "#a7adc0",
+}
 ARMS = {
     "POST": "",
     "END_N": "S",
@@ -50,7 +61,7 @@ ARMS = {
 }
 
 
-def wall(name, moss=False):
+def wall(name, moss=False, colors=COLORS):
     arms = ARMS[name.replace("_IN_", "_OUT_")]
     horizontal = not arms or "E" in arms or "W" in arms
     image = Image.new("RGBA", (16, 16))
@@ -96,13 +107,13 @@ def wall(name, moss=False):
             if moss and color not in ("outline", "shadow") and 1 < x < 14 and 1 < y < 14:
                 if (x + 2 * (y // 4)) % 9 in (1, 2, 3) and y % 4 in (0, 1):
                     color = "moss_light" if color == "light" else "moss_dark"
-            draw.point((x, y), fill=COLORS[color])
+            draw.point((x, y), fill=colors[color])
 
     if "_IN_" in name:
         # Short recessed mortar line on the inside of the elbow.
         x = 8 if "E" in arms else 5
         y = 6 if "S" in arms else 9
-        draw.line((x, y, x + 2, y), fill=COLORS["dark"])
+        draw.line((x, y, x + 2, y), fill=colors["dark"])
     if name.startswith("GATE_"):
         draw_gate(draw, name)
     if name.endswith(("CRACK", "CHUNK", "BREACH")):
@@ -136,18 +147,86 @@ def draw_gate(draw, name):
     draw.point([(6, 12), (9, 12)], fill=COLORS["gold"])
 
 
-def draw_damage(draw, name):
+def draw_damage(draw, name, top=3):
     crack = [(7, 4), (6, 7), (8, 9), (6, 12), (8, 14)]
     if name == "V_DMG_CRACK":
         crack = [(4, 5), (6, 6), (7, 8), (10, 8), (11, 10)]
     draw.line(crack, fill=COLORS["outline"])
     if name in ("H_DMG_CHUNK", "H_BREACH"):
-        draw.polygon([(5, 3), (11, 3), (11, 6), (8, 8), (6, 7)], fill=(0, 0, 0, 0))
+        draw.polygon([(5, top), (11, top), (11, 6), (8, 8), (6, 7)], fill=(0, 0, 0, 0))
         draw.line([(5, 4), (6, 8), (8, 9), (11, 7), (11, 4)], fill=COLORS["outline"])
     if name == "H_BREACH":
         draw.polygon([(6, 9), (8, 10), (10, 8), (11, 15), (5, 15)], fill=(0, 0, 0, 0))
         draw.line([(6, 9), (5, 14), (5, 15)], fill=COLORS["outline"])
         draw.line([(10, 9), (10, 13), (11, 15)], fill=COLORS["outline"])
+
+
+def iron_pier(draw, x, width, top=1):
+    draw.rectangle((x, top, x + width - 1, 15), fill=IRON["edge"])
+    draw.rectangle((x + 1, top + 1, x + width - 2, 14), fill=FORTRESS["stone"])
+    draw.line((x + 1, top + 1, x + 1, 14), fill=FORTRESS["light"])
+    for y in (top + 2, 9):
+        draw.rectangle((x, y, x + width - 1, y + 1), fill=IRON["edge"])
+        draw.line((x + 1, y, x + width - 2, y), fill=IRON["light"])
+        draw.point((x + width // 2, y), fill=IRON["rivet"])
+
+
+def banded_wall(name):
+    image = wall(name)
+    draw = ImageDraw.Draw(image)
+    if name.startswith("GATE_"):
+        sides = (2, 10) if name == "GATE_V" else (0, 12)
+        for x in sides:
+            iron_pier(draw, x, 4)
+    else:
+        iron_pier(draw, 4, 8)
+    return image
+
+
+def fortress_gate(draw, name):
+    iron_pier(draw, 2 if name == "GATE_V" else 0, 4)
+    iron_pier(draw, 10 if name == "GATE_V" else 12, 4)
+    arch = [(3, 15), (3, 10), (4, 7), (6, 5), (9, 5), (11, 7), (12, 10), (12, 15)]
+    draw.polygon(arch, fill=IRON["edge"])
+    draw.line([(4, 10), (5, 8), (6, 7), (9, 7), (10, 8), (11, 10)], fill=FORTRESS["light"])
+    door = [(5, 15), (5, 10), (7, 8), (8, 8), (10, 10), (10, 15)]
+    if name == "GATE_H_OPEN":
+        draw.polygon(door, fill=(0, 0, 0, 0))
+    else:
+        draw.polygon(door, fill=COLORS["wood_dark"])
+        draw.line((6, 11, 6, 14), fill=COLORS["wood"])
+        draw.line((9, 10, 9, 14), fill=COLORS["wood"])
+        draw.line((5, 12, 10, 12), fill=IRON["light"])
+        draw.point([(6, 12), (9, 12)], fill=IRON["rivet"])
+
+
+def fortress_wall(name):
+    axis = name.split("_DMG_")[0]
+    image = wall(axis, colors=COLORS | FORTRESS)
+    draw = ImageDraw.Draw(image)
+    arms = ARMS[axis.replace("_IN_", "_OUT_")]
+    if not arms or "E" in arms or "W" in arms:
+        left = 0 if "W" in arms else 3
+        right = 15 if "E" in arms else 12
+        draw.line((left, 4, right, 4), fill=FORTRESS["light"])
+        for x in range(left + 1, right - 1, 4):
+            draw.rectangle((x, 1, x + 2, 3), fill=IRON["edge"])
+            draw.line((x + 1, 2, x + 1, 3), fill=IRON["light"])
+        draw.rectangle((left, 8, right, 9), fill=IRON["edge"])
+        draw.line((left, 8, right, 8), fill=IRON["face"])
+        draw.point([(x, 8) for x in range(left + 1, right, 4)], fill=IRON["rivet"])
+    else:
+        for y in range(0 if "N" in arms else 4, 16 if "S" in arms else 14, 4):
+            draw.rectangle((2, y, 4, y + 2), fill=IRON["edge"])
+            draw.line((3, y + 1, 4, y + 1), fill=IRON["light"])
+            draw.point((10, y + 1), fill=IRON["rivet"])
+    if axis.startswith("GATE_"):
+        fortress_gate(draw, axis)
+    elif axis not in ("H", "V"):
+        iron_pier(draw, 5, 6, top=0)
+    if "_DMG_" in name:
+        draw_damage(draw, name, top=1)
+    return image
 
 
 def archer_post(axis):
@@ -168,7 +247,11 @@ def main():
     with Image.open(ATLAS) as source:
         atlas = source.convert("RGBA")
     for name, x, y in re.findall(r"const (\w+) := Vector2i\((\d+), (\d+)\)", CATALOG.read_text()):
-        if name.startswith("WALL_MOSS_"):
+        if name.startswith("WALL_BANDED_"):
+            image = banded_wall(name.removeprefix("WALL_BANDED_"))
+        elif name.startswith("WALL_FORTRESS_"):
+            image = fortress_wall(name.removeprefix("WALL_FORTRESS_"))
+        elif name.startswith("WALL_MOSS_"):
             image = wall(name.removeprefix("WALL_MOSS_"), moss=True)
         elif name.startswith("WALL_"):
             image = wall(name.removeprefix("WALL_"))

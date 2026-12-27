@@ -5,7 +5,7 @@ import re
 
 from PIL import Image
 
-from gen_stone_wall_tiles import ARMS, ATLAS, CATALOG, COLORS
+from gen_stone_wall_tiles import ARMS, ATLAS, CATALOG, COLORS, FORTRESS
 
 TEAMS = {
     "blue": ("#3b6fe0", "#26439a"),
@@ -21,10 +21,14 @@ def trim(source, name, colors):
     shape = name.removeprefix("ARCHER_POST_STONE_")
     if name.startswith("WALL_"):
         shape = name.removeprefix("WALL_").removeprefix("MOSS_")
+    fortress = shape.startswith("FORTRESS_")
+    shape = shape.removeprefix("FORTRESS_").removeprefix("BANDED_")
     arms = ARMS[shape.replace("_IN_", "_OUT_")]
     has_horizontal = not arms or "W" in arms or "E" in arms
     light, dark = map(rgba, colors)
-    stones = {rgba(COLORS[color]) for color in ("light", "stone", "dark")}
+    palette = FORTRESS if fortress else COLORS
+    stones = {rgba(palette[color]) for color in ("light", "stone", "dark")}
+    front_bands = (9, 10) if fortress else (6, 7, 9, 10)
     image = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
@@ -35,7 +39,7 @@ def trim(source, name, colors):
             vertical = 3 <= x <= 12 and (not has_horizontal or north_arm or south_arm)
             if vertical and x in (9, 10):
                 image.putpixel((x, y), light if x == 9 else dark)
-            elif has_horizontal and not south_arm and y in (6, 7, 9, 10):
+            elif has_horizontal and not south_arm and y in front_bands:
                 image.putpixel((x, y), light if y in (6, 9) else dark)
     return image
 
