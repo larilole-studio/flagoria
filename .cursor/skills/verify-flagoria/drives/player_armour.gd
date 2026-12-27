@@ -16,18 +16,23 @@ func run() -> void:
 	step("hold position while a seeded slime makes contact")
 	var mobs := current_scene.get_node("World/Mobs") as MobSpawner
 	var slime := (
-		mobs
-		. spawn_on_land(
-			{
-				"name": "armour_slime",
-				"type": MobCatalog.SLIME,
-				"pos": mobs.to_local(actor.global_position + Vector2(9, 0)),
-				"seed": 11,
-			}
+		(
+			mobs
+			. spawner
+			. spawn(
+				{
+					"name": "armour_slime",
+					"type": MobCatalog.SLIME,
+					"pos": mobs.to_local(actor.global_position + Vector2(4, 0)),
+					"seed": 11,
+					"damage": 1,
+				}
+			)
 		)
+		as Mob
 	)
 	if slime == null or not await wait_until(func() -> bool: return health.armour == 3, 5.0):
-		_fail("armour: slime did not land a half-heart hit")
+		_fail("armour: expected 3 shield half-hearts after contact, got %d" % health.armour)
 		return
 	await snapshot("shield-heart-half")
 	if not await wait_until(func() -> bool: return health.armour == 0, 6.0):
