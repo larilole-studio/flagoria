@@ -100,6 +100,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build castle](./build-castle.md) — home defense, soldiers, and expansion.
 - [Demolish construction](./demolish-construction.md)
 - [Build barracks](./build-barracks.md)
+- [Castle and Barracks armour](./structure-armour.md)
 - [Place a mine](./place-mine.md)
 - [Place a sawmill](./place-sawmill.md)
 - [Production building cap](./producer-cap.md)
