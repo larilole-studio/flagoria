@@ -26,6 +26,7 @@ func _test_trader_authority() -> int:
 	inventory.add(Inventory.WOOD, 10)
 	player.global_position = merchant.global_position + Vector2(128, 0)
 	var too_far := post.host_trade(1, &"Trader", Vector2i(5, 2))
+	var armour_out_of_reach := post.host_buy_armour(1, 1)
 	player.global_position = merchant.global_position
 	var guest := post.host_trade(2, &"Trader", Vector2i(5, 2))
 	var changed := post.host_trade(1, &"Trader", Vector2i(4, 2))
@@ -34,12 +35,25 @@ func _test_trader_authority() -> int:
 		merchant.think(1.0 / 60.0)
 	var ok := (
 		not too_far.is_empty()
+		and not armour_out_of_reach.is_empty()
 		and not guest.is_empty()
 		and not changed.is_empty()
 		and inventory.count_of(Inventory.WOOD) == 10
 		and inventory.count_of(Inventory.STONE) == 0
 		and hp.health == hp.max_health
 		and merchant.state == Mob.State.IDLE
+	)
+	var invalid := post.host_buy_armour(1, 3)
+	var bought := post.host_buy_armour(1, 2)
+	var full := post.host_buy_armour(1, 1)
+	ok = (
+		ok
+		and not invalid.is_empty()
+		and bought.is_empty()
+		and not full.is_empty()
+		and hp.armour == 4
+		and inventory.count_of(Inventory.WOOD) == 0
+		and inventory.count_of(Inventory.STONE) == 0
 	)
 	scene.free()
 	if not ok:

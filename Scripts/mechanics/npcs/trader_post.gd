@@ -3,6 +3,7 @@ extends Node2D
 ## One host-placed trader, replicated through the mob scene's spawn data.
 
 const TRADER_NAME := &"Trader"
+const ARMOUR_WOOD_PER_HEART := 5
 const NOT_ENOUGH_WOOD := "Not enough wood."
 const WOOD_PRICE := &"trader.wood_price"
 const STONE_YIELD := &"trader.stone_yield"
@@ -25,7 +26,8 @@ var _trade_pending := false
 
 func _ready() -> void:
 	$MultiplayerSpawner.spawn_function = _make_trader
-	_panel.exchange_requested.connect(_buy)
+	_panel.exchange_requested.connect(_buy.bind(0))
+	_panel.armour_requested.connect(_buy)
 	_interaction.mode_changed.connect(func(_mode: Interaction.Mode) -> void: _panel.hide())
 	multiplayer.server_disconnected.connect(func() -> void: _trade_pending = false)
 
@@ -77,62 +79,98 @@ func host_trade(peer_id: int, trader_name: StringName, quoted: Vector2i) -> Stri
 	var price := offer()
 	if quoted != price:
 		return "Offer changed. Check the price."
-	var local := peer_id == multiplayer.get_unique_id()
-	var available := (
-		_inventory.count_of(Inventory.WOOD) if local else _inventory.peer_balance(peer_id).x
-	)
-	if available < price.x:
+	if not _spend_wood(peer_id, price.x):
 		return NOT_ENOUGH_WOOD
-	if local:
-		_inventory.spend(Inventory.WOOD, price.x)
+	if peer_id == multiplayer.get_unique_id():
 		_inventory.add(Inventory.STONE, price.y)
 	else:
-		_interaction.issue_charge(peer_id, Vector2i(price.x, 0))
 		_inventory.record_peer_credit(peer_id, Vector2i(0, price.y))
 	return ""
 
 
-func _buy() -> void:
+func host_buy_armour(peer_id: int, hearts: int) -> String:
+	if not multiplayer.is_server() or hearts not in [1, 2]:
+		return "Armour offer unavailable."
+	var actor := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
+	if not _in_reach(actor, trader()):
+		return "Trader out of reach."
+	var health := actor.get_node("Health") as PlayerHealth
+	if health.armour >= PlayerHealth.MAX_ARMOUR:
+		return "Armour full."
+	if hearts == 2 and health.armour >= 2:
+		return "One shield heart will fill your armour."
+	if not _spend_wood(peer_id, hearts * ARMOUR_WOOD_PER_HEART):
+		return NOT_ENOUGH_WOOD
+	health.grant_armour(hearts * 2)
+	return ""
+
+
+func _spend_wood(peer_id: int, wood: int) -> bool:
+	if peer_id == multiplayer.get_unique_id():
+		return _inventory.spend(Inventory.WOOD, wood)
+	if _inventory.peer_balance(peer_id).x < wood:
+		return false
+	_interaction.issue_charge(peer_id, Vector2i(wood, 0))
+	return true
+
+
+func _buy(hearts: int) -> void:
 	var quoted := _panel.quoted
 	if multiplayer.is_server():
-		_show_result(host_trade(multiplayer.get_unique_id(), TRADER_NAME, quoted), quoted.y)
+		var peer := multiplayer.get_unique_id()
+		var refusal := (
+			host_buy_armour(peer, hearts) if hearts > 0 else host_trade(peer, TRADER_NAME, quoted)
+		)
+		_show_result(refusal, quoted.y, hearts)
 	elif not _trade_pending and Interaction.multiplayer_on(multiplayer):
-		if rpc_id(1, &"request_trade", quoted) == OK:
+		if rpc_id(1, &"request_trade", quoted, hearts) == OK:
 			_trade_pending = true
-			_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
+			_update_availability()
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_trade(quoted: Vector2i) -> void:
+func request_trade(quoted: Vector2i, hearts := 0) -> void:
 	if not multiplayer.is_server():
 		return
 	var peer := multiplayer.get_remote_sender_id()
-	var refusal := host_trade(peer, TRADER_NAME, quoted)
-	receive_trade.rpc_id(peer, refusal, quoted.y if refusal.is_empty() else 0)
+	var refusal := (
+		host_trade(peer, TRADER_NAME, quoted) if hearts == 0 else host_buy_armour(peer, hearts)
+	)
+	var stone := quoted.y if hearts == 0 and refusal.is_empty() else 0
+	receive_trade.rpc_id(peer, refusal, stone, hearts)
 
 
 @rpc("authority", "reliable", "call_remote")
-func receive_trade(refusal: String, stone: int) -> void:
+func receive_trade(refusal: String, stone: int, hearts: int) -> void:
 	_trade_pending = false
 	if stone > 0:
 		_inventory.add(Inventory.STONE, stone)
 	if _panel.visible:
-		_show_result(refusal, stone)
+		_show_result(refusal, stone, hearts)
 
 
-func _show_result(refusal: String, stone: int) -> void:
+func _show_result(refusal: String, stone: int, hearts: int) -> void:
 	var price := offer()
-	var wood := _inventory.count_of(Inventory.WOOD)
 	var feedback: Array = []
 	if refusal.is_empty():
-		feedback = ResourceAmounts.resource_amount("stone", "+%d" % stone) + [" received"]
+		feedback = (
+			["Armour equipped"]
+			if hearts > 0
+			else (ResourceAmounts.resource_amount("stone", "+%d" % stone) + [" received"])
+		)
 	elif refusal == NOT_ENOUGH_WOOD:
-		if wood >= price.x:
-			feedback = ["Need "] + ResourceAmounts.resource_price(Vector2i(price.x, 0))
+		var cost := hearts * ARMOUR_WOOD_PER_HEART if hearts > 0 else price.x
+		if _inventory.count_of(Inventory.WOOD) >= cost:
+			feedback = ["Need "] + ResourceAmounts.resource_price(Vector2i(cost, 0))
 	else:
 		feedback = [refusal]
 	_panel.present(price, feedback)
-	_panel.update_availability(wood, _trade_pending)
+	_update_availability()
+
+
+func _update_availability() -> void:
+	var health := _interaction.player.get_node("Health") as PlayerHealth
+	_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending, health.armour)
 
 
 func _process(_delta: float) -> void:
@@ -150,7 +188,7 @@ func _process(_delta: float) -> void:
 		_panel.hide()
 	if not _panel.visible:
 		return
-	_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
+	_update_availability()
 	_panel.place_at(merchant.get_global_transform_with_canvas() * TOOLTIP_ANCHOR)
 
 
@@ -194,7 +232,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and claims_pointer_at(event.position)
 		):
 			_panel.present(offer())
-			_panel.update_availability(_inventory.count_of(Inventory.WOOD), _trade_pending)
+			_update_availability()
 			_panel.show()
 			get_viewport().set_input_as_handled()
 

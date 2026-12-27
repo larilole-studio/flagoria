@@ -8,6 +8,7 @@ const FLASH_FRAME := 0.06  ## seconds each flash icon is shown
 
 var current := 0
 var maximum := 0
+var _armour := 0
 var _flash_slots: Array[int] = []
 var _flash_time := -1.0
 
@@ -23,6 +24,8 @@ func bind(health: PlayerHealth) -> void:
 	health.health_changed.connect(set_health)
 	# A late copy's state reply is not a loss happening now: no flash.
 	health.state_received.connect(set_health.bind(false))
+	health.armour_changed.connect(_set_armour)
+	_armour = health.armour
 	set_health(health.health, health.max_health)
 	show()
 
@@ -37,7 +40,16 @@ func set_health(value: int, max_value: int, flash := true) -> void:
 		_flash_time = 0.0
 	current = value
 	maximum = max_value
-	var n := ceili(maximum / 2.0)
+	_resize_row()
+
+
+func _set_armour(value: int) -> void:
+	_armour = value
+	_resize_row()
+
+
+func _resize_row() -> void:
+	var n := ceili(maximum / 2.0) + ceili(_armour / 2.0)
 	var heart := RoundHudStyle.texture("heart_full")
 	custom_minimum_size = Vector2(
 		maxi(n * (heart.get_width() + SPACING) - SPACING, 0), heart.get_height()
@@ -86,3 +98,7 @@ func _draw() -> void:
 	var step := RoundHudStyle.texture("heart_full").get_width() + SPACING
 	for i in ceili(maximum / 2.0):
 		draw_texture(shown_icon(i), Vector2(i * step, 0))
+	var red_slots := ceili(maximum / 2.0)
+	for i in ceili(_armour / 2.0):
+		var icon := "shield_full" if _armour - i * 2 >= 2 else "shield_half"
+		draw_texture(RoundHudStyle.texture(icon), Vector2((red_slots + i) * step, 0))

@@ -42,6 +42,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Dedicated server](./dedicated-server.md)
 - [Dedicated cut-and-hit round](./dedicated-play-round.md)
 - [Match HUD](./hud-direction-c.md)
+- [Player armour](./player-armour.md)
 - [Player health](./player-health.md)
 - [Combat and aiming](./combat-and-aiming.md)
 - [Client combat](./client-combat.md) — listen-host sword aim, mob damage, client death and respawn, and per-player inventory retention (#895).

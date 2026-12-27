@@ -40,8 +40,9 @@ func _exercise_claim(scene: Node, map: TileMap, site: Dictionary) -> String:
 	var stand := map.to_global(map.map_to_local(castle_gate))
 	var defending := add_combat_actor(scene, stand)
 	capture.tick(TowerCapture.CAPTURE_TIME + 1.0)
-	if not _group_transferred(map, site, broken, damaged):
-		return "first claim failed to preserve live members or exclude a replaced wall"
+	var defender_health := defending.get_node("Health") as PlayerHealth
+	if not _group_transferred(map, site, broken, damaged) or defender_health.armour != 2:
+		return "first claim did not transfer live members and grant one shield heart"
 	defending.global_position = map.to_global(map.map_to_local(Fixture.HOME + Vector2i.DOWN))
 	var player_scene := load("res://Scripts/player/character_body_2d.tscn") as PackedScene
 	var claiming := player_scene.instantiate() as CharacterBody2D
@@ -53,7 +54,12 @@ func _exercise_claim(scene: Node, map: TileMap, site: Dictionary) -> String:
 	var fired := guns.cooldown_remaining(tower_id) > 0.0
 	claiming.global_position = stand
 	capture.tick(TowerCapture.CAPTURE_TIME + 1.0)
-	if not fired or _owner(map, site.castle) != 2 or _owner(map, site.towers[0]) != 1:
+	if (
+		not fired
+		or _owner(map, site.castle) != 2
+		or _owner(map, site.towers[0]) != 1
+		or (claiming.get_node("Health") as PlayerHealth).armour != 0
+	):
 		return "tower did not fire or the later capture was not scoped to the castle"
 	return ""
 

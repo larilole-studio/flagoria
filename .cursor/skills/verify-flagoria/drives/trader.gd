@@ -80,12 +80,12 @@ func _trade(cell: Vector2i) -> void:
 		_fail("the default trade offer did not open")
 		return
 
-	step("show the wood shortage and keep both actions inside the tooltip")
+	step("show the wood shortage and keep all actions inside the tooltip")
 	if (
 		not exchange.disabled
 		or not shortage.is_visible_in_tree()
 		or _visible_text(shortage) != "Short 5"
-		or not Bounds.check(self, panel, 2)
+		or not Bounds.check(self, panel, 4)
 	):
 		_fail("the shortage did not leave a visible disabled trade action")
 		return
@@ -109,7 +109,7 @@ func _trade(cell: Vector2i) -> void:
 		not panel.visible
 		or exchange.disabled
 		or shortage.is_visible_in_tree()
-		or not Bounds.check(self, panel, 2)
+		or not Bounds.check(self, panel, 4)
 	):
 		_fail("the funded offer did not enable trade")
 		return
@@ -122,7 +122,7 @@ func _trade(cell: Vector2i) -> void:
 		or _visible_text(feedback) != "+2 received"
 		or inventory.count_of(Inventory.WOOD) != 95
 		or inventory.count_of(Inventory.STONE) != 2
-		or not Bounds.check(self, panel, 2)
+		or not Bounds.check(self, panel, 4)
 	):
 		_fail("the trade did not spend 5 wood and grant 2 stone")
 		return

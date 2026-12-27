@@ -35,3 +35,18 @@ custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 focus_mode = 0
 text = "Trade"
+
+[node name="Armour" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+
+[node name="One" type="Button" parent="Body/Armour"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="Two" type="Button" parent="Body/Armour"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0

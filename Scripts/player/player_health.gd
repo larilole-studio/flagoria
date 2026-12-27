@@ -8,6 +8,8 @@ extends Node
 ## copy, sounds and HUD match. A peer that spawns this node later asks the
 ## server for the current value. Each player node has its own PlayerHealth.
 
+signal armour_changed(current: int)
+signal armour_gained
 signal health_changed(current: int, maximum: int)
 ## The server's reply to a late copy's state request: the current value, with
 ## no hit, death or HUD flash, since nothing happened just now.
@@ -21,12 +23,14 @@ signal died
 signal respawned(at: Vector2)
 
 const SERVER_ID := 1
+const MAX_ARMOUR := 4
 
 @export var max_health := 6  ## half-hearts: 6 = 3 hearts
 @export var invulnerable_time := 1.0  ## seconds after a hit or a respawn
 @export var respawn_delay := 1.0  ## seconds between death and respawn
 
 var health := 6
+var armour := 0
 var _invulnerable_left := 0.0
 var _respawn_left := -1.0
 ## How many times the server has respawned this player node: the server
@@ -63,7 +67,8 @@ func take_damage(amount: int) -> bool:
 	## invulnerable; health stops at 0, which starts the respawn countdown.
 	if not is_multiplayer_authority() or amount <= 0 or is_dead() or is_invulnerable():
 		return false
-	_apply_damage.rpc(maxi(health - amount, 0))
+	var absorbed := mini(armour, amount)
+	_apply_damage.rpc(maxi(health - (amount - absorbed), 0), armour - absorbed)
 	if is_dead():
 		_respawn_left = respawn_delay
 	return true
@@ -76,6 +81,18 @@ func heal(amount: int) -> bool:
 		return false
 	_apply_heal.rpc(mini(health + amount, max_health))
 	return true
+
+
+func grant_armour(amount: int) -> bool:
+	if not is_multiplayer_authority() or is_dead() or amount <= 0 or armour == MAX_ARMOUR:
+		return false
+	_set_armour.rpc(armour + mini(amount, MAX_ARMOUR - armour), true)
+	return true
+
+
+func restore_armour(value: int) -> void:
+	if is_multiplayer_authority():
+		_set_armour.rpc(0 if is_dead() else clampi(value, 0, MAX_ARMOUR), false)
 
 
 func set_health_now(value: int) -> void:
@@ -120,14 +137,25 @@ func _spawn_position() -> Vector2:
 
 
 @rpc("authority", "call_local", "reliable")
-func _apply_damage(new_health: int) -> void:
-	var lost := health - new_health
+func _apply_damage(new_health: int, new_armour: int) -> void:
+	var lost := health - new_health + armour - new_armour
 	health = new_health
+	_set_armour(new_armour, false)
 	_invulnerable_left = invulnerable_time
 	damaged.emit(lost)
 	health_changed.emit(health, max_health)
 	if health == 0:
 		died.emit()
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_armour(value: int, gained: bool) -> void:
+	if armour == value:
+		return
+	armour = value
+	armour_changed.emit(armour)
+	if gained:
+		armour_gained.emit()
 
 
 @rpc("authority", "call_local", "reliable")
@@ -141,6 +169,8 @@ func _apply_heal(new_health: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _set_health(new_health: int, invulnerable_left: float) -> void:
 	health = new_health
+	if is_dead():
+		_set_armour(0, false)
 	_invulnerable_left = invulnerable_left
 	health_changed.emit(health, max_health)
 
@@ -157,14 +187,17 @@ func _do_respawn(at: Vector2, count: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _request_state() -> void:
 	if multiplayer.is_server():
-		_receive_state.rpc_id(multiplayer.get_remote_sender_id(), health, _invulnerable_left)
+		_receive_state.rpc_id(
+			multiplayer.get_remote_sender_id(), health, _invulnerable_left, armour
+		)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _receive_state(new_health: int, invulnerable_left: float) -> void:
+func _receive_state(new_health: int, invulnerable_left: float, new_armour: int) -> void:
 	# Leaves respawn_count out on purpose: at 0 a late copy never holds a
 	# respawn (Player.owner_respawns is never below it), and the next
 	# _do_respawn sends the full number anyway.
 	health = new_health
 	_invulnerable_left = invulnerable_left
+	_set_armour(new_armour, false)
 	state_received.emit(health, max_health)
