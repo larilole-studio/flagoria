@@ -2,6 +2,7 @@
 
 Drive: drives/barracks_armour.gd
 Source: Scripts/mechanics/npcs/soldier_requests.gd
+Source: Scripts/mechanics/npcs/barracks_proximity.gd
 Source: Scripts/mechanics/npcs/soldier_art.gd
 Source: Scripts/mechanics/npcs/soldier.gd
 Source: Scripts/mechanics/npcs/soldier_saves.gd
