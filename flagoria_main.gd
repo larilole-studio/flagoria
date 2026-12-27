@@ -415,7 +415,6 @@ func add_player(peer_id):
 			mobs.spawn_for_world(world, origin, world_params.altitude_seed, rate, false)
 	var player = Player.instantiate()
 	player.name = str(peer_id)
-	print("player added", player.name)
 	var pose: Vector2 = $PlayerSessions.initial_position(
 		int(peer_id), _land_spawn_position(player), _saved_player if _saved_player_ready else {}
 	)
@@ -430,6 +429,8 @@ func add_player(peer_id):
 		world.restore_visible_ground(player.position)
 		_saved_player_ready = false
 		_saved_player = {}
+	elif int(peer_id) != 1:
+		PlayerSave.restore_armour(player.health, $PlayerSessions.progress_for(int(peer_id)))
 	# Remotes' MultiplayerSpawner copies start at (0, 0) until the owner's
 	# sync; send the server's spot so every peer draws them in place (#352).
 	rpc("receive_player_spots", {str(peer_id): player.position})

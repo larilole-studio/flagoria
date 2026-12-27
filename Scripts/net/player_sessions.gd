@@ -491,10 +491,10 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 	var balance := _inventory.peer_balance(peer_id)
 	var record := {
 		"identity": identity_for(peer_id),
-		"position": [body.position.x, body.position.y],
 		"wood": balance.x,
 		"stone": balance.y,
 		"charted": PlayerSave.encode_chart(_peer_charts.get(peer_id)),
 		"owner": _owners[peer_id]
 	}
+	record.merge(PlayerSave.capture_position_and_armour(body))
 	return record.merged(PlayerSave.capture_points(get_parent(), peer_id))

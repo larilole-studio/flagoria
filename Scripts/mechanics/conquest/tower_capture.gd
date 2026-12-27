@@ -242,6 +242,11 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 				return true
 			if Interaction.multiplayer_on(multiplayer):
 				receive_ruin_claim.rpc(id, batch)
+			var health := (
+				get_parent().get_node_or_null(NodePath("%d/Health" % conqueror)) as PlayerHealth
+			)
+			if health != null:
+				health.grant_armour(2)
 			_play_capture_cue(id)
 		else:
 			_capture(placer, id, conqueror, true)
