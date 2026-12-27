@@ -202,10 +202,9 @@ func _upgrade_wall(main, world, inventory: Inventory, requests: StructureRequest
 			or not await wait_for_state(
 				func() -> bool: return world.wall_state(target).get("level") == level, 5000
 			)
+			or (expected_hp.has(level) and world.wall_hp(target) != expected_hp[level])
 		):
-			return "host did not send wall level %d" % level
-		if expected_hp.has(level) and world.wall_hp(target) != expected_hp[level]:
-			return "wrong damaged gate HP at level %d" % level
+			return "incorrect wall state after upgrading to level %d" % level
 	if not await wait_for_round_trip(main) or BuildCosts.balance(inventory) != previous_balance:
 		return "progression did not charge the expected 119 wood and 133 stone"
 	var cap_test_balance := Vector2i(20, 20)
