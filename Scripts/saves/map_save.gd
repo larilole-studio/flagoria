@@ -224,6 +224,8 @@ static func load_world(path: String) -> Dictionary:
 	# Saves written before cay trees have no cay_trees; they load with none.
 	params.cay_trees = false
 	params.from_dict(parsed["params"])
+	if params.biome_frequency <= 0.0 and params.biome_seed == 0:
+		params.biome_seed = 1
 	var world := WorldSave.new(params)
 	var section_error := world.world_from_dict(parsed["world"])
 	if section_error != "":
