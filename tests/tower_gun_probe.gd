@@ -550,7 +550,7 @@ func _write(main, world, me: Node2D, held: bool, dropped_outside: bool) -> void:
 		var soldier := _probe_soldier(main)
 		if soldier != null:
 			soldier_hp = soldier.hp
-			_soldier_hurt = _soldier_hurt or soldier_hp == 3
+			_soldier_hurt = _soldier_hurt or soldier_hp == 5
 			_soldier_dying = _soldier_dying or soldier_hp == 0
 		var raider: Mob = main.get_node_or_null("World/Mobs/" + RAIDER)
 		if raider != null:

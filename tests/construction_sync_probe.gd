@@ -228,7 +228,6 @@ func _stage_castle_progress(main, world: TileMap) -> void:
 						"owner": owner,
 						"order": "hold",
 						"members": [anchor, anchor, anchor, anchor, anchor],
-						"hp": 20,
 					}
 				)
 			)

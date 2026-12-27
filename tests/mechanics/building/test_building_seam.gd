@@ -121,7 +121,6 @@ func _stage_castle_progress(
 				"owner": 1,
 				"order": "hold",
 				"members": [home, home, home, home, home],
-				"hp": 20,
 			}
 		)
 	)
