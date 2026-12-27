@@ -43,12 +43,10 @@ func run() -> void:
 	await snapshot("gate-shortage")
 
 	await grant_resources()
-	step("upgrade the middle three segments to stone")
-	if not await _upgrade_group(cells.slice(3, 6), 6, button):
-		return
-	step("upgrade the right three segments to Ironbound")
-	if not await _upgrade_group(cells.slice(6, 9), 11, button):
-		return
+	for tier in [[3, 6, "Stone"], [6, 11, "Ironbound"]]:
+		step("upgrade three segments to %s" % tier[2])
+		if not await _upgrade_group(cells.slice(tier[0], tier[0] + 3), tier[1], button):
+			return
 	await snapshot("wood-stone-ironbound")
 	await tap_cell(cells[7])
 	if button.disabled or not Bounds.check(self, popup, 1):
