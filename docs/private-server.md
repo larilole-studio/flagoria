@@ -41,7 +41,7 @@ Each VPN client uses Main Menu → Multiplayer → Join:
 
 A bare address still uses port 9786. A blank field shows `Enter the host's IP address`. The name `localhost` refers to the machine running the client.
 
-`--params <file>` loads generation parameters only. Cuts, bridges, structures, and walls in the file are not restored, and the server does not autosave (#15).
+Add `--save-file=<absolute-path>` to keep the same world across restarts. The server saves every 60 seconds and on SIGTERM. `--params` supplies the generation parameters when the configured save is absent.
 
 `kill -TERM <pid>` closes ENet, prints one `Dedicated server stopped.` line, and exits 0. A client that had joined returns to the main menu.
 

@@ -2,13 +2,14 @@
 
 Drive: not player-facing
 
-`-- --server [--port N] [--params <file>]` boots a headless host with no local player that clients join through the normal Join path.
+`-- --server [--port N] [--params <file>] [--save-file=<path>]` boots a headless host with no local player that clients join through the normal Join path.
 
 ## Sub-features
 
 - `ds-port` port parsing (`test_server_port_from_args`).
 - `ds-join` a client joins a headless server and gets the map params and its own player.
-- `ds-params` `--params <file>` hosts the map in that save (#193); a joining client gets exactly its params, and a missing file stops the server with exit 1 before it listens. A byte copy of a current gzip save loads the same way, and version 1 and 2 files still load (`test_params_mount_copy`). The file's generation params are what is hosted. Cuts, bridges, structures, and walls are not restored, and the server does not autosave (#15).
+- `ds-params` `--params <file>` hosts the map in that save (#193); a joining client gets exactly its params, and a missing file stops the server with exit 1 before it listens. A byte copy of a current gzip save loads the same way, and version 1 and 2 files still load (`test_params_mount_copy`). Without a configured save path, `--params` restores the full world.
+- `ds-persistence` `--save-file=<path>` restores the world before considering `--params`. A joining client sees the saved wall even with a leftover temp file. A corrupt save stops startup (`test_dedicated_server_save_path`). The server autosaves there every 60 seconds and saves again on SIGTERM.
 - `ds-two-move` `test_dedicated_session_smoke`: one dedicated server and two headless clients. Client A holds an input action until it moves at least 4 px. The server and client B see that position and the returning profile under a new peer ID. The test does not click Main Menu Host or Join.
 - `ds-session-handoff` `test_dedicated_session_smoke`: two headless clients join a seeded dedicated server. One sends movement input, leaves, and returns with the same profile. The server and observer see the moved player under its new peer ID.
 - `ds-quit` SIGTERM closes ENet, prints `Dedicated server stopped.` once, and exits 0 (`test_server_quit`). A client that joined with `add_player_joined` is back on the main menu within 6 s of SIGTERM. The dedicated path does not call UPnP.

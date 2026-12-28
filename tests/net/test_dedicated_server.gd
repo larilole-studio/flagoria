@@ -200,3 +200,64 @@ func _check_dedicated_capture(
 			"FAIL dedicated_server_params_file shutdown save did not retain the restored state"
 		)
 	return ok
+
+
+func _test_dedicated_server_save_path() -> int:
+	print("-- test_dedicated_server_save_path")
+	var port := _free_udp_port()
+	if port == 0:
+		printerr("FAIL dedicated_server_save_path found no free UDP port")
+		return 1
+	var scene = mount_main_scene()
+	var map: TileMap = scene.get_node("World/worldMap")
+	var params := MapGenParams.make_defaults()
+	params.altitude_seed = 2201
+	params.moisture_seed = 2202
+	params.temperature_seed = 2203
+	params.items_seed = 2204
+	params.biome_seed = 2205
+	map.apply_map_params(params)
+	var wall: Vector2i = map.resolve_player_spawn()
+	var fixture := WorldSave.new(params)
+	fixture.structures = {
+		WorldSave.chunk_key(wall): {WorldSave.cell_key(wall): {"wall": "stone", "hp": 2}}
+	}
+	var saved := MapSave.save_world(fixture, "test_dedicated_save_path_%d" % port)
+	if saved["error"] != "":
+		printerr("FAIL dedicated_server_save_path fixture: %s" % saved["error"])
+		return 1
+	var path: String = saved["path"]
+	var temp := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	temp.store_string("interrupted write")
+	temp.close()
+	var args: Array[String] = ["--save-file=" + path]
+	var host := await ready_dedicated_test_host(
+		port, "dedicated_server_save_path", "user://unused_generation_params.json", args
+	)
+	var fail := 0
+	if host.is_empty():
+		fail += 1
+	else:
+		scene.add_player_joined(port)
+		if not await wait_until(func() -> bool: return map.wall_hp(wall) == 2, 8000):
+			printerr(
+				"FAIL dedicated_server_save_path expected wall HP 2, got %s" % map.wall_hp(wall)
+			)
+			fail += 1
+		stop_dedicated_test_host(host)
+	scene.enet_peer.close()
+	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	scene.queue_free()
+	DirAccess.remove_absolute(path)
+	DirAccess.rename_absolute(path + ".tmp", path)
+	var bad := start_dedicated_test_host(port, "", args)
+	var listened := await wait_for_dedicated_test_host(bad, port)
+	var log_text := dedicated_test_host_log(bad)
+	if listened or OS.get_process_exit_code(bad["pid"]) != 1 or not "invalid JSON" in log_text:
+		printerr("FAIL dedicated_server_save_path corrupt save must fail startup:\n%s" % log_text)
+		fail += 1
+	stop_dedicated_test_host(bad)
+	DirAccess.remove_absolute(path)
+	if fail == 0:
+		print("PASS test_dedicated_server_save_path")
+	return fail

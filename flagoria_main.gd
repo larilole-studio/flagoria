@@ -1,5 +1,6 @@
 extends Node2D
 
+const DedicatedServer = preload("res://Scripts/net/dedicated_server.gd")
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
 const JoinDial = preload("res://Scripts/net/join_dial.gd")
 const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
@@ -11,6 +12,7 @@ var enet_peer = ENetMultiplayerPeer.new()
 ## UDP port the main menu's Host button listens on.
 var host_port := PORT
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
+var _dedicated_server := DedicatedServer.new()
 @onready var address_entry: LineEdit = %AddressEntry
 var world_params: MapGenParams
 ## The world save this match writes. Empty until Host or Load chooses one.
@@ -32,10 +34,6 @@ var _join_address := ""
 var _join_host := ""
 var _join_port := 0
 var _join_dial = JoinDial.new()
-## Dedicated server only: SIGTERM writes a byte to this file.
-var _dedicated := false
-var _server_quit_path := ""
-var _server_shutdown_started := false
 
 
 func _enter_tree() -> void:
@@ -66,6 +64,7 @@ func _ready():
 			push_error("dedicated server: " + loaded["error"])
 			get_tree().quit(1)
 		else:
+			_dedicated_server.save_path = loaded["save_path"]
 			for arg in args:
 				if arg.begins_with("--save-as="):
 					save_name = arg.trim_prefix("--save-as=")
@@ -102,55 +101,14 @@ func start_dedicated_server(
 		push_error("dedicated server: cannot listen on UDP port %s (error %s)" % [port, err])
 		return err
 	get_node("World/worldMap").resolve_player_spawn()
-	_install_server_quit()
+	_dedicated_server.start()
 	print("Dedicated server listening on UDP port %s" % port)
 	return OK
 
 
-func _install_server_quit() -> void:
-	## Catch SIGTERM so a laptop `kill -TERM` closes ENet and exits 0.
-	## The helper loads with the project. Its handler arms only when this
-	## process was started with `--server`. Load status 2 means it is
-	## already loaded, which is fine.
-	_dedicated = true
-	_server_quit_path = "/tmp/flagoria-server-quit-%d" % OS.get_process_id()
-	var status := GDExtensionManager.load_extension(
-		"res://addons/server_shutdown/server_shutdown.gdextension"
-	)
-	if (
-		status != GDExtensionManager.LOAD_STATUS_OK
-		and status != GDExtensionManager.LOAD_STATUS_ALREADY_LOADED
-	):
-		push_error("dedicated server: SIGTERM helper failed to load (status %s)" % status)
-
-
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_join_dial.service(self)
-	if not _dedicated or _server_shutdown_started or _server_quit_path == "":
-		return
-	if not FileAccess.file_exists(_server_quit_path):
-		return
-	var handle := FileAccess.open(_server_quit_path, FileAccess.READ)
-	if handle == null or handle.get_length() <= 0:
-		return
-	_shutdown_dedicated()
-
-
-func _shutdown_dedicated() -> void:
-	## One log line, then exit 0 after the disconnect can leave the socket.
-	if _server_shutdown_started:
-		return
-	_server_shutdown_started = true
-	var exit_code := 0
-	if not save_name.is_empty():
-		var saved := save_world(save_name)
-		if saved["error"] != "":
-			push_error("dedicated server: " + saved["error"])
-			exit_code = 1
-	enet_peer.close()
-	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	print("Dedicated server stopped.")
-	get_tree().create_timer(0.2).timeout.connect(func() -> void: get_tree().quit(exit_code))
+	_dedicated_server.service(self, delta)
 
 
 func setup_server(
@@ -217,11 +175,14 @@ func _restore_loaded_world(loaded: WorldSave = null) -> int:
 	return WorldPersistence.restore_edits(world, $World/Soldiers, loaded)
 
 
-func save_world(name_to_save: String) -> Dictionary:
+func save_world(name_to_save: String, path := "") -> Dictionary:
 	if world_params == null or not multiplayer.is_server():
 		return {"path": "", "error": "only the host can save a loaded world"}
 	var player := _saved_player if _saved_player_ready else PlayerSave.capture(self)
-	return MapGen.save_world(WorldPersistence.capture(self, world_params, player), name_to_save)
+	var world := WorldPersistence.capture(self, world_params, player)
+	if not path.is_empty():
+		return MapSave.save_world_to_path(world, path)
+	return MapGen.save_world(world, name_to_save)
 
 
 func _apply_params_to_world(params: MapGenParams) -> void:

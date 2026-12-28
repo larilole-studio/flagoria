@@ -172,15 +172,12 @@ Scripts/world/tile_catalog.gd	class-variable-name	Class-scope variable name "TIL
 Scripts/world/tile_catalog.gd	max-line-length	Max allowed line length (100) exceeded	da745e304fe97f83
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	09998d896a9a0d17
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	1608de4d5ce2ce4e
-flagoria_main.gd	class-definitions-order	Definition out of order in global scope	47b857d620cd9e0b
-flagoria_main.gd	class-definitions-order	Definition out of order in global scope	5b2be14160780515
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	5f85dc4cd1a5ef41
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	6ccb1025e37e8c3d
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	6e1dcd37fe5701d6
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	76cecd2464c1071f
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	78955633dd17132c
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	9a50a81b9c7d618a
-flagoria_main.gd	class-definitions-order	Definition out of order in global scope	a8862b4336dcffae
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	aab5e5797bd16ea5
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	be2c363dea36bde5
 flagoria_main.gd	class-definitions-order	Definition out of order in global scope	c08a9dc398751b2e
