@@ -39,7 +39,7 @@ func run() -> void:
 
 	var drag_direction := Vector2(-1, -0.65).normalized()
 	_touch_at(center, true)
-	for preview in [["short", 44.0, 58.7], ["medium", 65.0, 86.7], ["long", 145.0, 160.0]]:
+	for preview in [["short", 100.0, 20.9], ["medium", 160.0, 74.2], ["long", 225.0, 160.0]]:
 		step("%s drag" % preview[0])
 		_drag_to(center + drag_direction * preview[1])
 		await process_frame
@@ -48,7 +48,7 @@ func run() -> void:
 		await snapshot("bomb-preview-" + preview[0])
 
 	step("throw")
-	_touch_at(center + drag_direction * 145.0, false)
+	_touch_at(center + drag_direction * 225.0, false)
 	var flying := await wait_until(
 		func() -> bool: return bombs.has_phase(BombThrows.Phase.FLIGHT), 2.0
 	)
