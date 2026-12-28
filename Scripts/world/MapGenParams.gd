@@ -147,6 +147,7 @@ const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 ## Shared day/night cycle (#558). On for a new world. A save that does not
 ## name the field loads with the cycle on.
 @export var day_night_cycle: bool = true
+@export_range(1, 8) var starting_players: int = 1
 
 ## Playable ranges for Random specs (#335): narrower than @export_range where
 ## the editor limits allow broken maps (all water, no land, missing biomes).
@@ -194,6 +195,7 @@ const RANDOM_SPECS_SKIP := [
 	"chunk_height",
 	"chunk_refresh_frames",
 	"day_night_cycle",
+	"starting_players",
 	"oceanic_altitude_bias",
 	"temperate_altitude_bias",
 	"continental_altitude_bias",

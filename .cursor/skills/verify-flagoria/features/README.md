@@ -32,6 +32,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Android test build update prompt](./android-update-prompt.md) — offer a newer APK at startup, with offline landscape and portrait evidence.
 - [Map characterization](./map-characterization.md)
 - [Map Settings panel](./map-settings-panel.md)
+- [Multiplayer island homes](./multiplayer-island-homes.md)
 - [Two-player Host/Join](./two-player-host-join.md)
 - [Player appearance picker](./appearance-picker.md)
 - [Player names](./player-names.md) — per-world host names and multiplayer usernames in Scores.

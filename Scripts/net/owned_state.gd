@@ -4,6 +4,37 @@ extends RefCounted
 const FIRST_DORMANT_OWNER := 1 << 31
 
 
+static func available_home_owner(
+	active: Dictionary, offline: Dictionary, first_slot: int, count: int
+) -> int:
+	var taken := active.values()
+	for record in offline.values():
+		if record is Dictionary:
+			taken.append(int(record.get("owner", 0)))
+	for slot in range(first_slot, count):
+		var owner := FIRST_DORMANT_OWNER + slot
+		if owner not in taken:
+			return owner
+	return 0
+
+
+static func migrate_saved_owners(save: WorldSave) -> int:
+	var next_owner := FIRST_DORMANT_OWNER
+	var owners := saved_owners(save)
+	for owner in owners:
+		next_owner = maxi(next_owner, owner + 1)
+	for record in save.client_progress.values():
+		if record is Dictionary:
+			next_owner = maxi(next_owner, int(record.get("owner", 0)) + 1)
+	var legacy := {}
+	for owner in owners:
+		if owner < FIRST_DORMANT_OWNER and not legacy.has(owner):
+			legacy[owner] = next_owner
+			next_owner += 1
+	replace_saved_owners(save, legacy)
+	return next_owner
+
+
 static func saved_owners(save: WorldSave) -> Array[int]:
 	var owners: Array[int] = []
 	for entry in _saved_entities(save):

@@ -204,10 +204,12 @@ static func rebind_world_owner(map: TileMap, from: int, to: int) -> bool:
 	var changed := false
 	var placements: Dictionary = map.placed_structures()
 	for id: int in placements:
-		if placements[id]["owner"] == from:
+		var placement: Dictionary = placements[id]
+		var home: bool = placement.get("home_owner", 0) == from
+		if placement["owner"] == from or (home and placement["owner"] == 0):
 			map._structures.set_owner(id, to)
 			changed = true
-		if placements[id].get("home_owner", 0) == from:
+		if home:
 			map._structures.mark_start_castle(id, to)
 			changed = true
 	return map._walls._rebind_owner(from, to) or changed

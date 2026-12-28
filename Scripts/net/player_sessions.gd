@@ -17,6 +17,8 @@ const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
 var local_chart := ExploredMap.new()
+var island_homes: Array[Vector2i] = []
+var has_local_host := true
 var _crypto := Crypto.new()
 var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
@@ -288,19 +290,11 @@ func load_progress(save: WorldSave) -> void:
 	_joining_chart.clear()
 	_progress_slots.clear()
 	_next_owner = OwnedState.FIRST_DORMANT_OWNER
+	island_homes.clear()
 	if save == null:
 		return
-	var owners := OwnedState.saved_owners(save)
-	for owner in owners:
-		_next_owner = maxi(_next_owner, owner + 1)
-	for record in _offline.values():
-		if record is Dictionary:
-			_next_owner = maxi(_next_owner, int(record.get("owner", 0)) + 1)
-	var legacy := {}
-	for owner in owners:
-		if owner < OwnedState.FIRST_DORMANT_OWNER and not legacy.has(owner):
-			legacy[owner] = _reserve_owner()
-	OwnedState.replace_saved_owners(save, legacy)
+	island_homes.assign(save.island_homes)
+	_next_owner = OwnedState.migrate_saved_owners(save)
 	_appearances.assign(save.owner_appearances)
 	var found: Variant = save.player.get("discovered")
 	_discovery.restore_found(found if found is Dictionary else {})
@@ -310,13 +304,38 @@ func place_starting_castle(peer_id: int) -> Variant:
 	if peer_id > 1:
 		_bind_progress_slot(peer_id)
 		var previous := int(progress_for(peer_id).get("owner", 0))
-		var owner := previous if previous >= OwnedState.FIRST_DORMANT_OWNER else _reserve_owner()
+		var owner := previous
+		if owner < OwnedState.FIRST_DORMANT_OWNER:
+			owner = (
+				OwnedState.available_home_owner(
+					_owners, _offline, int(has_local_host), island_homes.size()
+				)
+				if not island_homes.is_empty()
+				else _reserve_owner()
+			)
+		if owner == 0:
+			multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+			_forget_peer(peer_id)
+			return null
 		_owners[peer_id] = owner
-		if previous == owner:
+		if previous == owner or not island_homes.is_empty():
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
 		_pending_appearances.erase(peer_id)
-	return StartCastle.place_for_peer(_world.get_node("worldMap"), peer_id)
+	if island_homes.is_empty():
+		return StartCastle.place_for_peer(_world.get_node("worldMap"), peer_id)
+	return null
+
+
+func home_spawn(peer_id: int) -> Variant:
+	if island_homes.is_empty():
+		return null
+	var slot: int = 0 if peer_id == 1 else _owners.get(peer_id, 0) - OwnedState.FIRST_DORMANT_OWNER
+	return (
+		island_homes[slot] + StartCastle.GATE_FRONT
+		if slot >= 0 and slot < island_homes.size()
+		else null
+	)
 
 
 func _reserve_owner() -> int:
@@ -460,6 +479,7 @@ func capture_save(save: WorldSave) -> void:
 		if body != null and _owners.has(peer_id):
 			progress[_progress_slots[peer_id]] = _capture_peer(peer_id, body)
 	save.client_progress = progress
+	save.island_homes.assign(island_homes)
 	OwnedState.replace_saved_owners(save, _owners)
 
 

@@ -39,6 +39,14 @@ static func place(map: _WorldMap, owner: int) -> Variant:
 	return anchor + GATE_FRONT
 
 
+static func place_planned(map: _WorldMap, anchor: Vector2i, owner: int) -> bool:
+	var id := map._structures.place_from_host(structure(), anchor, 1 if owner == 1 else 0)
+	if id <= 0:
+		return false
+	map._structures.mark_start_castle(id, owner)
+	return true
+
+
 static func home_anchor(map: _WorldMap, owner: int) -> Vector2i:
 	for entry: Dictionary in map.placed_structures().values():
 		if belongs_to(entry, owner):
@@ -114,7 +122,7 @@ static func find_anchor(map: _WorldMap, castle: Structure, origin: Vector2i, kee
 	for front in fronts:
 		if restrict_biome and map.biome_at(front) != map.spawn_biome:
 			continue
-		if _fits(map, castle, front, false):
+		if fits(map, castle, front, false):
 			return front - GATE_FRONT
 	return null
 
@@ -132,7 +140,7 @@ static func _find_outside(
 				and _covers_spawn(castle, front - GATE_FRONT, origin, keep)
 			):
 				continue
-			if _fits(map, castle, front, true):
+			if fits(map, castle, front, true):
 				return front - GATE_FRONT
 	return null
 
@@ -151,12 +159,16 @@ static func _ring(origin: Vector2i, dist: int, step: int) -> Array[Vector2i]:
 	return out
 
 
-static func _fits(map: _WorldMap, castle: Structure, front: Vector2i, from_host: bool) -> bool:
+static func buildable(map: _WorldMap, castle: Structure, front: Vector2i, from_host: bool) -> bool:
+	return (
+		map.predicted_clear(front)
+		and map._structures.can_place(castle, front - GATE_FRONT, 0, from_host, false).is_empty()
+	)
+
+
+static func fits(map: _WorldMap, castle: Structure, front: Vector2i, from_host: bool) -> bool:
 	var anchor := front - GATE_FRONT
-	if (
-		not map.predicted_clear(front)
-		or not map._structures.can_place(castle, anchor, 0, from_host, false).is_empty()
-	):
+	if not buildable(map, castle, front, from_host):
 		return false
 	if not map._structures.can_place(castle, anchor, 0, from_host).is_empty():
 		return false

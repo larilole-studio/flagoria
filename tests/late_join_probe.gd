@@ -47,7 +47,10 @@ func _run() -> void:
 		if host_game(main, _session_params()) == OK:
 			host_listening()
 	elif mode == "dedicated":
-		if host_dedicated(main, _session_params()) == OK:
+		var params := _session_params()
+		if has_option("--island-homes"):
+			params.starting_players = 2
+		if host_dedicated(main, params) == OK:
 			host_listening()
 	else:
 		if has_option("--profile"):
@@ -149,6 +152,16 @@ func _write(main: Node, world: Node) -> void:
 		"host_points": points.total_of(1) if points else 0,
 		"points_before_map": _points_before_map,
 	}
+	if has_option("--island-homes"):
+		var map: TileMap = world.get_node("worldMap")
+		var homes := {}
+		for entry: Dictionary in map.placed_structures().values():
+			var owner := str(entry.get("home_owner", 0))
+			if players.has(owner):
+				var gate: Vector2i = entry.anchor + StartCastle.GATE_FRONT
+				var at := map.map_to_local(gate)
+				homes[owner] = [at.x, at.y]
+		state["homes"] = homes
 	if has_option("--profile"):
 		var own := world.get_node_or_null(str(_id)) as CharacterBody2D
 		state["motion_stopped"] = (

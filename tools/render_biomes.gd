@@ -15,7 +15,9 @@ extends SceneTree
 ##   godot --headless --path . --script res://tools/render_biomes.gd -- \
 ##     [--seed=42] [--preset=sample|home|medium] [--freq=0.003] \
 ##     [--boundary-falloff=0] \
-##     [--size=4096] [--step=8] [--out=res://artifacts/out/biomes]
+##     [--players=1] [--size=4096] [--step=8] [--out=res://artifacts/out/biomes]
+
+const IslandSpawnPlanner = preload("res://Scripts/world/island_spawn_planner.gd")
 
 const BIOME_NAMES := {
 	BiomeCatalog.OCEANIC: "OCEANIC",
@@ -113,6 +115,7 @@ func _run() -> void:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
 	var world = scene.get_node("World/worldMap")
+	var players := clampi(int(a.get("players", "1")), 1, 8)
 
 	p.altitude_seed = seed_v
 	p.moisture_seed = seed_v + 1
@@ -121,6 +124,12 @@ func _run() -> void:
 	p.biome_seed = seed_v + (7 if a["preset"] == "sample" else 4)
 	p.biome_frequency = freq
 	world.apply_map_params(p)
+
+	var homes: Array[Vector2i] = []
+	if players > 1:
+		homes = IslandSpawnPlanner.new(world, seed_v).plan(players)
+		if homes.size() != players:
+			printerr("FAIL: planned %d of %d homes" % [homes.size(), players])
 
 	var n := size / step
 	var biome_img := Image.create(n, n, false, Image.FORMAT_RGB8)
@@ -227,6 +236,16 @@ func _run() -> void:
 			terrain_img, p.archipelago_world_extent - band_width, size / 2, step, INNER_BOUND
 		)
 		_mark_bound(terrain_img, p.archipelago_world_extent, size / 2, step, OUTER_BOUND)
+	for anchor in homes:
+		var pixel := Vector2i((Vector2(anchor) + Vector2.ONE * (size / 2.0)) / step)
+		var frame := Rect2i(Vector2i.ZERO, terrain_img.get_size())
+		terrain_img.fill_rect(
+			Rect2i(pixel - Vector2i(3, 3), Vector2i(7, 7)).intersection(frame), Color.BLACK
+		)
+		terrain_img.fill_rect(
+			Rect2i(pixel - Vector2i(2, 2), Vector2i(5, 5)).intersection(frame), Color.WHITE
+		)
+		terrain_img.fill_rect(Rect2i(pixel, Vector2i.ONE).intersection(frame), Color.RED)
 	combo.fill(Color.BLACK)
 	combo.blit_rect(biome_img, Rect2i(0, 0, n, n), Vector2i(0, 0))
 	combo.blit_rect(terrain_img, Rect2i(0, 0, n, n), Vector2i(n + PAD, 0))
@@ -270,6 +289,8 @@ func _run() -> void:
 		"bottom row: %d-tile close-up per biome with plants drawn, left to right in swatch order (other biomes dimmed)\n"
 		% CLOSE_UP
 	)
+	if not homes.is_empty():
+		legend += "white markers with red centers: home anchors %s\n" % str(homes)
 	var missing: Array[String] = []
 	for b in BIOME_NAMES:
 		var pct: float = 100.0 * counts[b] / total
@@ -339,7 +360,7 @@ func _run() -> void:
 		quit(1)
 		return
 	print("BIOME_COVERAGE_OK")
-	quit(0)
+	quit(int(players > 1 and homes.size() != players))
 
 
 func _mark_bound(image: Image, extent: int, half_size: int, step: int, color: Color) -> void:
