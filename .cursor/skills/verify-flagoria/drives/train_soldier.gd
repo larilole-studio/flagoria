@@ -126,7 +126,7 @@ func _check_shortage(
 		train.disabled
 		and status.is_visible_in_tree()
 		and visible_text == expected
-		and Bounds.check(self, popup, 3)
+		and Bounds.check(self, popup, 4)
 	)
 	var before := BuildCosts.balance(inventory)
 	await _touch(train)
@@ -268,7 +268,7 @@ func _walk_away_at_cap(
 		or not _train_button(10).disabled
 		or _preset_status(5) != "4 slots left"
 		or _preset_status(10) != "4 slots left"
-		or not Bounds.check(self, popup, 3)
+		or not Bounds.check(self, popup, 4)
 	):
 		printerr("train_soldier: preset availability did not reflect the four open slots")
 		return false
@@ -291,7 +291,7 @@ func _check_preset_layout(popup: WorldTooltip) -> bool:
 		root.size = size
 		await process_frame
 		await process_frame
-		if root.size != size or not Bounds.check(self, popup, 3):
+		if root.size != size or not Bounds.check(self, popup, 4):
 			printerr("train_soldier: preset buttons exceed popup bounds at ", size)
 			fits = false
 			break

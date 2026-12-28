@@ -111,6 +111,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Sawmill and Stone Mine Wheelhouses](./producer-wheelhouses.md) — progress both producers through 15 levels (#1282).
 - [Mine cart animation](./mine-cart.md)
 - [Train soldier](./train-soldier.md)
+- [Barracks Armour Upgrade](./barracks-armour.md) — a stone-funded upgrade for existing and future recruits.
 - [Scoped soldier orders](./soldier-tactical-orders.md)
 - [Soldier sight and pursuit](./soldier-sight.md)
 - [Soldier formations](./soldier-formations.md)

@@ -30,16 +30,12 @@ func refresh(requests: SoldierRequests) -> void:
 	for soldier: Soldier in requests.soldiers():
 		if not soldier.is_owned_alive(soldier.owner_peer) or soldier.member_count() == 1:
 			continue
-		var survivors := ceili(float(soldier.hp) / single_hp())
+		var survivors := soldier.living_members()
 		if survivors < soldier.member_count():
 			_split(requests, soldier, survivors)
 	_merge_detached(requests)
 	_merge(requests, SQUAD, COMPANY)
 	_merge(requests, 1, SQUAD)
-
-
-static func single_hp() -> int:
-	return MobCatalog.stat(MobCatalog.SOLDIER, "hp")
 
 
 func order_at(
@@ -152,7 +148,10 @@ func _send_detachment(
 ) -> Soldier:
 	if soldier.member_count() != expected_count or count < 1:
 		return null
-	if count > expected_count or soldier.hp <= (expected_count - 1) * single_hp():
+	if (
+		count > expected_count
+		or soldier.hp <= (expected_count - 1) * SoldierStats.member_hp(soldier.armoured)
+	):
 		return null
 	for destination in _destinations(map, target):
 		if not soldier.can_stand_at(destination):
@@ -160,7 +159,7 @@ func _send_detachment(
 		if count == expected_count:
 			soldier.move_to(destination, "guard")
 			return soldier
-		var sent_hp := count * single_hp()
+		var sent_hp := count * SoldierStats.member_hp(soldier.armoured)
 		var sent := _formation(
 			soldier, soldier.member_anchors.slice(0, count), soldier.position, sent_hp
 		)
@@ -190,7 +189,10 @@ func _merge_detached(requests: SoldierRequests) -> void:
 				continue
 			var count := lead.member_count() + mate.member_count()
 			var hp := lead.hp + mate.hp
-			if count not in [SQUAD, COMPANY] or hp <= (count - 1) * single_hp():
+			if (
+				count not in [SQUAD, COMPANY]
+				or hp <= (count - 1) * SoldierStats.member_hp(lead.armoured)
+			):
 				continue
 			if (
 				lead.owner_peer != mate.owner_peer
@@ -225,7 +227,10 @@ func _merge(requests: SoldierRequests, size: int, result_size: int) -> void:
 			total_hp += soldier.hp
 			if anchors.size() == result_size:
 				break
-		if anchors.size() != result_size or total_hp <= (result_size - 1) * single_hp():
+		if (
+			anchors.size() != result_size
+			or total_hp <= (result_size - 1) * SoldierStats.member_hp(lead.armoured)
+		):
 			continue
 		var row := _formation(lead, anchors, lead.position, total_hp)
 		if not _replace(requests, group, [row]).is_empty():
@@ -241,7 +246,7 @@ func _split(requests: SoldierRequests, soldier: Soldier, survivors: int) -> void
 	var first := 0
 	while first < survivors:
 		var members := SQUAD if survivors - first >= SQUAD else 1
-		var part_hp := mini(hp, members * single_hp())
+		var part_hp := mini(hp, members * SoldierStats.member_hp(soldier.armoured))
 		var chosen := Vector2.ZERO
 		if not offsets.is_empty():
 			chosen = offsets[mini(rows.size(), offsets.size() - 1)]

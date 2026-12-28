@@ -13,6 +13,9 @@ world grid. The host's units are blue. Other sides use the red ramp.
 | `cracks_sheet` | Two 48 × 32 px overlays for moderate and severe damage, sampled on the structure's tile grid. | Top-left aligned |
 | `alert_icon` | Two 16 px frames for the map alert pulse. | Center |
 
+The `_armoured` sheets preserve each frame and pivot. They add closed visors,
+polished plate, and gold trim. The corresponding `_armoured_red` sheets
+use the red team ramp.
 Formation sprites have front-rank foot pivots. The common soldier
 hurtbox is unchanged by a formation's visual width. The 24 px Command
 disc under `art/ui/hud_e4` is stored at 4× like the other wheel art.

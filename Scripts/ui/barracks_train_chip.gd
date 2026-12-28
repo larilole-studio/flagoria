@@ -2,6 +2,7 @@ extends WorldTooltip
 ## Training offer anchored to the active barracks.
 
 signal train_requested(quantity: int)
+signal armour_requested
 
 const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
@@ -9,6 +10,11 @@ var _buttons: Dictionary[int, Button] = {}
 var _prices: Dictionary[int, RichTextLabel] = {}
 var _statuses: Dictionary[int, RichTextLabel] = {}
 var _presented: Array[Dictionary] = []
+var _armour: Button
+var _armour_quote: RichTextLabel
+var _armour_status: RichTextLabel
+var _armour_reason := ""
+var _armour_missing := 0
 
 
 func _ready() -> void:
@@ -44,8 +50,26 @@ func _ready() -> void:
 		status.add_theme_color_override("default_color", WorldTooltip.SHORTAGE)
 		_statuses[quantity] = status
 
+	_armour = Button.new()
+	_armour.name = "ArmourButton"
+	_armour.text = "Armour Upgrade"
+	_armour.accessibility_name = "Armour Upgrade, %d stone" % SoldierStats.ARMOUR_COST.y
+	_armour.focus_mode = Control.FOCUS_NONE
+	_armour.custom_minimum_size.y = RoundHudStyle.HIT
+	_armour.pressed.connect(armour_requested.emit)
+	rows.add_child(_armour)
+	register_action(_armour)
+	_armour_quote = _resource_row(rows, "ArmourPrice")
+	ResourceAmounts.set_resource_line(
+		_armour_quote, ResourceAmounts.resource_price(SoldierStats.ARMOUR_COST)
+	)
+	_armour_status = _resource_row(rows, "ArmourStatus")
+	_armour_status.add_theme_color_override("default_color", WorldTooltip.SHORTAGE)
 
-func present(presets: Array[Dictionary]) -> void:
+
+func present(offer: Dictionary) -> void:
+	_present_armour(offer["armour_reason"], offer["armour_missing"])
+	var presets: Array[Dictionary] = offer["presets"]
 	if presets == _presented:
 		return
 	_presented = presets
@@ -67,7 +91,29 @@ func present(presets: Array[Dictionary]) -> void:
 		ResourceAmounts.set_resource_line(_statuses[quantity], status)
 
 
-static func _resource_row(rows: GridContainer, row_name: String, quantity: int) -> RichTextLabel:
+func _present_armour(reason: String, missing: int) -> void:
+	if reason == _armour_reason and missing == _armour_missing:
+		return
+	_armour_reason = reason
+	_armour_missing = missing
+	var purchased := reason == "Armour upgraded"
+	_armour.disabled = not reason.is_empty()
+	_armour.text = reason if purchased else "Armour Upgrade"
+	_armour.accessibility_description = reason
+	_armour_quote.visible = not purchased
+	_armour_status.visible = not reason.is_empty() and not purchased
+	if _armour_status.visible:
+		ResourceAmounts.set_resource_line(
+			_armour_status,
+			(
+				["Short "] + ResourceAmounts.resource_price(Vector2i(0, missing))
+				if missing > 0 and reason == BuildCosts.NOT_ENOUGH_STONE
+				else [reason]
+			)
+		)
+
+
+static func _resource_row(rows: GridContainer, row_name: String, quantity := 1) -> RichTextLabel:
 	var row := ResourceAmounts.resource_line(10)
 	row.name = row_name if quantity == 1 else row_name + str(quantity)
 	rows.add_child(row)

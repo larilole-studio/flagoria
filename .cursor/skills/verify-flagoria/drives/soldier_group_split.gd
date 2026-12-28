@@ -103,9 +103,9 @@ func _check_posts(
 		printerr("split: remaining seven did not keep their original guard post")
 		return false
 	if (
-		first.hp != 24
-		or second.hp != 28
-		or kept.hp != 26
+		first.hp != 36
+		or second.hp != 42
+		or kept.hp != 40
 		or first.member_anchors.count(posts[0]) != 6
 		or second.member_anchors.count(posts[0]) != 3
 		or kept.member_anchors.count(posts[0] + Vector2i.RIGHT) != 7

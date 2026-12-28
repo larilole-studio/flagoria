@@ -72,8 +72,7 @@ func _spawn(troops: SoldierRequests, pos: Vector2, owner: int, count: int) -> So
 			"owner": owner,
 			"order": "hold",
 			"pos": pos,
-			"members": members,
-			"hp": 4 * count
+			"members": members
 		}
 	)
 

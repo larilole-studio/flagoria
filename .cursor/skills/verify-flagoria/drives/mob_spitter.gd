@@ -52,12 +52,17 @@ func _use_cover(health: PlayerHealth) -> bool:
 	var wall := await _build_cover()
 	if wall == Vector2i.MAX:
 		return _fail("spitter: no wall between the hero and the mob could be placed")
+	# Shots aimed before construction can still be in flight.
+	if not await wait_until(
+		func() -> bool: return _flight() == null and not _wall_impact(wall), 2.0
+	):
+		return _fail("spitter: shots in flight did not clear")
 	var before := health.health
 	if not await wait_until(func() -> bool: return _wall_impact(wall), 5.0):
 		return _fail("spitter: no shot struck the wall")
-	await snapshot("spit-blocked-by-wall")
 	if health.health != before:
 		return _fail("spitter: shot through a wall damaged the hero")
+	await snapshot("spit-blocked-by-wall")
 	return true
 
 

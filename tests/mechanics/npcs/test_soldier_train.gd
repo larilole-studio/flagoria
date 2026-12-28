@@ -103,6 +103,7 @@ func _test_soldier_train() -> int:
 		or str(troops[0].name) != "soldier_%d_0" % peer
 		or troops[0].owner_peer != peer
 		or troops[0].order != "follow"
+		or troops[0].hp != 6
 	):
 		printerr("FAIL soldier_train: spawn %s" % troops)
 		scene.queue_free()
@@ -238,3 +239,60 @@ func _check_training_cap_and_refund(
 		fail += 1
 	Tuning.replace_overrides(overrides)
 	return fail
+
+
+func _test_barracks_armour_save() -> int:
+	print("-- test_barracks_armour_save")
+	var scene := mount_main_scene()
+	var world: TileMap = scene.get_node("World/worldMap")
+	var requests: SoldierRequests = scene.get_node("World/Soldiers")
+	requests.set_physics_process(false)
+	var body := Node2D.new()
+	body.name = "1"
+	world.get_parent().add_child(body)
+	var anchor: Variant = await _place_barracks(scene, world, 1)
+	if anchor == null:
+		scene.queue_free()
+		await process_frame
+		return 1
+	var at := world.map_to_local(world.resolve_player_spawn())
+	var foreign := requests.spawn_saved({"name": "foreign", "owner": 2, "pos": at, "order": "hold"})
+	var wounded := requests.spawn_saved({"name": "wounded", "owner": 1, "pos": at, "hp": 5})
+	var inventory: Inventory = scene.get_node("Inventory")
+	var ok := not requests.buy_armour(anchor)
+	BuildCosts.credit(inventory, Vector2i(8, 24))
+	ok = ok and not requests.buy_armour(anchor + Vector2i(32, 0))
+	ok = ok and requests.buy_armour(anchor)
+	ok = ok and not requests.buy_armour(anchor)
+	ok = ok and BuildCosts.balance(inventory) == Vector2i(8, 4)
+	ok = ok and wounded.armoured and wounded.hp == 9 and not foreign.armoured and foreign.hp == 6
+
+	var save := WorldSave.new()
+	SoldierSaves.capture_world(save, scene)
+	var loaded := WorldSave.new()
+	ok = (
+		ok and loaded.world_from_dict(JSON.parse_string(JSON.stringify(save.world_to_dict()))) == ""
+	)
+	loaded.soldiers.append(
+		{"name": "legacy", "owner": 2, "pos": [at.x, at.y], "hp": 3, "members": [[0, 0]]}
+	)
+	for soldier: Soldier in requests.soldiers():
+		soldier.queue_free()
+	await process_frame
+	requests.armoured_owners.clear()
+	ok = ok and SoldierSaves.restore_world(loaded, requests) == 3
+	var restored := requests.get_node_or_null("wounded") as Soldier
+	var legacy := requests.get_node_or_null("legacy") as Soldier
+	ok = ok and restored != null and restored.armoured and restored.hp == 9
+	ok = ok and legacy != null and not legacy.armoured and legacy.hp == 5
+	ok = ok and not requests.buy_armour(anchor) and requests.host_train(1, anchor)
+	requests.advance(4.0)
+	var recruit := requests.get_node_or_null("soldier_1_0") as Soldier
+	ok = ok and recruit != null and recruit.armoured and recruit.hp == 10
+	scene.queue_free()
+	await process_frame
+	if not ok:
+		printerr("FAIL barracks_armour_save: purchase, owner scope, reload, or new recruit")
+		return 1
+	print("PASS test_barracks_armour_save")
+	return 0

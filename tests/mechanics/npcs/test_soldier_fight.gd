@@ -85,16 +85,14 @@ func _test_soldier_fight() -> int:
 	if probe.take_hit(peer):
 		printerr("FAIL soldier_fight owner take_hit landed")
 		fail += 1
-	var hp_track := probe.hp
-	for _k in 4:
+	for _k in 6:
 		probe.state = Soldier.State.IDLE
 		probe._timer = 0.0
 		if not probe.take_hit(2):
 			printerr("FAIL soldier_fight peer hit round %d" % _k)
 			fail += 1
 			break
-		hp_track -= 1
-	if probe.state != Soldier.State.DYING or probe.hp != hp_track:
+	if probe.state != Soldier.State.DYING or probe.hp != 0:
 		printerr("FAIL soldier_fight dying %s hp %d" % [probe.state, probe.hp])
 		fail += 1
 	scene.spawn_mobs()
