@@ -13,7 +13,7 @@ const APPROACH := [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT]
 func host_from_menu() -> void:
 	await click(WORLDS_BUTTON)
 	await _lower_mob_rate()
-	await click(HOST_BUTTON)
+	await click(NEW_WORLD_BUTTON)
 
 
 func run() -> void:
