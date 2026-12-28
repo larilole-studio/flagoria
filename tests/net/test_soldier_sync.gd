@@ -127,6 +127,8 @@ func _trained(read: Callable, host_balance: Array) -> bool:
 	var builder: String = client.get("id", "0")
 	var charges: Dictionary = host.get("issued_charges", {})
 	var rows: Array = host.get("soldiers", [])
+	var armoured_recruit := func(row: Array) -> bool:
+		return int(row[1]) == int(builder) and row.slice(2) == [10.0, true]
 	return (
 		client.get("training_complete", false)
 		and client.get("training_charge") == [40.0, 25.0]
@@ -135,10 +137,7 @@ func _trained(read: Callable, host_balance: Array) -> bool:
 		and host.get("balance") == host_balance
 		and host.get("pending_jobs") == 0
 		and rows.size() == 5
-		and rows.all(
-			func(row: Array) -> bool:
-				return int(row[1]) == int(builder) and row.slice(2) == [10.0, true]
-		)
+		and rows.all(armoured_recruit)
 		and rows == client.get("soldiers")
 	)
 
