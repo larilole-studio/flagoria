@@ -54,6 +54,7 @@ var match_seconds: float = 0.0
 var soldiers: Array = []
 ## Paid barracks training jobs captured by the host.
 var soldier_training: Array = []
+var soldier_armour_owners: Array[int] = []
 ## Gameplay values that differ from the registry defaults (#738).
 var tuning_overrides: Dictionary = {}
 
@@ -81,6 +82,8 @@ func world_to_dict() -> Dictionary:
 		out["admin_profiles"] = admin_profiles
 	if not soldier_training.is_empty():
 		out["soldier_training"] = soldier_training
+	if not soldier_armour_owners.is_empty():
+		out["soldier_armour_owners"] = soldier_armour_owners
 	if not tuning_overrides.is_empty():
 		out["tuning"] = tuning_overrides
 	return out
@@ -140,6 +143,18 @@ func world_from_dict(data: Dictionary) -> String:
 	soldiers = troops.duplicate(true)
 	var training: Variant = data.get("soldier_training")
 	soldier_training = training.duplicate(true) if training is Array else []
+	soldier_armour_owners.clear()
+	var armoured: Variant = data.get("soldier_armour_owners")
+	if armoured is Array:
+		for owner in armoured:
+			if (
+				(owner is int or owner is float)
+				and owner >= 1
+				and owner < (1 << 53)
+				and owner == floorf(owner)
+				and int(owner) not in soldier_armour_owners
+			):
+				soldier_armour_owners.append(int(owner))
 	var tuning: Variant = data.get("tuning")
 	tuning_overrides = tuning.duplicate() if tuning is Dictionary else {}
 	return ""

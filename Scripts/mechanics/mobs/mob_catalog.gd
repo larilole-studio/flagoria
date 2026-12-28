@@ -66,7 +66,7 @@ const TYPES := {
 		"wander_speed": 48.0,
 		"chase_speed": 48.0,
 		"body": Vector2(10, 6),
-		"hp": 4,
+		"hp": 6,
 		"hurtbox": Vector2(12, 9)
 	},
 }

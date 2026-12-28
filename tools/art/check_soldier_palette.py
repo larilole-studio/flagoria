@@ -22,6 +22,9 @@ GRIDS = {
     "soldier_sheet": (144, 64),
     "squad_5": (96, 32),
     "company_20": (144, 48),
+    "soldier_sheet_armoured": (144, 64),
+    "squad_5_armoured": (96, 32),
+    "company_20_armoured": (144, 48),
     "move_marker": (48, 16),
 }
 SINGLE = {"selection_ring": (32, 16), "cracks_sheet": (96, 32), "alert_icon": (32, 16)}

@@ -20,7 +20,7 @@ func _test_soldier_command_host_rules() -> int:
 		)
 	var anchors: Array[Vector2i] = [start, start, start, start, start]
 	var company := requests.spawn_saved(
-		{"name": "company", "owner": 1, "pos": pos, "order": "hold", "members": anchors, "hp": 20}
+		{"name": "company", "owner": 1, "pos": pos, "order": "hold", "members": anchors, "hp": 28}
 	)
 	var own := requests.get_node("own") as Soldier
 	var foreign := requests.get_node("foreign") as Soldier
@@ -36,7 +36,7 @@ func _test_soldier_command_host_rules() -> int:
 	ok = ok and not requests.host_move(1, company_names, pos, "guard", 2, 4)
 	ok = ok and not requests.host_move(1, company_names, Vector2.INF, "guard", 2, 5)
 	ok = ok and not requests.host_move(1, PackedStringArray(["foreign"]), pos, "guard", 1, 1)
-	ok = ok and requests.soldiers().size() == 4 and company.order == "hold" and company.hp == 20
+	ok = ok and requests.soldiers().size() == 4 and company.order == "hold" and company.hp == 28
 	var saved := SoldierSaves.capture(scene)
 	ok = ok and saved[0]["order"] == "hold" and saved[0]["pos"] == [pos.x, pos.y]
 	var mixed_names := PackedStringArray(["own", "foreign"])

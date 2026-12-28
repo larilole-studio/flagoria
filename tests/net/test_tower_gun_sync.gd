@@ -306,7 +306,7 @@ func _check_soldier(session: Dictionary) -> int:
 	publish_probe_command(path, "soldier_wait")
 	if not await wait_for.call(
 		func() -> bool:
-			return read.call(0).get("soldier_hp") == 4 and read.call(1).get("soldier_hp") == 4,
+			return read.call(0).get("soldier_hp") == 6 and read.call(1).get("soldier_hp") == 6,
 		10000
 	):
 		printerr("FAIL tower soldier spawn: host %s client %s" % [read.call(0), read.call(1)])

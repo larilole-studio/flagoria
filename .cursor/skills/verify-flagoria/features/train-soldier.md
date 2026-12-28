@@ -76,7 +76,7 @@ the state where only the single-soldier preset is affordable.
   clicks and taps the barracks to reopen it. It checks all three shortages, taps
   the disabled single-soldier preset and checks availability when only one
   soldier is affordable.
-  `WorldTooltipBounds.check` verifies that all three buttons fit inside both
+  `WorldTooltipBounds.check` verifies that the three training presets and Armour Upgrade fit inside both
   the tooltip and viewport in the shortage, funded and capped states. The funded
   layout is checked at 1920×1080, 2400×1080, 960×540 and 1080×1920. The drive taps
   each preset and checks its charge, pending count and completed soldiers.

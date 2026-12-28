@@ -6,6 +6,11 @@ const BLUE := {
 	5: preload("res://art/soldiers/squad_5.png"),
 	20: preload("res://art/soldiers/company_20.png"),
 }
+const ARMOURED := {
+	1: preload("res://art/soldiers/soldier_sheet_armoured.png"),
+	5: preload("res://art/soldiers/squad_5_armoured.png"),
+	20: preload("res://art/soldiers/company_20_armoured.png"),
+}
 # Visible idle bounds relative to the formation origin, including the art offsets.
 const STANDING_BODY_RECTS := {
 	1: Rect2(-8, -14, 16, 15),
@@ -18,11 +23,17 @@ static func body_rect(members: int) -> Rect2:
 	return STANDING_BODY_RECTS[_art_size(members)]
 
 
-static func apply(unit: Node2D, sprite: Sprite2D, shadow: Node2D, members: int) -> void:
+static func texture(members: int, armoured: bool) -> Texture2D:
+	return (ARMOURED if armoured else BLUE)[_art_size(members)]
+
+
+static func apply(
+	unit: Node2D, sprite: Sprite2D, shadow: Node2D, members: int, armoured: bool
+) -> void:
 	var size := _art_size(members)
 	var shadow_width := body_rect(members).size.x / 16.0
 	shadow.scale = Vector2(shadow_width, minf(shadow_width, 1.7))
-	sprite.texture = BLUE[size]
+	sprite.texture = texture(members, armoured)
 	sprite.frame_coords = Vector2i.ZERO
 	sprite.hframes = 9 if size == 1 else 3
 	sprite.vframes = 4 if size == 1 else 1

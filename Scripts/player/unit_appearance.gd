@@ -2,6 +2,14 @@ extends Node2D
 ## Owner cloth and a pixel emblem shared by heroes and soldier formations.
 
 const BADGE_NAME := "OwnerBadge"
+const RED_ARMOUR := {
+	preload("res://art/soldiers/soldier_sheet_armoured.png"):
+	preload("res://art/soldiers/soldier_sheet_armoured_red.png"),
+	preload("res://art/soldiers/squad_5_armoured.png"):
+	preload("res://art/soldiers/squad_5_armoured_red.png"),
+	preload("res://art/soldiers/company_20_armoured.png"):
+	preload("res://art/soldiers/company_20_armoured_red.png"),
+}
 
 static var _cloth_textures: Dictionary[Texture2D, Dictionary] = {}
 static var _badge_material: CanvasItemMaterial
@@ -42,6 +50,11 @@ func bind(owner: int, sprites: Array[Sprite2D], source_dark: Color, source_base:
 	set_owner_peer(owner)
 
 
+func set_soldier_texture(sprite: Sprite2D, source: Texture2D) -> void:
+	_source_sprites[sprite] = source
+	_refresh()
+
+
 func set_owner_peer(owner: int) -> void:
 	_owner = owner
 	_refresh()
@@ -78,6 +91,8 @@ func _draw() -> void:
 static func _cloth_texture(
 	source: Texture2D, color: String, source_dark: Color, source_base: Color
 ) -> Texture2D:
+	if color == "red" and RED_ARMOUR.has(source):
+		return RED_ARMOUR[source]
 	var ramp := PlayerAppearance.cloth(color)
 	if ramp[0] == source_dark and ramp[1] == source_base:
 		return source

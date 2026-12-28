@@ -28,7 +28,6 @@ func run() -> void:
 			"name": "friendly",
 			"owner": 1,
 			"order": "hold",
-			"hp": 20,
 			"pos": map.map_to_local(origin + Vector2i(-3, 0))
 		}
 	)
@@ -37,7 +36,6 @@ func run() -> void:
 			"name": "rival",
 			"owner": 2,
 			"order": "hold",
-			"hp": 20,
 			"members": squad,
 			"pos": map.map_to_local(origin + Vector2i(2, 2))
 		}
