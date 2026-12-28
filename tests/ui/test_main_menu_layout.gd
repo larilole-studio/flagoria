@@ -60,7 +60,39 @@ func check_menu_navigation(scene: Node) -> int:
 		printerr("FAIL main_menu_landscape_layout: Multiplayer Back did not return to the root")
 		return fail + 1
 
-	return fail + await check_settings_navigation(scene, top)
+	fail += await check_settings_navigation(scene, top)
+	if not top.is_visible_in_tree():
+		return fail
+	return fail + await check_root_back(scene, top)
+
+
+func check_root_back(scene: Node, top: Control) -> int:
+	for entry in [
+		["WorldsButton", WORLDS],
+		["MultiplayerButton", MULTIPLAYER],
+		["SelfHostButton", WORLDS],
+		["SettingsButton", SETTINGS],
+	]:
+		var button: Button = top.get_node(entry[0])
+		var panel: Control = scene.get_node(entry[1])
+		for android in [false, true]:
+			await click_menu_button(button)
+			if not panel.is_visible_in_tree() or top.is_visible_in_tree():
+				printerr("FAIL main menu: %s did not open its screen" % button.text)
+				return 1
+			if android:
+				root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+			else:
+				for pressed in [true, false]:
+					var escape := InputEventKey.new()
+					escape.keycode = KEY_ESCAPE
+					escape.pressed = pressed
+					root.push_input(escape, true)
+			await process_frame
+			if panel.is_visible_in_tree() or not top.is_visible_in_tree() or not button.has_focus():
+				printerr("FAIL main menu: Back did not return focus to %s" % button.text)
+				return 1
+	return 0
 
 
 func check_settings_navigation(scene: Node, top: Control) -> int:
@@ -169,13 +201,19 @@ func check_gameplay_settings(worlds: Control, button: Button) -> int:
 
 
 func check_root_layout(top: Control) -> int:
-	var worlds: Button = top.get_node("WorldsButton")
-	var multiplayer: Button = top.get_node("MultiplayerButton")
-	var settings: Button = top.get_node("SettingsButton")
+	var buttons: Array[Button] = []
+	var labels: Array[String] = []
+	for child in top.get_children():
+		if child is Button:
+			buttons.append(child)
+			labels.append(child.text)
+	if labels != ["Singleplayer", "Join Server", "Self-Host", "Settings"]:
+		printerr("FAIL main menu: unexpected root buttons %s" % [labels])
+		return 1
+
 	var frame := top.get_viewport_rect().grow(-8)
-	for control: Control in [
-		top.get_node("Banner"), worlds, multiplayer, settings, top.get_node("Footer")
-	]:
+	var chrome := [top.get_node("Banner"), top.get_node("Footer")]
+	for control: Control in chrome + buttons:
 		if not frame.encloses(control.get_global_rect()):
 			printerr("FAIL main menu: %s exceeds screen margins" % control.name)
 			return 1
@@ -186,16 +224,16 @@ func check_root_layout(top: Control) -> int:
 		):
 			printerr("FAIL main menu: %s is too short for portrait touch input" % control.name)
 			return 1
-	if (
-		worlds.text != "Worlds"
-		or multiplayer.text != "Multiplayer"
-		or settings.text != "Settings"
-		or worlds.size.x <= maxf(multiplayer.size.x, settings.size.x)
-		or worlds.get_global_rect().end.y >= multiplayer.get_global_rect().position.y
-		or multiplayer.position.y != settings.position.y
-		or multiplayer.get_global_rect().end.x >= settings.get_global_rect().position.x
-	):
-		printerr("FAIL main menu: expected Worlds above paired Multiplayer and Settings")
+
+	var previous_bottom: float = chrome[0].get_global_rect().end.y
+	for button in buttons:
+		var bounds := button.get_global_rect()
+		if bounds.position.y < previous_bottom:
+			printerr("FAIL main menu: %s overlaps the item above it" % button.text)
+			return 1
+		previous_bottom = bounds.end.y
+	if previous_bottom > chrome[1].get_global_rect().position.y:
+		printerr("FAIL main menu: the root buttons overlap the footer")
 		return 1
 	return 0
 
