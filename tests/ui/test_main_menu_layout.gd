@@ -52,12 +52,15 @@ func check_menu_navigation(scene: Node) -> int:
 		or not multiplayer.get_node("Actions/AddressEntry").is_visible_in_tree()
 		or not multiplayer.get_node("Actions/JoinButton").is_visible_in_tree()
 	):
-		printerr("FAIL main_menu_landscape_layout: Multiplayer did not show the address and Join")
+		printerr("FAIL main_menu_landscape_layout: Join Server did not show the address and Join")
 		return fail + 1
-	fail += check_menu_bounds(multiplayer)
+	if multiplayer.get_node("Title").text != "Join Server":
+		printerr("FAIL main_menu_landscape_layout: expected the Join Server screen title")
+		fail += 1
+	fail += check_menu_bounds(multiplayer) + check_menu_bounds(multiplayer.get_node("Actions"))
 	await click_menu_button(multiplayer.get_node("Actions/BackButton"))
 	if multiplayer.is_visible_in_tree() or not top.is_visible_in_tree():
-		printerr("FAIL main_menu_landscape_layout: Multiplayer Back did not return to the root")
+		printerr("FAIL main_menu_landscape_layout: Join Server Back did not return to the root")
 		return fail + 1
 
 	return fail + await check_settings_navigation(scene, top)
@@ -188,14 +191,14 @@ func check_root_layout(top: Control) -> int:
 			return 1
 	if (
 		worlds.text != "Worlds"
-		or multiplayer.text != "Multiplayer"
+		or multiplayer.text != "Join Server"
 		or settings.text != "Settings"
 		or worlds.size.x <= maxf(multiplayer.size.x, settings.size.x)
 		or worlds.get_global_rect().end.y >= multiplayer.get_global_rect().position.y
 		or multiplayer.position.y != settings.position.y
 		or multiplayer.get_global_rect().end.x >= settings.get_global_rect().position.x
 	):
-		printerr("FAIL main menu: expected Worlds above paired Multiplayer and Settings")
+		printerr("FAIL main menu: expected Worlds above paired Join Server and Settings")
 		return 1
 	return 0
 

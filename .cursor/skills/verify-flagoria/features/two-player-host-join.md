@@ -4,17 +4,17 @@ Drive: drives/two_player/two_player_host.gd
 Source: flagoria_main.gd
 Source: Scripts/shell/menu_join_flow.gd
 
-Two-player Host/Join starts a listen-server on one instance and connects a second instance so both players share one map. The Worlds screen accepts a host display name and Multiplayer accepts a username. Menu → Scores shows both names, with “(You)” on the local row.
+Two-player Host/Join starts a listen-server on one instance and connects a second instance so both players share one map. The Worlds screen accepts a host display name and Join Server accepts a username. Menu → Scores shows both names, with “(You)” on the local row.
 
 ## Sub-features
 
 - `mp-host` Main Menu → Worlds → Host creates the server (UDP port `9786`) and spawns the host player.
-- `mp-join` Main Menu → Multiplayer → Join with the host address (`localhost` for the same machine) connects and receives map params from the host.
+- `mp-join` Main Menu → Join Server → Join with the host address (`localhost` for the same machine) connects and receives map params from the host.
 - `mp-move-attack-regen` both players move, attack, and regenerate (manual checklist).
 
 ## How to get to it (user POV)
 
-- Instance A: Open Worlds and press Host. Instance B: Open Multiplayer, enter `localhost` or the host address, then press Join.
+- Instance A: Open Worlds and press Host. Instance B: Open Join Server, enter `localhost` or the host address, then press Join.
 - Follow the README **Two-player play-test checklist** when present.
 
 ## Driving it with verify-flagoria helpers
@@ -36,7 +36,7 @@ Preconditions:
 
 - Headless multiplayer tests and probes charge at most 250 ms per frame poll against failure deadlines (#182). A scheduler stall leaves time to observe the expected state when the peer connection survives. The stress runner still enforces its 60-second wall-clock limit per run.
 
-- Transport is `ENetMultiplayerPeer` on port `9786` (UDP). Firewall/VPN must allow it for remote friends.
+- Transport is `ENetJoin ServerPeer` on port `9786` (UDP). Firewall/VPN must allow it for remote friends.
 - Host params must sync to the client; a map mismatch means RPC/params regress.
 - Never `pkill` by process name during cleanup — only recorded PIDs.
 - Both launches use UDP port `9786`; two pairs at once on one machine clash, so run one pair at a time.
