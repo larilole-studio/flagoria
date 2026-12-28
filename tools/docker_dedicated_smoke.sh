@@ -370,6 +370,9 @@ if [ "$heard" != 1 ]; then
 	exit 1
 fi
 rm -f "${workdir}/re-a.json" "${workdir}/re-b.json"
+mkdir -p "${workdir}/rea/d" "${workdir}/reb/d"
+cp -a "${workdir}/xa/d/." "${workdir}/rea/d/"
+cp -a "${workdir}/xb/d/." "${workdir}/reb/d/"
 start_host "${workdir}/re-a.json" "${workdir}/re-a.log" 9786 "${workdir}/rea"
 start_host "${workdir}/re-b.json" "${workdir}/re-b.log" 9786 "${workdir}/reb"
 rejoined=0
