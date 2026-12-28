@@ -5,6 +5,10 @@ extends RefCounted
 const FORGE_PRICE := Vector2i(5, 0)
 const FORGE_HALF_HEARTS := 2
 
+const CASTLE_MAX_LEVEL := 15
+const CASTLE_HP_PER_UPGRADE := 5
+const CASTLE_TIER_SIZE := 5
+
 const MAX_PRODUCTION_LEVEL := 15
 const LEVELS_PER_PRODUCTION_TIER := 5
 
@@ -23,7 +27,7 @@ const PROFILES := {
 		"cycle": &"sawmill.cycle_seconds",
 		"output": &"sawmill.wood_per_cycle",
 	},
-	"castle": {"costs": [Vector2i(40, 30)], "forge": true},
+	"castle": {"forge": true},
 	"barracks": {"costs": [Vector2i(25, 20)], "forge": true},
 	DefenseStats.WOOD: {"costs": TOWER_COSTS},
 }
@@ -48,6 +52,8 @@ static func can_forge(kind: String, upgrade: int) -> bool:
 static func valid_upgrade(kind: String, upgrade: int) -> bool:
 	if upgrade <= 0 or not PROFILES.has(kind):
 		return false
+	if kind == "castle":
+		return upgrade < CASTLE_MAX_LEVEL
 	if is_producer(kind):
 		return upgrade < MAX_PRODUCTION_LEVEL
 	return upgrade <= PROFILES[kind]["costs"].size()
@@ -56,9 +62,16 @@ static func valid_upgrade(kind: String, upgrade: int) -> bool:
 static func price(kind: String, upgrade: int) -> Vector2i:
 	if not valid_upgrade(kind, upgrade):
 		return Vector2i.ZERO
+	if kind == "castle":
+		return Vector2i(40, 30) + (upgrade - 1) * Vector2i(5, 4)
 	if is_producer(kind):
 		return PROFILES[kind]["first_cost"] + Vector2i(20, 10) * (upgrade - 1)
 	return PROFILES[kind]["costs"][upgrade - 1]
+
+
+static func castle_tier(upgrade: int) -> int:
+	@warning_ignore("integer_division")
+	return 1 + clampi(upgrade, 0, CASTLE_MAX_LEVEL - 1) / CASTLE_TIER_SIZE
 
 
 @warning_ignore("integer_division")

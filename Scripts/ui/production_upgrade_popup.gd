@@ -12,6 +12,8 @@ var _info: RichTextLabel
 var _next: RichTextLabel
 var _shortage: RichTextLabel
 var _upgrade: Button
+var _forge_row: HBoxContainer
+var _forge: Button
 
 @onready var _map: TileMap = $"../../World/worldMap"
 @onready var _interaction: Interaction = $"../../World/Interaction"
@@ -50,11 +52,24 @@ func _ready() -> void:
 	_upgrade.pressed.connect(_request_selected)
 	rows.add_child(_upgrade)
 	_panel.register_action(_upgrade)
+	_forge_row = HBoxContainer.new()
+	rows.add_child(_forge_row)
+	_forge = Button.new()
+	_forge.name = "Forge"
+	_forge.pressed.connect(func() -> void: _requests.forge(_selected))
+	_forge_row.add_child(_forge)
+	var forge_price := _resource_row(_forge_row, "ForgePrice")
+	forge_price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	forge_price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ResourceAmounts.set_resource_line(
+		forge_price, ResourceAmounts.resource_price(BuildingLevels.FORGE_PRICE)
+	)
+	_panel.register_action(_forge)
 	_panel.hide()
 	get_parent().add_child.call_deferred(_panel)
 
 
-static func _resource_row(rows: VBoxContainer, row_name: String) -> RichTextLabel:
+static func _resource_row(rows: Container, row_name: String) -> RichTextLabel:
 	var row := ResourceAmounts.resource_line(10)
 	row.name = row_name
 	row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -106,18 +121,23 @@ func _process(_delta: float) -> void:
 		_panel.hide()
 		return
 	var upgrade := int(entry.get("upgrade_level", 0))
-	_forging = BuildingLevels.can_forge(kind, upgrade)
+	var can_forge := BuildingLevels.can_forge(kind, upgrade)
+	_forging = kind != "castle" and can_forge
 	var price := BuildingLevels.FORGE_PRICE if _forging else BuildingLevels.price(kind, upgrade + 1)
 	var health: PlayerHealth
 	if is_instance_valid(_interaction.player):
 		health = _interaction.player.get_node_or_null("Health") as PlayerHealth
-	var full := _forging and health != null and health.armour >= PlayerHealth.MAX_ARMOUR
+	var armour_full := health != null and health.armour >= PlayerHealth.MAX_ARMOUR
+	var full := _forging and armour_full
 	_title.text = kind.capitalize()
 	_level.text = "Lv %d" % (upgrade + 1)
 	_upgrade.text = "Forge armour" if _forging else "Upgrade"
 	_upgrade.visible = entry["owner"] == peer_id and price != Vector2i.ZERO
 	_next.visible = _upgrade.visible if BuildingLevels.has_forge(kind) else price != Vector2i.ZERO
 	var funds := BuildCosts.balance(_inventory)
+	_forge_row.visible = kind == "castle" and can_forge and entry["owner"] == peer_id
+	_forge.text = "Armour full" if armour_full else "Forge armour"
+	_forge.disabled = armour_full or funds.x < BuildingLevels.FORGE_PRICE.x
 	var short := (price - funds).max(Vector2i.ZERO)
 	_upgrade.disabled = full or short != Vector2i.ZERO
 	_shortage.visible = _upgrade.visible and _upgrade.disabled
@@ -136,8 +156,11 @@ func _process(_delta: float) -> void:
 		if _next.visible:
 			var gain := BuildingLevels.per_minute(kind, upgrade + 1) - rate
 			info.append_array(["   "] + _rate(sticker, gain, "+"))
+	elif kind == "castle" and can_forge:
+		info = ["+%d maximum HP" % BuildingLevels.CASTLE_HP_PER_UPGRADE] if _upgrade.visible else []
 	else:
 		info = ["+1 shield heart"] if _forging else ["Unlocks armour forging"]
+	_info.visible = not info.is_empty()
 	ResourceAmounts.set_resource_line(_info, info)
 	_panel.visible = not _menu.is_open() and not HudLayoutVisual.blocks_hud_actions()
 	if _panel.visible:

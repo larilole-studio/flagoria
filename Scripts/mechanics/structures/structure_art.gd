@@ -5,9 +5,7 @@ const AttachmentLayout := preload(
 	"res://Scripts/mechanics/structures/structure_attachment_layout.gd"
 )
 
-const CASTLE_BLUE := "res://art/structures/castle_a_blue.png"
-const CASTLE_RED := "res://art/structures/castle_a_red.png"
-const CASTLE_NEUTRAL := "res://art/structures/castle_a_neutral.png"
+const CASTLE_ART := ["castle_a", "castle_spire_2", "castle_spire_3"]
 const FOUNDATION := preload("res://art/structures/castle_foundation.png")
 const CASTLE_ELEVATION := Vector2(0, 48)
 const CASTLE_SIZE := Vector2i(7, 5)
@@ -55,7 +53,7 @@ var _production: Dictionary[int, Dictionary] = {}
 var _attachments: Dictionary[int, Node2D] = {}
 var _wall_joins: Dictionary[int, Array] = {}
 var _presentations: Dictionary[int, Array] = {}
-var _armour_levels: Dictionary[int, int] = {}
+var _forge_building_levels: Dictionary[int, int] = {}
 
 
 func _init(map: TileMap) -> void:
@@ -129,8 +127,8 @@ func set_tower_level(id: int, level: int) -> void:
 		set_level_marker(sprite, level, Vector2(32, 2))
 
 
-func set_armour_level(id: int, level: int) -> void:
-	_armour_levels[id] = level
+func set_forge_building_level(id: int, level: int) -> void:
+	_forge_building_levels[id] = level
 	var placement := _presentations[id]
 	_apply_appearance(id, placement[0], placement[1], placement[2])
 
@@ -210,11 +208,12 @@ func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSp
 	var color: String = appearance.get("color", "")
 	var art_owner := owner if owner <= 0 else (2 if color == "red" else 1)
 	var texture: Texture2D
-	if BuildingLevels.can_forge(kind, _armour_levels.get(id, 0)):
+	var upgrade: int = _forge_building_levels.get(id, 0)
+	if kind == "castle":
+		texture = castle_texture(art_owner, upgrade)
+	elif kind == "barracks" and BuildingLevels.can_forge(kind, upgrade):
 		var team := "neutral" if art_owner <= 0 else ("blue" if art_owner == 1 else "red")
-		texture = load("res://art/structures/%s_armour_%s.png" % [kind, team]) as Texture2D
-	elif kind == "castle":
-		texture = castle_texture(art_owner)
+		texture = load("res://art/structures/barracks_armour_%s.png" % team) as Texture2D
 	elif DefenseStats.TYPES.has(kind):
 		texture = tower_texture(art_owner)
 	sprite.material = OwnerCloth.material_for(color)
@@ -226,9 +225,10 @@ func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSp
 		shadows.place_sprite(id, sprite, texture.resource_path)
 
 
-static func castle_texture(owner: int) -> Texture2D:
-	var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
-	return load(path) as Texture2D
+static func castle_texture(owner: int, upgrade := 0) -> Texture2D:
+	var tier := BuildingLevels.castle_tier(upgrade)
+	var team := "neutral" if owner <= 0 else ("blue" if owner == 1 else "red")
+	return load("res://art/structures/%s_%s.png" % [CASTLE_ART[tier - 1], team]) as Texture2D
 
 
 static func castle_position(map: TileMap, top_left: Vector2i, turns: int = 0) -> Vector2:
@@ -471,7 +471,7 @@ func erase(id: int) -> void:
 	_erase_attachment(id)
 	_wall_joins.erase(id)
 	_presentations.erase(id)
-	_armour_levels.erase(id)
+	_forge_building_levels.erase(id)
 	_production.erase(id)
 	_tower_origins.erase(id)
 	_castles.erase(id)

@@ -1,4 +1,4 @@
-"""Draw Castle and Barracks upgrade sprites with the gatehouse team palette.
+"""Draw the Barracks upgrade sprites with the gatehouse team palette.
 
 Run from the repo root with python3 tools/art/gen_building_armour.py.
 """
@@ -16,7 +16,6 @@ from gen_castle_gatehouse import (
     NEUTRAL,
     OUT,
     RED_TEAM,
-    STONE,
     WOOD,
     WOOD_DARK,
     WOOD_LIGHT,
@@ -42,35 +41,6 @@ def shield(draw, x, y):
     draw.point((x, y + 5), fill=GOLD_LIGHT)
 
 
-def battlement(draw, left, y, teeth):
-    right = left + teeth * 6 - 2
-    rect(draw, left, y, right, y + 4, INK)
-    rect(draw, left + 1, y + 1, right - 1, y + 2, STONE)
-    rect(draw, left + 1, y + 3, right - 1, y + 3, DARK)
-    for x in range(left, right, 6):
-        rect(draw, x, y - 4, x + 4, y + 1, INK)
-        rect(draw, x + 1, y - 3, x + 3, y, STONE)
-        rect(draw, x + 1, y - 3, x + 3, y - 3, LIGHT)
-        draw.point((x + 3, y), fill=DARK)
-
-
-def castle():
-    with Image.open(OUT / "castle_a_blue.png") as original:
-        image = original.convert("RGBA")
-    draw = ImageDraw.Draw(image)
-    battlement(draw, 16, 86, 4)
-    battlement(draw, 72, 84, 4)
-    battlement(draw, 34, 96, 7)
-    shield(draw, 26, 96)
-    shield(draw, 82, 96)
-    for left, right in ((47, 53), (55, 61)):
-        for y in (105, 110):
-            rect(draw, left, y, right, y + 1, DARK)
-            draw.line((left, y, right, y), fill=STONE)
-            draw.point((left + 1, y), fill=LIGHT)
-    return image
-
-
 def barracks():
     image = Image.new("RGBA", (80, 64))
     draw = ImageDraw.Draw(image)
@@ -94,12 +64,12 @@ def barracks():
 
 
 def main():
-    for kind, blue in (("castle", castle()), ("barracks", barracks())):
-        pixels = blue.get_flattened_data()
-        for team, colours in (("blue", {}), ("red", RED_TEAM), ("neutral", NEUTRAL)):
-            sprite = Image.new("RGBA", blue.size)
-            sprite.putdata([colours.get(pixel, pixel) for pixel in pixels])
-            sprite.save(OUT / f"{kind}_armour_{team}.png")
+    blue = barracks()
+    pixels = blue.get_flattened_data()
+    for team, colours in (("blue", {}), ("red", RED_TEAM), ("neutral", NEUTRAL)):
+        sprite = Image.new("RGBA", blue.size)
+        sprite.putdata([colours.get(pixel, pixel) for pixel in pixels])
+        sprite.save(OUT / f"barracks_armour_{team}.png")
 
 
 if __name__ == "__main__":

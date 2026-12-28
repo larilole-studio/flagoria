@@ -266,7 +266,8 @@ func _capture(placer: StructurePlacer, id: int, owner: int, play_cue: bool) -> v
 	placer.set_owner(id, owner)
 	_flags.queue_redraw()
 	if id in _castle_ids and placer.placement_details(id).get("start_castle", false):
-		placer.set_building_hp(id, Tuning.building_max_hp("castle"))
+		var health: BuildingHealth = $"../BuildingHealth"
+		placer.set_building_hp(id, health.max_hp(id))
 	if play_cue:
 		_play_capture_cue(id)
 
