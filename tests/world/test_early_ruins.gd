@@ -93,7 +93,11 @@ func _save_claimed_site(scene: Node) -> Dictionary:
 	scene.add_player(1)
 	var hero := scene.get_node("World/1") as CharacterBody2D
 	hero.global_position = stand
+	var health := hero.get_node("Health") as PlayerHealth
 	capture.tick(TowerCapture.CAPTURE_TIME + 1.0)
+	capture.tick(TowerCapture.CAPTURE_TIME + 1.0)
+	if health.bombs != 5:
+		return {"error": "initial ruin claim must award two bombs once"}
 	var claimed: Dictionary = map.structure_placement_at(Fixture.GATE)
 	if claimed.get("owner") != 1:
 		var near := capture.sides_near(map.to_global(map.map_to_local(Fixture.GATE)))

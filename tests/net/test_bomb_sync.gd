@@ -20,17 +20,22 @@ func _test_bomb_two_players() -> int:
 		func() -> bool:
 			var marks := {"1": [8.0, 8.0], client.call(): [168.0, 8.0]}
 			for peer in [read.call(0), read.call(1)]:
-				if peer.get("peers") != marks or peer.get("trees") != [true, true]:
+				if (
+					peer.get("peers") != marks
+					or peer.get("trees") != [true, true]
+					or peer.get("ammo") != {"1": 3.0, client.call(): 3.0}
+				):
 					return false
 			return true,
 		25000
 	)
 	var fail := 0
-	var matches := func(host_hp: int, client_hp: int, trees: Array) -> bool:
+	var matches := func(host_hp: int, client_hp: int, client_ammo: int, trees: Array) -> bool:
 		var health := {"1": float(host_hp), client.call(): float(client_hp)}
 		for peer in [read.call(0), read.call(1)]:
 			if (
 				peer.get("health") != health
+				or peer.get("ammo") != {"1": 2.0, client.call(): float(client_ammo)}
 				or peer.get("trees") != trees
 				or peer.get("phases_seen") != 3
 				or peer.get("warning_seen") != true
@@ -44,12 +49,12 @@ func _test_bomb_two_players() -> int:
 	if not ready:
 		printerr("FAIL bomb_two_players: peers did not settle")
 		fail = 1
-	elif not fire.call(0) or not await wait_until(matches.bind(6, 4, [false, true]), 6000):
+	elif not fire.call(0) or not await wait_until(matches.bind(6, 4, 3, [false, true]), 6000):
 		printerr(
 			"FAIL bomb_two_players: host bomb did not clear its tree and damage the client on both peers"
 		)
 		fail = 1
-	elif not fire.call(1) or not await wait_until(matches.bind(4, 4, [false, false]), 6000):
+	elif not fire.call(1) or not await wait_until(matches.bind(4, 4, 2, [false, false]), 6000):
 		printerr(
 			"FAIL bomb_two_players: client request did not clear its tree and damage the host on both peers"
 		)

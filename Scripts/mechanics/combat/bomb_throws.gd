@@ -88,7 +88,7 @@ func resolve(sender_id: int, origin: Vector2, reach: Vector2) -> bool:
 		return false
 	var body := get_node_or_null("../" + str(sender_id)) as CharacterBody2D
 	var health := body.get_node_or_null("Health") as PlayerHealth if body != null else null
-	if health == null or health.is_dead():
+	if health == null or health.is_dead() or health.bombs == 0:
 		return false
 	var now := Time.get_ticks_msec()
 	var start := body.to_global(AttackAim.ORIGIN)
@@ -102,6 +102,7 @@ func resolve(sender_id: int, origin: Vector2, reach: Vector2) -> bool:
 	var end := BombShot.landing(start, reach, Tuning.value(&"bomb.max_range"))
 	if not _valid_landing(end):
 		return false
+	health.set_bombs(health.bombs - 1)
 	_cooldown_until[sender_id] = now + roundi(Tuning.value(&"bomb.cooldown_seconds") * 1000.0)
 	_next_id += 1
 	var radius: float = Tuning.value(&"bomb.blast_radius")

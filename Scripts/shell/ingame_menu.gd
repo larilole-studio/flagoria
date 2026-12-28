@@ -34,8 +34,11 @@ var _page := Page.CLOSED
 @onready var music_value: Label = settings_page.get_node("MusicVolumeRow/MusicValue")
 @onready var sfx_volume: HSlider = settings_page.get_node("SFXVolumeRow/SFXVolume")
 @onready var sfx_value: Label = settings_page.get_node("SFXVolumeRow/SFXValue")
+@onready var bomb_aim_slider: HSlider = settings_page.get_node("BombAimRow/Sensitivity")
+@onready var bomb_aim_value: Label = settings_page.get_node("BombAimRow/Value")
 @onready var status_label: Label = $Pause/Panel/Margin/VBox/Status
 @onready var hud_layout_edit: Control = $HudLayoutEdit
+@onready var _game_settings := get_node("/root/GameSettings")
 
 
 func _ready() -> void:
@@ -52,6 +55,14 @@ func _ready() -> void:
 	match_map_settings_button.pressed.connect(_on_map_settings_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
 	MenuVolume.bind_controls(self)
+	bomb_aim_slider.min_value = _game_settings.BOMB_AIM_MIN
+	bomb_aim_slider.max_value = _game_settings.BOMB_AIM_MAX
+	bomb_aim_slider.step = _game_settings.BOMB_AIM_STEP
+	bomb_aim_slider.value_changed.connect(
+		func(value: float) -> void:
+			_game_settings.set_bomb_aim_sensitivity(value)
+			bomb_aim_value.text = MenuVolume.percent(_game_settings.bomb_aim_sensitivity)
+	)
 
 
 func is_open() -> bool:
@@ -79,6 +90,8 @@ func _return_to_root(focus: Button) -> void:
 
 func _open_settings() -> void:
 	MenuVolume.refresh_controls(self)
+	bomb_aim_slider.set_value_no_signal(_game_settings.bomb_aim_sensitivity)
+	bomb_aim_value.text = MenuVolume.percent(bomb_aim_slider.value)
 	match_map_settings_button.visible = multiplayer.is_server()
 	_show_page(Page.SETTINGS)
 	music_volume.grab_focus()

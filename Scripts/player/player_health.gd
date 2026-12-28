@@ -24,6 +24,8 @@ signal respawned(at: Vector2)
 
 const SERVER_ID := 1
 const MAX_ARMOUR := 4
+const START_BOMBS := 3
+const MAX_BOMBS := 50
 
 @export var max_health := 6  ## half-hearts: 6 = 3 hearts
 @export var invulnerable_time := 1.0  ## seconds after a hit or a respawn
@@ -31,6 +33,7 @@ const MAX_ARMOUR := 4
 
 var health := 6
 var armour := 0
+var bombs := START_BOMBS
 var _invulnerable_left := 0.0
 var _respawn_left := -1.0
 ## How many times the server has respawned this player node: the server
@@ -93,6 +96,16 @@ func grant_armour(amount: int) -> bool:
 func restore_armour(value: int) -> void:
 	if is_multiplayer_authority():
 		_set_armour.rpc(0 if is_dead() else clampi(value, 0, MAX_ARMOUR), false)
+
+
+func set_bombs(value: int) -> void:
+	if is_multiplayer_authority():
+		_receive_bombs.rpc(clampi(value, 0, MAX_BOMBS))
+
+
+@rpc("authority", "call_local", "reliable")
+func _receive_bombs(value: int) -> void:
+	bombs = value
 
 
 func set_health_now(value: int) -> void:
@@ -188,16 +201,17 @@ func _do_respawn(at: Vector2, count: int) -> void:
 func _request_state() -> void:
 	if multiplayer.is_server():
 		_receive_state.rpc_id(
-			multiplayer.get_remote_sender_id(), health, _invulnerable_left, armour
+			multiplayer.get_remote_sender_id(), health, _invulnerable_left, armour, bombs
 		)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _receive_state(new_health: int, invulnerable_left: float, new_armour: int) -> void:
+func _receive_state(new_health: int, invulnerable_left: float, new_armour: int, ammo: int) -> void:
 	# Leaves respawn_count out on purpose: at 0 a late copy never holds a
 	# respawn (Player.owner_respawns is never below it), and the next
 	# _do_respawn sends the full number anyway.
 	health = new_health
 	_invulnerable_left = invulnerable_left
 	_set_armour(new_armour, false)
+	bombs = ammo
 	state_received.emit(health, max_health)

@@ -55,7 +55,7 @@ func _buy_shields(actor: CharacterBody2D, health: PlayerHealth) -> bool:
 		return _fail("armour: could not reach the Trader")
 	await tap_cell(cell)
 	var panel := current_scene.get_node(PANEL) as TraderPanel
-	if not panel.visible or not Bounds.check(self, panel, 4):
+	if not panel.visible or not Bounds.check(self, panel, 5):
 		return _fail("armour: offer unavailable")
 	await snapshot("trader-armour-offers")
 	await click(BUY_TWO)

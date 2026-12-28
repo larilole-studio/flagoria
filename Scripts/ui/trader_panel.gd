@@ -3,6 +3,7 @@ extends WorldTooltip
 
 signal exchange_requested
 signal armour_requested(hearts: int)
+signal bombs_requested
 
 const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
@@ -14,6 +15,7 @@ var _shortage: RichTextLabel
 @onready var _details: VBoxContainer = $Body/Details
 @onready var _exchange: Button = $Body/Actions/Exchange
 @onready var _armour: Array[Button] = [$Body/Armour/One, $Body/Armour/Two]
+@onready var _bombs: Button = $Body/Bombs
 @onready var _close: Button = $Body/Actions/Close
 
 
@@ -27,6 +29,9 @@ func _ready() -> void:
 	_close.pressed.connect(hide)
 	register_action(_exchange)
 	register_action(_close)
+	_bombs.icon = RoundHudStyle.texture("log")
+	_bombs.pressed.connect(bombs_requested.emit)
+	register_action(_bombs)
 	for i in _armour.size():
 		var hearts := i + 1
 		var cost := hearts * TraderPost.ARMOUR_WOOD_PER_HEART
@@ -47,9 +52,19 @@ func present(price: Vector2i, feedback: Array = []) -> void:
 		ResourceAmounts.set_resource_line(_feedback, feedback)
 
 
-func update_availability(wood: int, pending: bool, armour := 0) -> void:
+func update_availability(wood: int, pending: bool, armour: int, bombs: int) -> void:
 	var missing := maxi(quoted.x - wood, 0)
 	_exchange.disabled = pending or missing > 0
+	var bundle := mini(TraderPost.BOMB_BUNDLE, PlayerHealth.MAX_BOMBS - bombs)
+	_bombs.disabled = pending or bundle == 0 or wood < TraderPost.BOMB_WOOD_PRICE
+	_bombs.text = (
+		"Bomb pouch full" if bundle == 0 else "%d  +%d bombs" % [TraderPost.BOMB_WOOD_PRICE, bundle]
+	)
+	_bombs.accessibility_name = (
+		"Bomb pouch full"
+		if bundle == 0
+		else "Buy %d bombs for %d wood" % [bundle, TraderPost.BOMB_WOOD_PRICE]
+	)
 	for i in _armour.size():
 		_armour[i].disabled = (
 			pending

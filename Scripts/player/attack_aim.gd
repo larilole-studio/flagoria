@@ -38,7 +38,7 @@ const ARC := PI * 0.75  ## the swing's sweep, centred on the aim direction
 const ORIGIN := Vector2(0, -3)  ## where the cone starts, in the player's space
 ## Physics layer of TileSet terrain (walls, water, forest plants that block walking).
 const TERRAIN_MASK := 1
-const BOMB_FULL_DRAG_PX := 120.0  ## window px from the button centre for max bomb reach
+const BOMB_FULL_DRAG_PX := 220.0  ## window px from the button centre for max bomb reach
 
 
 static func clear_shot(
@@ -133,9 +133,21 @@ func bomb_reach() -> Vector2:
 	var reach := aim_vector()
 	var max_range: float = Tuning.value(&"bomb.max_range")
 	if _touch_index != -1:
-		var screen_drag := get_viewport().get_final_transform().basis_xform(reach).length()
-		return reach.normalized() * max_range * minf(screen_drag / BOMB_FULL_DRAG_PX, 1.0)
+		var transform := get_viewport().get_final_transform()
+		var direction := reach.normalized()
+		var screen_drag := transform.basis_xform(reach).length()
+		var dead_zone := transform.basis_xform(direction * TOUCH_DEAD_ZONE).length()
+		var settings := get_node("/root/GameSettings")
+		var strength := bomb_drag_strength(screen_drag, dead_zone, settings.bomb_aim_sensitivity)
+		return reach.normalized() * max_range * strength
 	return reach.limit_length(max_range)
+
+
+static func bomb_drag_strength(drag: float, dead_zone: float, sensitivity: float) -> float:
+	var fraction := clampf(
+		(drag - dead_zone) * sensitivity / maxf(BOMB_FULL_DRAG_PX - dead_zone, 1.0), 0.0, 1.0
+	)
+	return fraction * fraction
 
 
 func aim_direction() -> String:
@@ -151,6 +163,8 @@ func aim_angle() -> float:
 
 func can_aim() -> bool:
 	if player == null or player.health.is_dead():
+		return false
+	if player.bomb_armed() and player.health.bombs == 0:
 		return false
 	if _parchment_open():
 		return false
@@ -178,6 +192,10 @@ func touch_state() -> int:
 
 
 func _show_touch_state() -> void:
+	if player != null:
+		var wheel := player.get_node_or_null("/root/Flagoria/CanvasLayer1/ToolWheel") as ToolWheel
+		if wheel != null:
+			wheel.show_bomb_count(player.health.bombs)
 	var button = attack_button()
 	if button != null and "cooling_down" in button:
 		button.cooling_down = _bomb_cooling()
@@ -189,7 +207,10 @@ func _bomb_cooling() -> bool:
 	if player == null or not player.bomb_armed():
 		return false
 	var bombs := player.get_node_or_null("/root/Flagoria/World/BombThrows") as BombThrows
-	return bombs != null and not bombs.is_ready(player.multiplayer.get_unique_id())
+	return (
+		player.health.bombs == 0
+		or (bombs != null and not bombs.is_ready(player.multiplayer.get_unique_id()))
+	)
 
 
 func _start_aim() -> void:

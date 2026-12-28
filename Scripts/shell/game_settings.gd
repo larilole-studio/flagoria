@@ -7,6 +7,9 @@ extends Node
 ## Only the host spawns mobs, runs raids, and ticks tower guns, so only the
 ## host's saved values matter in a match. A client's file is never the match.
 
+const BOMB_AIM_MIN := 0.5
+const BOMB_AIM_MAX := 2.0
+const BOMB_AIM_STEP := 0.05
 const SECTION := "gameplay"
 ## Multiplier on MobSpawner's base density and caps. 1.0 was the only rate
 ## before the setting existed.
@@ -41,6 +44,7 @@ const RAID_RADIUS_MAX := 96
 
 ## Tests point this at a scratch file.
 var save_path := "user://game_settings.cfg"
+var bomb_aim_sensitivity := 1.0
 var mob_rate := MOB_RATE_DEFAULT
 var tower_range := TOWER_RANGE_DEFAULT
 var tower_damage := TOWER_DAMAGE_DEFAULT
@@ -53,6 +57,12 @@ var raid_radius_cells := RAID_RADIUS_DEFAULT
 
 func _ready() -> void:
 	load_from_disk()
+
+
+func set_bomb_aim_sensitivity(value: float, save := true) -> void:
+	bomb_aim_sensitivity = clampf(snappedf(value, BOMB_AIM_STEP), BOMB_AIM_MIN, BOMB_AIM_MAX)
+	if save:
+		save_to_disk()
 
 
 func set_mob_rate(value: float, save := true) -> void:
@@ -109,6 +119,7 @@ func set_raid_radius_cells(value: int, save := true) -> void:
 
 func save_to_disk() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("controls", "bomb_aim_sensitivity", bomb_aim_sensitivity)
 	cfg.set_value(SECTION, "mob_rate", mob_rate)
 	cfg.set_value(SECTION, "tower_range", tower_range)
 	cfg.set_value(SECTION, "tower_damage", tower_damage)
@@ -122,6 +133,7 @@ func save_to_disk() -> void:
 
 func load_from_disk() -> void:
 	## Saved values, or defaults for anything missing or not a finite number.
+	bomb_aim_sensitivity = 1.0
 	mob_rate = MOB_RATE_DEFAULT
 	tower_range = TOWER_RANGE_DEFAULT
 	tower_damage = TOWER_DAMAGE_DEFAULT
@@ -133,6 +145,9 @@ func load_from_disk() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path) != OK:
 		return
+	var aim: Variant = cfg.get_value("controls", "bomb_aim_sensitivity", 1.0)
+	if (aim is int or aim is float) and is_finite(float(aim)):
+		set_bomb_aim_sensitivity(float(aim), false)
 	var rate: Variant = cfg.get_value(SECTION, "mob_rate", MOB_RATE_DEFAULT)
 	if (typeof(rate) == TYPE_INT or typeof(rate) == TYPE_FLOAT) and is_finite(float(rate)):
 		set_mob_rate(float(rate), false)

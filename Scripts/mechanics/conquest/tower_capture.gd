@@ -247,6 +247,7 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 			)
 			if health != null:
 				health.grant_armour(2)
+				health.set_bombs(health.bombs + 2)
 			_play_capture_cue(id)
 		else:
 			_capture(placer, id, conqueror, true)

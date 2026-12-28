@@ -222,8 +222,12 @@ func _test_bomb_cooldown() -> int:
 	map.set_process(false)
 	var bombs := world.get_node("BombThrows") as BombThrows
 	var origin := Vector2(200, 200)
-	_spawn(PLAYER, world, origin - AttackAim.ORIGIN, "1")
+	var actor := _spawn(PLAYER, world, origin - AttackAim.ORIGIN, "1")
+	var hp := actor.get_node("Health") as PlayerHealth
 	var fail := 0
+	if hp.bombs != 3:
+		printerr("FAIL bomb_cooldown: expected 3 starting bombs")
+		fail += 1
 	var previous: float = Tuning.value(&"bomb.cooldown_seconds")
 	Tuning.set_value(&"bomb.cooldown_seconds", 0.4)
 	if not bombs.is_ready(1) or not bombs.resolve(1, origin, Vector2(40, 0)):
@@ -255,6 +259,9 @@ func _test_bomb_cooldown() -> int:
 		fail += 1
 	if not await wait_until(func() -> bool: return bombs.is_ready(1), 1000):
 		printerr("FAIL bomb_cooldown: 0.8 s cooldown did not elapse")
+		fail += 1
+	if hp.bombs != 0 or bombs.resolve(1, origin, Vector2(40, 0)):
+		printerr("FAIL bomb_cooldown: three accepted throws must exhaust the starting ammo")
 		fail += 1
 	Tuning.set_value(&"bomb.cooldown_seconds", previous)
 	scene.queue_free()

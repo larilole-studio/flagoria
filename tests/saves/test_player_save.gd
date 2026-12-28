@@ -19,6 +19,7 @@ func _test_player_save_round_trip() -> int:
 	body.position = spot
 	body.health.set_health_now(4)
 	body.health.grant_armour(3)
+	body.health.set_bombs(0)
 	scene.get_node("Inventory").add(Inventory.WOOD, 3)
 	scene.get_node("Inventory").add(Inventory.STONE, 7)
 	var site := Vector2i(18, 24)
@@ -49,6 +50,7 @@ func _test_player_save_round_trip() -> int:
 		or not section is Dictionary
 		or int(section.get("health", -1)) != 4
 		or int(section.get("armour", -1)) != 3
+		or int(section.get("bombs", -1)) != 0
 		or int(section.get("wood", -1)) != 3
 		or int(section.get("stone", -1)) != 7
 		or int(section.get("score", -1)) != 25
@@ -91,6 +93,7 @@ func _test_player_save_round_trip() -> int:
 		if (
 			loaded.health.health != 4
 			or loaded.health.armour != 3
+			or loaded.health.bombs != 0
 			or again.get_node("Inventory").count_of(Inventory.WOOD) != 3
 			or again.get_node("Inventory").count_of(Inventory.STONE) != 7
 			or points.earned_of(1) != 25
@@ -135,7 +138,11 @@ func _test_player_save_legacy_defaults() -> int:
 	var scene = _player_scene()
 	var body: Node2D = scene.get_node("World/1")
 	_dirt(scene, body)
+	body.health.set_bombs(0)
 	PlayerSave.apply(scene, body, {})
+	if body.health.bombs != 3:
+		printerr("FAIL player_save_legacy_defaults: expected starter bombs")
+		fail += 1
 	if not _is_default(scene, body, "empty section"):
 		fail += 1
 	body.position = Vector2(10, 20)
