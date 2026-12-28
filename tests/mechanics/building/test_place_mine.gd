@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
+
 const MINE := &"mine"
 const ROCK_WARNING := "not adjacent to a rock"
 
@@ -80,7 +82,7 @@ func _test_producer_cap() -> int:
 	map.apply_map_params(params)
 	var failures := 0
 	var kinds: Array[String] = []
-	for producer in TileMap.WORLD_CHUNKS.resource_producers(map):
+	for producer in WorldChunks.resource_producers(map):
 		var structure: String = producer.structure_kind()
 		kinds.append(structure)
 		var build_key: Variant = BuildCosts.NAMED_STRUCTURES.find_key(structure)
@@ -149,7 +151,7 @@ func _check_producer_cap(map: TileMap, inventory: Inventory, kind: StringName, r
 		if i == cap:
 			var reasons := placer.can_place(kind, cells, inventory)
 			var balance := BuildCosts.balance(inventory)
-			var placements := map.placed_structures().size()
+			var placements: int = map.placed_structures().size()
 			if (
 				reasons == ["kingdom cap reached (%d)" % cap]
 				and not placer.place(kind, cells, inventory)
