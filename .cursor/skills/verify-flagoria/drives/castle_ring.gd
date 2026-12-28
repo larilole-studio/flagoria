@@ -18,7 +18,7 @@ func host_from_menu() -> void:
 	params.set_island_size(MapGenParams.MEDIUM)
 	await click(WORLDS_BUTTON)
 	await _lower_mob_rate()
-	await click(HOST_BUTTON)
+	await click(NEW_WORLD_BUTTON)
 
 
 func run() -> void:
