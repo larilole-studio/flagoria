@@ -31,6 +31,10 @@ static func save_map(params: MapGenParams, save_name: String) -> Dictionary:
 
 
 static func save_world(world: WorldSave, save_name: String) -> Dictionary:
+	return save_world_to_path(world, path_for(save_name))
+
+
+static func save_world_to_path(world: WorldSave, path: String) -> Dictionary:
 	## Returns {"path": String, "error": String}; error is "" on success.
 	var data := world.params.to_dict()
 	# Every *_seed value, so a seed added to MapGenParams is checked too.
@@ -39,7 +43,6 @@ static func save_world(world: WorldSave, save_name: String) -> Dictionary:
 			return {
 				"path": "", "error": "%s is 0 (unresolved); save the seeds the world used" % key
 			}
-	var path := path_for(save_name)
 	# Read an existing file before WRITE truncates it, so a second save of the
 	# same world keeps the created time the first write stored.
 	_stamp(world, path)
@@ -47,9 +50,10 @@ static func save_world(world: WorldSave, save_name: String) -> Dictionary:
 	var compressed := raw.compress(FileAccess.COMPRESSION_GZIP)
 	if compressed.is_empty():
 		return {"path": "", "error": "cannot compress %s" % path}
-	var err := DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	var directory := path.get_base_dir()
+	var err := DirAccess.make_dir_recursive_absolute(directory)
 	if err != OK:
-		return {"path": "", "error": "cannot create %s (error %s)" % [SAVE_DIR, err]}
+		return {"path": "", "error": "cannot create %s (error %s)" % [directory, err]}
 	var replaced := _replace_save(path, compressed)
 	if replaced != "":
 		return {"path": "", "error": replaced}

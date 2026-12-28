@@ -104,7 +104,7 @@ After import, start a dedicated server from the repo root:
 "$GODOT" --headless --path . -- --server --params /srv/flagoria/island.json
 ```
 
-Without `--params` the server uses the current `MapGen.params`. On success the log shows:
+Without either input file, the server uses the current `MapGen.params`. On success the log shows:
 
 ```text
 Dedicated server listening on UDP port 9786
@@ -113,15 +113,31 @@ Dedicated server listening on UDP port 9786
 What the boot does (`start_dedicated_server` in `flagoria_main.gd`):
 
 - Hides the main menu and spawns no local player (no node `1` under `World`).
-- Calls `setup_server` with the `--params` map save, or else the current `MapGen.params`, the same path as Main Menu → Worlds → Host. Seeds left at 0 are randomized.
+- Calls `setup_server` with the selected world or generation inputs. This is the same setup path as Main Menu → Worlds → Host. Seeds left at 0 are randomized.
 - Generates the origin chunk. `with_castle` is false, so this boot does not place a starting castle. That is intentional: a dedicated host has no local player.
 - Joining clients get a player and the full map params through the existing Join path (`receive_map_params`).
 
-A port outside 1 to 65535, a port that cannot be bound, or a `--params` file that is missing or not a map save logs an error and exits `1`. A launch without `--server` behaves as before.
+A port outside 1 to 65535, a port that cannot be bound, or an invalid file selected for startup logs an error and exits `1`. A launch without `--server` behaves as before.
 
 The server runs until it is stopped. `kill -TERM <pid>` closes ENet, prints one line `Dedicated server stopped.`, and exits 0. A joined client returns to the main menu. The dedicated path does not call UPnP. A laptop LAN runbook is [Laptop dedicated server](laptop-dedicated-server.md): default UDP `9786`, optional `--port`, and the machine's LAN IPv4. That LAN join is manual, not a CI gate. Friends off that LAN use [Private VPN access](private-server.md). The process still has no bind flag; the VPN address and the host firewall are a manual step.
 
-`--params <file>` loads generation parameters only. Cuts, bridges, structures, and walls are not restored, and the server does not autosave (#15).
+For a persistent world, set `--save-file=<path>` to an absolute path or a
+`user://` file.
+
+```sh
+"$GODOT" --headless --path . -- --server --params /srv/flagoria/island.json --save-file=/srv/flagoria/world.json
+```
+
+If the save exists, the server restores the world edits, clock, and player
+progress from it. A save that cannot be read stops startup with exit `1`.
+If the save is absent, `--params` supplies the generation parameters, or the
+server uses the defaults when it has no params file. The server writes the
+world to the configured path every 60 seconds during play and again on
+SIGTERM. An interrupted write leaves the previous save intact.
+
+A launch without `--save-file` can still load a full world from `--params`.
+`--save-as=world-name` still writes to `user://saves/world-name.json` on SIGTERM
+when no explicit save path is configured.
 
 Current limits of this boot, not open bugs to fix in this note:
 
@@ -181,10 +197,3 @@ The listen-server-only flow and the missing server-mode flag were blockers at sp
 | Headless process accepts a game client that gets map params | Yes (automated test, one client) |
 | Headless process accepts two headless clients; one walks with an input action and the server and the other client see that position | Yes (`test_dedicated_session_smoke`). Not a GUI Host/Join click, and not a cut or a sword hit. |
 | In-game Host unchanged; Join accepts an optional port | Yes. Host still listens on `9786`. `drives/join_port.gd` clicks Join for `localhost` on port `9786` and for `127.0.0.1:9799`, and checks that server's seeds plus `ground=81/81`. One client. Two GUI humans are not that drive. |
-
-
-A named save supplied with `--params` restores its world edits, clock, and player
-progress along with its generation inputs. Start the server with
-`--save-as=world-name` to capture its current world on a graceful shutdown.
-The output is `user://saves/world-name.json`. Use that output as the next
-`--params` file to resume the world.

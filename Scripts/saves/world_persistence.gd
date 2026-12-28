@@ -1,12 +1,10 @@
 class_name WorldPersistence
 extends RefCounted
-## Assemble live world changes and restore them before the host admits peers.
 
 const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 
 
 static func server_port_from_args(args: PackedStringArray, default_port: int) -> int:
-	## Port for `-- --server [--port N]`, 0 without --server, -1 for a bad port.
 	if not args.has("--server"):
 		return 0
 	var port_text := str(default_port)
@@ -22,8 +20,17 @@ static func server_port_from_args(args: PackedStringArray, default_port: int) ->
 
 
 static func load_server_input(args: PackedStringArray) -> Dictionary:
-	## Map params for `--params <file>` or `--params=<file>`, a map save
-	## (MapSave). Only startup without an input file marks a fresh world.
+	var save_path := ""
+	for arg in args:
+		if arg == "--save-file":
+			return {"params": null, "error": "use --save-file=<absolute-path>"}
+		if arg.begins_with("--save-file="):
+			save_path = arg.trim_prefix("--save-file=")
+			if not save_path.is_absolute_path() or save_path.get_file().is_empty():
+				return {"params": null, "error": "--save-file needs an absolute file path"}
+	if not save_path.is_empty():
+		if FileAccess.file_exists(save_path) or DirAccess.dir_exists_absolute(save_path):
+			return _load_server_save(save_path, save_path, true)
 	var path := ""
 	for i in args.size():
 		if args[i] == "--params":
@@ -44,11 +51,19 @@ static func load_server_input(args: PackedStringArray) -> Dictionary:
 				players = value.to_int()
 		var params := MapGen.params.duplicate_params()
 		params.starting_players = players
-		return {"params": params, "error": "", "fresh_world": true}
+		return {"params": params, "error": "", "fresh_world": true, "save_path": save_path}
+	return _load_server_save(path, save_path, save_path.is_empty())
+
+
+static func _load_server_save(path: String, save_path: String, restore: bool) -> Dictionary:
 	var loaded := MapSave.load_world(path)
 	var world: WorldSave = loaded["world"]
 	return {
-		"params": world.params if world != null else null, "error": loaded["error"], "world": world
+		"params": world.params if world != null else null,
+		"error": loaded["error"],
+		"world": world if restore else null,
+		"fresh_world": not restore,
+		"save_path": save_path,
 	}
 
 
@@ -73,7 +88,6 @@ static func capture(game: Node, params: MapGenParams, player: Dictionary) -> Wor
 static func restore_edits(world: TileMap, soldiers: Node, loaded: WorldSave) -> int:
 	var bridges: int = world.replace_bridges(BridgeBuilder.from_changes(loaded.tile_edits, world))
 	var cuts: int = world.restore_object_changes(loaded.object_changes)
-	# Restore membership only after placements and free walls have their runtime identities.
 	var structures := StructureSaves.restore(loaded.structures, world)
 	RuinedSites.for_map(world).restore(loaded.ruined_sites)
 	return cuts + bridges + structures + SoldierSaves.restore_world(loaded, soldiers)

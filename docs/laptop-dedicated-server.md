@@ -32,7 +32,7 @@ kill -TERM <pid>
 
 The process closes ENet, prints one line `Dedicated server stopped.`, and exits 0. A client that joined through `add_player_joined` returns to the main menu within a few seconds.
 
-`--params <file>` loads generation parameters only. Cuts, bridges, structures, and walls in the file are not restored, and the server does not autosave. Putting a changed world back is #15.
+Add `--save-file=<absolute-path>` to [keep the same world across restarts](dedicated-server.md#dedicated-server-boot). The server saves every 60 seconds and on SIGTERM. `--params` supplies the generation parameters when the configured save is absent.
 
 A machine that already has Docker can use [Docker dedicated server](docker-dedicated-server.md) instead of this command. That image is the same `-- --server` process. This bare command remains the path without Docker.
 
