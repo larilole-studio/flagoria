@@ -426,7 +426,7 @@ func add_player(peer_id):
 		_saved_player_ready = false
 		_saved_player = {}
 	elif int(peer_id) != 1:
-		PlayerSave.restore_armour(player.health, $PlayerSessions.progress_for(int(peer_id)))
+		PlayerSave.restore_gear(player.health, $PlayerSessions.progress_for(int(peer_id)))
 	# Remotes' MultiplayerSpawner copies start at (0, 0) until the owner's
 	# sync; send the server's spot so every peer draws them in place (#352).
 	rpc("receive_player_spots", {str(peer_id): player.position})

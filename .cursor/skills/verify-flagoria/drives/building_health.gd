@@ -16,6 +16,7 @@ func run() -> void:
 	if not await wait_until(func() -> bool: return map.spawn_point != Vector2i.ZERO, 10.0):
 		done(false)
 		return
+	Tuning.set_value(&"building_hp.tower_wood", 5)
 	var anchor := _place_tower(map)
 	var placement := map.structure_placement_at(anchor)
 	if placement.is_empty():

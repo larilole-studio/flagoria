@@ -28,6 +28,7 @@ var _moved := false
 var _applying := false
 var _timer: Timer
 var _button: Button
+var _bomb_count := Label.new()
 var _radial: RadialMenu
 var _entries: Array[RadialMenu.Entry] = []
 var _hit := RoundHudStyle.HIT
@@ -47,6 +48,13 @@ func bomb_armed() -> bool:
 	return tool == Tool.BOMB
 
 
+func show_bomb_count(count: int) -> void:
+	_bomb_count.visible = bomb_armed()
+	var caption := str(count)
+	if _bomb_count.text != caption:
+		_bomb_count.text = caption
+
+
 func is_open() -> bool:
 	return is_instance_valid(_radial) and _radial.visible
 
@@ -63,6 +71,16 @@ func _ready() -> void:
 	_button = _make_disc("ToolButton")
 	add_child(_button)
 	_button.tooltip_text = "Sword"
+	_bomb_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bomb_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bomb_count.add_theme_font_size_override("font_size", 9)
+	_bomb_count.add_theme_constant_override("outline_size", 4)
+	_bomb_count.add_theme_color_override("font_outline_color", Color("#161c18"))
+	_button.add_child(_bomb_count)
+	_bomb_count.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_bomb_count.offset_left = -16
+	_bomb_count.offset_top = -13
+	_bomb_count.hide()
 	for tool_id in _RING_ORDER:
 		var art := RoundHudStyle.texture(_ICONS[tool_id] + "_normal")
 		_entries.append(RadialMenu.Entry.new(NAMES[tool_id], art))

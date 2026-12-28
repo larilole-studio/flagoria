@@ -752,3 +752,16 @@ func _test_attack_angle_two_players() -> int:
 	if fail == 0:
 		print("PASS test_attack_angle_two_players")
 	return fail
+
+
+func _test_bomb_drag_strength() -> int:
+	if (
+		not is_equal_approx(AttackAim.bomb_drag_strength(0.0, 8.0, 1.0), 0.0)
+		or not is_equal_approx(AttackAim.bomb_drag_strength(114.0, 8.0, 1.0), 0.25)
+		or not is_equal_approx(AttackAim.bomb_drag_strength(114.0, 8.0, 0.5), 0.0625)
+		or not is_equal_approx(AttackAim.bomb_drag_strength(114.0, 8.0, 2.0), 1.0)
+		or not is_equal_approx(AttackAim.bomb_drag_strength(300.0, 8.0, 2.0), 1.0)
+	):
+		printerr("FAIL bomb_drag_strength: unexpected response or sensitivity scale")
+		return 1
+	return 0

@@ -94,6 +94,8 @@ func _run() -> void:
 	)
 	var audio = root.get_node("AudioSettings")
 	audio.save_path = "user://test_ingame_menu_volume.cfg"
+	var game := root.get_node("GameSettings")
+	game.save_path = "user://test_ingame_menu_aim.cfg"
 	var first: Node = await _host(port, "first game")
 	audio.set_volume("Music", 0.7)
 	var menu = first.get_node("CanvasLayer1/InGameMenu")
@@ -126,6 +128,15 @@ func _run() -> void:
 			is_equal_approx(audio.get_volume("Music"), 0.5),
 			"Music volume did not survive settings reload"
 		)
+	var aim_slider := menu.bomb_aim_slider as HSlider
+	_check(
+		aim_slider.is_visible_in_tree() and aim_slider.value == 1.0, "missing default aim slider"
+	)
+	aim_slider.value = 1.4
+	_check(is_equal_approx(game.bomb_aim_sensitivity, 1.4), "aim slider did not apply live")
+	game.set_bomb_aim_sensitivity(1.0, false)
+	game.load_from_disk()
+	_check(is_equal_approx(game.bomb_aim_sensitivity, 1.4), "aim sensitivity did not reload")
 	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	_check(menu.main_menu_button.is_visible_in_tree(), "Back did not return to Pause")
 	menu.main_menu_button.pressed.emit()
@@ -165,6 +176,11 @@ func _run() -> void:
 		second_slider != null and is_equal_approx(second_slider.value, 0.5),
 		"slider did not retain Music volume in the next match"
 	)
+	_check(
+		is_equal_approx(second_menu.bomb_aim_slider.value, 1.4),
+		"aim slider did not retain sensitivity in the next match"
+	)
+	DirAccess.remove_absolute(game.save_path)
 	DirAccess.remove_absolute(audio.save_path)
 
 	for line in _errors.snapshot():

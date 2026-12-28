@@ -22,18 +22,19 @@ static func capture(game: Node) -> Dictionary:
 	out.merge(capture_points(game, who))
 	out.merge(capture_map(game))
 	if body is Node2D:
-		out.merge(capture_position_and_armour(body))
+		out.merge(capture_position_and_gear(body))
 		var health := body.get_node_or_null("Health") as PlayerHealth
 		if health != null:
 			out["health"] = health.health
 	return out
 
 
-static func capture_position_and_armour(body: Node2D) -> Dictionary:
+static func capture_position_and_gear(body: Node2D) -> Dictionary:
 	var data := {"position": [body.position.x, body.position.y]}
 	var health := body.get_node_or_null("Health") as PlayerHealth
 	if health != null:
 		data["armour"] = health.armour
+		data["bombs"] = health.bombs
 	return data
 
 
@@ -84,12 +85,13 @@ static func apply(game: Node, body: Node, data: Dictionary) -> void:
 		var health := body.get_node_or_null("Health")
 		if health is PlayerHealth:
 			health.set_health_now(_health_of(data.get("health", null), health.max_health))
-			restore_armour(health, data)
+			restore_gear(health, data)
 
 
-static func restore_armour(health: PlayerHealth, data: Dictionary) -> void:
+static func restore_gear(health: PlayerHealth, data: Dictionary) -> void:
 	var value := _whole(data.get("armour", 0), 0)
 	health.restore_armour(value if value >= 0 and value <= PlayerHealth.MAX_ARMOUR else 0)
+	health.set_bombs(_whole(data.get("bombs"), PlayerHealth.START_BOMBS))
 
 
 static func _body(game: Node) -> Node:

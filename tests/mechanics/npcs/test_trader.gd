@@ -26,6 +26,7 @@ func _test_trader_authority() -> int:
 	inventory.add(Inventory.WOOD, 10)
 	player.global_position = merchant.global_position + Vector2(128, 0)
 	var too_far := post.host_trade(1, &"Trader", Vector2i(5, 2))
+	var bombs_out_of_reach := post.host_buy_bombs(1)
 	var armour_out_of_reach := post.host_buy_armour(1, 1)
 	player.global_position = merchant.global_position
 	var guest := post.host_trade(2, &"Trader", Vector2i(5, 2))
@@ -36,6 +37,7 @@ func _test_trader_authority() -> int:
 	var ok := (
 		not too_far.is_empty()
 		and not armour_out_of_reach.is_empty()
+		and not bombs_out_of_reach.is_empty()
 		and not guest.is_empty()
 		and not changed.is_empty()
 		and inventory.count_of(Inventory.WOOD) == 10
@@ -54,6 +56,21 @@ func _test_trader_authority() -> int:
 		and hp.armour == 4
 		and inventory.count_of(Inventory.WOOD) == 0
 		and inventory.count_of(Inventory.STONE) == 0
+	)
+	var unaffordable := post.host_buy_bombs(1)
+	ok = ok and not unaffordable.is_empty() and hp.bombs == 3
+	hp.set_bombs(45)
+	inventory.add(Inventory.WOOD, 15)
+	var bundle := post.host_buy_bombs(1)
+	ok = ok and bundle.is_empty() and hp.bombs == 48
+	var partial := post.host_buy_bombs(1)
+	var full_bombs := post.host_buy_bombs(1)
+	ok = (
+		ok
+		and partial.is_empty()
+		and not full_bombs.is_empty()
+		and hp.bombs == 50
+		and inventory.count_of(Inventory.WOOD) == 5
 	)
 	scene.free()
 	if not ok:

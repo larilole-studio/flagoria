@@ -14,7 +14,7 @@ static func bomb_armed(player) -> bool:
 
 static func throw_bomb(player, aimed_reach: Variant) -> void:
 	var bombs := player.get_node_or_null(BOMB_PATH) as BombThrows
-	if bombs == null:
+	if bombs == null or player.health.bombs == 0:
 		return
 	var origin: Vector2 = player.to_global(AttackAimScript.ORIGIN)
 	var facing := AttackAimScript.direction_vector(player.lastAnimDirection)

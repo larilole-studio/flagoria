@@ -146,6 +146,24 @@ layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
+[node name="BombAimLabel" type="Label" parent="Pause/Panel/Margin/Settings"]
+layout_mode = 2
+text = "Bomb Aim Sensitivity"
+
+[node name="BombAimRow" type="HBoxContainer" parent="Pause/Panel/Margin/Settings"]
+layout_mode = 2
+
+[node name="Sensitivity" type="HSlider" parent="Pause/Panel/Margin/Settings/BombAimRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+accessibility_name = "Bomb Aim Sensitivity"
+
+[node name="Value" type="Label" parent="Pause/Panel/Margin/Settings/BombAimRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+horizontal_alignment = 2
+
 [node name="MapSettings" type="Button" parent="Pause/Panel/Margin/Settings"]
 visible = false
 layout_mode = 2

@@ -516,5 +516,5 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 		"charted": PlayerSave.encode_chart(_peer_charts.get(peer_id)),
 		"owner": _owners[peer_id]
 	}
-	record.merge(PlayerSave.capture_position_and_armour(body))
+	record.merge(PlayerSave.capture_position_and_gear(body))
 	return record.merged(PlayerSave.capture_points(get_parent(), peer_id))
