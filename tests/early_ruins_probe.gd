@@ -20,12 +20,13 @@ func _run() -> void:
 
 func _host(main: Node) -> void:
 	var foundation := has_option("--foundation")
-	var params := Fixture.params(44) if foundation else Fixture.params()
+	var group := has_option("--citadel")
+	var seed_value := Fixture.OCCUPIED_SEED if group else (44 if foundation else 43)
+	var params := Fixture.params(seed_value)
 	if main.setup_server(params, probe_port, true, null, true) != OK:
 		write_result({"error": "fresh host failed"}, true)
 		return
 	var map: TileMap = main.get_node("World/worldMap")
-	var group := has_option("--citadel")
 	var site := Fixture.nearest_citadel(map) if group else {"castle": Fixture.GATE}
 	if foundation:
 		var placement := Fixture.nearest_foundation(map)
@@ -46,6 +47,7 @@ func _host(main: Node) -> void:
 	# Its stop marker normally ends the session.
 	var budget := WaitBudget.new(60000)
 	var contested := false
+	var garrison_blocked := false
 	var funded := 0
 	var inventory: Inventory = main.get_node("Inventory")
 	while game_active(main, budget):
@@ -55,15 +57,34 @@ func _host(main: Node) -> void:
 				funded = peers[0]
 				inventory.set_peer_balance(funded, FINISH_FUNDS)
 		if group and not contested:
-			contested = _contest(main, map, site.castle)
+			var capture: TowerCapture = main.get_node("World/TowerCapture")
+			var flag := map.to_global(map.map_to_local(site.castle))
+			if not capture.sides_near(flag, null, false).is_empty():
+				if not garrison_blocked:
+					garrison_blocked = _clear_host_garrison(main, capture, site.castle)
+				contested = _contest(main, map, site.castle)
 		if snapshot_due(main):
 			var state := _snapshot(map, site)
 			state.merge({"ready": true, "peers": peer_positions(main), "contested": contested})
+			state["garrison_blocked"] = garrison_blocked
 			if foundation:
 				var charges := inventory.issued_charges(funded)
 				state["charged"] = [charges.x, charges.y]
 			write_result(state, true)
 		await process_frame
+
+
+func _clear_host_garrison(main: Node, capture: TowerCapture, castle: Vector2i) -> bool:
+	var soldiers := Fixture.living_defenders(main.get_node("World/Soldiers"), castle)
+	if soldiers.is_empty():
+		return false
+	var map: TileMap = main.get_node("World/worldMap")
+	var id: int = map.structure_placement_at(castle).id
+	capture.tick(TowerCapture.CAPTURE_TIME + 1.0)
+	var denied := _owner(map, castle) == 0 and not capture.progress.has(id)
+	for soldier: Soldier in soldiers:
+		soldier.take_hit(1, soldier.hp)
+	return denied
 
 
 func _contest(main: Node, map: TileMap, castle: Vector2i) -> bool:
@@ -109,7 +130,11 @@ func _client(main: Node) -> void:
 	if not await wait_for_state(
 		func() -> bool:
 			var expected := "castle_foundation" if site.has("foundation") else ""
-			return _received(map, site, 0, expected) and local_player(main) != null,
+			return (
+				_received(map, site, 0, expected)
+				and local_player(main) != null
+				and (not site.has("gate") or _saw_garrison(map, site.castle))
+			),
 		12000
 	):
 		write_result({"error": "joiner did not receive the neutral state and player"}, true)
@@ -133,10 +158,14 @@ func _claim(main: Node, map: TileMap, site: Dictionary) -> void:
 	):
 		write_result({"error": "host did not confirm the joiner's gate approach"}, true)
 		return
-	if not await wait_for_state(func() -> bool: return _owner(map, site.castle) == peer, 14000):
+	if not await wait_for_state(func() -> bool: return _received(map, site, peer), 14000):
 		write_result({"error": "joiner did not receive the host's claim"}, true)
 		return
-	var state := {"peer": peer, "saw_neutral": site.get("saw_neutral_marker", false)}
+	var state := {
+		"peer": peer,
+		"saw_neutral": site.get("saw_neutral_marker", false),
+		"saw_garrison": site.has("gate"),
+	}
 	if site.has("foundation"):
 		var inventory: Inventory = main.get_node("Inventory")
 		inventory.restore_balance(FINISH_FUNDS)
@@ -198,6 +227,9 @@ func _snapshot(map: TileMap, site: Dictionary) -> Dictionary:
 						wall.get("gate", false)
 					],
 					"pending": Sites.for_map(map).is_pending_castle(int(castle.get("id", 0))),
+					"occupied": chart.occupied_ruin_markers().has(site.castle),
+					"defenders":
+					Fixture.living_defenders(map.get_node("../Soldiers"), site.castle).size(),
 				}
 			)
 		)
@@ -211,10 +243,22 @@ func _received(map: TileMap, site: Dictionary, owner: int, expected := "") -> bo
 		and (expected.is_empty() or state.get("name") == expected)
 		and (
 			not site.has("gate")
-			or (state.group == [owner, owner, 27, true] and state.pending == (owner == 0))
+			or (
+				state.group == [owner, owner, 27, true]
+				and state.pending == (owner == 0)
+				and (owner == 0 or (not state.occupied and state.defenders == 0))
+			)
 		)
 	)
 
 
 func _owner(map: TileMap, cell: Vector2i) -> int:
 	return int(map.structure_placement_at(cell).get("owner", -1))
+
+
+func _saw_garrison(map: TileMap, castle: Vector2i) -> bool:
+	var chart: MapChart = map.get_node("../../CanvasLayer1/MapChart")
+	return (
+		chart.occupied_ruin_markers().has(castle)
+		and Fixture.living_defenders(map.get_node("../Soldiers"), castle).size() == 2
+	)

@@ -2,6 +2,7 @@ extends RefCounted
 ## A wide island with an unobstructed walk between home and a seeded ruin.
 
 const SITE_RADIUS_SQUARED := 24 * 24
+const OCCUPIED_SEED := 99
 const HOME := Vector2i(0, -1)
 const GATE := Vector2i(-106, 39)
 const OUTSIDE := GATE + Vector2i.DOWN
@@ -65,3 +66,15 @@ static func nearest_foundation(map: TileMap) -> Dictionary:
 			nearest = placement
 			distance = home.distance_squared_to(anchor)
 	return nearest if nearest.is_empty() else map.structure_placement_at(nearest.anchor)
+
+
+static func living_defenders(soldiers: SoldierRequests, castle: Vector2i) -> Array[Soldier]:
+	var out: Array[Soldier] = []
+	for soldier: Soldier in soldiers.soldiers():
+		if (
+			soldier.ruin_site == WorldSave.cell_key(castle)
+			and soldier.owner_peer == StructurePlacer.OWNER_MOBS
+			and soldier.state != Mob.State.DYING
+		):
+			out.append(soldier)
+	return out

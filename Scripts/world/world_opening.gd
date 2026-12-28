@@ -83,10 +83,33 @@ static func _apply_site(map, site: Dictionary, blueprints: Dictionary, foundatio
 		rows.append([cell, 0, cell == site.gate, WallBuilder.STONE_HP, true])
 	map.replace_wall_cells_from_host(rows)
 	var registry = RuinedSites.for_map(map)
-	if not registry.register(site.tier, site.castle_flag, towers, site.walls, site.gate):
+	var occupied: bool = site.occupied
+	if not registry.register(site.tier, site.castle_flag, towers, site.walls, site.gate, occupied):
 		map.replace_wall_cells_from_host(before)
 		_rollback(map, placed)
 		return
+	if occupied:
+		var soldiers := map.get_node_or_null("../Soldiers") as SoldierRequests
+		if soldiers != null:
+			var site_id := WorldSave.cell_key(site.castle_flag)
+			var facing: Vector2i = (site.approach - site.gate) / 2
+			var across := Vector2i(facing.y, -facing.x)
+			for cell: Vector2i in [site.gate - facing, site.castle_flag + facing + across]:
+				var post := WorldCellQueries.standing_position(map, cell)
+				(
+					soldiers
+					. spawn_saved(
+						{
+							"name": "ruin_guard_%d_%d" % [cell.x, cell.y],
+							"owner": StructurePlacer.OWNER_MOBS,
+							"pos": post,
+							"move_target": post,
+							"order": "guard",
+							"seed": hash(cell),
+							"ruin_site": site_id,
+						}
+					)
+				)
 	if site.walls.is_empty():
 		map._walls.resolve()
 	map.ground_changed.emit(site.plot)
