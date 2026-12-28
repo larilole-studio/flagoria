@@ -73,7 +73,8 @@ func _buy_at(
 	step("walk to the %s and buy level %d" % [title, level])
 	var popup: WorldTooltip = current_scene.get_node(POPUP)
 	var button: Button = current_scene.get_node(ACTION)
-	var stand := cell + Vector2i(0, 3)
+	# The third row is close enough to the other Barracks to open its training panel.
+	var stand := cell + Vector2i(0, 2 if title == "Castle" else 3)
 	if not await WalkCells.follow(self, map, player, stand):
 		printerr(
 			"armour upgrade: no route to ",
