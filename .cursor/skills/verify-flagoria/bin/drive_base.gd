@@ -20,6 +20,7 @@ extends SceneTree
 const MAIN := "res://flagoria_main.tscn"
 const MENU_ROOT := "CanvasLayer2/MainMenu/RootLayout/Controls"
 const WORLDS_BUTTON := MENU_ROOT + "/WorldsButton"
+const SELF_HOST_BUTTON := MENU_ROOT + "/SelfHostButton"
 const WORLDS_VIEW := "CanvasLayer2/WorldsPanel/Margin/VBox"
 const GAMEPLAY_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/GameplaySettingsButton"
 const GAMEPLAY_SETTINGS := "CanvasLayer2/WorldsPanel/Margin/GameplaySettings"
@@ -133,7 +134,7 @@ func _enter_text(path: String, username: String) -> void:
 
 func host_from_menu() -> void:
 	await click(WORLDS_BUTTON)
-	await click(HOST_BUTTON)
+	await click(WORLDS_VIEW + "/Body/Actions/NewWorld")
 
 
 ## The local player's hero, or null before it spawns.

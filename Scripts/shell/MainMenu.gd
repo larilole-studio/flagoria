@@ -122,12 +122,12 @@ func _on_join_button_pressed():
 
 func _on_worlds_pressed() -> void:
 	_worlds_entry = "WorldsButton"
-	_worlds._on_worlds_pressed()
+	_worlds.open(false)
 
 
 func _on_self_host_pressed() -> void:
 	_worlds_entry = "SelfHostButton"
-	_worlds._on_worlds_pressed()
+	_worlds.open(true)
 
 
 func _on_worlds_back_pressed() -> void:
@@ -169,7 +169,9 @@ func open_settings_over_match() -> bool:
 	if game.world_params != null:
 		draft.day_night_cycle = DayNight.enabled
 	admin_panel.load_from_params(draft)
-	admin_panel.get_node("Margin/VBox/Buttons2/Start").disabled = true
+	var start := admin_panel.get_node("Margin/VBox/Buttons2/Start") as Button
+	start.show()
+	start.disabled = true
 	_show_page(Page.MATCH_MAP_SETTINGS)
 	_focus_map_back()
 	return true
@@ -250,6 +252,7 @@ func _on_map_settings_pressed() -> void:
 	if not admin_panel.is_inside_tree():
 		await admin_panel.ready
 	admin_panel.load_from_params(get_node("/root/MapGen").params)
+	admin_panel.get_node("Margin/VBox/Buttons2/Start").visible = _worlds_entry == "SelfHostButton"
 	_show_page(Page.MAP_SETTINGS)
 	_focus_map_back()
 
