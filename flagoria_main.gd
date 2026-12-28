@@ -113,7 +113,7 @@ func setup_server(
 	saved_world: WorldSave = null,
 	fresh_world := false
 ) -> Error:
-	var err: Error = $PlayerSessions.listen(enet_peer, port)
+	var err: Error = enet_peer.create_server(port)
 	if err != OK:
 		return err
 	fresh_world = fresh_world and saved_world == null and not MapGen.has_loaded_world()
@@ -134,6 +134,7 @@ func setup_server(
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
 
+	$PlayerSessions.configure_host()
 	multiplayer.multiplayer_peer = enet_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
