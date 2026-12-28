@@ -60,6 +60,7 @@ joining peers.
   costs up to 30 seconds in the display drive.
 - `test_production_level_balance` checks the default rates and cap for both
   producers through the public balance API (under 1 second in verify).
+- `test_producer_contract_self_test` checks that the registered-producer contract rejects missing levels and missing purchase caps independently.
 - `test_mine_production_save` checks the upgraded stone
   payouts, and Level 3 persistence through a world save and a join snapshot.
 
