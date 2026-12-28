@@ -68,6 +68,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	var player = _interaction.player
+	var command: SoldierCommand
+	if is_instance_valid(player):
+		command = player.get_node_or_null("SoldierCommand") as SoldierCommand
 	var offer := _requests.training_offer()
 	var anchor: Vector2i = offer.get("anchor", Vector2i.MAX)
 	if anchor != _nearby_anchor:
@@ -77,6 +81,7 @@ func _process(_delta: float) -> void:
 		not offer.is_empty()
 		and not _dismissed
 		and not _upgrades.shows_barracks_at(anchor)
+		and (command == null or not command.is_aiming())
 		and not _menu.is_open()
 		and not HudLayoutVisual.blocks_hud_actions()
 	)
@@ -86,10 +91,6 @@ func _process(_delta: float) -> void:
 		var avoid := _scores.get_global_rect() if _scores.visible else Rect2()
 		_training.place_at(canvas * _map.map_to_local(anchor), false, avoid)
 
-	var player = _interaction.player
-	var command: SoldierCommand
-	if is_instance_valid(player):
-		command = player.get_node_or_null("SoldierCommand") as SoldierCommand
 	_order_button.bind_command(command)
 	_order_button.update_orders()
 
