@@ -24,7 +24,7 @@ func run() -> void:
 	await _click_editor(join_editor, "Done")
 	await click(MULTIPLAYER_VIEW + "/Actions/BackButton")
 	step("draw a custom emblem in Worlds and host")
-	await click(WORLDS_BUTTON)
+	await click(SELF_HOST_BUTTON)
 	await click(HOST_PICKER + "/Appearance")
 	var host_editor := current_scene.get_node("CanvasLayer2/WorldAppearanceEditor")
 	await _click_editor(host_editor, "ColorGold")
