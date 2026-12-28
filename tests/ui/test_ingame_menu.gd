@@ -350,6 +350,12 @@ func _test_quit_prompt_on_back() -> int:
 	if worlds.is_visible_in_tree() or not top.is_visible_in_tree() or prompt.is_open():
 		printerr("FAIL quit_prompt_on_back: Worlds back did not return to the root")
 		fail += 1
+	top.get_node("SelfHostButton").pressed.emit()
+	var self_host_open := worlds.is_visible_in_tree()
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	if not self_host_open or worlds.is_visible_in_tree() or not top.is_visible_in_tree():
+		printerr("FAIL quit_prompt_on_back: Self-Host back did not return to the root")
+		fail += 1
 	top.get_node("MultiplayerButton").pressed.emit()
 	var field: LineEdit = scene.get_node("CanvasLayer2/MainMenu").address_entry
 	field.grab_focus()

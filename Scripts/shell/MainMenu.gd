@@ -16,6 +16,7 @@ const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
 var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
 var _page := Page.ROOT
+var _worlds_entry := "WorldsButton"
 var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new(2)
 
@@ -120,13 +121,19 @@ func _on_join_button_pressed():
 
 
 func _on_worlds_pressed() -> void:
+	_worlds_entry = "WorldsButton"
+	_worlds._on_worlds_pressed()
+
+
+func _on_self_host_pressed() -> void:
+	_worlds_entry = "SelfHostButton"
 	_worlds._on_worlds_pressed()
 
 
 func _on_worlds_back_pressed() -> void:
 	_worlds._on_worlds_back_pressed()
 	_show_page(Page.ROOT)
-	start_controls.get_node("WorldsButton").grab_focus()
+	start_controls.get_node(_worlds_entry).grab_focus()
 
 
 func show_worlds() -> void:

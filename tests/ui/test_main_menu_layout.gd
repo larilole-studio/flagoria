@@ -45,6 +45,20 @@ func check_menu_navigation(scene: Node) -> int:
 	if not top.is_visible_in_tree():
 		return fail
 
+	await click_menu_button(top.get_node("SelfHostButton"))
+	var worlds: Control = scene.get_node(WORLDS)
+	if not worlds.is_visible_in_tree() or top.is_visible_in_tree():
+		printerr("FAIL main menu: Self-Host did not open the saved worlds")
+		return fail + 1
+	var back := InputEventAction.new()
+	back.action = &"ui_cancel"
+	back.pressed = true
+	root.push_input(back, true)
+	await process_frame
+	if worlds.is_visible_in_tree() or not top.is_visible_in_tree():
+		printerr("FAIL main menu: Self-Host keyboard Back did not return to the root")
+		return fail + 1
+
 	await click_menu_button(top.get_node("MultiplayerButton"))
 	var multiplayer: Control = scene.get_node(MULTIPLAYER)
 	if (
@@ -169,33 +183,25 @@ func check_gameplay_settings(worlds: Control, button: Button) -> int:
 
 
 func check_root_layout(top: Control) -> int:
-	var worlds: Button = top.get_node("WorldsButton")
-	var multiplayer: Button = top.get_node("MultiplayerButton")
-	var settings: Button = top.get_node("SettingsButton")
 	var frame := top.get_viewport_rect().grow(-8)
-	for control: Control in [
-		top.get_node("Banner"), worlds, multiplayer, settings, top.get_node("Footer")
-	]:
+	var labels: Array[String] = []
+	var buttons: Array[Button] = []
+	for control: Control in top.get_children():
 		if not frame.encloses(control.get_global_rect()):
 			printerr("FAIL main menu: %s exceeds screen margins" % control.name)
 			return 1
-		if (
-			frame.size.y > frame.size.x
-			and control is Button
-			and control.get_global_rect().size.y < 40
-		):
-			printerr("FAIL main menu: %s is too short for portrait touch input" % control.name)
-			return 1
-	if (
-		worlds.text != "Worlds"
-		or multiplayer.text != "Multiplayer"
-		or settings.text != "Settings"
-		or worlds.size.x <= maxf(multiplayer.size.x, settings.size.x)
-		or worlds.get_global_rect().end.y >= multiplayer.get_global_rect().position.y
-		or multiplayer.position.y != settings.position.y
-		or multiplayer.get_global_rect().end.x >= settings.get_global_rect().position.x
-	):
-		printerr("FAIL main menu: expected Worlds above paired Multiplayer and Settings")
+		if control is Button:
+			labels.append(control.text)
+			for button in buttons:
+				if button.get_global_rect().intersects(control.get_global_rect()):
+					printerr("FAIL main menu: %s overlaps %s" % [control.name, button.name])
+					return 1
+			buttons.append(control)
+			if frame.size.y > frame.size.x and control.get_global_rect().size.y < 40:
+				printerr("FAIL main menu: %s is too short for portrait touch input" % control.name)
+				return 1
+	if labels != ["Singleplayer", "Join Server", "Self-Host", "Settings"]:
+		printerr("FAIL main menu: unexpected root entries %s" % [labels])
 		return 1
 	return 0
 
