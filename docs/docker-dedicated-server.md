@@ -25,13 +25,25 @@ FLAGORIA_SERVER_PORT=9799 FLAGORIA_PUBLISH=9799:9799 docker compose up
 
 Join `that-ipv4:9799`.
 
-Generation params are a read-only bind mount. The file is a map save used only for its generation parameters. Copy the save as bytes: version 3 saves are gzip, and a text copy is not a map save. Cuts, bridges, structures, and walls in it are not restored, and the server does not keep them (#15). There is no saves volume.
+Compose mounts a named `saves` volume at `/data`. `FLAGORIA_SAVE_FILE` defaults
+to `/data/world.json`. Keep the file under `/data` so `docker compose down`
+followed by `docker compose up -d` resumes the same world. Keep the volume when
+bringing Compose down. Removing it with `docker compose down --volumes` deletes
+the saved world.
+
+The image creates `/data` for the non-root server (UID `10001`). If you replace
+the named volume with a bind mount, give UID `10001` write access to the host
+save directory and any existing save files.
+
+`FLAGORIA_PARAMS_FILE` is a separate read-only bind mount. Its generation
+parameters seed the world when the save file is absent. Copy the map save as
+bytes because current saves use gzip.
 
 ```bash
 FLAGORIA_PARAMS_FILE=./island.json docker compose up -d
 ```
 
-`docker compose stop` sends SIGTERM. The process closes ENet, prints one `Dedicated server stopped.` line, and exits 0. A joined client returns to the main menu. A crash restarts at most three times (`restart: on-failure:3`). A clean SIGTERM does not restart. `FLAGORIA_CRASH_ONCE=1` is only for the smoke: the process exits 1 once, then the restart policy starts it. Leave it unset.
+`docker compose stop` sends SIGTERM. The process saves the world, closes ENet, prints one `Dedicated server stopped.` line, and exits 0. A joined client returns to the main menu. A crash restarts at most three times (`restart: on-failure:3`). A clean SIGTERM does not restart. `FLAGORIA_CRASH_ONCE=1` is only for the smoke: the process exits 1 once, then the restart policy starts it. Leave it unset.
 
 The image imports the project during the build. Its home directory is writable and is discarded with the container. The process is not root.
 

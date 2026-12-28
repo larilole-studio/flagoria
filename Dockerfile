@@ -26,8 +26,8 @@ RUN curl -fsSL -o "/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
 
 # Ubuntu's image already has uid 1000. This account is only the server process.
 RUN useradd --create-home --home-dir /var/lib/flagoria --uid 10001 flagoria \
-	&& mkdir -p /params \
-	&& chown flagoria:flagoria /params
+	&& mkdir -p /params /data \
+	&& chown flagoria:flagoria /params /data
 
 WORKDIR /opt/flagoria
 COPY --chown=flagoria:flagoria . /opt/flagoria
