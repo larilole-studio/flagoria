@@ -35,7 +35,16 @@ static func load_server_input(args: PackedStringArray) -> Dictionary:
 			if path == "":
 				return {"params": null, "error": "--params needs a map save file"}
 	if path == "":
-		return {"params": null, "error": "", "fresh_world": true}
+		var players := 2
+		for arg in args:
+			if arg.begins_with("--players="):
+				var value := arg.trim_prefix("--players=")
+				if not value.is_valid_int() or value.to_int() < 1 or value.to_int() > 8:
+					return {"params": null, "error": "--players must be a number from 1 to 8"}
+				players = value.to_int()
+		var params := MapGen.params.duplicate_params()
+		params.starting_players = players
+		return {"params": params, "error": "", "fresh_world": true}
 	var loaded := MapSave.load_world(path)
 	var world: WorldSave = loaded["world"]
 	return {

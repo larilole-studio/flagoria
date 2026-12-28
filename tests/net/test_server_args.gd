@@ -29,8 +29,6 @@ func _test_server_port_from_args() -> int:
 
 
 func _test_server_params_from_args() -> int:
-	## `--params <file>` gives the dedicated server a map save to host; no
-	## --params means the active params (null); a bad value is an error.
 	print("-- test_server_params_from_args")
 	var main_script = load("res://flagoria_main.gd")
 	var params := MapGenParams.make_defaults()
@@ -45,6 +43,7 @@ func _test_server_params_from_args() -> int:
 	var fail := 0
 	for case in [
 		[["--server"], ""],
+		[["--server", "--players=9"], "--players must be"],
 		[["--server", "--params", path], ""],
 		[["--server", "--params=" + ProjectSettings.globalize_path(path)], ""],
 		[["--server", "--params"], "needs a map save"],
@@ -57,6 +56,8 @@ func _test_server_params_from_args() -> int:
 		var ok: bool = got["error"] == "" if case[1] == "" else case[1] in got["error"]
 		if ok and has_file:
 			ok = got["params"] != null and got["params"].to_dict() == params.to_dict()
+		elif ok and case[1] == "":
+			ok = got["params"] != null and got["params"].starting_players == 2
 		elif ok:
 			ok = got["params"] == null
 		if not ok:

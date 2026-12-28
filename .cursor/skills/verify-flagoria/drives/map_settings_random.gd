@@ -107,13 +107,27 @@ func run() -> void:
 	step("reopen-advanced")
 	await click(ADVANCED)
 	layout_ok = _only_group_open("Seeds") and layout_ok
-	await click(ADVANCED)
+	if not await _open_game_group(raw):
+		_fail("could not open the new-world Game group")
+		return
+	step("set two starting players")
+	var spin := current_scene.get_node(FORM + "/Game/Rows/starting_players").get_child(1) as SpinBox
+	await click(str(spin.get_line_edit().get_path()))
+	var pad := panel.get_node("NumberPad")
+	await click(str(pad.find_child("Digit2", true, false).get_path()))
+	await click(str(pad.find_child("OK", true, false).get_path()))
+	await snapshot("two-starting-players")
 	step("host-with-these")
 	await click(START)
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
 		_fail("Host with these did not start the world")
 		return
 	await snapshot("spawn")
+	var map: TileMap = current_scene.get_node("World/worldMap")
+	var home_count := 0
+	for entry: Dictionary in map.placed_structures().values():
+		home_count += int(entry.get("start_castle", false))
+	layout_ok = home_count == 2 and layout_ok
 	var host_settings_ok := await _check_host_game_settings(raw)
 	done(layout_ok and host_settings_ok)
 
@@ -124,22 +138,13 @@ func _check_host_game_settings(raw: ScrollContainer) -> bool:
 	await click(ADMIN_BUTTON)
 	await click(ADMIN_PAGE + "/MapSettings")
 	await click(ADVANCED)
-	await click(FORM + "/Seeds/Header")
-	var header: Control = current_scene.get_node(FORM + "/Game/Header")
-	for _attempt in 4:
-		if raw.get_global_rect().encloses(header.get_global_rect()):
-			break
-		await _page_down(raw)
-	if not raw.is_visible_in_tree() or not raw.get_global_rect().encloses(header.get_global_rect()):
-		printerr("Map Settings: could not scroll to the Game header")
+	if not await _open_game_group(raw):
 		return false
-	await click(FORM + "/Game/Header")
-	await _page_down(raw)
 	var game_rows: Control = current_scene.get_node(FORM + "/Game/Rows")
 	await snapshot("host-game-settings")
 	var layout_ok := (
 		_only_group_open("Game")
-		and game_rows.get_child_count() == 1
+		and game_rows.get_child_count() == 2
 		and raw.get_global_rect().encloses(game_rows.get_global_rect())
 	)
 	if not layout_ok:
@@ -154,6 +159,21 @@ func _check_host_game_settings(raw: ScrollContainer) -> bool:
 	if not await wait_until(func() -> bool: return not root.get_node("DayNight").enabled, 5.0):
 		return false
 	await snapshot("host-clock-disabled")
+	return true
+
+
+func _open_game_group(raw: ScrollContainer) -> bool:
+	await click(FORM + "/Seeds/Header")
+	var header: Control = current_scene.get_node(FORM + "/Game/Header")
+	for _attempt in 4:
+		if raw.get_global_rect().encloses(header.get_global_rect()):
+			break
+		await _page_down(raw)
+	if not raw.is_visible_in_tree() or not raw.get_global_rect().encloses(header.get_global_rect()):
+		printerr("Map Settings: could not scroll to the Game header")
+		return false
+	await click(FORM + "/Game/Header")
+	await _page_down(raw)
 	return true
 
 
