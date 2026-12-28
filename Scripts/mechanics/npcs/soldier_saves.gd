@@ -43,6 +43,8 @@ static func capture(game: Node) -> Array:
 					"seed": s.spawn_seed,
 				}
 			)
+			if not s.ruin_site.is_empty():
+				out.back()["ruin_site"] = s.ruin_site
 	return out
 
 

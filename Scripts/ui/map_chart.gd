@@ -31,7 +31,11 @@ const CITY_HOST := Color("3b70e0")
 const CITY_MOBS := Color("9b54c4")
 const CITY_NEUTRAL := Color("8c8c99")
 const CITY_OTHER := Color("e04a4a")
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 const RUIN_MARKER := ["##     ##", "###   ###", "###  ####", "#########", "#### ####", "###   ###"]
+const OCCUPIED_RUIN_MARKER := [
+	"##  #  ##", "### # ###", "#### ####", "#########", "#### ####", "###   ###"
+]
 const CASTLE_MARKER := [
 	"## ## ## ", "######## ", "######## ", "######## ", "###  ### ", "###  ### "
 ]
@@ -292,6 +296,11 @@ func castle_markers() -> Dictionary[Vector2i, int]:
 	return markers
 
 
+func occupied_ruin_markers() -> Dictionary[Vector2i, bool]:
+	var map := _map()
+	return RuinedSites.for_map(map).occupied_anchors() if map != null else {}
+
+
 func paint_landmarks(target: CanvasItem, origin: Vector2, window: Vector2, cell_px: int) -> void:
 	var top_left := Vector2i((origin / float(cell_px)).floor())
 	paint_city_walls(target, top_left, Vector2i(window), cell_px)
@@ -299,6 +308,7 @@ func paint_landmarks(target: CanvasItem, origin: Vector2, window: Vector2, cell_
 		_castles = castle_markers()
 		_next_castle_sample = _frames + CHECK_FRAMES
 	var local_peer := multiplayer.get_unique_id()
+	var garrisons := occupied_ruin_markers()
 	for cell: Vector2i in _castles:
 		var owner: int = _castles[cell]
 		var neutral := owner == StructurePlacer.OWNER_NEUTRAL
@@ -309,7 +319,10 @@ func paint_landmarks(target: CanvasItem, origin: Vector2, window: Vector2, cell_
 			continue
 		var glyph := RUIN_MARKER if neutral else CASTLE_MARKER
 		var colour := CITY_NEUTRAL
-		if not neutral:
+		if garrisons.has(cell):
+			glyph = OCCUPIED_RUIN_MARKER
+			colour = CITY_MOBS
+		elif not neutral:
 			if owner == StructurePlacer.OWNER_MOBS:
 				colour = CITY_MOBS
 			else:

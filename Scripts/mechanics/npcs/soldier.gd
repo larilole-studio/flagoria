@@ -30,6 +30,7 @@ const FACING_ROWS := [0, 2, 3, 1]
 
 var member_anchors: Array[Vector2i] = []
 var spawn_seed := 0
+var ruin_site := ""
 
 var _blocked_seconds := 0.0
 var _detour: Array[Vector2] = []
@@ -52,6 +53,7 @@ func setup_soldier(data: Dictionary) -> void:
 	spawn_seed = int(data.get("seed", 0))
 	setup(String(data.get("type", MobCatalog.SOLDIER)), data["pos"], spawn_seed)
 	owner_peer = int(data.get("owner", 0))
+	ruin_site = str(data.get("ruin_site", ""))
 	order = str(data.get("order", "follow"))
 	move_target = data.get("move_target", Vector2.ZERO)
 	member_anchors = read_members(data)
@@ -83,6 +85,7 @@ static func spawn_payload(name: String, data: Dictionary, armoured: bool) -> Dic
 		"barracks_anchor": anchors[0],
 		"members": anchors,
 		"move_target": target,
+		"ruin_site": str(data.get("ruin_site", "")),
 	}
 
 
@@ -465,7 +468,12 @@ func can_stand_at(pos: Vector2) -> bool:
 
 
 func _strike_gate_in_path(to: Vector2) -> void:
-	if _world == null or _strike_cd > 0.0 or not multiplayer.is_server():
+	if (
+		_world == null
+		or _strike_cd > 0.0
+		or not multiplayer.is_server()
+		or not ruin_site.is_empty()
+	):
 		return
 	var requests := get_node_or_null("../../StructureRequests") as StructureRequests
 	if requests == null:

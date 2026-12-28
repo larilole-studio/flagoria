@@ -173,6 +173,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Starting castle](./start-castle.md)
 - [Early ruins](./early-ruins.md)
 - [Abandoned citadels](./abandoned-citadels.md)
+- [Occupied ruins](./occupied-ruins.md)
 - [Castle foundations](./castle-foundations.md)
 - [Castle elevation](./castle-lineup.md)
 - [Cities](./cities.md)

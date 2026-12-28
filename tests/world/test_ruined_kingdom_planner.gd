@@ -1,5 +1,6 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const RuinFixture := preload("res://tests/helpers/ruin_fixture.gd")
 const Planner := preload("res://Scripts/world/ruined_kingdom_planner.gd")
 # Digests cover ordered plots, pieces, rotations, walls, gate and approach cells.
 const EXPECTED := {
@@ -43,7 +44,10 @@ func _test_ruin_planner_seed_matrix() -> int:
 				% [fixture, elapsed_ms, result.sites.size(), result.probed, result.rejected]
 			)
 		)
-		var digest := var_to_str(result.sites).sha256_text()
+		var geometry: Array[Dictionary] = result.sites.duplicate(true)
+		for site in geometry:
+			site.erase("occupied")
+		var digest := var_to_str(geometry).sha256_text()
 		if digest != EXPECTED[fixture]:
 			printerr("FAIL ruined kingdoms %s: descriptor digest %s" % [fixture, digest])
 			failures += 1
@@ -165,3 +169,33 @@ func _check_obstructed_footprint(
 			printerr("FAIL ruined kingdoms: accepted an obstructed footprint at ", obstructed)
 			return 1
 	return 0
+
+
+func _test_occupied_ruin_seed_matrix() -> int:
+	var scene := mount_main_scene()
+	var map: TileMap = scene.get_node("World/worldMap")
+	var failures := 0
+	var occupied := 0
+	var abandoned := 0
+	for seed_value in [11, 42, 99]:
+		var params := RuinFixture.params(seed_value)
+		map.apply_map_params(params)
+		var spawn: Vector2i = map.resolve_player_spawn()
+		var result := Planner.plan(map, params, spawn, true)
+		if result.sites != Planner.plan(map, params.duplicate_params(), spawn, true).sites:
+			printerr("FAIL occupied ruins: selection changed on replay for seed ", seed_value)
+			failures += 1
+		for site: Dictionary in result.sites:
+			if site.occupied:
+				occupied += 1
+				if site.gate == null:
+					printerr("FAIL occupied ruins: occupied ruin has no perimeter gate")
+					failures += 1
+			elif site.gate != null:
+				abandoned += 1
+	if occupied == 0 or abandoned == 0:
+		printerr("FAIL occupied ruins: seed matrix must include empty and guarded citadels")
+		failures += 1
+	scene.queue_free()
+	await process_frame
+	return failures
