@@ -94,7 +94,6 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 
 	var inventory: Inventory = current_scene.get_node(INVENTORY)
 	var before := BuildCosts.balance(inventory)
-	var gain: Label = popup.get_node("Rows/Gain")
 	var land: LandScore = current_scene.get_node("World/LandScore")
 	step("buy Lv 2 and check the Lv 3 quote")
 	await _touch_control(button)
@@ -118,9 +117,9 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 	if (
 		map.structure_placement_at(anchor).get("upgrade_level") != 2
 		or BuildCosts.balance(inventory) != before - Vector2i(30, 24)
-		or gain.text != "Max level"
+		or not _check_quote(popup, button, "30 + 24", "Upgrade to level 4, 30 wood and 24 stone")
 		or land.selected_firing_range() != 128.0
-		or not Bounds.check(self, popup, 0)
+		or not Bounds.check(self, popup, 1)
 	):
 		return false
 	await snapshot("ballista-level-3")
@@ -129,23 +128,42 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 
 func after_upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i) -> bool:
 	var popup: WorldTooltip = current_scene.get_node(POPUP)
-	var gain: Label = popup.get_node("Rows/Gain")
 	var raid_repelled := await _repel_raid(map, mobs, anchor)
 
-	step("tap empty ground after the final upgrade")
-	await tap_cell(ground)
+	step("tap empty ground after the Ballista upgrade")
+	if not await _tap_ground_outside_popup(map, popup, ground):
+		return false
 	await snapshot("level-3-ground-tap")
 	var final_ground_closed := _selection_closed(popup)
 	await tap_cell(anchor + Vector2i.UP)
-	var reopened := popup.is_visible_in_tree() and gain.text == "Max level"
+	var reopened: bool = (
+		popup.is_visible_in_tree() and popup.get_node("Rows/Upgrade").is_visible_in_tree()
+	)
 	if not reopened:
-		printerr("tower upgrade: the max-level tooltip did not reopen")
+		printerr("tower upgrade: the Ballista tooltip did not reopen")
 	var build_closed := await _build_after_upgrade(map, popup)
 	return final_ground_closed and reopened and build_closed and raid_repelled
 
 
+func _tap_ground_outside_popup(map: TileMap, popup: WorldTooltip, ground: Vector2i) -> bool:
+	var inverse := popup.get_global_transform_with_canvas().affine_inverse()
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			var cell := ground + Vector2i(x, y)
+			var screen := map.get_global_transform_with_canvas() * map.map_to_local(cell)
+			if (
+				map.is_clear_ground(cell)
+				and root.get_visible_rect().grow(-32).has_point(screen)
+				and not Rect2(Vector2.ZERO, popup.size).has_point(inverse * screen)
+			):
+				await tap_cell(cell)
+				return true
+	printerr("tower upgrade: no visible empty ground outside the Ballista tooltip")
+	return false
+
+
 func _build_after_upgrade(map: TileMap, popup: WorldTooltip) -> bool:
-	step("open Buildings after the final upgrade")
+	step("open Buildings after the Ballista upgrade")
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	if interaction.mode != Interaction.Mode.INTERACT:
 		await toggle_mode()

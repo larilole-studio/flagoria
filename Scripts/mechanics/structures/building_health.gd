@@ -165,7 +165,4 @@ func _maximum(entry: Dictionary) -> int:
 	var level: int = entry.get("upgrade_level", 0)
 	if kind == "castle":
 		return Tuning.building_max_hp(kind) + level * BuildingLevels.CASTLE_HP_PER_UPGRADE
-	var bonus: int = (
-		DefenseStats.for_kind(kind, level)["health"] - DefenseStats.for_kind(kind)["health"]
-	)
-	return Tuning.building_max_hp(kind) + bonus
+	return Tuning.building_max_hp(kind) + DefenseStats.health_bonus(kind, level)

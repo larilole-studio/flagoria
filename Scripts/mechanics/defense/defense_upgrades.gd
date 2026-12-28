@@ -102,7 +102,11 @@ func _process(_delta: float) -> void:
 		_refusal.text = ""
 	_shown_id = id
 	_shown_upgrade = next
-	var tower := "Ballista" if current == DefenseStats.BALLISTA_LEVEL else "Tower"
+	var tower: String = ["Tower", "Garrison Watchtower", "Heavy Garrison Watchtower"][
+		DefenseStats.tier(current) - 1
+	]
+	if current == DefenseStats.BALLISTA_LEVEL:
+		tower = "Ballista"
 	_title.text = "%s  ·  Lv %d" % [tower, next]
 	_stats.text = (
 		"%d px range  ·  %d max HP" % [_guns.firing_range(kind, current), _health.max_hp(id)]
@@ -135,6 +139,8 @@ func _quote(kind: String, next: int) -> void:
 				after["health"] - before["health"],
 			]
 		)
+		if next > DefenseStats.BALLISTA_LEVEL:
+			_gain.text += "\n%.2f s faster reload" % (before["cooldown"] - after["cooldown"])
 		_button.accessibility_name = (
 			"Upgrade to level %d, %d wood and %d stone" % [next + 1, price.x, price.y]
 		)
@@ -183,8 +189,9 @@ func _purchase(id: int, peer_id: int, requested: int) -> String:
 		return "Not enough resources"
 	if local and not BuildCosts.charge(_inventory, price):
 		return "Not enough resources"
-	var hp_gain := int(DefenseStats.for_kind(kind, requested)["health"])
-	hp_gain -= int(DefenseStats.for_kind(kind, current)["health"])
+	var hp_gain := (
+		DefenseStats.health_bonus(kind, requested) - DefenseStats.health_bonus(kind, current)
+	)
 	var hp := _health.hp(id) + hp_gain
 	if not _map._structures.set_upgrade_level(id, requested, hp):
 		if local:

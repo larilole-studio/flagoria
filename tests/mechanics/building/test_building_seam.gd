@@ -102,9 +102,9 @@ func _stage_castle_progress(
 		BuildCosts.CASTLE,
 		[_CASTLE],
 		0,
-		"Needs a level 2+ wooden tower within 12 cells of home"
+		"Needs a level 2+ defense tower within 12 cells of home"
 	)
-	world.replace_structures([["tower_wood", 1, home, 0, 0, false, 15, 1]])
+	world.replace_structures([["tower_wood", 1, home, 0, 0, false, 15, 14]])
 	var jobs := []
 	for recruit in 5:
 		jobs.append([1, home.x, home.y, 10.0, 8, 4])

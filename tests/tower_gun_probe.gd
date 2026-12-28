@@ -176,8 +176,12 @@ func _run() -> void:
 				var centre: Vector2 = world.to_global(world.map_to_local(info["flag"]))
 				var dir := _away(centre, _other_flags(world, info["flag"]))
 				_pin(me, centre + dir * 200.0)
-				if mode == "ballista" and _upgrade_sent < 2:
-					_try_ballista_upgrade(main, info["id"], info["flag"])
+				if (
+					mode == "ballista"
+					and _upgrade_sent < 14
+					and (_upgrade_sent != 2 or _client_tooltip_dismissed)
+				):
+					await _try_ballista_upgrade(main, info["id"], info["flag"])
 				elif (
 					mode == "ballista"
 					and not _client_tooltip_dismissed
@@ -220,11 +224,14 @@ func _try_ballista_upgrade(main: Node, id: int, flag: Vector2i) -> void:
 		inventory.add(Inventory.WOOD, 30)
 		inventory.add(Inventory.STONE, 24)
 		upgrades.upgrade(id, 2)  # A request to skip Lv 2 must be refused.
-	else:
+	elif requested == 2:
 		var hud: CanvasLayer = main.get_node("CanvasLayer1")
 		hud.show()
 		var land: LandScore = main.get_node("World/LandScore")
 		land.select_cell(flag)
+	elif requested == 3 and not await fund_fixture(main, Vector2i(1020, 816)):
+		_place_error = "The later tower upgrades could not be funded"
+		return
 	upgrades.upgrade(id, requested)
 	upgrades.upgrade(id, requested)
 	_upgrade_sent = requested
@@ -237,7 +244,7 @@ func _dismiss_upgraded_ballista(main: Node, id: int) -> bool:
 		printerr("ballista dismissal: expected selection %d, got %d" % [id, land.selected_tower])
 		return false
 	if not await wait_for_state(popup.is_visible_in_tree, 1000):
-		printerr("ballista dismissal: max-level popup did not show")
+		printerr("ballista dismissal: Ballista popup did not show")
 		return false
 	var viewport := root.get_visible_rect()
 	var point := viewport.get_center()

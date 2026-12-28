@@ -34,26 +34,29 @@ class ClothEmblem:
 
 
 static func update_badge(
-	kind: String, appearance: Dictionary, sprite: Node2D, mount: Vector2
+	kind: String, appearance: Dictionary, sprite: Node2D, mount: Vector2, embedded := false
 ) -> void:
 	var badge := sprite.get_node_or_null("TeamClothBadge") as Sprite2D
-	if appearance.is_empty():
+	var emblem := sprite.get_node_or_null("OwnerEmblem") as ClothEmblem
+	if appearance.is_empty() or embedded:
 		if badge != null:
 			badge.hide()
-		var emblem := sprite.get_node_or_null("OwnerEmblem") as ClothEmblem
+	if appearance.is_empty():
 		if emblem != null:
 			emblem.hide()
 		return
-	if kind == "castle":
-		_update_emblem(sprite, CASTLE_EMBLEM, appearance)
+	if kind == "castle" or embedded:
+		_update_emblem(sprite, CASTLE_EMBLEM if kind == "castle" else mount, appearance)
 		return
+	if emblem != null:
+		emblem.hide()
 	if badge == null:
 		badge = Sprite2D.new()
 		badge.name = "TeamClothBadge"
 		badge.centered = false
 		badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		badge.position = mount
 		sprite.add_child(badge)
+	badge.position = mount
 	badge.texture = _badge_texture(appearance["color"])
 	badge.show()
 	_update_emblem(badge, Vector2.ONE, appearance)

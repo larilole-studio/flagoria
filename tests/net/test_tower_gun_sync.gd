@@ -142,9 +142,16 @@ func _test_ballista_placement_two_players() -> int:
 	if correct:
 		publish_probe_command(session["outs"][1] + ".upgrade", "2")
 		correct = await wait_until(_upgrade_seen.bind(read, 2, 2), 8000)
+	# Each peer must apply the previous purchase before sending the next one.
+	# Observe public placement state so a missed RPC cannot be masked by the join snapshot.
+	for upgrade in range(3, 15):
+		if not correct:
+			break
+		publish_probe_command(session["outs"][1] + ".upgrade", str(upgrade))
+		correct = await wait_until(_tower_level_seen.bind(read, 2, upgrade), 8000)
 	if correct:
 		launch.call(false, "watch")
-		correct = await wait_until(_upgrade_seen.bind(read, 3, 2), 25000)
+		correct = await wait_until(_upgrade_seen.bind(read, 3, 14), 25000)
 	if not correct:
 		for i in session["outs"].size():
 			printerr("FAIL ballista_placement_two_players: peer %d %s" % [i, read.call(i)])
@@ -170,21 +177,31 @@ func _ballista_seen(read: Callable, count: int) -> bool:
 	return true
 
 
-func _upgrade_seen(read: Callable, count: int, upgrade: int) -> bool:
+func _tower_level_seen(read: Callable, count: int, upgrade: int) -> bool:
 	if not _ballista_seen(read, count):
 		return false
+	for i in count:
+		if read.call(i).get("ballista_upgrade") != upgrade:
+			return false
+	return true
+
+
+func _upgrade_seen(read: Callable, count: int, upgrade: int) -> bool:
+	if not _tower_level_seen(read, count, upgrade):
+		return false
 	var client: Dictionary = read.call(1)
-	if upgrade == 2 and not client.get("client_tooltip_dismissed", false):
+	if upgrade >= 2 and not client.get("client_tooltip_dismissed", false):
 		return false
 	var remaining := Vector2i(20, 16) if upgrade == 1 else Vector2i.ZERO
 	if Vector2i(int(client.get("wood", -1)), int(client.get("stone", -1))) != remaining:
 		return false
+	var hp: int = {1: 60, 2: 104, 14: 392}[upgrade]
+	var reach: float = {1: 104.0, 2: 136.0, 14: 232.0}[upgrade]
 	for i in count:
 		var peer: Dictionary = read.call(i)
 		if (
-			peer.get("ballista_upgrade") != upgrade
-			or peer.get("ballista_hp") != (60 if upgrade == 1 else 104)
-			or peer.get("ballista_range") != (104.0 if upgrade == 1 else 136.0)
+			peer.get("ballista_hp") != hp
+			or peer.get("ballista_range") != reach
 			or peer.get("ballista_look") != (upgrade == 2)
 		):
 			return false

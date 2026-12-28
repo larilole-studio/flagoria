@@ -36,15 +36,13 @@ const TOWER_ELEVATION := 16.0
 # Every faction's tower texture has three transparent rows below the stone base.
 const TOWER_BOTTOM_PADDING := 3.0
 const TOWER_BLUE := preload("res://art/structures/tower_blue.png")
-const TOWER_RED := preload("res://art/structures/tower_red.png")
-const TOWER_NEUTRAL := preload("res://art/structures/tower_neutral.png")
-const TOWER_MOBS := preload("res://art/structures/tower_mobs.png")
+const TOWER_ART := ["tower", "tower_garrison_2", "tower_garrison_3"]
+const TOWER_BADGE_MOUNTS := [Vector2(17, 34), Vector2(20, 32), Vector2(29, 41)]
 
 const OwnerCloth := preload("res://Scripts/mechanics/structures/structure_owner_cloth.gd")
 
 const MINE_BADGE := Vector2(6, 7)
 const MILL_BADGE := Vector2(11, 12)
-const TOWER_BADGE := Vector2(17, 34)
 var _map: TileMap
 var _sprites: Dictionary[int, Sprite2D] = {}
 var _tower_origins: Dictionary[int, Vector2i] = {}
@@ -53,7 +51,7 @@ var _production: Dictionary[int, Dictionary] = {}
 var _attachments: Dictionary[int, Node2D] = {}
 var _wall_joins: Dictionary[int, Array] = {}
 var _presentations: Dictionary[int, Array] = {}
-var _forge_building_levels: Dictionary[int, int] = {}
+var _upgrades: Dictionary[int, int] = {}
 
 
 func _init(map: TileMap) -> void:
@@ -79,7 +77,7 @@ func attach(id: int, kind: String, top_left: Vector2i, owner: int, turns: int) -
 		TOWER:
 			_attach_tower(id, top_left)
 			update_owner(id, owner, kind)
-			set_tower_level(id, 0)
+			set_tower_level(id, 0, 0)
 		"mine", "sawmill":
 			_remember_production(id, kind == "mine", top_left, turns)
 
@@ -117,18 +115,22 @@ func has_sprite(id: int) -> bool:
 func tower_front_y(id: int) -> float:
 	if not _tower_origins.has(id):
 		return INF
-	return _sprites[id].position.y + TOWER_BLUE.get_height() - TOWER_BOTTOM_PADDING
+	var sprite := _sprites[id]
+	return sprite.position.y + sprite.texture.get_height() - TOWER_BOTTOM_PADDING
 
 
-func set_tower_level(id: int, level: int) -> void:
+func set_tower_level(id: int, level: int, previous: int) -> void:
 	var sprite: Sprite2D = _sprites.get(id)
 	if sprite != null:
+		_upgrades[id] = level
+		if DefenseStats.tier(previous) != DefenseStats.tier(level):
+			_apply_appearance(id, _presentations[id][0], TOWER, null)
 		sprite.self_modulate = tower_tint(level)
 		set_level_marker(sprite, level, Vector2(32, 2))
 
 
 func set_forge_building_level(id: int, level: int) -> void:
-	_forge_building_levels[id] = level
+	_upgrades[id] = level
 	var placement := _presentations[id]
 	_apply_appearance(id, placement[0], placement[1], placement[2])
 
@@ -203,19 +205,22 @@ func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSp
 		OwnerCloth.update_badge(kind, appearance, production, mount)
 		return
 	var sprite := _sprites[id]
-	if kind != "barracks":
-		OwnerCloth.update_badge(kind, appearance, sprite, TOWER_BADGE)
 	var color: String = appearance.get("color", "")
 	var art_owner := owner if owner <= 0 else (2 if color == "red" else 1)
 	var texture: Texture2D
-	var upgrade: int = _forge_building_levels.get(id, 0)
+	var upgrade: int = _upgrades.get(id, 0)
 	if kind == "castle":
 		texture = castle_texture(art_owner, upgrade)
+		OwnerCloth.update_badge(kind, appearance, sprite, Vector2.ZERO)
 	elif kind == "barracks" and BuildingLevels.can_forge(kind, upgrade):
 		var team := "neutral" if art_owner <= 0 else ("blue" if art_owner == 1 else "red")
 		texture = load("res://art/structures/barracks_armour_%s.png" % team) as Texture2D
 	elif DefenseStats.TYPES.has(kind):
-		texture = tower_texture(art_owner)
+		var tier := DefenseStats.tier(upgrade)
+		texture = tower_texture(art_owner, upgrade)
+		OwnerCloth.update_badge(kind, appearance, sprite, TOWER_BADGE_MOUNTS[tier - 1], tier == 3)
+		sprite.position = tower_position(_map, _tower_origins[id])
+		sprite.position.y -= texture.get_height() - TOWER_BLUE.get_height()
 	sprite.material = OwnerCloth.material_for(color)
 	if sprite.texture == texture:
 		return
@@ -238,16 +243,10 @@ static func castle_position(map: TileMap, top_left: Vector2i, turns: int = 0) ->
 	return base - CASTLE_ELEVATION.rotated(FootprintOrientation.angle_rad(turns))
 
 
-static func tower_texture(owner: int) -> Texture2D:
-	match owner:
-		1:
-			return TOWER_BLUE
-		0:
-			return TOWER_NEUTRAL
-		-1:
-			return TOWER_MOBS
-		_:
-			return TOWER_RED
+static func tower_texture(owner: int, upgrade := 0) -> Texture2D:
+	var team: String = {1: "blue", 0: "neutral", -1: "mobs"}.get(owner, "red")
+	var art: String = TOWER_ART[DefenseStats.tier(upgrade) - 1]
+	return load("res://art/structures/%s_%s.png" % [art, team]) as Texture2D
 
 
 static func tower_tint(level: int) -> Color:
@@ -471,7 +470,7 @@ func erase(id: int) -> void:
 	_erase_attachment(id)
 	_wall_joins.erase(id)
 	_presentations.erase(id)
-	_forge_building_levels.erase(id)
+	_upgrades.erase(id)
 	_production.erase(id)
 	_tower_origins.erase(id)
 	_castles.erase(id)
