@@ -13,6 +13,8 @@ const CASTLE_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)
 ]
 
+const WheelhouseArt := preload("res://Scripts/mechanics/structures/wheelhouse_art.gd")
+
 const PRODUCTION_SIZE := Vector2i(3, 2)
 # The mine's northeast plot cell has no backing tile. Its north and east
 # edges both lead diagonally to the boulder instead of ending in grass.
@@ -139,23 +141,39 @@ func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -
 		label = Label.new()
 		label.name = "LevelMarker"
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.position = offset
 		label.rotation = -sprite.rotation
 		label.z_index = 2
 		label.add_theme_font_size_override("font_size", 10)
 		label.add_theme_constant_override("outline_size", 3)
 		sprite.add_child(label)
+	label.position = offset
 	label.modulate = sprite.self_modulate
 	label.text = "Lv %d" % (level + 1)
 
 
 func attach_production(id: int, kind: String, owner: int, sprite: AnimatedSprite2D) -> void:
-	set_level_marker(sprite, 0)
 	var source := MineCart.SHEET if kind == "mine" else SawmillAnim.SHEET
+	WheelhouseArt.remember_base(source.resource_path, sprite.sprite_frames)
+	set_level_marker(sprite, 0)
+	_place_production_shadow(id, sprite, source.resource_path)
+	update_owner(id, owner, kind, sprite)
+
+
+func set_production_level(
+	id: int, kind: String, sprite: AnimatedSprite2D, level: int, previous: int
+) -> void:
+	var tier := BuildingLevels.production_tier(level)
+	set_level_marker(sprite, level, Vector2(-10, -22 - 7 * (tier - 1)))
+	if tier == BuildingLevels.production_tier(previous):
+		return
+	var path := WheelhouseArt.apply_tier(kind, sprite, tier)
+	_place_production_shadow(id, sprite, path)
+
+
+func _place_production_shadow(id: int, sprite: AnimatedSprite2D, path: String) -> void:
 	var shadows := GroundShadows.for_map(_map)
 	if shadows != null:
-		shadows.place_sprite(id, sprite, source.resource_path, sprite.offset)
-	update_owner(id, owner, kind, sprite)
+		shadows.place_sprite(id, sprite, path, sprite.offset)
 
 
 func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2D = null) -> void:
@@ -177,7 +195,11 @@ func _refresh_appearances() -> void:
 func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSprite2D) -> void:
 	var appearance := PlayerAppearance.for_node(_map, owner)
 	if production != null:
-		var mount := production.offset + (MINE_BADGE if kind == "mine" else MILL_BADGE)
+		var mount := (
+			MINE_BADGE - MineCart.FOOTPRINT_CENTER
+			if kind == "mine"
+			else MILL_BADGE - SawmillAnim.FOOTPRINT_CENTER
+		)
 		OwnerCloth.update_badge(kind, appearance, production, mount)
 		return
 	var sprite := _sprites[id]

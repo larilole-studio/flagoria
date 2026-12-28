@@ -4,24 +4,16 @@ extends RefCounted
 const PHASE_SYNC_INTERVAL := 1.0
 
 var _map: TileMap
-var _cycle_key: StringName
-var _output_key: StringName
+var _kind: String
 var _resource: StringName
 var _peer_grant_rpc: StringName
 var _elapsed: Dictionary[int, float] = {}
 var _phase_sync_remaining := PHASE_SYNC_INTERVAL
 
 
-func _init(
-	map: TileMap,
-	cycle_key: StringName,
-	output_key: StringName,
-	resource: StringName,
-	peer_grant_rpc: StringName
-) -> void:
+func _init(map: TileMap, kind: String, resource: StringName, peer_grant_rpc: StringName) -> void:
 	_map = map
-	_cycle_key = cycle_key
-	_output_key = output_key
+	_kind = kind
 	_resource = resource
 	_peer_grant_rpc = peer_grant_rpc
 
@@ -49,7 +41,7 @@ func restore_elapsed(id: int, saved: Variant) -> void:
 		var seconds := float(saved)
 		if seconds >= 0.0 and is_finite(seconds):
 			# Keep the phase when opening a save made with a longer cycle.
-			_elapsed[id] = fmod(seconds, Tuning.value(_cycle_key))
+			_elapsed[id] = fmod(seconds, BuildingLevels.cycle_seconds(_kind))
 
 
 func is_producing(id: int) -> bool:
@@ -64,8 +56,7 @@ func advance(seconds: float) -> void:
 	var api := _map.multiplayer
 	if not api.has_multiplayer_peer() or not api.is_server():
 		return
-	var cycle := Tuning.value(_cycle_key)
-	var amount_per_cycle := int(Tuning.value(_output_key))
+	var cycle := BuildingLevels.cycle_seconds(_kind)
 	var completed_cycle := false
 	for id in _elapsed:
 		var total := _elapsed[id] + seconds
@@ -73,8 +64,8 @@ func advance(seconds: float) -> void:
 			_elapsed[id] = total
 			continue
 		var entry: Dictionary = _map._structures.placement_details(id)
-		var level := int(entry.get("upgrade_level", 0)) + 1
-		var amount := floori(total / cycle) * amount_per_cycle * level
+		var upgrade := int(entry.get("upgrade_level", 0))
+		var amount := floori(total / cycle) * BuildingLevels.per_cycle(_kind, upgrade)
 		_elapsed[id] = fmod(total, cycle)
 		_deliver(_map._structures.owner_of(id), amount)
 		completed_cycle = true

@@ -211,7 +211,9 @@ func set_upgrade_level(id: int, level: int, hp: int) -> bool:
 	elif BuildingLevels.has_forge(kind):
 		_art.set_forge_building_level(id, level)
 	else:
-		_art.set_level_marker(_production_sprites.get(id), level)
+		_art.set_production_level(
+			id, kind, _production_sprites[id], level, _placed[id].get("upgrade_level", 0)
+		)
 	_placed[id]["upgrade_level"] = level
 	set_building_hp(id, hp)
 	return true
