@@ -27,7 +27,7 @@ func run() -> void:
 		return
 	await click(MAIN_MENU_BUTTON)
 	await wait_until(menu_root_visible, 10.0)
-	if not await load_world_from_menu(saved[0]):
+	if not await _load_world_from_menu(saved[0]):
 		printerr("castle_save_tint: could not load the saved world")
 		done(false)
 		return

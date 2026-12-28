@@ -79,7 +79,7 @@ func _reload() -> bool:
 	await click(MAIN_MENU_BUTTON)
 	if not await wait_until(menu_root_visible, 10.0):
 		return false
-	if not await load_world_from_menu(saved[0]):
+	if not await _load_world_from_menu(saved[0]):
 		return false
 	var reloaded_map: TileMap = current_scene.get_node(WORLD_MAP)
 	var count := 0

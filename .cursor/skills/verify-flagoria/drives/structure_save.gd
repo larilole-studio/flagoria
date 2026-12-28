@@ -58,7 +58,7 @@ func run() -> void:
 	await wait_until(menu_root_visible, 10.0)
 
 	step("load")
-	if not await load_world_from_menu(saved[0]):
+	if not await _load_world_from_menu(saved[0]):
 		printerr("structure_save: could not load the saved world")
 		done(false)
 		return
