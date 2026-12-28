@@ -97,6 +97,7 @@ under Human in the loop.
 ## Other house rules
 
 - Mark bug fixes in commits and with the existing `bug` label on their PRs and issues. See [Bug classification](docs/bug-classification.md).
+- New passive resource producers grow output through shared building levels and must have a per-owner placement limit enforced on purchase. See [the producer rule](docs/architecture.md#rules).
 - Two-player multiplayer must keep working after every change.
 - Small, self-contained pull requests, one concern each. Pull requests double as documentation: focused commits and a short why/what description should let a reader understand exactly what changed and why. Never bundle several issues or features into one pull request. When work must be split, each part should stand on its own; stack pull requests only where one truly depends on another, and reference the related issue numbers.
 - Keep PRs within the code size check in `tools/pr_hygiene.py`.

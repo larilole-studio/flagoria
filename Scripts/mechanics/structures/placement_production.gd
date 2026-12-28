@@ -26,6 +26,10 @@ func _remove_placement(id: int) -> void:
 	_elapsed.erase(id)
 
 
+func structure_kind() -> String:
+	return _kind
+
+
 func clear() -> void:
 	_elapsed.clear()
 	_phase_sync_remaining = PHASE_SYNC_INTERVAL
