@@ -5,7 +5,7 @@ extends "res://.cursor/skills/verify-flagoria/drives/command_soldiers.gd"
 const ORDERS_BUTTON := "CanvasLayer1/SoldierOrderButton"
 const STRIP := ORDERS_BUTTON + "/Strip/Rows"
 const ORDER_ACTIONS := STRIP + "/Actions/"
-const FormationArt := preload("res://Scripts/mechanics/npcs/soldier_art.gd")
+const SoldierArt := preload("res://Scripts/mechanics/npcs/soldier_art.gd")
 const PROBE := "res://tests/soldier_sync_probe.gd"
 
 var _squad: Array[Soldier] = []
@@ -255,7 +255,7 @@ func _stale_scope(requests: SoldierRequests, map: TileMap, field: Vector2i) -> b
 
 func _tap_formation(unit: Soldier) -> void:
 	# A foot-cell tap can also hit the soldier in the row below.
-	var at := to_window(unit, FormationArt.body_rect(unit.member_count()).get_center())
+	var at := to_window(unit, SoldierArt.body_rect(unit.member_count()).get_center())
 	for pressed in [true, false]:
 		var event := InputEventScreenTouch.new()
 		event.position = at
