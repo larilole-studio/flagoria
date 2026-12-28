@@ -18,6 +18,8 @@ Main Menu → **Worlds** → **Map Settings** opens the Map Generation panel. In
 
 ## Verification
 
+Keep a PNG that shows the Map Generation panel title.
+
 - Run `VERIFY_WINDOW_SIZE=480x270 bin/launch.sh drives/map_settings_random.gd --display` from the verify-flagoria skill. In the Worlds shot, check that **Host**, **Map Settings** and **Back** fit below the saved-world list. Compare the common and Advanced shots for five fully visible action buttons, three complete selectors in the common view, and five visible seed fields in Advanced. The drive collapses **Seeds**, opens and closes **Chunks**, then checks the default expansion on reopen and hosts through **Host with these** for the spawn shot. Set **Starting players** to 2 before hosting and check the two reserved castles. In the host’s **Game** group shot, check that both controls remain visible.
 - `-- test_map_settings_group_headers` checks the built panel for exactly one grouped row per editor-visible export. `-- test_map_settings_group_dummy_field` adds a plain integer export in **Terrain** and checks that it appears under the existing header with its initial value.
 - `-- test_map_settings_simple_choices` checks the common view, presets, and spawn-biome input. `-- test_map_settings_bottom_buttons_visible` checks the 480×270 layout. `-- test_map_settings_covers_params`, `-- test_map_settings_water_reopen`, `-- test_map_settings_number_pad_touch_tap`, `-- test_map_settings_number_pad_spin_boxes`, and `-- test_random_specs_panel_button` cover the raw controls.
