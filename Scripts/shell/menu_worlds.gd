@@ -14,30 +14,45 @@ func _init(main_menu: PanelContainer) -> void:
 	menu = main_menu
 
 
-func open(hosting: bool) -> void:
+func open(self_host: bool) -> void:
 	var panel := _worlds_panel()
-	var header := panel.get_node("Margin/VBox/Header")
-	header.get_node("Title").text = "Worlds" if hosting else "Singleplayer"
-	header.get_node("HostName").visible = hosting
-	header.get_node("AppearancePicker").visible = hosting
-	panel.get_node("Margin/VBox/Body/Actions/HostButton").visible = hosting
-	menu.show_worlds()
-	focus_action("HostButton" if hosting else "NewWorld")
+	menu.show_worlds(self_host)
+	focus_action("NewWorld")
+	show_status("")
 	_refresh_worlds()
 	var scroll := panel.get_node_or_null("Margin/VBox/Body/ListInset/Scroll") as ScrollContainer
 	if scroll:
 		scroll.scroll_vertical = 0
 
 
-func show_pages(worlds: bool, gameplay: bool) -> void:
+func show_pages(worlds: bool, gameplay: bool, self_host: bool) -> void:
 	var panel := menu.get_parent().get_node_or_null("WorldsPanel") as PanelContainer
 	if panel == null:
 		if not worlds and not gameplay:
 			return
 		panel = _worlds_panel()
-	panel.get_node("Margin/VBox").visible = worlds
+	var box := panel.get_node("Margin/VBox")
+	box.visible = worlds
+	var actions := box.get_node("Body/Actions")
+	box.get_node("Header/Title").text = "Self-Host" if self_host else "Singleplayer"
+	box.get_node("Header/HostName").visible = self_host
+	box.get_node("Header/AppearancePicker").visible = self_host
+	actions.get_node("Load").text = "Host saved world" if self_host else "Load"
+	actions.get_node("NewWorld").text = "Host new world" if self_host else "New world"
+	for action in ["Delete", "Rename", "GameplaySettingsButton"]:
+		actions.get_node(action).visible = not self_host
+	panel.get_node("Margin/Hosting").hide()
 	panel.get_node("Margin/GameplaySettings").visible = gameplay
 	panel.visible = worlds or gameplay
+
+
+func show_hosting(endpoints: String) -> void:
+	var panel := _worlds_panel()
+	panel.get_node("Margin/VBox").hide()
+	var hosting := panel.get_node("Margin/Hosting")
+	hosting.get_node("Endpoints").text = endpoints
+	hosting.show()
+	hosting.get_node("Actions/Continue").grab_focus()
 
 
 func focus_action(action: String) -> void:
@@ -151,7 +166,6 @@ func _worlds_panel() -> PanelContainer:
 	_world_button(actions, "Delete", _on_delete_world_pressed)
 	_world_button(actions, "Rename", _on_rename_world_pressed)
 	_world_button(actions, "NewWorld", menu._on_new_world_pressed).text = "New world"
-	_world_button(actions, "HostButton", menu._on_host_button_pressed).text = "Host"
 	_world_button(actions, "MapSettingsButton", menu._on_map_settings_pressed).text = "Map Settings"
 	_world_button(actions, "GameplaySettingsButton", _open_gameplay).text = "Gameplay Settings"
 	_world_button(actions, "Back", menu._on_worlds_back_pressed).add_to_group("ui_back")
@@ -208,6 +222,35 @@ func _worlds_panel() -> PanelContainer:
 	gameplay.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gameplay_page.add_child(gameplay)
 	_world_button(gameplay_page, "Back", back_from_gameplay).add_to_group("ui_back")
+	var hosting := VBoxContainer.new()
+	hosting.name = "Hosting"
+	hosting.alignment = BoxContainer.ALIGNMENT_CENTER
+	hosting.hide()
+	margin.add_child(hosting)
+	var hosting_title := Label.new()
+	hosting_title.text = "Self-Host"
+	hosting_title.theme_type_variation = &"TitleLabel"
+	hosting_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hosting.add_child(hosting_title)
+	var share := Label.new()
+	share.text = "Hosting now. Share an address below with friends on your network."
+	share.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	share.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hosting.add_child(share)
+	var endpoints := Label.new()
+	endpoints.name = "Endpoints"
+	endpoints.add_theme_font_size_override("font_size", 14)
+	endpoints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	endpoints.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hosting.add_child(endpoints)
+	var host_actions := HBoxContainer.new()
+	host_actions.name = "Actions"
+	host_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	hosting.add_child(host_actions)
+	_world_button(host_actions, "Continue", menu.continue_hosting).text = "Continue to world"
+	var stop := _world_button(host_actions, "Stop", menu.stop_hosting)
+	stop.text = "Stop hosting"
+	stop.add_to_group("ui_back")
 	menu.get_parent().add_child(panel)
 	# Balance the Worlds title above the list without changing the shared margins.
 	bottom_inset.custom_minimum_size.y = ceilf(header.get_combined_minimum_size().y)
@@ -257,22 +300,23 @@ func _selected_world() -> String:
 	return str(list.get_item_metadata(picked[0]))
 
 
-func _world_status(text: String) -> void:
+func show_status(text: String) -> void:
 	var status := _worlds_panel().get_node("Margin/VBox/Status") as Label
 	status.text = text
 	status.visible = text != ""
 
 
 func _on_load_world_pressed() -> void:
+	menu.letter_keyboard.close()
 	var save_name := _selected_world()
 	if save_name == "":
-		_world_status("Select a world")
+		show_status("Select a world")
 		return
 	var map_gen = menu.get_node("/root/MapGen")
 	var draft: MapGenParams = map_gen.params
 	var err := str(map_gen.load_map_inputs(MapSave.path_for(save_name)))
 	if err != "":
-		_world_status(err)
+		show_status(err)
 		return
 	menu.get_node("/root/Flagoria").save_name = save_name
 	menu._begin_host()
@@ -281,18 +325,18 @@ func _on_load_world_pressed() -> void:
 
 func _on_delete_world_pressed() -> void:
 	if _selected_world() == "":
-		_world_status("Select a world")
+		show_status("Select a world")
 		return
 	_on_rename_no_pressed()
 	var panel := _worlds_panel()
 	panel.get_node("Margin/VBox/Confirm").show()
-	_world_status("")
+	show_status("")
 
 
 func _on_rename_world_pressed() -> void:
 	var save_name := _selected_world()
 	if save_name == "":
-		_world_status("Select a world")
+		show_status("Select a world")
 		return
 	_on_delete_no_pressed()
 	var panel := _worlds_panel()
@@ -301,7 +345,7 @@ func _on_rename_world_pressed() -> void:
 	var field := rename.get_node("Name") as LineEdit
 	field.text = save_name
 	field.grab_focus()
-	_world_status("")
+	show_status("")
 
 
 func _on_rename_yes_pressed(_new_text: String = "") -> void:
@@ -313,13 +357,13 @@ func _on_rename_yes_pressed(_new_text: String = "") -> void:
 		MapSave.rename_save(save_name, new_name) if save_name != "" else "Select a world"
 	)
 	if err != "":
-		_world_status(err)
+		show_status(err)
 		return
 	var clean := new_name.strip_edges().validate_filename()
 	_on_rename_no_pressed()
 	_refresh_worlds()
 	_select_world_named(clean)
-	_world_status("")
+	show_status("")
 
 
 func _on_rename_no_pressed() -> void:
@@ -345,7 +389,7 @@ func _on_delete_yes_pressed() -> void:
 	var err := str(MapSave.delete_save(save_name) if save_name != "" else "Select a world")
 	_on_delete_no_pressed()
 	_refresh_worlds()
-	_world_status("" if err == "" else err)
+	show_status("" if err == "" else err)
 
 
 func _on_delete_no_pressed() -> void:
