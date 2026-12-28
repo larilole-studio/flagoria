@@ -26,17 +26,29 @@ static func _on_host_button_pressed(menu: PanelContainer):
 
 
 static func _begin_host(menu: PanelContainer) -> void:
+	menu.letter_keyboard.close()
 	var map_gen = menu.get_node("/root/MapGen")
+	var game = menu.get_node("/root/Flagoria")
 	var draft: MapGenParams = map_gen.params
-	if not map_gen.has_loaded_world():
+	var is_new: bool = not map_gen.has_loaded_world()
+	if is_new:
 		map_gen.save_to_disk()
-	menu.emit_signal("new_server_created", draft.duplicate_params())
+	var err: Error = game.setup_server(draft, game.host_port, true, null, is_new)
 	map_gen.params = draft
-	var sessions := menu.get_node("/root/Flagoria/PlayerSessions")
+	if err != OK:
+		menu.show_host_failed("Could not host on UDP port %d." % game.host_port)
+		return
+
+	var sessions := game.get_node("PlayerSessions") as Node
+	var name: String = menu.host_name_entry().text.strip_edges()
+	if menu.is_self_host() and not name.is_empty():
+		sessions.set_host_name(name)
 	sessions.choose_initial_appearance(1, menu.host_appearance())
-	menu.close_for_match()
-	menu.ux_layer.show()
 	menu.get_node("/root/MusicPlayer").play(menu.get_node("/root/MusicPlayer").GAME_TRACK)
+	if menu.is_self_host():
+		menu.show_hosting(game.host_port)
+	else:
+		menu.continue_hosting()
 	menu.emit_signal("new_player_added", menu.multiplayer.get_unique_id())
 
 

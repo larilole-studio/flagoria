@@ -5,7 +5,7 @@ Source: flagoria_main.gd
 Source: Scripts/shell/MainMenu.gd
 Source: Scripts/shell/menu_worlds.gd
 
-The Flagoria menu offers **Singleplayer**, **Join Server**, **Self-Host** and **Settings**. Singleplayer and Self-Host open Worlds, which keeps saved-world actions and opens Map Settings. Join Server opens Multiplayer, which holds the address, Join and connection feedback. Settings offers the volume sliders and Customize HUD. Worlds also opens [Gameplay Settings](./settings-client.md).
+The Flagoria menu offers **Singleplayer**, **Join Server**, **Self-Host** and **Settings**. Singleplayer opens Worlds, which keeps saved-world actions and opens Map Settings. [Self-Host](./self-host.md) opens the hosting screen. Join Server opens Multiplayer, which holds the address, Join and connection feedback. Settings offers the volume sliders and Customize HUD. Worlds also opens [Gameplay Settings](./settings-client.md).
 
 The worlds list uses most of the screen. Actions sit in a slim column on the right, bottom-aligned for a landscape thumb.
 

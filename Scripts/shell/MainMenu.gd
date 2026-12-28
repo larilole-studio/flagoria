@@ -1,11 +1,20 @@
 extends PanelContainer
 
-signal new_server_created
 signal new_player_added
 signal new_player_joined(port: int)
 
 enum Page {
-	ROOT, MULTIPLAYER, SETTINGS, HUD, WORLDS, GAMEPLAY, MAP_SETTINGS, MATCH_MAP_SETTINGS, MATCH
+	ROOT,
+	MULTIPLAYER,
+	SETTINGS,
+	HUD,
+	WORLDS,
+	SELF_HOST,
+	HOSTING,
+	GAMEPLAY,
+	MAP_SETTINGS,
+	MATCH_MAP_SETTINGS,
+	MATCH
 }
 
 const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
@@ -15,8 +24,9 @@ const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
 
 var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
+var host_endpoints := ""
 var _page := Page.ROOT
-var _worlds_entry := "WorldsButton"
+var _map_settings_from := Page.WORLDS
 var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new(2)
 
@@ -81,7 +91,7 @@ static func percent(v: float) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if (
 		event.is_action_pressed("ui_cancel")
-		and (not ux_layer.visible or _page == Page.MATCH_MAP_SETTINGS)
+		and (not ux_layer.visible or _page in [Page.HOSTING, Page.MATCH_MAP_SETTINGS])
 		and navigate_back()
 	):
 		get_viewport().set_input_as_handled()
@@ -90,6 +100,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	# logs an InputMap error for every unhandled event.
 	if InputMap.has_action("quit") and Input.is_action_just_pressed("quit"):
 		get_tree().quit()
+
+
+func is_self_host() -> bool:
+	return (
+		_page == Page.SELF_HOST
+		or (_page == Page.MAP_SETTINGS and _map_settings_from == Page.SELF_HOST)
+	)
 
 
 func host_name_entry() -> LineEdit:
@@ -121,23 +138,44 @@ func _on_join_button_pressed():
 
 
 func _on_worlds_pressed() -> void:
-	_worlds_entry = "WorldsButton"
 	_worlds._on_worlds_pressed()
 
 
 func _on_self_host_pressed() -> void:
-	_worlds_entry = "SelfHostButton"
-	_worlds._on_worlds_pressed()
+	_worlds._on_worlds_pressed(true)
 
 
 func _on_worlds_back_pressed() -> void:
+	var button := "SelfHostButton" if is_self_host() else "WorldsButton"
 	_worlds._on_worlds_back_pressed()
 	_show_page(Page.ROOT)
-	start_controls.get_node(_worlds_entry).grab_focus()
+	start_controls.get_node(button).grab_focus()
 
 
-func show_worlds() -> void:
-	_show_page(Page.WORLDS)
+func show_worlds(self_host := false) -> void:
+	_show_page(Page.SELF_HOST if self_host else Page.WORLDS)
+
+
+func show_hosting(port: int) -> void:
+	var endpoints := PackedStringArray()
+	for address in IP.get_local_addresses():
+		if (
+			address.is_valid_ip_address()
+			and not address.contains(":")
+			and not address.begins_with("127.")
+		):
+			endpoints.append("%s:%d" % [address, port])
+	if endpoints.is_empty():
+		endpoints.append("127.0.0.1:%d" % port)
+	endpoints.sort()
+	host_endpoints = ", ".join(endpoints)
+	_show_page(Page.HOSTING)
+	_worlds.show_hosting(host_endpoints)
+
+
+func continue_hosting() -> void:
+	close_for_match()
+	ux_layer.show()
 
 
 func show_gameplay_settings() -> void:
@@ -148,6 +186,10 @@ func close_for_match() -> void:
 	_show_page(Page.MATCH)
 
 
+func stop_hosting() -> void:
+	get_parent().get_parent().leave_to_main_menu()
+
+
 func _show_page(page: Page) -> void:
 	_page = page
 	theme_type_variation = &"StartMenu" if page == Page.ROOT else &""
@@ -155,7 +197,11 @@ func _show_page(page: Page) -> void:
 	multiplayer_panel.visible = page == Page.MULTIPLAYER
 	settings_panel.visible = page == Page.SETTINGS
 	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD]
-	_worlds.show_pages(page == Page.WORLDS, page == Page.GAMEPLAY)
+	_worlds.show_pages(
+		page in [Page.WORLDS, Page.SELF_HOST, Page.HOSTING],
+		page == Page.GAMEPLAY,
+		page in [Page.SELF_HOST, Page.HOSTING]
+	)
 	if admin_panel != null:
 		admin_panel.visible = page in [Page.MAP_SETTINGS, Page.MATCH_MAP_SETTINGS]
 
@@ -231,8 +277,10 @@ func navigate_back() -> bool:
 				admin_panel._on_back_pressed()
 		Page.GAMEPLAY:
 			_worlds.back_from_gameplay()
-		Page.WORLDS:
+		Page.WORLDS, Page.SELF_HOST:
 			_on_worlds_back_pressed()
+		Page.HOSTING:
+			stop_hosting()
 		Page.MULTIPLAYER:
 			_on_multiplayer_back_pressed()
 		Page.SETTINGS:
@@ -249,6 +297,7 @@ func _on_map_settings_pressed() -> void:
 	# The panel is deferred-added while its CanvasLayer is setting up.
 	if not admin_panel.is_inside_tree():
 		await admin_panel.ready
+	_map_settings_from = _page
 	admin_panel.load_from_params(get_node("/root/MapGen").params)
 	_show_page(Page.MAP_SETTINGS)
 	_focus_map_back()
@@ -260,7 +309,11 @@ func _focus_map_back() -> void:
 
 func _on_admin_host_requested() -> void:
 	_store_admin_settings()
-	_on_host_button_pressed()
+	if is_self_host():
+		show_worlds(true)
+		_on_new_world_pressed()
+	else:
+		_on_host_button_pressed()
 
 
 func _store_admin_settings() -> MapGenParams:
@@ -277,8 +330,14 @@ func _on_admin_closed() -> void:
 		_show_page(Page.MATCH)
 		ux_layer.get_node("InGameMenu").return_from_map_settings()
 	else:
-		show_worlds()
+		show_worlds(_map_settings_from == Page.SELF_HOST)
 		_worlds.focus_action("MapSettingsButton")
+
+
+func show_host_failed(message: String) -> void:
+	if _page == Page.MAP_SETTINGS:
+		show_worlds(_map_settings_from == Page.SELF_HOST)
+	_worlds.show_status(message)
 
 
 func show_join_failed(address: String) -> void:
