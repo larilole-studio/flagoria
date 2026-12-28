@@ -5,18 +5,21 @@ extends RefCounted
 const FORGE_PRICE := Vector2i(5, 0)
 const FORGE_HALF_HEARTS := 2
 
+const MAX_PRODUCTION_LEVEL := 15
+const LEVELS_PER_PRODUCTION_TIER := 5
+
 const TOWER_COSTS := [Vector2i(10, 8), Vector2i(20, 16)]
 
 const PROFILES := {
 	"mine":
 	{
-		"costs": [Vector2i(25, 15), Vector2i(45, 25), Vector2i(65, 35)],
+		"first_cost": Vector2i(25, 15),
 		"cycle": &"mine.cycle_seconds",
 		"output": &"mine.stone_per_cycle",
 	},
 	"sawmill":
 	{
-		"costs": [Vector2i(20, 10), Vector2i(40, 20), Vector2i(60, 30)],
+		"first_cost": Vector2i(20, 10),
 		"cycle": &"sawmill.cycle_seconds",
 		"output": &"sawmill.wood_per_cycle",
 	},
@@ -43,13 +46,33 @@ static func can_forge(kind: String, upgrade: int) -> bool:
 
 
 static func valid_upgrade(kind: String, upgrade: int) -> bool:
-	return upgrade > 0 and PROFILES.has(kind) and upgrade <= PROFILES[kind]["costs"].size()
+	if upgrade <= 0 or not PROFILES.has(kind):
+		return false
+	if is_producer(kind):
+		return upgrade < MAX_PRODUCTION_LEVEL
+	return upgrade <= PROFILES[kind]["costs"].size()
 
 
 static func price(kind: String, upgrade: int) -> Vector2i:
-	return PROFILES[kind]["costs"][upgrade - 1] if valid_upgrade(kind, upgrade) else Vector2i.ZERO
+	if not valid_upgrade(kind, upgrade):
+		return Vector2i.ZERO
+	if is_producer(kind):
+		return PROFILES[kind]["first_cost"] + Vector2i(20, 10) * (upgrade - 1)
+	return PROFILES[kind]["costs"][upgrade - 1]
+
+
+@warning_ignore("integer_division")
+static func production_tier(upgrade: int) -> int:
+	return 1 + upgrade / LEVELS_PER_PRODUCTION_TIER
+
+
+static func cycle_seconds(kind: String) -> float:
+	return Tuning.value(PROFILES[kind]["cycle"])
+
+
+static func per_cycle(kind: String, upgrade: int) -> int:
+	return int(Tuning.value(PROFILES[kind]["output"])) * (upgrade + 1)
 
 
 static func per_minute(kind: String, upgrade: int) -> float:
-	var profile: Dictionary = PROFILES[kind]
-	return 60.0 * Tuning.value(profile["output"]) * (upgrade + 1) / Tuning.value(profile["cycle"])
+	return 60.0 * per_cycle(kind, upgrade) / cycle_seconds(kind)

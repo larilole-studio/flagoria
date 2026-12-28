@@ -39,18 +39,20 @@ func host_upgrade(id: int, peer_id: int) -> bool:
 	if not multiplayer.is_server():
 		return false
 	var entry := placement(id)
+	var kind: String = entry.get("name", "")
+	var next := int(entry.get("upgrade_level", 0)) + 1
 	if (
 		entry.get("owner") != peer_id
-		or not BuildingLevels.supports(entry.get("name", ""))
+		or not BuildingLevels.supports(kind)
+		or not BuildingLevels.valid_upgrade(kind, next)
 		or not within_reach(entry, peer_id)
 		or _health.hp(id) <= 0
 	):
 		return false
-	var next := int(entry.get("upgrade_level", 0)) + 1
-	var price := BuildingLevels.price(entry["name"], next)
+	var price := BuildingLevels.price(kind, next)
 	var local := peer_id == multiplayer.get_unique_id()
 	var funds := BuildCosts.balance(_inventory) if local else _inventory.peer_balance(peer_id)
-	if price == Vector2i.ZERO or not BuildCosts.shortage(funds, price).is_empty():
+	if not BuildCosts.shortage(funds, price).is_empty():
 		return false
 	if local and not BuildCosts.charge(_inventory, price):
 		return false

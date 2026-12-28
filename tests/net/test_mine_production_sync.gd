@@ -171,7 +171,10 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 	var host_requests: StructureRequests = host.get_node("World/StructureRequests")
 	var requests: StructureRequests = client.get_node("World/StructureRequests")
 	var sites: Array[Vector2i] = [JOINER_SITE, Vector2i(31, -60)]
-	if not await _place_client_chains(host_requests, requests, sites):
+	if (
+		not await _place_client_chains(host_requests, requests, sites)
+		or not await _upgrade_client_chains(host_requests, requests, sites)
+	):
 		return false
 	var map := host_requests.map
 
@@ -192,9 +195,15 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 		printerr("production chains: late replica must join at 24 seconds with no output")
 		return false
 
-	if not await _finish_production_chains(replicas, sites):
-		return false
-	return await _check_buyer_rejoin(host, client, port)
+	for site in sites:
+		if late_requests.map.structure_placement_at(site).get("upgrade_level") != 10:
+			printerr("production chains: late replica lost the upgrade count at ", site)
+			return false
+
+	return (
+		await _finish_production_chains(replicas, sites)
+		and await _check_buyer_rejoin(host, client, port)
+	)
 
 
 func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
@@ -215,9 +224,9 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	var ok := (
 		await _join_production_world(host, returning, port)
 		and await wait_until(
-			func() -> bool: return BuildCosts.balance(inventory) == Vector2i(8, 5), 5000
+			func() -> bool: return BuildCosts.balance(inventory) == Vector2i(68, 45), 5000
 		)
-		and host_inventory.peer_balance(returning.multiplayer.get_unique_id()) == Vector2i(8, 5)
+		and host_inventory.peer_balance(returning.multiplayer.get_unique_id()) == Vector2i(68, 45)
 	)
 	returning.process_mode = Node.PROCESS_MODE_DISABLED
 	var peer := returning.multiplayer.multiplayer_peer
@@ -248,7 +257,9 @@ func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
 	WorldChunks.refresh(map, 0.5)
 	var paid := await wait_until(
 		func() -> bool:
-			return _chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, Vector2i(8, 5)),
+			return (
+				_chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, Vector2i(68, 45))
+			),
 		5000
 	)
 	if not paid:
@@ -287,6 +298,37 @@ func _place_client_chains(
 			printerr("production chains: client placement failed for ", kind)
 			return false
 	return true
+
+
+func _upgrade_client_chains(
+	host: StructureRequests, client: StructureRequests, sites: Array[Vector2i]
+) -> bool:
+	var buyer := client.multiplayer.get_unique_id()
+	var builder := host.world.get_node(str(buyer)) as Node2D
+	var local := client.world.get_node(str(buyer)) as Node2D
+	var funds := Vector2i(2252, 1151)
+	host.inventory.set_peer_balance(buyer, funds)
+	client.inventory.restore_balance(funds)
+	var upgrades := client.world.get_node("ProductionUpgrades")
+	for site in sites:
+		var point := host.interaction.cell_center(site + Vector2i(0, -3))
+		local.global_position = point
+		if not await wait_until(func() -> bool: return builder.global_position == point, 5000):
+			return false
+		var id: int = client.map.structure_placement_at(site)["id"]
+		for count in range(1, 11):
+			upgrades.upgrade(id)
+			if not await wait_until(
+				func() -> bool:
+					return client.map.structure_placement_at(site).get("upgrade_level") == count,
+				5000
+			):
+				printerr("production chains: upgrade did not replicate at ", site, " count ", count)
+				return false
+	return (
+		host.map.structures_for_sync(true) == client.map.structures_for_sync(true)
+		and host.inventory.peer_balance(buyer) == Vector2i(2, 1)
+	)
 
 
 func _chain_phase(peers: Array, sites: Array[Vector2i], elapsed: float) -> bool:
