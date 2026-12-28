@@ -127,10 +127,7 @@ func _move_and_rejoin(
 				returning != actor
 				and _roster_agrees(read, [2, 3])
 				and _positions_agree(read, returning, [0, 2, 3], position)
-				and [0, 2, 3].all(
-					func(index: int) -> bool:
-						return read.call(index).get("homes", {}).get(returning) == home
-				)
+				and _returning_home_agrees(read, returning, home)
 			),
 		STARTUP_MS
 	):
@@ -138,6 +135,13 @@ func _move_and_rejoin(
 			"FAIL dedicated session: rejoin did not restore the moved position under a new peer"
 		)
 		return false
+	return true
+
+
+func _returning_home_agrees(read: Callable, peer: String, home: Array) -> bool:
+	for index in [0, 2, 3]:
+		if read.call(index).get("homes", {}).get(peer) != home:
+			return false
 	return true
 
 
