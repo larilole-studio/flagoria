@@ -44,7 +44,7 @@ ground, or HP tuning changes.
   joiner see after capture.
   `test_building_alert_owner_only` checks alerts only reach the owner.
 - **Display drive.** Run `bin/launch.sh drives/building_health.gd --display`
-  after Doctor. The fixture places a mob-owned wooden tower near spawn.
-  Real mouse input aims and throws each bomb. Expect `tower-full` to show the
+  after Doctor. The fixture places a mob-owned wooden tower with 5 HP near
+  spawn. Real mouse input aims and throws each of the three starter bombs. Expect `tower-full` to show the
   intact tower, `tower-cracked` to show a purple bar and heavy cracks, and
   `tower-destroyed` to show the cleared footprint after the last blast.
