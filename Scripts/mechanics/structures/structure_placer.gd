@@ -207,7 +207,7 @@ func set_upgrade_level(id: int, level: int, hp: int) -> bool:
 	if not BuildingLevels.valid_upgrade(kind, level):
 		return false
 	if DefenseStats.TYPES.has(kind):
-		_art.set_tower_level(id, level)
+		_art.set_tower_level(id, level, _placed[id].get("upgrade_level", 0))
 	elif BuildingLevels.has_forge(kind):
 		_art.set_forge_building_level(id, level)
 	else:

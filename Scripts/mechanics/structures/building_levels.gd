@@ -12,8 +12,6 @@ const CASTLE_TIER_SIZE := 5
 const MAX_PRODUCTION_LEVEL := 15
 const LEVELS_PER_PRODUCTION_TIER := 5
 
-const TOWER_COSTS := [Vector2i(10, 8), Vector2i(20, 16)]
-
 const PROFILES := {
 	"mine":
 	{
@@ -29,7 +27,7 @@ const PROFILES := {
 	},
 	"castle": {"forge": true},
 	"barracks": {"costs": [Vector2i(25, 20)], "forge": true},
-	DefenseStats.WOOD: {"costs": TOWER_COSTS},
+	DefenseStats.WOOD: {},
 }
 
 
@@ -54,6 +52,8 @@ static func valid_upgrade(kind: String, upgrade: int) -> bool:
 		return false
 	if kind == "castle":
 		return upgrade < CASTLE_MAX_LEVEL
+	if kind == DefenseStats.WOOD:
+		return upgrade < DefenseStats.MAX_LEVEL
 	if is_producer(kind):
 		return upgrade < MAX_PRODUCTION_LEVEL
 	return upgrade <= PROFILES[kind]["costs"].size()
@@ -64,6 +64,8 @@ static func price(kind: String, upgrade: int) -> Vector2i:
 		return Vector2i.ZERO
 	if kind == "castle":
 		return Vector2i(40, 30) + (upgrade - 1) * Vector2i(5, 4)
+	if kind == DefenseStats.WOOD:
+		return upgrade * Vector2i(10, 8)
 	if is_producer(kind):
 		return PROFILES[kind]["first_cost"] + Vector2i(20, 10) * (upgrade - 1)
 	return PROFILES[kind]["costs"][upgrade - 1]

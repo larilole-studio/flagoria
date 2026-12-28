@@ -153,12 +153,17 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	inventory.add(Inventory.STONE, 4)
 	correct = upgrades.upgrade(id, 2) and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i.ZERO
-	inventory.add(Inventory.WOOD, 30)
-	inventory.add(Inventory.STONE, 24)
-	correct = not upgrades.upgrade(id, 3) and correct
-	correct = correct and BuildCosts.balance(inventory) == Vector2i(30, 24)
 	correct = correct and health.hp(id) == 101 and health.max_hp(id) == 104
 	correct = correct and guns.firing_range(DefenseStats.WOOD, 2) == 128.0
+	inventory.restore_balance(Vector2i(1020, 816))
+	for upgrade in range(3, 15):
+		correct = upgrades.upgrade(id, upgrade) and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i.ZERO
+	inventory.restore_balance(Vector2i(150, 120))
+	correct = not upgrades.upgrade(id, 15) and correct
+	correct = correct and BuildCosts.balance(inventory) == Vector2i(150, 120)
+	correct = correct and health.hp(id) == 389 and health.max_hp(id) == 392
+	correct = correct and guns.firing_range(DefenseStats.WOOD, 14) == 224.0
 	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)
@@ -171,9 +176,9 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	await process_frame
 	var placement: Dictionary = world.structure_placement_at(anchor)
 	var marker := world.find_child("LevelMarker", true, false) as Label
-	correct = correct and placement.get("upgrade_level") == 2 and placement.get("hp") == 101
-	correct = correct and health.max_hp(placement.get("id", 0)) == 104
-	correct = correct and marker != null and marker.text == "Lv 3"
+	correct = correct and placement.get("upgrade_level") == 14 and placement.get("hp") == 389
+	correct = correct and health.max_hp(placement.get("id", 0)) == 392
+	correct = correct and marker != null and marker.text == "Lv 15"
 	ctx["scene"].queue_free()
 	await process_frame
 	if not correct:

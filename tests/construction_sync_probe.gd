@@ -131,7 +131,7 @@ func _refuse_locked_castle(
 				return (
 					interaction.build.reasons
 					== [
-						"Needs a level 2+ wooden tower within 12 cells of home, Needs 5 living soldiers"
+						"Needs a level 2+ defense tower within 12 cells of home, Needs 5 living soldiers"
 					]
 				),
 			8000

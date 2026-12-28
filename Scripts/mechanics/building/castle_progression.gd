@@ -4,7 +4,7 @@ extends RefCounted
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
 
-const TOWER_REQUIRED := "Needs a level 2+ wooden tower within 12 cells of home"
+const TOWER_REQUIRED := "Needs a level 2+ defense tower within 12 cells of home"
 const SOLDIERS_REQUIRED := "Needs 5 living soldiers"
 
 const _HOME_TOWER_REACH := 12
