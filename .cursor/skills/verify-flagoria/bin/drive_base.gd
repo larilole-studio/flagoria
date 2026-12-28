@@ -138,7 +138,7 @@ func host_from_menu() -> void:
 	await click(NEW_WORLD_BUTTON)
 
 
-func load_world_from_menu(save_path: String) -> bool:
+func _load_world_from_menu(save_path: String) -> bool:
 	if not await wait_until(menu_root_visible, START_TIMEOUT_S):
 		return false
 	await click(WORLDS_BUTTON)
@@ -147,7 +147,7 @@ func load_world_from_menu(save_path: String) -> bool:
 	for index in list.item_count:
 		if list.get_item_metadata(index) == save_name:
 			var row := list.get_item_rect(index)
-			await click_at(to_window(list, row.get_center()))
+			await _click_window_point(to_window(list, row.get_center()))
 			await click(WORLDS_VIEW + "/Body/Actions/Load")
 			return await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S)
 	return false
@@ -252,10 +252,10 @@ func menu_save() -> bool:
 ## A left click at the centre of a Control, given by its path from the scene.
 func click(path: String) -> void:
 	var control: Control = current_scene.get_node(path)
-	await click_at(to_window(control, control.size / 2.0))
+	await _click_window_point(to_window(control, control.size / 2.0))
 
 
-func click_at(at: Vector2) -> void:
+func _click_window_point(at: Vector2) -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = at
 	move.global_position = at
