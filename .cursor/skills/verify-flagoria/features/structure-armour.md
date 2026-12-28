@@ -1,4 +1,4 @@
-# Castle and Barracks armour
+# Castle progression and Barracks armour
 
 Drive: drives/structure_armour.gd
 Source: Scripts/mechanics/structures/building_levels.gd
@@ -8,17 +8,23 @@ Source: Scripts/mechanics/structures/production_upgrades.gd
 Source: Scripts/ui/production_upgrade_popup.gd
 Source: Scripts/ui/soldier_controls.gd
 
-In Interact mode, tap an owned Castle or Barracks within reach and buy level two. The Castle gains
-reinforced battlements and heraldic shields. The Barracks gains a forge and armour
-rack in its courtyard. The structure keeps its existing footprint and exits.
-The upgraded building can forge one shield heart for 5 wood until the player's
-armour is full.
+In Interact mode, tap an owned Castle or Barracks in reach to buy its next
+level. Level two unlocks the forge. It grants one shield heart for 5 wood until
+the player's armour is full. The Barracks gains an armour rack at level two.
 
-- **Displayed fixture.** Compare both level-one buildings on the left with their
-  level-two counterparts on the right in `castle-barracks-levels`. Review the
-  level-two forge and shield heart in `barracks-forge`. The drive buys both upgrades
-  and forges armour through the anchored buttons, checking the buttons fit.
-- **Save.** `test_structure_armour_save` restores the armour art and level on a
-  destroyed starting Castle and a rotated neutral Barracks.
-- **Two peers.** `test_structure_armour_sync` checks the level requirement, host-side debits,
-  the client building replica and armour granted by the host.
+Castles advance to level 15. Each upgrade raises the price and adds 5 maximum
+HP while preserving damage. Levels 1–5 use the Compact Gatehouse. Level 6 adds
+a gold-trimmed three-spire keep with a reinforced base. Level 11 adds the
+Grand Royal Spire citadel with an armoured gate and grand pennant. Each tier
+has blue, red, and neutral art. The footprint and exits stay the same.
+
+- **Displayed fixture.** Compare Castle levels 1, 6, and 11 in `castle-tiers`.
+  The drive stages the castles at levels 1, 5, and 10 and buys the tier changes
+  through the anchored buttons. `citadel-upgrade` shows the next upgrade
+  alongside the forge. `barracks-forge` shows the Barracks shield heart.
+- **Save.** `test_structure_armour_save` restores Castle levels and damage
+  across both tier thresholds and checks all team variants of the two new
+  tiers. It also checks a destroyed starting Castle and a rotated Barracks.
+- **Two peers.** `test_structure_armour_sync` buys all 14 Castle upgrades
+  from the connected peer and checks replicated levels, HP and debits,
+  the level cap, and the Barracks forge.

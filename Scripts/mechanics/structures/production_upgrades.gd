@@ -54,14 +54,17 @@ func host_upgrade(id: int, peer_id: int) -> bool:
 		return false
 	if local and not BuildCosts.charge(_inventory, price):
 		return false
-	if not _map._structures.set_upgrade_level(id, next, _health.hp(id)):
+	var hp := _health.hp(id)
+	if entry["name"] == "castle":
+		hp += BuildingLevels.CASTLE_HP_PER_UPGRADE
+	if not _map._structures.set_upgrade_level(id, next, hp):
 		if local:
 			BuildCosts.credit(_inventory, price)
 		return false
 	if not local:
 		_interaction.issue_charge(peer_id, price)
 	if not multiplayer.get_peers().is_empty():
-		_apply_upgrade.rpc(id, next)
+		_apply_upgrade.rpc(id, next, hp)
 	return true
 
 
@@ -107,5 +110,5 @@ func request_upgrade(id: int) -> void:
 
 
 @rpc("authority", "reliable", "call_remote")
-func _apply_upgrade(id: int, upgrade: int) -> void:
-	_map._structures.set_upgrade_level(id, upgrade, _health.hp(id))
+func _apply_upgrade(id: int, upgrade: int, hp: int) -> void:
+	_map._structures.set_upgrade_level(id, upgrade, hp)
