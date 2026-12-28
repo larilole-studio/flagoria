@@ -23,10 +23,17 @@ func clear() -> void:
 	_by_wall.clear()
 
 
-func register(tier: String, anchor: Vector2i, towers: Array, walls: Array, gate: Variant) -> bool:
+func register(
+	tier: String, anchor: Vector2i, towers: Array, walls: Array, gate: Variant, occupied := false
+) -> bool:
 	var id := WorldSave.cell_key(anchor)
 	var castle := _neutral_castle(anchor, tier)
-	if castle == 0 or _by_piece.has(castle) or tier not in ["early", "abandoned"]:
+	if (
+		castle == 0
+		or _by_piece.has(castle)
+		or tier not in ["early", "abandoned"]
+		or (occupied and tier != "abandoned")
+	):
 		return false
 	if towers.size() > (2 if tier == "abandoned" else 1) or walls.size() > 68:
 		return false
@@ -57,6 +64,7 @@ func register(tier: String, anchor: Vector2i, towers: Array, walls: Array, gate:
 		"towers": tower_ids,
 		"walls": wall_cells,
 		"gate": gate,
+		"occupied": occupied,
 	}
 	_by_piece[castle] = id
 	for member: int in tower_ids:
@@ -70,26 +78,24 @@ func snapshot() -> Array:
 	var rows := []
 	for id: String in _sites:
 		var site: Dictionary = _sites[id]
-		(
-			rows
-			. append(
-				[
-					id,
-					site.tier,
-					WorldSave.cell_key(site.anchor),
-					site.towers.values().map(WorldSave.cell_key),
-					site.walls.keys().map(WorldSave.cell_key),
-					"" if site.gate == null else WorldSave.cell_key(site.gate),
-				]
-			)
-		)
+		var row := [
+			id,
+			site.tier,
+			WorldSave.cell_key(site.anchor),
+			site.towers.values().map(WorldSave.cell_key),
+			site.walls.keys().map(WorldSave.cell_key),
+			"" if site.gate == null else WorldSave.cell_key(site.gate),
+		]
+		if site.occupied:
+			row.append(true)
+		rows.append(row)
 	return rows
 
 
 func restore(rows: Array) -> void:
 	clear()
 	for row in rows.slice(0, 9):
-		if not row is Array or row.size() != 6 or not row[1] is String:
+		if not row is Array or row.size() not in [6, 7] or not row[1] is String:
 			continue
 		var castle: Variant = WorldSave.parse_cell(str(row[2]))
 		if castle == null or row[0] != WorldSave.cell_key(castle):
@@ -99,7 +105,7 @@ func restore(rows: Array) -> void:
 		var gate: Variant = WorldSave.parse_cell(str(row[5]))
 		if towers == null or walls == null or (row[5] != "" and gate == null):
 			continue
-		register(row[1], castle, towers, walls, gate)
+		register(row[1], castle, towers, walls, gate, row.size() == 7 and row[6] == true)
 
 
 func is_pending_castle(id: int) -> bool:
@@ -108,6 +114,34 @@ func is_pending_castle(id: int) -> bool:
 
 func is_pending_satellite(id: int) -> bool:
 	return _by_piece.has(id) and _sites[_by_piece[id]].castle != id
+
+
+func is_occupied(id: int) -> bool:
+	return is_pending_castle(id) and _sites[_by_piece[id]].occupied
+
+
+func occupied_anchors() -> Dictionary[Vector2i, bool]:
+	var anchors: Dictionary[Vector2i, bool] = {}
+	for site: Dictionary in _sites.values():
+		if site.occupied:
+			anchors[site.anchor] = true
+	return anchors
+
+
+func living_defenders(id: int) -> int:
+	if not is_occupied(id):
+		return 0
+	var soldiers := _map.get_node_or_null("../Soldiers") as SoldierRequests
+	if soldiers == null:
+		return 0
+	var count := 0
+	for soldier: Soldier in soldiers.soldiers():
+		if (
+			soldier.ruin_site == _by_piece[id]
+			and soldier.is_owned_alive(StructurePlacer.OWNER_MOBS)
+		):
+			count += 1
+	return count
 
 
 func allows_neutral_gate(cell: Vector2i) -> bool:
@@ -138,6 +172,8 @@ func forget_wall(cell: Vector2i) -> void:
 
 func claim(id: int, owner: int) -> Dictionary:
 	if owner <= 0 or not is_pending_castle(id) or not _map.multiplayer.is_server():
+		return {}
+	if living_defenders(id) > 0:
 		return {}
 	var batch := _claim_batch(_by_piece[id], owner)
 	if batch.is_empty():

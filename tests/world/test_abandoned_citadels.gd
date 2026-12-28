@@ -124,9 +124,9 @@ func _owner(map: TileMap, cell: Vector2i) -> int:
 	return int(map.structure_placement_at(cell).get("owner", -1))
 
 
-func _host(world: WorldSave = null) -> Node:
+func _host(world: WorldSave = null, seed_value := 43) -> Node:
 	var scene := mount_main_scene()
-	var params := Fixture.params() if world == null else world.params
+	var params := Fixture.params(seed_value) if world == null else world.params
 	if scene.setup_server(params, _free_udp_port(), true, world, world == null) == OK:
 		return scene
 	scene.queue_free()
@@ -139,3 +139,70 @@ func _close(scene: Node) -> void:
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	await process_frame
+
+
+func _test_occupied_ruin_save_and_claim() -> int:
+	var scene := _host(null, Fixture.OCCUPIED_SEED)
+	if scene == null:
+		return 1
+	var map: TileMap = scene.get_node("World/worldMap")
+	var site := Fixture.nearest_citadel(map)
+	var guards := Fixture.living_defenders(
+		scene.get_node("World/Soldiers"), site.get("castle", Vector2i.MAX)
+	)
+	if guards.size() != 2:
+		await _close(scene)
+		printerr("FAIL occupied ruin: expected two living defenders")
+		return 1
+	guards[0].take_hit(1, guards[0].hp)
+	var home := guards[1].move_target
+	var saved: Dictionary = scene.save_world("pending_occupied_citadel")
+	await _close(scene)
+	if saved.get("error") != "":
+		printerr("FAIL occupied ruin: could not save the partially cleared garrison")
+		return 1
+	var world: WorldSave = MapSave.load_world(saved.path).get("world")
+	DirAccess.remove_absolute(saved.path)
+	if world == null:
+		return 1
+	scene = _host(world)
+	if scene == null:
+		return 1
+	var failure := _claim_restored_ruin(scene, site, home)
+	await _close(scene)
+	if not failure.is_empty():
+		printerr("FAIL occupied ruin: ", failure)
+	return int(not failure.is_empty())
+
+
+func _claim_restored_ruin(scene: Node, site: Dictionary, home: Vector2) -> String:
+	var map: TileMap = scene.get_node("World/worldMap")
+	var chart: MapChart = scene.get_node("CanvasLayer1/MapChart")
+	var guard := Fixture.living_defenders(scene.get_node("World/Soldiers"), site.castle)
+	if guard.size() != 1 or guard[0].move_target != home or guard[0].order != "guard":
+		return "save did not restore exactly the surviving defender at its post"
+	if not chart.occupied_ruin_markers().has(site.castle):
+		return "restored occupied ruin has no hostile map marker"
+	var castle_gate: Vector2i = site.castle + Vector2i.DOWN
+	add_combat_actor(scene, map.to_global(map.map_to_local(castle_gate)))
+	var capture: TowerCapture = scene.get_node("World/TowerCapture")
+	capture.tick(TowerCapture.CAPTURE_TIME + 1.0)
+	if _owner(map, site.castle) != 0:
+		return "a surviving defender did not block the claim"
+	guard[0].take_hit(1, guard[0].hp)
+	capture.tick(TowerCapture.CAPTURE_TIME + 1.0)
+	var cities: Cities = scene.get_node("World/Cities")
+	cities.rebuild()
+	var tower_id := int(map.structure_placement_at(site.towers[0]).id)
+	if (
+		_owner(map, site.castle) != 1
+		or chart.occupied_ruin_markers().has(site.castle)
+		or chart.castle_markers().get(site.castle) != 1
+		or not site.towers.all(func(cell: Vector2i) -> bool: return _owner(map, cell) == 1)
+		or not site.walls.all(func(cell: Vector2i) -> bool: return map.wall_state(cell).owner == 1)
+		or not map.is_owned_gate(site.gate, 1)
+		or not _encloses(cities, tower_id, castle_gate)
+		or cities.owner_of(tower_id) != 1
+	):
+		return "clearing the garrison did not transfer the castle, gate, walls and courtyard"
+	return ""

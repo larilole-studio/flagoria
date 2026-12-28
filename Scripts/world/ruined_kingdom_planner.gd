@@ -287,6 +287,7 @@ static func _layout(
 		"gate": center + _turn(gate, turns) if abandoned else null,
 		"approach": center + _turn(gate + Vector2i(0, APRON), turns),
 		"castle_flag": castle_flag,
+		"occupied": abandoned and (style & 256) != 0,
 	}
 
 

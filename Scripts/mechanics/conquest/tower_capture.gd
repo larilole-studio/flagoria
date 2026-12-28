@@ -33,6 +33,7 @@ const FLAG_OUTLINE := Color("#2a2238")
 const FLAG_POLE := Color("#b06f3c")
 const MOB_COLOUR := Color("#9c54c4")
 const NEUTRAL_COLOUR := Color("#c4c4cc")
+const GARRISON_WARNING := "Defeat the garrison to claim this ruin"
 
 ## Placement id -> {"side": the side the progress belongs to, "progress": s}.
 ## Only towers with progress above 0 are listed.
@@ -44,6 +45,7 @@ var _foundation_ids: Array[int] = []
 var _breached := {}
 var _flags := Node2D.new()
 var _ruins
+var _blocked_castle := 0
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 @onready var _mobs: Node = get_node_or_null("../Mobs")
 
@@ -110,7 +112,10 @@ func _refresh_colours() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if tick(delta):
+	var changed := tick(delta)
+	var blocked := _local_blocked_castle()
+	if changed or blocked != _blocked_castle:
+		_blocked_castle = blocked
 		queue_redraw()
 
 
@@ -138,6 +143,9 @@ func tick(delta: float) -> bool:
 				continue
 			allow_mobs = home or owner != StructurePlacer.OWNER_NEUTRAL
 		var sides := sides_near(_centre(_towers[id][0]), players, allow_mobs)
+		if not sides.is_empty() and _ruins.living_defenders(id) > 0:
+			changed = progress.erase(id) or changed
+			continue
 		changed = _step(placer, id, owner, sides, delta) or changed
 	for id in progress.keys():
 		if not _towers.has(id):
@@ -180,6 +188,7 @@ func receive_ruin_membership(rows: Array) -> void:
 		return
 	_ruins.restore(rows)
 	progress.clear()
+	_refresh_colours()
 	_map.player_spawned = true
 
 
@@ -321,9 +330,31 @@ func _centre(cell: Vector2i) -> Vector2:
 	return _map.to_global(_map.map_to_local(cell))
 
 
+func _local_blocked_castle() -> int:
+	if _ruins == null:
+		return 0
+	var player := get_parent().get_node_or_null(str(multiplayer.get_unique_id())) as Node2D
+	if player == null or not Mob.is_alive(player):
+		return 0
+	for id in _castle_ids:
+		if (
+			player.global_position.distance_to(_centre(_towers[id][0])) <= CAPTURE_RADIUS
+			and _ruins.living_defenders(id) > 0
+		):
+			return id
+	return 0
+
+
 func _draw() -> void:
 	if _map == null:
 		return
+	if _towers.has(_blocked_castle):
+		var at := to_local(_centre(_towers[_blocked_castle][0])) + Vector2(0, 27)
+		var font := ThemeDB.fallback_font
+		var width := font.get_string_size(GARRISON_WARNING, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		at.x -= width * 0.5
+		draw_rect(Rect2(at + Vector2(-4, -11), Vector2(width + 8, 15)), BAR_BACK)
+		draw_string(font, at, GARRISON_WARNING, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 	for id: int in progress:
 		if not _towers.has(id):
 			continue
@@ -346,6 +377,11 @@ func _side_colour(side: int) -> Color:
 
 func _draw_flags() -> void:
 	for id: int in _towers:
+		if _ruins.is_occupied(id):
+			var cell: Vector2i = _towers[id][0]
+			if _map.is_drawn(cell):
+				_draw_garrison_flag(to_local(_centre(cell)) + Vector2(12, -16))
+			continue
 		if id in _castle_ids and not _breached.has(id):
 			continue
 		var owner: int = _map._structures.owner_of(id)
@@ -368,6 +404,14 @@ func _draw_flags() -> void:
 				continue
 			if owner > 0:
 				_draw_cloth(at + Vector2(0, -6), owner)
+
+
+func _draw_garrison_flag(at: Vector2) -> void:
+	_flags.draw_rect(Rect2(at - Vector2(1, 1), Vector2(15, 13)), FLAG_OUTLINE)
+	_flags.draw_rect(Rect2(at, Vector2(13, 11)), MOB_COLOUR)
+	_flags.draw_line(at + Vector2(4, 3), at + Vector2(8, 7), Color.WHITE)
+	_flags.draw_line(at + Vector2(8, 3), at + Vector2(4, 7), Color.WHITE)
+	_flags.draw_line(at + Vector2(0, 11), at + Vector2(0, 16), FLAG_POLE)
 
 
 func _draw_dropped_flag(at: Vector2, owner: int) -> void:

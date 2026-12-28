@@ -78,6 +78,8 @@ func _claim_round(citadel: bool, foundation := false) -> int:
 			group_differs = group_differs or not _matches_group(state, peer)
 		if (
 			not host.get("contested", false)
+			or not host.get("garrison_blocked", false)
+			or not client.get("saw_garrison", false)
 			or late.get("owner") != peer
 			or late.get("marker_owner") != peer
 			or not late.get("errors", []).is_empty()
@@ -97,6 +99,8 @@ func _matches_group(state: Dictionary, peer: int) -> bool:
 		and int(group[2]) == 27
 		and group[3] == true
 		and not state.get("pending", true)
+		and not state.get("occupied", true)
+		and state.get("defenders", -1) == 0
 	)
 
 
