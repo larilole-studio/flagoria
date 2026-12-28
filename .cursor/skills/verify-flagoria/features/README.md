@@ -147,6 +147,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Main menu](./main-menu.md)
 - [Client settings](./settings-client.md)
 - [Main menu navigation](./menu-worlds-root.md)
+- [Self-Host](./self-host.md)
 - [Saved servers](./saved-servers.md)
 - [Saved worlds](./saved-worlds.md)
 - [In-game menu and quit prompt](./ingame-menu.md)
