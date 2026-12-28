@@ -458,44 +458,57 @@ vertical_alignment = 1
 [node name="WorldsButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
 layout_mode = 1
 anchor_left = 0.5
-anchor_top = 0.5
+anchor_top = 0.56
 anchor_right = 0.5
-anchor_bottom = 0.5
+anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = -26.0
+offset_top = -60.0
 offset_right = 82.0
-offset_bottom = 4.0
+offset_bottom = -30.0
 focus_neighbor_bottom = NodePath("../MultiplayerButton")
 theme_type_variation = &"StartPrimary"
-text = "Worlds"
+text = "Singleplayer"
 
 [node name="MultiplayerButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
 layout_mode = 1
 anchor_left = 0.5
-anchor_top = 0.5
+anchor_top = 0.56
 anchor_right = 0.5
-anchor_bottom = 0.5
+anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = 10.0
-offset_right = 18.0
-offset_bottom = 34.0
+offset_top = -24.0
+offset_right = 82.0
 focus_neighbor_top = NodePath("../WorldsButton")
-focus_neighbor_right = NodePath("../SettingsButton")
+focus_neighbor_bottom = NodePath("../SelfHostButton")
 theme_type_variation = &"StartSecondary"
-text = "Multiplayer"
+text = "Join Server"
+
+[node name="SelfHostButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.56
+anchor_right = 0.5
+anchor_bottom = 0.56
+offset_left = -82.0
+offset_top = 6.0
+offset_right = 82.0
+offset_bottom = 30.0
+focus_neighbor_top = NodePath("../MultiplayerButton")
+focus_neighbor_bottom = NodePath("../SettingsButton")
+theme_type_variation = &"StartSecondary"
+text = "Self-Host"
 
 [node name="SettingsButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
 layout_mode = 1
 anchor_left = 0.5
-anchor_top = 0.5
+anchor_top = 0.56
 anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = 24.0
-offset_top = 10.0
-offset_right = 90.0
-offset_bottom = 34.0
-focus_neighbor_top = NodePath("../WorldsButton")
-focus_neighbor_left = NodePath("../MultiplayerButton")
+anchor_bottom = 0.56
+offset_left = -82.0
+offset_top = 36.0
+offset_right = 82.0
+offset_bottom = 60.0
+focus_neighbor_top = NodePath("../SelfHostButton")
 theme_type_variation = &"StartSecondary"
 text = "Settings"
 
@@ -718,6 +731,7 @@ layer = 10
 [node name="AndroidUpdatePrompt" parent="." instance=ExtResource("10_update_prompt")]
 
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed"]
+[connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/SelfHostButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed" binds=[NodePath("SelfHostButton")]]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/JoinButton" to="CanvasLayer2/MainMenu" method="_on_join_button_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/SettingsButton" to="CanvasLayer2/MainMenu" method="_on_settings_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/BackButton" to="CanvasLayer2/MainMenu" method="_on_settings_back_pressed"]

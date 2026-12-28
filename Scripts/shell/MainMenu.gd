@@ -17,6 +17,7 @@ var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
 var _page := Page.ROOT
 var _worlds := MenuWorlds.new(self)
+var _worlds_opener := ^"WorldsButton"
 var _join_appearance := AppearancePicker.new(2)
 
 @onready var address_entry: LineEdit = %AddressEntry
@@ -119,14 +120,15 @@ func _on_join_button_pressed():
 	MenuJoinFlow._on_join_button_pressed(self)
 
 
-func _on_worlds_pressed() -> void:
+func _on_worlds_pressed(opener: NodePath = ^"WorldsButton") -> void:
+	_worlds_opener = opener
 	_worlds._on_worlds_pressed()
 
 
 func _on_worlds_back_pressed() -> void:
 	_worlds._on_worlds_back_pressed()
 	_show_page(Page.ROOT)
-	start_controls.get_node("WorldsButton").grab_focus()
+	start_controls.get_node(_worlds_opener).grab_focus()
 
 
 func show_worlds() -> void:
