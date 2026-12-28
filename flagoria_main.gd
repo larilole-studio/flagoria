@@ -160,15 +160,20 @@ func setup_server(
 	saved_world: WorldSave = null,
 	fresh_world := false
 ) -> Error:
-	# Check pending input before restoration consumes it.
 	fresh_world = fresh_world and saved_world == null and not MapGen.has_loaded_world()
 	world_params = params.duplicate_params()
 	world_params.ensure_seeds()
 	get_node("/root/MapGen").params = world_params.duplicate_params()
 	_apply_params_to_world(world_params)
 	_restore_loaded_world(saved_world)
+	$PlayerSessions.has_local_host = with_castle
 	WorldOpening.prepare(
-		$World/worldMap, world_params, with_castle, not _saved_player_ready, fresh_world
+		$World/worldMap,
+		world_params,
+		with_castle,
+		not _saved_player_ready,
+		fresh_world,
+		$PlayerSessions.island_homes
 	)
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
@@ -195,12 +200,6 @@ func spawn_mobs() -> int:
 
 
 func _restore_loaded_world(loaded: WorldSave = null) -> int:
-	## After the params are applied and before any chunk is drawn or any
-	## player spawns: put back the cuts, the plank bridges (#226) and the
-	## structures and walls (#42) of the save MapGen.load_map_inputs read,
-	## when this host is starting that world. The player section is kept
-	## for the host body (add_player). Returns how many cuts, bridge cells,
-	## placements and walls came back.
 	if loaded == null:
 		loaded = MapGen.take_loaded_world(world_params)
 	else:
@@ -236,6 +235,9 @@ func _land_spawn_position(for_player: Node = null) -> Vector2:
 	var cell: Vector2i = world.resolve_player_spawn()
 	var at: Vector2 = world.map_to_local(cell)
 	if for_player != null:
+		var home: Variant = $PlayerSessions.home_spawn(int(str(for_player.name)))
+		if home is Vector2i:
+			cell = home
 		at = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
 	return at if WorldCellQueries.position_on_land(world, $World.to_global(at)) else Vector2.INF
 
@@ -299,22 +301,11 @@ func _on_world_child_entered(node: Node) -> void:
 
 
 func _sync_map_params_to_peer(peer_id: int) -> void:
-	## Send the full parameter dictionary (not just seeds) so both players
-	## share one map, with the spot add_player picked for the peer's player
-	## and the host's tree and bush cuts in the world save format
-	## (TreeCuts.to_changes), so a joining peer draws the same stumps. Later
-	## cuts reach it through Interaction.apply_cut, sent after this on the
-	## same reliable channel, and regrowth through
-	## Interaction.apply_regrow_cells (#298).
-	## The placed structures go too (StructurePlacer.to_sync), so the peer's
-	## castles match the host's from its first frame, including the castle
-	## add_player just placed for this peer (#278).
-	## Placed plank bridges go too (BridgeBuilder.to_sync, #297).
-	## Free-form walls, cities and on-demand buildings follow (#498, #26).
-	## Tree cuts are batched across the map params and receive_join_cuts (#354).
 	if world_params == null:
 		return
 	var player = get_node_or_null("World/" + str(peer_id))
+	if player == null and not $PlayerSessions.island_homes.is_empty():
+		return
 	var spot: Vector2 = player.position if player else Vector2.INF
 	var world = get_node("World/worldMap")
 	var parts := WorldSave.split_changes(world.object_changes(), JOIN_CUTS_PER_MESSAGE)
@@ -413,6 +404,11 @@ func add_player(peer_id):
 		# set so a joiner's plan matches, before any death or other player.
 		if opening:
 			mobs.spawn_for_world(world, origin, world_params.altitude_seed, rate, false)
+	if (
+		not $PlayerSessions.island_homes.is_empty()
+		and $PlayerSessions.home_spawn(int(peer_id)) == null
+	):
+		return
 	var player = Player.instantiate()
 	player.name = str(peer_id)
 	var pose: Vector2 = $PlayerSessions.initial_position(

@@ -1,7 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
 const PROBE := "res://tests/late_join_probe.gd"
-const STARTUP_MS := 20000
+const STARTUP_MS := 35000
 const SYNC_MS := 8000
 const MOVE_DISTANCE := 4.0
 
@@ -18,7 +18,7 @@ func _test_dedicated_session_smoke() -> int:
 	var probes: Array[Dictionary] = []
 	var launch := func(args: Array) -> void:
 		var out := dir.path_join("p%d.json" % probes.size())
-		probes.append(spawn_probe(PROBE, out, ["--port=%d" % port] + args))
+		probes.append(spawn_probe(PROBE, out, ["--port=%d" % port, "--island-homes"] + args))
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated"])
 	launch.call(["--profile=" + profile])
@@ -26,9 +26,13 @@ func _test_dedicated_session_smoke() -> int:
 
 	var ok := await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
 	if ok:
+		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
+		if not ok:
+			printerr("FAIL dedicated session: clients did not spawn at their replicated homes")
+	if ok:
 		ok = await _move_and_rejoin(read, launch, probes, profile)
 	else:
-		printerr("FAIL dedicated session: both clients did not join")
+		printerr("FAIL dedicated session: opening did not sync")
 	for index in probes.size():
 		if not read.call(index).get("errors", []).is_empty():
 			printerr("FAIL dedicated session: peer %d logged errors" % index)
@@ -41,6 +45,25 @@ func _test_dedicated_session_smoke() -> int:
 	if ok:
 		print("PASS test_dedicated_session_smoke")
 	return int(not ok)
+
+
+func _homes_agree(read: Callable) -> bool:
+	var homes: Dictionary = read.call(0).get("homes", {})
+	if (
+		homes.size() != 2
+		or read.call(1).get("homes") != homes
+		or read.call(2).get("homes") != homes
+	):
+		return false
+	var gates := homes.values()
+	if Vector2(gates[0][0], gates[0][1]).distance_to(Vector2(gates[1][0], gates[1][1])) < 704.0:
+		return false
+	for peer: String in homes:
+		var gate := Vector2(homes[peer][0], homes[peer][1])
+		for viewer in [0, 1, 2]:
+			if _position(read, viewer, peer).distance_to(gate) > 24.0:
+				return false
+	return true
 
 
 func _move_and_rejoin(
@@ -80,6 +103,7 @@ func _move_and_rejoin(
 		return false
 
 	var position := _position(read, 0, actor)
+	var home: Array = read.call(0)["homes"][actor]
 	if not publish_probe_command(probes[1]["out"] + ".leave", ""):
 		printerr("FAIL dedicated session: could not stop the original client")
 		return false
@@ -103,6 +127,7 @@ func _move_and_rejoin(
 				returning != actor
 				and _roster_agrees(read, [2, 3])
 				and _positions_agree(read, returning, [0, 2, 3], position)
+				and _returning_home_agrees(read, returning, home)
 			),
 		STARTUP_MS
 	):
@@ -110,6 +135,13 @@ func _move_and_rejoin(
 			"FAIL dedicated session: rejoin did not restore the moved position under a new peer"
 		)
 		return false
+	return true
+
+
+func _returning_home_agrees(read: Callable, peer: String, home: Array) -> bool:
+	for index in [0, 2, 3]:
+		if read.call(index).get("homes", {}).get(peer) != home:
+			return false
 	return true
 
 

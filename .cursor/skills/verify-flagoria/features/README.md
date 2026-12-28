@@ -32,6 +32,7 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Android test build update prompt](./android-update-prompt.md) — offer a newer APK at startup, with offline landscape and portrait evidence.
 - [Map characterization](./map-characterization.md)
 - [Map Settings panel](./map-settings-panel.md)
+- [Multiplayer island homes](./multiplayer-island-homes.md)
 - [Two-player Host/Join](./two-player-host-join.md)
 - [Player appearance picker](./appearance-picker.md)
 - [Player names](./player-names.md) — per-world host names and multiplayer usernames in Scores.
@@ -100,13 +101,14 @@ Maintained recipes for proving user-facing and CI-facing behavior. Read this ind
 - [Build castle](./build-castle.md) — home defense, soldiers, and expansion.
 - [Demolish construction](./demolish-construction.md)
 - [Build barracks](./build-barracks.md)
-- [Castle and Barracks armour](./structure-armour.md)
+- [Castle progression and Barracks armour](./structure-armour.md)
 - [Place a mine](./place-mine.md)
 - [Place a sawmill](./place-sawmill.md)
 - [Production building cap](./producer-cap.md)
 - [Produce wood at placed sawmills](./sawmill-production.md)
 - [Sawmill animation and sound](./sawmill-animation.md)
 - [Produce stone at placed mines](./mine-production.md)
+- [Sawmill and Stone Mine Wheelhouses](./producer-wheelhouses.md) — progress both producers through 15 levels (#1282).
 - [Mine cart animation](./mine-cart.md)
 - [Train soldier](./train-soldier.md)
 - [Barracks Armour Upgrade](./barracks-armour.md) — a stone-funded upgrade for existing and future recruits.

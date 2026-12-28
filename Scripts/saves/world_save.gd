@@ -36,6 +36,7 @@ var owner_appearances: Dictionary[int, Dictionary] = {}
 ## Host-owned position and resources keyed by username. Unnamed clients and
 ## older saves use the client public key fingerprint as the key.
 var client_progress: Dictionary = {}
+var island_homes: Array[Vector2i] = []
 var admin_profiles: Array[String] = []
 ## Game version string of the build that last wrote the file. Empty when the
 ## file was migrated from an older version and has not been saved again.
@@ -75,6 +76,8 @@ func world_to_dict() -> Dictionary:
 		out["owner_appearances"] = owner_appearances
 	if not client_progress.is_empty():
 		out["client_progress"] = client_progress
+	if not island_homes.is_empty():
+		out["island_homes"] = island_homes.map(cell_key)
 	if not admin_profiles.is_empty():
 		out["admin_profiles"] = admin_profiles
 	if not soldier_training.is_empty():
@@ -117,6 +120,15 @@ func world_from_dict(data: Dictionary) -> String:
 				owner_appearances[owner] = choice
 	var progress: Variant = data.get("client_progress", {})
 	client_progress = progress.duplicate(true) if progress is Dictionary else {}
+	island_homes.clear()
+	var homes: Variant = data.get("island_homes")
+	if homes is Array and homes.size() <= 8:
+		for key: Variant in homes:
+			var cell: Variant = parse_cell(key) if key is String else null
+			if cell == null or cell in island_homes:
+				island_homes.clear()
+				break
+			island_homes.append(cell)
 	admin_profiles.clear()
 	var admins: Variant = data.get("admin_profiles")
 	if admins is Array:

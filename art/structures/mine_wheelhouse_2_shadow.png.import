@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3xdqutc6lib1"
-path="res://.godot/imported/castle_armour_neutral.png-b9ea7a6b386bf556b02c388b2c79ac95.ctex"
+uid="uid://dcl0fefgg8clo"
+path="res://.godot/imported/mine_wheelhouse_2_shadow.png-76eeddaed3db916ee32f0a0cfd313ff2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/structures/castle_armour_neutral.png"
-dest_files=["res://.godot/imported/castle_armour_neutral.png-b9ea7a6b386bf556b02c388b2c79ac95.ctex"]
+source_file="res://art/structures/mine_wheelhouse_2_shadow.png"
+dest_files=["res://.godot/imported/mine_wheelhouse_2_shadow.png-76eeddaed3db916ee32f0a0cfd313ff2.ctex"]
 
 [params]
 

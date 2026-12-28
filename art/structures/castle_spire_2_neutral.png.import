@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dimlhnctd44w2"
-path="res://.godot/imported/castle_armour_blue_shadow.png-d71eb56f26cba88abfac1890b58a8a7b.ctex"
+uid="uid://nyhaur8rhv3c"
+path="res://.godot/imported/castle_spire_2_neutral.png-9272cd028d91f67a7321a3f2fbd4d0e9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/structures/castle_armour_blue_shadow.png"
-dest_files=["res://.godot/imported/castle_armour_blue_shadow.png-d71eb56f26cba88abfac1890b58a8a7b.ctex"]
+source_file="res://art/structures/castle_spire_2_neutral.png"
+dest_files=["res://.godot/imported/castle_spire_2_neutral.png-9272cd028d91f67a7321a3f2fbd4d0e9.ctex"]
 
 [params]
 

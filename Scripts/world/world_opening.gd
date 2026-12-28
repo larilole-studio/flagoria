@@ -1,28 +1,47 @@
 extends RefCounted
 ## Prepare opening placements before the host accepts peers or spawns NPCs.
 
+const OwnedState = preload("res://Scripts/net/owned_state.gd")
+const IslandSpawnPlanner = preload("res://Scripts/world/island_spawn_planner.gd")
 const StarterSupply = preload("res://Scripts/world/starter_supply.gd")
 const RuinedKingdomPlanner = preload("res://Scripts/world/ruined_kingdom_planner.gd")
 const RuinedSites = preload("res://Scripts/world/ruined_sites.gd")
 
 
 static func prepare(
-	map, params: MapGenParams, with_castle: bool, reserve_supplies: bool, fresh_world: bool
+	map,
+	params: MapGenParams,
+	with_castle: bool,
+	reserve_supplies: bool,
+	fresh_world: bool,
+	homes: Array[Vector2i]
 ) -> void:
 	# Capture the shared reservation before a home can move the spawn to its gate.
 	var shared_origin: Vector2i = map.resolve_player_spawn() if fresh_world else Vector2i.ZERO
-	if with_castle and not StructureSaves.adopt_start_castle(map, 1):
+	if reserve_supplies and params.starting_players > 1:
+		var plan := IslandSpawnPlanner.new(map, params.altitude_seed).plan(
+			clampi(params.starting_players, 2, 8)
+		)
+		for anchor in plan:
+			var owner := OwnedState.FIRST_DORMANT_OWNER + homes.size()
+			if homes.is_empty() and with_castle:
+				owner = 1
+			if StartCastle.place_planned(map, anchor, owner):
+				homes.append(anchor)
+	if not homes.is_empty():
+		map.set_castle_spawn(homes[0] + StartCastle.GATE_FRONT)
+	elif with_castle and not StructureSaves.adopt_start_castle(map, 1):
 		map.place_start_castle(1)
 	if reserve_supplies:
 		StarterSupply.populate(map, params)
 	if fresh_world:
-		_place_ruins(map, params, shared_origin, with_castle)
+		_place_ruins(map, params, shared_origin, with_castle, homes)
 
 
 static func _place_ruins(
-	map, params: MapGenParams, shared_origin: Vector2i, with_castle: bool
+	map, params: MapGenParams, shared_origin: Vector2i, with_castle: bool, homes: Array[Vector2i]
 ) -> void:
-	var opening_cells: Array[Vector2i] = []
+	var opening_cells: Array[Vector2i] = homes.duplicate()
 	if with_castle:
 		opening_cells.assign([map.resolve_player_spawn(), StartCastle.home_anchor(map, 1)])
 	var plan := RuinedKingdomPlanner.plan(

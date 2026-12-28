@@ -60,7 +60,7 @@ func run() -> void:
 				[
 					[Vector2i(25, 15), "25 + 15", "16/min +8/min"],
 					[Vector2i(45, 25), "45 + 25", "24/min +8/min"],
-					[Vector2i(65, 35), "65 + 35", "32/min"],
+					[Vector2i(65, 35), "65 + 35", "32/min +8/min"],
 				]
 			)
 		)

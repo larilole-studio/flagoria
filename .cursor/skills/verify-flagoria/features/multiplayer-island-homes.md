@@ -1,0 +1,18 @@
+# Multiplayer island homes
+
+Drive: drives/map_settings_random.gd
+Source: Scripts/world/island_spawn_planner.gd
+Source: Scripts/world/start_castle.gd
+Source: Scripts/world/world_opening.gd
+Source: Scripts/net/player_sessions.gd
+
+In **Worlds → Map Settings → Advanced → Game**, choose **Starting players** from 2 through 8 before hosting. The count includes the listen host. A fresh dedicated server reserves two homes by default. Pass `--players=N` to choose another count. The one-player setting uses the shared opening.
+
+The server reserves castles and their gate fronts before placing ruins. Each player starts and respawns near their home gate. Returning players keep their saved position and slot. Small islands can share homes with at least 16 tiles between anchors. The planner uses distinct components and a 44–540 tile band for the nearby cluster.
+
+- `-- test_island_spawn_matrix` checks repeated plans for seeds 11, 42, and 99 with 2, 4, 6, and 8 slots, including distinct components, distances, clear gate fronts, and land footprints.
+- `-- test_island_spawn_small_world` checks deterministic coastal fallback spacing.
+- `-- test_island_spawn_reload` checks that the saved slot order and castle placements survive reloading.
+- `-- test_dedicated_session_smoke` checks that two real clients and the server agree on the homes, movement, and rejoin position.
+
+The drive sets two starting players through Map Settings, shows the chosen value, and verifies that the new world begins with two homes.

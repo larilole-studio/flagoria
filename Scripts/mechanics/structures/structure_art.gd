@@ -5,15 +5,15 @@ const AttachmentLayout := preload(
 	"res://Scripts/mechanics/structures/structure_attachment_layout.gd"
 )
 
-const CASTLE_BLUE := "res://art/structures/castle_a_blue.png"
-const CASTLE_RED := "res://art/structures/castle_a_red.png"
-const CASTLE_NEUTRAL := "res://art/structures/castle_a_neutral.png"
+const CASTLE_ART := ["castle_a", "castle_spire_2", "castle_spire_3"]
 const FOUNDATION := preload("res://art/structures/castle_foundation.png")
 const CASTLE_ELEVATION := Vector2(0, 48)
 const CASTLE_SIZE := Vector2i(7, 5)
 const CASTLE_OFFSETS: Array[Vector2] = [
 	Vector2.ZERO, Vector2(0, 112), Vector2(112, 80), Vector2(80, 0)
 ]
+
+const WheelhouseArt := preload("res://Scripts/mechanics/structures/wheelhouse_art.gd")
 
 const PRODUCTION_SIZE := Vector2i(3, 2)
 # The mine's northeast plot cell has no backing tile. Its north and east
@@ -53,7 +53,7 @@ var _production: Dictionary[int, Dictionary] = {}
 var _attachments: Dictionary[int, Node2D] = {}
 var _wall_joins: Dictionary[int, Array] = {}
 var _presentations: Dictionary[int, Array] = {}
-var _armour_levels: Dictionary[int, int] = {}
+var _forge_building_levels: Dictionary[int, int] = {}
 
 
 func _init(map: TileMap) -> void:
@@ -127,8 +127,8 @@ func set_tower_level(id: int, level: int) -> void:
 		set_level_marker(sprite, level, Vector2(32, 2))
 
 
-func set_armour_level(id: int, level: int) -> void:
-	_armour_levels[id] = level
+func set_forge_building_level(id: int, level: int) -> void:
+	_forge_building_levels[id] = level
 	var placement := _presentations[id]
 	_apply_appearance(id, placement[0], placement[1], placement[2])
 
@@ -141,23 +141,39 @@ func set_level_marker(sprite: Node2D, level: int, offset := Vector2(-10, -22)) -
 		label = Label.new()
 		label.name = "LevelMarker"
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.position = offset
 		label.rotation = -sprite.rotation
 		label.z_index = 2
 		label.add_theme_font_size_override("font_size", 10)
 		label.add_theme_constant_override("outline_size", 3)
 		sprite.add_child(label)
+	label.position = offset
 	label.modulate = sprite.self_modulate
 	label.text = "Lv %d" % (level + 1)
 
 
 func attach_production(id: int, kind: String, owner: int, sprite: AnimatedSprite2D) -> void:
-	set_level_marker(sprite, 0)
 	var source := MineCart.SHEET if kind == "mine" else SawmillAnim.SHEET
+	WheelhouseArt.remember_base(source.resource_path, sprite.sprite_frames)
+	set_level_marker(sprite, 0)
+	_place_production_shadow(id, sprite, source.resource_path)
+	update_owner(id, owner, kind, sprite)
+
+
+func set_production_level(
+	id: int, kind: String, sprite: AnimatedSprite2D, level: int, previous: int
+) -> void:
+	var tier := BuildingLevels.production_tier(level)
+	set_level_marker(sprite, level, Vector2(-10, -22 - 7 * (tier - 1)))
+	if tier == BuildingLevels.production_tier(previous):
+		return
+	var path := WheelhouseArt.apply_tier(kind, sprite, tier)
+	_place_production_shadow(id, sprite, path)
+
+
+func _place_production_shadow(id: int, sprite: AnimatedSprite2D, path: String) -> void:
 	var shadows := GroundShadows.for_map(_map)
 	if shadows != null:
-		shadows.place_sprite(id, sprite, source.resource_path, sprite.offset)
-	update_owner(id, owner, kind, sprite)
+		shadows.place_sprite(id, sprite, path, sprite.offset)
 
 
 func update_owner(id: int, owner: int, kind: String, production: AnimatedSprite2D = null) -> void:
@@ -179,7 +195,11 @@ func _refresh_appearances() -> void:
 func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSprite2D) -> void:
 	var appearance := PlayerAppearance.for_node(_map, owner)
 	if production != null:
-		var mount := production.offset + (MINE_BADGE if kind == "mine" else MILL_BADGE)
+		var mount := (
+			MINE_BADGE - MineCart.FOOTPRINT_CENTER
+			if kind == "mine"
+			else MILL_BADGE - SawmillAnim.FOOTPRINT_CENTER
+		)
 		OwnerCloth.update_badge(kind, appearance, production, mount)
 		return
 	var sprite := _sprites[id]
@@ -188,11 +208,12 @@ func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSp
 	var color: String = appearance.get("color", "")
 	var art_owner := owner if owner <= 0 else (2 if color == "red" else 1)
 	var texture: Texture2D
-	if BuildingLevels.can_forge(kind, _armour_levels.get(id, 0)):
+	var upgrade: int = _forge_building_levels.get(id, 0)
+	if kind == "castle":
+		texture = castle_texture(art_owner, upgrade)
+	elif kind == "barracks" and BuildingLevels.can_forge(kind, upgrade):
 		var team := "neutral" if art_owner <= 0 else ("blue" if art_owner == 1 else "red")
-		texture = load("res://art/structures/%s_armour_%s.png" % [kind, team]) as Texture2D
-	elif kind == "castle":
-		texture = castle_texture(art_owner)
+		texture = load("res://art/structures/barracks_armour_%s.png" % team) as Texture2D
 	elif DefenseStats.TYPES.has(kind):
 		texture = tower_texture(art_owner)
 	sprite.material = OwnerCloth.material_for(color)
@@ -204,9 +225,10 @@ func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSp
 		shadows.place_sprite(id, sprite, texture.resource_path)
 
 
-static func castle_texture(owner: int) -> Texture2D:
-	var path := CASTLE_NEUTRAL if owner <= 0 else (CASTLE_BLUE if owner == 1 else CASTLE_RED)
-	return load(path) as Texture2D
+static func castle_texture(owner: int, upgrade := 0) -> Texture2D:
+	var tier := BuildingLevels.castle_tier(upgrade)
+	var team := "neutral" if owner <= 0 else ("blue" if owner == 1 else "red")
+	return load("res://art/structures/%s_%s.png" % [CASTLE_ART[tier - 1], team]) as Texture2D
 
 
 static func castle_position(map: TileMap, top_left: Vector2i, turns: int = 0) -> Vector2:
@@ -449,7 +471,7 @@ func erase(id: int) -> void:
 	_erase_attachment(id)
 	_wall_joins.erase(id)
 	_presentations.erase(id)
-	_armour_levels.erase(id)
+	_forge_building_levels.erase(id)
 	_production.erase(id)
 	_tower_origins.erase(id)
 	_castles.erase(id)

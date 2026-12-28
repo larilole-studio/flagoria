@@ -83,15 +83,15 @@ func _check_level_round_trip(scene: Node, world: TileMap, inventory: Inventory) 
 	WorldChunks.refresh(world, 30.0)
 	if inventory.count_of(Inventory.STONE) != 24:
 		return false
-	if world.replace_structures([["mine", 1, SITE, 0, 1, false, 100, 2]]) != 1:
+	if world.replace_structures([["mine", 1, SITE, 0, 1, false, 100, 14]]) != 1:
 		return false
-	if not _reload(scene, world) or world.structure_placement_at(SITE).get("upgrade_level") != 2:
+	if not _reload(scene, world) or world.structure_placement_at(SITE).get("upgrade_level") != 14:
 		return false
 	WorldChunks.refresh(world, 30.0)
 	return (
-		inventory.count_of(Inventory.STONE) == 36
+		inventory.count_of(Inventory.STONE) == 84
 		and world.replace_structures(world.structures_for_sync(true)) == 1
-		and world.structure_placement_at(SITE).get("upgrade_level") == 2
+		and world.structure_placement_at(SITE).get("upgrade_level") == 14
 	)
 
 
