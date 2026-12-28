@@ -5,6 +5,7 @@ extends "res://.cursor/skills/verify-flagoria/drives/command_soldiers.gd"
 const ORDERS_BUTTON := "CanvasLayer1/SoldierOrderButton"
 const STRIP := ORDERS_BUTTON + "/Strip/Rows"
 const ORDER_ACTIONS := STRIP + "/Actions/"
+const FormationArt := preload("res://Scripts/mechanics/npcs/soldier_art.gd")
 const PROBE := "res://tests/soldier_sync_probe.gd"
 
 var _squad: Array[Soldier] = []
@@ -169,7 +170,7 @@ func _fixture(stage: String, map: TileMap, cells: Array[Vector2i]) -> bool:
 func _scoped_defend(map: TileMap, layout: Array[Vector2i]) -> bool:
 	step("select one formation and defend with only that formation")
 	var kept_at := _squad[1].position
-	await tap_cell(layout[0])
+	await _tap_formation(_squad[0])
 	var scope := current_scene.get_node(STRIP + "/ScopeRow/Scope") as Label
 	if not scope.is_visible_in_tree() or scope.text != "Squad 1 · 1":
 		printerr("scoped orders: map tap did not select the first formation")
@@ -241,8 +242,7 @@ func _attack(requests: SoldierRequests, map: TileMap, field: Vector2i) -> bool:
 
 func _stale_scope(requests: SoldierRequests, map: TileMap, field: Vector2i) -> bool:
 	step("remove a selected recipient while Defend is armed")
-	var at := map.local_to_map(map.to_local(_squad[0].global_position))
-	await tap_cell(at)
+	await _tap_formation(_squad[0])
 	await click(ORDER_ACTIONS + "Defend")
 	var mode := current_scene.get_node(SoldierMoveMode.NODE_NAME) as SoldierMoveMode
 	if not mode.active or not _fixture("remove", map, []):
@@ -251,6 +251,18 @@ func _stale_scope(requests: SoldierRequests, map: TileMap, field: Vector2i) -> b
 		return false
 	await tap_cell(field)
 	return not mode.active and _reply == [true, false, true] and _squad[1].order == "follow"
+
+
+func _tap_formation(unit: Soldier) -> void:
+	# A foot-cell tap can also hit the soldier in the row below.
+	var at := to_window(unit, FormationArt.body_rect(unit.member_count()).get_center())
+	for pressed in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = at
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
+		await process_frame
 
 
 func drag_touch(from: Vector2, to: Vector2) -> void:
