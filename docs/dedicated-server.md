@@ -122,7 +122,7 @@ A port outside 1 to 65535, a port that cannot be bound, or an invalid file selec
 The server runs until it is stopped. `kill -TERM <pid>` closes ENet, prints one line `Dedicated server stopped.`, and exits 0. A joined client returns to the main menu. The dedicated path does not call UPnP. A laptop LAN runbook is [Laptop dedicated server](laptop-dedicated-server.md): default UDP `9786`, optional `--port`, and the machine's LAN IPv4. That LAN join is manual, not a CI gate. Friends off that LAN use [Private VPN access](private-server.md). The process still has no bind flag; the VPN address and the host firewall are a manual step.
 
 For a persistent world, set `--save-file=<path>` to an absolute path or a
-`user://` file. For example:
+`user://` file.
 
 ```sh
 "$GODOT" --headless --path . -- --server --params /srv/flagoria/island.json --save-file=/srv/flagoria/world.json
