@@ -52,12 +52,15 @@ func check_menu_navigation(scene: Node) -> int:
 		or not multiplayer.get_node("Actions/AddressEntry").is_visible_in_tree()
 		or not multiplayer.get_node("Actions/JoinButton").is_visible_in_tree()
 	):
-		printerr("FAIL main_menu_landscape_layout: Multiplayer did not show the address and Join")
+		printerr("FAIL main_menu_landscape_layout: Join Server did not show the address and Join")
 		return fail + 1
-	fail += check_menu_bounds(multiplayer)
+	if multiplayer.get_node("Title").text != "Join Server":
+		printerr("FAIL main_menu_landscape_layout: expected the Join Server screen title")
+		fail += 1
+	fail += check_menu_bounds(multiplayer) + check_menu_bounds(multiplayer.get_node("Actions"))
 	await click_menu_button(multiplayer.get_node("Actions/BackButton"))
 	if multiplayer.is_visible_in_tree() or not top.is_visible_in_tree():
-		printerr("FAIL main_menu_landscape_layout: Multiplayer Back did not return to the root")
+		printerr("FAIL main_menu_landscape_layout: Join Server Back did not return to the root")
 		return fail + 1
 
 	fail += await check_settings_navigation(scene, top)
@@ -149,8 +152,8 @@ func check_worlds_navigation(scene: Node, top: Control) -> int:
 	var actions: VBoxContainer = worlds.get_node("Body/Actions")
 	var host: Button = actions.get_node("HostButton")
 	var map_button: Button = actions.get_node("MapSettingsButton")
-	if not host.is_visible_in_tree() or not map_button.is_visible_in_tree():
-		printerr("FAIL main_menu_landscape_layout: Worlds actions are hidden")
+	if host.is_visible_in_tree() or not map_button.is_visible_in_tree():
+		printerr("FAIL main_menu_landscape_layout: unexpected Singleplayer actions")
 		fail += 1
 	var list_column: Control = worlds.get_node("Body/ListInset")
 	if list_column.size.x <= actions.size.x:
@@ -166,6 +169,9 @@ func check_worlds_navigation(scene: Node, top: Control) -> int:
 	if top.is_visible_in_tree() or worlds.is_visible_in_tree() or not admin.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: Map Settings did not replace Worlds")
 		return fail + 1
+	if admin.get_node("Margin/VBox/Buttons2/Start").is_visible_in_tree():
+		printerr("FAIL main_menu_landscape_layout: Singleplayer Map Settings offers hosting")
+		fail += 1
 	await click_menu_button(admin.get_node("Margin/VBox/ButtonsDefaults/Back"))
 	if admin.is_visible_in_tree() or top.is_visible_in_tree() or not worlds.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: Map Settings Back did not return to Worlds")

@@ -7,7 +7,7 @@ Source: Scripts/shell/menu_worlds.gd
 Source: Scripts/saves/map_save.gd
 Source: Scripts/shell/MainMenu.gd
 
-The main menu Worlds screen lists every world save by name and the time the file was last written. Each row shows a small terrain preview from that save's generation inputs (`Scripts/ui/world_save_preview.gd`), cached under `user://saves/_previews/v2/` (whole-world fit, chart palette), with a plain placeholder when a preview is missing or broken. Load hosts that world with its saved host display name. Host, and New world, start a match that saves into a new file, so an existing save is not replaced. Save writes that match's file again. Delete asks first, then removes the file and its preview. Rename opens an inline name field; confirm calls `MapSave.rename_save` and renames the cached preview too.
+The Singleplayer screen lists every world save by name and the time the file was last written. Each row shows a small terrain preview from that save's generation inputs (`Scripts/ui/world_save_preview.gd`), cached under `user://saves/_previews/v2/` (whole-world fit, chart palette), with a plain placeholder when a preview is missing or broken. Load hosts that world with its saved host display name. Host, and New world, start a match that saves into a new file, so an existing save is not replaced. Save writes that match's file again. Delete asks first, then removes the file and its preview. Rename opens an inline name field; confirm calls `MapSave.rename_save` and renames the cached preview too.
 
 ## Sub-features
 
@@ -20,7 +20,7 @@ The main menu Worlds screen lists every world save by name and the time the file
 
 ## How to get to it (user POV)
 
-- On the main menu, tap Worlds. Tap a row, then Load, New world, Delete, or Rename.
+- On the main menu, tap Singleplayer. Tap a row, then Load, New world, Delete, or Rename.
 
 ## Driving it with verify-flagoria helpers
 

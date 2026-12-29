@@ -18,7 +18,7 @@ var _interaction: Interaction
 func host_from_menu() -> void:
 	await click(WORLDS_BUTTON)
 	await _lower_mob_rate()
-	await click(HOST_BUTTON)
+	await click(NEW_WORLD_BUTTON)
 
 
 func run() -> void:

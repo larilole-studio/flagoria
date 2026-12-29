@@ -29,7 +29,7 @@ func run() -> void:
 	await snapshot("main-menu")
 
 	var visits := [
-		[WORLDS_BUTTON, WORLDS_VIEW, "worlds"],
+		[WORLDS_BUTTON, WORLDS_VIEW, "singleplayer"],
 		[GAMEPLAY_SETTINGS_BUTTON, GAMEPLAY_SETTINGS, "gameplay-settings"],
 		[GAMEPLAY_SETTINGS + "/Back", WORLDS_VIEW, ""],
 		[MAP_SETTINGS_BUTTON, MAP_PANEL, "map-settings"],
@@ -37,7 +37,7 @@ func run() -> void:
 		[WORLDS_VIEW + "/Body/Actions/Back", MENU_ROOT, ""],
 		[MENU_ROOT + "/SelfHostButton", WORLDS_VIEW, ""],
 		[WORLDS_VIEW + "/Body/Actions/Back", MENU_ROOT, ""],
-		[MULTIPLAYER_BUTTON, MULTIPLAYER_VIEW, "multiplayer"],
+		[MULTIPLAYER_BUTTON, MULTIPLAYER_VIEW, "join-server"],
 		[MULTIPLAYER_VIEW + "/Actions/BackButton", MENU_ROOT, ""],
 		[MENU_ROOT + "/SettingsButton", SETTINGS_VIEW, "settings"],
 		[SETTINGS_VIEW + "/BackButton", MENU_ROOT, ""],

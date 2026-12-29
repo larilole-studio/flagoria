@@ -16,7 +16,7 @@ func run() -> void:
 	step("rate")
 	await click(WORLDS_BUTTON)
 	await _lower_mob_rate()
-	await click(HOST_BUTTON)
+	await click(NEW_WORLD_BUTTON)
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
 		_fail("no local hero under World after clicking Host")
 		return

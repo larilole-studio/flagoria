@@ -14,7 +14,7 @@ Godot 4.7.2 can run headless, bind ENet on UDP, and accept peers. At spike time 
 
 - Engine: Godot 4.7.2 stable (`$GODOT --version` reports `4.7.2.stable.official…`)
 - Project feature tags include `4.7` and `Mobile`
-- Product networking: `ENetMultiplayerPeer`, port `9786` in `flagoria_main.gd`
+- Product networking: `ENetJoin ServerPeer`, port `9786` in `flagoria_main.gd`
 
 Run commands from the repo root with `GODOT` set to the 4.7.x editor binary.
 
@@ -81,7 +81,7 @@ A minimal throwaway project outside the game repo showed:
 
 | Step | Result |
 | --- | --- |
-| `ENetMultiplayerPeer.create_server(9786)` headless | `CREATE_SERVER_ERR=0`, `SERVER_BOUND port=9786` |
+| `ENetJoin ServerPeer.create_server(9786)` headless | `CREATE_SERVER_ERR=0`, `SERVER_BOUND port=9786` |
 | OS listen check | UDP `*:9786` owned by the Godot process |
 | Second process `create_client("127.0.0.1", 9786)` | `CREATE_CLIENT_ERR=0`, client sees `PEERS=[1]`, `CLIENT_DONE connected=true` |
 
@@ -145,7 +145,7 @@ Current limits of this boot, not open bugs to fix in this note:
 - Chunk refresh on a peer follows `World/<that peer's unique id>` (`TileMap._process`). The dedicated server is peer 1 and has no player node, so it does not move its chunk center after someone joins. A listen host refreshes around peer 1 only, not around remote players.
 - Cities do nothing while `Interaction.multiplayer_on` is true. Tower capture and flags-held points run on the host and replicate to peers (#497). A client does not advance either.
 
-Clients join from Multiplayer in the main menu. Enter `localhost` to join a server on the same machine on UDP `9786`. A blank address shows `Enter the host's IP address` and keeps Multiplayer open. A hostname or an IPv4 address may include `:port` (`127.0.0.1:9799`, `localhost:9799`); a bare host keeps port `9786`. The typed text stays in the address field and in `Could not join …`. A missing host, a non-numeric port, or a port outside 1 to 65535 is rejected on the menu before any connection attempt. An address with more than one colon (such as `::1`) is rejected instead of being read as a host and a port.
+Clients join from Join Server in the main menu. Enter `localhost` to join a server on the same machine on UDP `9786`. A blank address shows `Enter the host's IP address` and keeps Join Server open. A hostname or an IPv4 address may include `:port` (`127.0.0.1:9799`, `localhost:9799`); a bare host keeps port `9786`. The typed text stays in the address field and in `Could not join …`. A missing host, a non-numeric port, or a port outside 1 to 65535 is rejected on the menu before any connection attempt. An address with more than one colon (such as `::1`) is rejected instead of being read as a host and a port.
 
 `drives/join_port.gd` clicks that Join button. After entering `localhost` it waits until `world_params` are the dedicated server's seeds (not the client's local map fixture) and 81 of 81 nearby layer-0 cells are drawn (`ground=81/81`). It then returns to the menu and does the same for `127.0.0.1:9799` against a server on 9799. That drive is one client. It does not press Host, and it does not show a second human, a synced cut, or a synced sword hit.
 
@@ -177,14 +177,14 @@ FLAGORIA_SERVER_TRANSPORT=websocket FLAGORIA_WEBSOCKET_BIND=127.0.0.1 \
 ```
 
 The startup log reports `Dedicated server listening on WebSocket port 9786`.
-Use `ws://127.0.0.1:9786` in Multiplayer → Join for a local check.
+Use `ws://127.0.0.1:9786` in Join Server for a local check.
 
 For a public server, run a tunnel connector on the same host. For example,
 in [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/get-started/),
 publish the hostname `play.example.com` with service type HTTP and origin
 `http://127.0.0.1:9786`. The tunnel must forward the WebSocket upgrade to
 Godot. Leave the game port closed to inbound traffic on the host. Players
-enter `wss://play.example.com` in Multiplayer → Join. The tunnel handles
+enter `wss://play.example.com` in Join Server. The tunnel handles
 public TLS and forwards plain WebSocket traffic to the loopback origin.
 Use a hostname that accepts the game client's upgrade without an
 interactive browser sign-in.
@@ -196,7 +196,7 @@ updates behind retransmissions.
 
 ## 7. Engine upgrade blockers
 
-None found for headless ENet on 4.7.2. `--headless`, `ENetMultiplayerPeer`, and cmdline user args behave as needed.
+None found for headless ENet on 4.7.2. `--headless`, `ENetJoin ServerPeer`, and cmdline user args behave as needed.
 
 Blockers are product and process, not engine version:
 
