@@ -668,7 +668,7 @@ autowrap_mode = 3
 layout_mode = 2
 alignment = 1
 
-[node name="Cancel" type="Button" parent="CanvasLayer2/MainMenu/JoinOverlay/Rows/Actions" groups=["ui_back"]]
+[node name="Cancel" type="Button" parent="CanvasLayer2/MainMenu/JoinOverlay/Rows/Actions"]
 layout_mode = 2
 text = "Cancel"
 
