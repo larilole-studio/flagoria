@@ -2,11 +2,11 @@
 
 Drive: not player-facing
 
-A framed red pixel flag is the project, window and Android launcher icon.
+The Sky Archipelago pixel-art scene is the project, window and Android launcher icon.
 
 ## Sub-features
 
-- `icon-generate` `python3 tools/icon/make_icon.py` renders `art/icon/*.png` from `art/icon/crest_128.txt` (see `art/icon/README.md`).
+- `icon-generate` `python3 tools/icon/make_icon.py` renders `art/icon/*.png` from `art/icon/sky_archipelago.png` (see `art/icon/README.md`).
 - `icon-wired` `project.godot` `config/icon` and the Android `launcher_icons/*` in `export_presets.cfg`.
 
 ## How to get to it (user POV)
