@@ -53,7 +53,7 @@ func _test_dedicated_server_join() -> int:
 			fail += 1
 
 	stop_dedicated_test_host(host)
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	if fail == 0:
@@ -170,7 +170,7 @@ func _test_dedicated_server_params_file() -> int:
 	if not await _check_dedicated_capture(host["pid"], output_name, wall, identity):
 		fail += 1
 	stop_dedicated_test_host(host)
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	DirAccess.remove_absolute(saved["path"])
@@ -249,7 +249,7 @@ func _test_dedicated_server_save_path() -> int:
 			)
 			fail += 1
 		stop_dedicated_test_host(host)
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	DirAccess.remove_absolute(path)

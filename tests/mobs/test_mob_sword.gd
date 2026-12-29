@@ -225,7 +225,7 @@ func _test_mob_sword_two_players() -> int:
 			fail += 1
 	OS.kill(pid)
 	DirAccess.remove_absolute(saved["path"])
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	if fail == 0:

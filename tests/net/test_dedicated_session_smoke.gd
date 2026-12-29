@@ -8,17 +8,24 @@ const MOVE_DISTANCE := 4.0
 
 func _test_dedicated_session_smoke() -> int:
 	print("-- test_dedicated_session_smoke")
-	var port := _free_udp_port()
+	return await _run_session(false) + await _run_session(true)
+
+
+func _run_session(websocket: bool) -> int:
+	var port := _free_tcp_port() if websocket else _free_udp_port()
 	if port == 0:
-		printerr("FAIL dedicated session: no free UDP port")
+		printerr("FAIL dedicated session: no free port")
 		return 1
 
 	var dir := make_probe_dir("session_smoke_%d_%d" % [OS.get_process_id(), port])
 	var profile := dir.path_join("actor.key")
 	var probes: Array[Dictionary] = []
+	var extras := ["--websocket"] if websocket else []
 	var launch := func(args: Array) -> void:
 		var out := dir.path_join("p%d.json" % probes.size())
-		probes.append(spawn_probe(PROBE, out, ["--port=%d" % port, "--island-homes"] + args))
+		probes.append(
+			spawn_probe(PROBE, out, ["--port=%d" % port, "--island-homes"] + extras + args)
+		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated"])
 	launch.call(["--profile=" + profile])
@@ -30,7 +37,9 @@ func _test_dedicated_session_smoke() -> int:
 		if not ok:
 			printerr("FAIL dedicated session: clients did not spawn at their replicated homes")
 	if ok:
-		ok = await _move_and_rejoin(read, launch, probes, profile)
+		ok = await _move_and_build(read, probes, websocket)
+		if ok:
+			ok = await _rejoin(read, launch, probes, profile)
 	else:
 		printerr("FAIL dedicated session: opening did not sync")
 	for index in probes.size():
@@ -43,8 +52,17 @@ func _test_dedicated_session_smoke() -> int:
 	await stop_probes(probes, 5000)
 	_remove_dir(dir)
 	if ok:
-		print("PASS test_dedicated_session_smoke")
+		print("PASS dedicated session (%s)" % ("WebSocket" if websocket else "UDP"))
 	return int(not ok)
+
+
+func _free_tcp_port() -> int:
+	var listener := TCPServer.new()
+	if listener.listen(0, "127.0.0.1") != OK:
+		return 0
+	var port := listener.get_local_port()
+	listener.stop()
+	return port
 
 
 func _homes_agree(read: Callable) -> bool:
@@ -66,9 +84,7 @@ func _homes_agree(read: Callable) -> bool:
 	return true
 
 
-func _move_and_rejoin(
-	read: Callable, launch: Callable, probes: Array[Dictionary], profile: String
-) -> bool:
+func _move_and_build(read: Callable, probes: Array[Dictionary], websocket: bool) -> bool:
 	var actor: String = read.call(1)["id"]
 	var start := _position(read, 1, actor)
 	var command: String = probes[1]["out"] + ".walk"
@@ -102,6 +118,28 @@ func _move_and_rejoin(
 		printerr("FAIL dedicated session: movement did not reach the server and observer")
 		return false
 
+	if websocket:
+		var build: String = probes[1]["out"] + ".build"
+		if (
+			not publish_probe_command(build, "")
+			or not await wait_until(
+				func() -> bool:
+					var wall: Array = read.call(1).get("built_wall", [])
+					return (
+						wall.size() == 2
+						and read.call(0).get("built_wall") == wall
+						and read.call(2).get("built_wall") == wall
+					),
+				SYNC_MS
+			)
+		):
+			printerr("FAIL dedicated WebSocket session: wall did not reach the server and observer")
+			return false
+	return true
+
+
+func _rejoin(read: Callable, launch: Callable, probes: Array[Dictionary], profile: String) -> bool:
+	var actor: String = read.call(1)["id"]
 	var position := _position(read, 0, actor)
 	var home: Array = read.call(0)["homes"][actor]
 	if not publish_probe_command(probes[1]["out"] + ".leave", ""):

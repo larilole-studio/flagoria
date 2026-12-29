@@ -19,8 +19,10 @@ var closing := false
 func configure_client(main: Node, appearance: Variant) -> void:
 	var menu := main.get_node("CanvasLayer2/MainMenu")
 	var choice: Dictionary = appearance if appearance is Dictionary else menu.join_appearance()
+	var url: String = main._join_websocket_url
+	var identity_endpoint: String = main._join_host if url.is_empty() else url
 	main.get_node("PlayerSessions").configure_client(
-		main._join_host, main._join_port, main.get_node("%JoinName").text, choice
+		identity_endpoint, main._join_port, main.get_node("%JoinName").text, choice
 	)
 
 
@@ -34,34 +36,44 @@ func begin(main: Node) -> void:
 func open(main: Node) -> void:
 	## A fresh peer each attempt: close() then create_client on the same
 	## object fails a second Join after a timeout.
-	var previous := main.enet_peer as ENetMultiplayerPeer
+	var previous := main.session_peer as MultiplayerPeer
 	closing = true
 	if previous != null:
 		previous.close()
 	closing = false
-	var peer := ENetMultiplayerPeer.new()
-	main.enet_peer = peer
-	var err := peer.create_client(main._join_host, main._join_port)
+	var peer: MultiplayerPeer
+	var err: Error
+	var url: String = main._join_websocket_url
+	if url.is_empty():
+		var enet := ENetMultiplayerPeer.new()
+		peer = enet
+		err = enet.create_client(main._join_host, main._join_port)
+	else:
+		var websocket := WebSocketMultiplayerPeer.new()
+		peer = websocket
+		err = websocket.create_client(url)
+	main.session_peer = peer
 	if err != OK:
 		until = 0
 		main._on_join_failed()
 		return
 	var mp := main.multiplayer as MultiplayerAPI
 	mp.multiplayer_peer = peer
-	_ensure_signals(main, mp, peer)
-	JoinEnetTimeout.apply_dial_timeout(peer)
+	_ensure_signals(main, mp)
+	if peer is ENetMultiplayerPeer:
+		JoinEnetTimeout.ensure_relax_on_connected(mp, peer)
+		JoinEnetTimeout.apply_dial_timeout(peer)
 	var world = main.get_node("World/worldMap")
 	world.player_spawned = true
 
 
-func _ensure_signals(main: Node, mp: MultiplayerAPI, peer: ENetMultiplayerPeer) -> void:
+func _ensure_signals(main: Node, mp: MultiplayerAPI) -> void:
 	if not mp.connected_to_server.is_connected(main._on_join_connected):
 		mp.connected_to_server.connect(main._on_join_connected)
 	if not mp.connection_failed.is_connected(main._on_connection_failed):
 		mp.connection_failed.connect(main._on_connection_failed)
 	if not mp.server_disconnected.is_connected(main._on_server_disconnected):
 		mp.server_disconnected.connect(main._on_server_disconnected)
-	JoinEnetTimeout.ensure_relax_on_connected(mp, peer)
 
 
 func on_connected() -> bool:
@@ -82,6 +94,11 @@ func service(main: Node) -> void:
 		return
 	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		return  # The ENet peer is connected and the identity handshake is still running.
+	if (
+		peer is WebSocketMultiplayerPeer
+		and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING
+	):
+		return
 	if now >= redial_at:
 		redial_at = now + REDIAL_MS
 		open(main)

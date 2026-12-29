@@ -62,7 +62,7 @@ func configure_client(host: String, port: int, username := "", appearance := {})
 	var api := multiplayer as SceneMultiplayer
 	_join_name = clean_name(username)
 	_join_appearance = appearance.duplicate()
-	_key = _load_key(host.to_lower(), port)
+	_key = _load_key(host if "://" in host else host.to_lower(), port)
 	api.auth_callback = _respond_to_challenge
 
 

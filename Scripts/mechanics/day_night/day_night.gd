@@ -235,7 +235,10 @@ func _broadcast() -> void:
 
 func _hosting() -> bool:
 	var peer := multiplayer.multiplayer_peer
-	return peer is ENetMultiplayerPeer and multiplayer.is_server()
+	return (
+		(peer is ENetMultiplayerPeer or peer is WebSocketMultiplayerPeer)
+		and multiplayer.is_server()
+	)
 
 
 @rpc("authority", "reliable", "call_remote")

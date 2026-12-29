@@ -621,7 +621,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(145, 24)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 placeholder_text = "Host address"
 alignment = 1
 

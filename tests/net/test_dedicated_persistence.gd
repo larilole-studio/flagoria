@@ -165,7 +165,7 @@ func _rejoin(port: int, args: Array[String], edited: Dictionary) -> bool:
 
 
 func _close_client(scene: Node) -> void:
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	await process_frame

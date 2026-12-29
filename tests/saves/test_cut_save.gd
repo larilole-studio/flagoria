@@ -318,7 +318,7 @@ func _test_cut_save_late_join() -> int:
 			)
 			fail += 1
 	if scene:
-		scene.enet_peer.close()
+		scene.session_peer.close()
 		scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		scene.queue_free()
 	await stop_probes([probe], 5000)

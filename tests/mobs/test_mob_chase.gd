@@ -180,7 +180,7 @@ func _test_mob_chase_two_players() -> int:
 			fail += 1
 	OS.kill(pid)
 	DirAccess.remove_absolute(params_path)
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	if fail == 0:

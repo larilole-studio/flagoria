@@ -71,7 +71,7 @@ func _run() -> void:
 	var hero := game.get_node_or_null("World/1") as CharacterBody2D
 	if (
 		hero == null
-		or game.enet_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED
+		or game.session_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED
 	):
 		_fail("host or local player did not start")
 		return
@@ -139,7 +139,7 @@ func _run() -> void:
 	for key in MONITORS:
 		report += _stats(key, samples[key])
 	print(report + _stats("frame_wall_us", frame_wall))
-	game.enet_peer.close()
+	game.session_peer.close()
 	get_multiplayer().multiplayer_peer = OfflineMultiplayerPeer.new()
 	quit()
 
