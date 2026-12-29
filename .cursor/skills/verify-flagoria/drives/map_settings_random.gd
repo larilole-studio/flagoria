@@ -36,7 +36,7 @@ func run() -> void:
 	var layout_ok := DisplayServer.get_name() == "headless" or actual == landscape
 	await snapshot("main-menu")
 	step("open-worlds")
-	await click(WORLDS_BUTTON)
+	await click(SELF_HOST_BUTTON)
 	await snapshot("worlds")
 	step("open-map-settings")
 	await click(MAP_SETTINGS_BUTTON)

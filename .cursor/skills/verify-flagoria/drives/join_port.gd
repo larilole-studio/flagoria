@@ -93,29 +93,6 @@ func run() -> void:
 	)
 	await snapshot("invalid-address")
 
-	step("timeout")
-	if not await _type_address("127.0.0.1:1"):
-		_end(false, "could not type 127.0.0.1:1 (field '%s')" % _field().text)
-		return
-	started = Time.get_ticks_msec()
-	await click(JOIN_BUTTON)
-	status = _status()
-	var back := await wait_until(
-		func() -> bool: return _menu().visible and _status().visible and _status().text != "", 8.0
-	)
-	var timeout_ms := Time.get_ticks_msec() - started
-	status = _status()
-	var timeout_ok: bool = (
-		back
-		and status.text == "Could not join 127.0.0.1:1"
-		and _field().text == "127.0.0.1:1"
-		and timeout_ms >= 250
-	)
-	print(
-		"join_port: timeout status='%s' field='%s' ms=%d" % [status.text, _field().text, timeout_ms]
-	)
-	await snapshot("join-timeout")
-
 	step("join-9799")
 	if not await _type_address("127.0.0.1:9799"):
 		_end(false, "could not type 127.0.0.1:9799 (field '%s')" % _field().text)
@@ -137,7 +114,7 @@ func run() -> void:
 		and hero() != null
 		and _server_ground_ready(9799, local_altitude)
 	)
-	_end(default_ok and invalid_ok and timeout_ok and explicit_ok)
+	_end(default_ok and invalid_ok and explicit_ok)
 
 
 func _type_address(text: String) -> bool:

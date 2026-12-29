@@ -6,8 +6,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## leave with its Main menu button, load the save, host again. Proof: the
 ## same castle, tower (purple flag) and walls in the "loaded" shot, one
 ## castle only. The tower and walls are placed through the map API (as the
-## cities drive does), and the load goes through MapGen.load_map_inputs:
-## no menu lists saves yet.
+## cities drive does). The load goes through the Singleplayer save list.
 
 const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
 
@@ -59,9 +58,8 @@ func run() -> void:
 	await wait_until(menu_root_visible, 10.0)
 
 	step("load")
-	var err: String = root.get_node("MapGen").load_map_inputs(saved[0])
-	if err != "" or not await start_game():
-		printerr("structure_save: load %s" % err)
+	if not await _load_world_from_menu(saved[0]):
+		printerr("structure_save: could not load the saved world")
 		done(false)
 		return
 	for i in 20:

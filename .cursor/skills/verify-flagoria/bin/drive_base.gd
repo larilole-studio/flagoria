@@ -20,9 +20,11 @@ extends SceneTree
 const MAIN := "res://flagoria_main.tscn"
 const MENU_ROOT := "CanvasLayer2/MainMenu/RootLayout/Controls"
 const WORLDS_BUTTON := MENU_ROOT + "/WorldsButton"
+const SELF_HOST_BUTTON := MENU_ROOT + "/SelfHostButton"
 const WORLDS_VIEW := "CanvasLayer2/WorldsPanel/Margin/VBox"
 const GAMEPLAY_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/GameplaySettingsButton"
 const GAMEPLAY_SETTINGS := "CanvasLayer2/WorldsPanel/Margin/GameplaySettings"
+const NEW_WORLD_BUTTON := WORLDS_VIEW + "/Body/Actions/NewWorld"
 const HOST_BUTTON := WORLDS_VIEW + "/Body/Actions/HostButton"
 const MAP_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/MapSettingsButton"
 const MULTIPLAYER_BUTTON := MENU_ROOT + "/MultiplayerButton"
@@ -70,7 +72,7 @@ func run() -> void:
 	pass
 
 
-## Loads the main scene, clicks Worlds and Host, and prints the ready line once the local
+## Loads the main scene, starts a new world, and prints the ready line once the local
 ## hero exists under World. On failure it prints why, calls done(false) and
 ## returns false.
 func start_game() -> bool:
@@ -133,7 +135,22 @@ func _enter_text(path: String, username: String) -> void:
 
 func host_from_menu() -> void:
 	await click(WORLDS_BUTTON)
-	await click(HOST_BUTTON)
+	await click(NEW_WORLD_BUTTON)
+
+
+func _load_world_from_menu(save_path: String) -> bool:
+	if not await wait_until(menu_root_visible, START_TIMEOUT_S):
+		return false
+	await click(WORLDS_BUTTON)
+	var list := current_scene.get_node(WORLDS_VIEW + "/Body/ListInset/Scroll/List") as ItemList
+	var save_name := save_path.get_file().get_basename()
+	for index in list.item_count:
+		if list.get_item_metadata(index) == save_name:
+			var row := list.get_item_rect(index)
+			await _click_window_point(to_window(list, row.get_center()))
+			await click(WORLDS_VIEW + "/Body/Actions/Load")
+			return await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S)
+	return false
 
 
 ## The local player's hero, or null before it spawns.
@@ -235,7 +252,10 @@ func menu_save() -> bool:
 ## A left click at the centre of a Control, given by its path from the scene.
 func click(path: String) -> void:
 	var control: Control = current_scene.get_node(path)
-	var at := to_window(control, control.size / 2.0)
+	await _click_window_point(to_window(control, control.size / 2.0))
+
+
+func _click_window_point(at: Vector2) -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = at
 	move.global_position = at

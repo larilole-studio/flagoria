@@ -29,7 +29,7 @@ func run() -> void:
 	await snapshot("main-menu")
 
 	var visits := [
-		[WORLDS_BUTTON, WORLDS_VIEW, "worlds"],
+		[WORLDS_BUTTON, WORLDS_VIEW, "singleplayer"],
 		[GAMEPLAY_SETTINGS_BUTTON, GAMEPLAY_SETTINGS, "gameplay-settings"],
 		[GAMEPLAY_SETTINGS + "/Back", WORLDS_VIEW, ""],
 		[MAP_SETTINGS_BUTTON, MAP_PANEL, "map-settings"],
