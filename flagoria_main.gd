@@ -42,13 +42,15 @@ func _enter_tree() -> void:
 
 
 func _ready():
-	get_node("CanvasLayer2/MainMenu").connect(
-		"new_server_created",
+	var menu = $CanvasLayer2/MainMenu
+	menu.new_server_created.connect(
 		func(params: MapGenParams) -> void:
 			setup_server(params, host_port, true, null, not MapGen.has_loaded_world())
 	)
-	get_node("CanvasLayer2/MainMenu").connect("new_player_added", add_player)
-	get_node("CanvasLayer2/MainMenu").connect("new_player_joined", add_player_joined)
+	menu.new_player_added.connect(add_player)
+	menu.new_player_joined.connect(add_player_joined)
+	menu.join_cancelled.connect(_cancel_join)
+	menu.join_retry_requested.connect(_start_join_attempt)
 	get_node("World").child_entered_tree.connect(_on_world_child_entered)
 	$QuitLayer/QuitPrompt.quit_confirmed.connect(quit_game)
 	$QuitLayer/QuitPrompt.navigate_back = $CanvasLayer2/MainMenu.navigate_back
@@ -409,12 +411,20 @@ func add_player_joined(port: int = PORT, appearance: Variant = null):
 	_join_host = host
 	_join_port = port
 	_join_address = str(parsed["endpoint"])
-	_join_dial.begin(self, appearance)
+	_join_dial.configure_client(self, appearance)
+	_start_join_attempt()
+
+
+func _start_join_attempt() -> void:
+	$CanvasLayer2/MainMenu.show_join_connecting(_join_address)
+	_join_dial.begin(self)
 
 
 func _on_join_connected() -> void:
-	_join_dial.on_connected()
+	if not _join_dial.on_connected():
+		return
 	SavedServers.remember(address_entry.text)
+	$CanvasLayer2/MainMenu.enter_match()
 
 
 func _on_connection_failed() -> void:
@@ -423,14 +433,16 @@ func _on_connection_failed() -> void:
 	_on_join_failed()
 
 
-func _on_join_failed() -> void:
-	## Close the peer and put the main menu back with "Could not join …" (#348).
+func _on_join_failed(timed_out := false) -> void:
+	_cancel_join()
+	$CanvasLayer2/MainMenu.show_join_failed(_join_address, timed_out)
+
+
+func _cancel_join() -> void:
 	_join_dial.abandon()
 	_join_dial.set_closing(true)
 	_close_join_peer()
 	_join_dial.set_closing(false)
-	var menu := get_node("CanvasLayer2/MainMenu")
-	menu.show_join_failed(_join_address if _join_address != "" else "localhost")
 
 
 func _fail_join_address(message: String) -> void:
@@ -448,8 +460,9 @@ func _close_join_peer() -> void:
 
 
 func _on_server_disconnected() -> void:
+	if _join_dial.defers_failure():
+		return
 	## Host left mid-game: same return as the in-game Main menu button (#348).
-	_join_dial.abandon()
 	leave_to_main_menu()
 
 

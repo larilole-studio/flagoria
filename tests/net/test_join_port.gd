@@ -48,32 +48,69 @@ func _test_join_port_button() -> int:
 			printerr("FAIL join_port_button: rejection of '%s' showed '%s'" % [row[0], status.text])
 			fail += 1
 
-	address.text = "127.0.0.1:1"
-	join.pressed.emit()
-	var budget := WaitBudget.new(8000)
-	while not menu.visible and budget.has_time():
+	var udp := PacketPeerUDP.new()
+	if udp.bind(0, "127.0.0.1") != OK:
+		printerr("FAIL join_port_button: could not reserve an unanswered UDP endpoint")
+		_drop_scene(scene)
 		await process_frame
+		return fail + 1
+	var port := udp.get_local_port()
+	var target := "127.0.0.1:%d" % port
+	address.text = target
+	join.pressed.emit()
+	var overlay := menu.get_node_or_null("JoinOverlay") as Control
+	if overlay == null or not overlay.is_visible_in_tree() or hud.visible:
+		printerr("FAIL join_port_button: unanswered join did not show a connecting overlay")
+		_drop_scene(scene)
+		await process_frame
+		return fail + 1
+	var feedback: Label = overlay.get_node("Rows/Status")
+	var cancel: Button = overlay.get_node("Rows/Actions/Cancel")
+	var retry: Button = overlay.get_node("Rows/Actions/Retry")
+	if feedback.text != "Connecting to %s…" % target or not cancel.is_visible_in_tree():
+		printerr("FAIL join_port_button: connecting status or Cancel missing for '%s'" % target)
+		fail += 1
+	var budget := WaitBudget.new(8000)
+	while not retry.is_visible_in_tree() and budget.has_time():
+		await process_frame
+	var reason: Label = overlay.get_node("Rows/Reason")
 	if (
-		not menu.visible
+		not retry.is_visible_in_tree()
+		or not overlay.get_node("Rows/Actions/Back").is_visible_in_tree()
+		or not reason.is_visible_in_tree()
+		or reason.text != "The connection timed out. Check the server address and try again."
+		or requested != [port]
+		or cancel.is_visible_in_tree()
 		or hud.visible
-		or not status.is_visible_in_tree()
-		or status.text != "Could not join 127.0.0.1:1"
-		or address.text != "127.0.0.1:1"
-		or requested != [1]
+		or not feedback.is_visible_in_tree()
+		or feedback.text != "Could not join " + target
+		or not scene.multiplayer.multiplayer_peer is OfflineMultiplayerPeer
 	):
-		printerr(
-			(
-				"FAIL join_port_button: timeout showed '%s' with join requests %s"
-				% [status.text, requested]
-			)
-		)
+		printerr("FAIL join_port_button: deadline showed '%s'" % feedback.text)
 		fail += 1
 
-	address.text = "host:abc"
-	join.pressed.emit()
-	if not menu.visible or status.text != JoinAddress.ERROR_ADDRESS or requested != [1]:
-		printerr("FAIL join_port_button: invalid retry showed '%s'" % status.text)
+	retry.pressed.emit()
+	if (
+		not cancel.is_visible_in_tree()
+		or retry.is_visible_in_tree()
+		or feedback.text != "Connecting to %s…" % target
+		or address.text != target
+		or hud.visible
+	):
+		printerr("FAIL join_port_button: Retry did not reconnect to '%s'" % target)
 		fail += 1
+	cancel.pressed.emit()
+	await process_frame
+	if (
+		overlay.is_visible_in_tree()
+		or not address.is_visible_in_tree()
+		or address.text != target
+		or hud.visible
+		or not scene.multiplayer.multiplayer_peer is OfflineMultiplayerPeer
+	):
+		printerr("FAIL join_port_button: Cancel did not close the peer and restore Multiplayer")
+		fail += 1
+	udp.close()
 
 	for blank in ["", "   "]:
 		address.text = blank
@@ -84,14 +121,8 @@ func _test_join_port_button() -> int:
 			or not status.is_visible_in_tree()
 			or status.text != "Enter the host's IP address"
 			or address.text != blank
-			or requested != [1]
 		):
-			printerr(
-				(
-					"FAIL join_port_button: blank retry showed '%s' with join requests %s"
-					% [status.text, requested]
-				)
-			)
+			printerr("FAIL join_port_button: blank retry showed '%s'" % status.text)
 			fail += 1
 
 	if SavedServers.addresses() != saved_before:
@@ -99,13 +130,15 @@ func _test_join_port_button() -> int:
 		fail += 1
 
 	address.text = "localhost"
+	var emitted_before := requested.size()
 	join.pressed.emit()
 	if (
-		menu.visible
-		or not hud.visible
-		or status.visible
+		not overlay.is_visible_in_tree()
+		or hud.visible
+		or status.is_visible_in_tree()
 		or address.text != "localhost"
-		or requested != [1, 9786]
+		or requested.size() != emitted_before + 1
+		or requested.back() != 9786
 	):
 		printerr("FAIL join_port_button: default retry gave join requests %s" % [requested])
 		fail += 1
@@ -238,6 +271,9 @@ func _button_join(
 					% [typed, client_id, scene.world_params != null, world.has_node("1")]
 				)
 			)
+			fail = 1
+		elif menu.visible or not hud.visible:
+			printerr("FAIL join_port_dedicated: successful Join did not enter the match")
 			fail = 1
 		elif scene.get_node(ADDRESS).text != typed:
 			printerr("FAIL join_port_dedicated: Join rewrote '%s'" % typed)
