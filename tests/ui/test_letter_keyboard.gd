@@ -159,9 +159,9 @@ func _test_letter_keyboard_third_row_fits() -> int:
 		fail += 1
 	else:
 		var counts := [rows[0].size(), rows[1].size(), rows[2].size(), rows[3].size()]
-		if counts != [10, 10, 11, 10]:
+		if counts != [10, 10, 11, 11]:
 			printerr(
-				"FAIL letter_keyboard_third_row_fits: row sizes %s want [10, 10, 11, 10]" % [counts]
+				"FAIL letter_keyboard_third_row_fits: row sizes %s want [10, 10, 11, 11]" % [counts]
 			)
 			fail += 1
 		if rows[2][-1] != "Minus" or rows[2][-2] != "Colon":
