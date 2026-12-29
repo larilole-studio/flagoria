@@ -3,7 +3,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 
 func start_dedicated_test_host(
-	port: int, params_path := "", args: Array[String] = []
+	port: int, params_path := "", args: Array[String] = [], engine_args: Array[String] = []
 ) -> Dictionary:
 	var label := "dedicated_%d_%d" % [OS.get_process_id(), port]
 	var saved_path := ""
@@ -33,6 +33,9 @@ func start_dedicated_test_host(
 					ProjectSettings.globalize_path("res://"),
 					"--log-file",
 					log_path,
+				]
+				+ engine_args
+				+ [
 					"--",
 					"--server",
 					"--port=%d" % port,
@@ -63,9 +66,13 @@ func wait_for_dedicated_test_host(host: Dictionary, port: int) -> bool:
 
 
 func ready_dedicated_test_host(
-	port: int, scenario: String, params_path := "", args: Array[String] = []
+	port: int,
+	scenario: String,
+	params_path := "",
+	args: Array[String] = [],
+	engine_args: Array[String] = []
 ) -> Dictionary:
-	var host := start_dedicated_test_host(port, params_path, args)
+	var host := start_dedicated_test_host(port, params_path, args, engine_args)
 	if host.is_empty():
 		return {}
 	if await wait_for_dedicated_test_host(host, port):
