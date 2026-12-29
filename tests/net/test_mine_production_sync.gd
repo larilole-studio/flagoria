@@ -75,19 +75,33 @@ func _check_owner_delivery(
 	):
 		return false
 
+	var host_producers := host.get_node("World/ProductionUpgrades") as ProductionUpgrades
+	var joiner_producers := joiner.get_node("World/ProductionUpgrades") as ProductionUpgrades
 	WorldChunks.refresh(joiner_map, 120.0)
 	var client_stone := joiner_inventory.count_of(Inventory.STONE)
 	WorldChunks.refresh(host_map, 15.0)
 	if (
 		client_stone != 0
 		or not await wait_until(
-			func() -> bool: return joiner_inventory.count_of(Inventory.STONE) == 4, 5000
+			func() -> bool: return joiner_producers.stockpile_for(joiner_id).y == 4, 5000
 		)
 		or host_inventory.count_of(Inventory.STONE) != 0
 	):
 		return false
 	WorldChunks.refresh(host_map, 15.0)
-	var host_paid := host_inventory.count_of(Inventory.STONE) == 4
+	var host_id: int = host_map.structure_placement_at(HOST_SITE)["id"]
+	var host_collected := host_producers.host_collect_production(host_id, 1)
+	var host_paid := host_collected and host_inventory.count_of(Inventory.STONE) == 4
+	WorldChunks.refresh(host_map, 28800.0)
+	if (
+		host_producers.stockpile_for(1) != Vector2i(0, 80)
+		or host_producers.stockpile_for(joiner_id) != Vector2i(0, 80)
+		or not await wait_until(
+			func() -> bool: return joiner_producers.stockpile_for(joiner_id) == Vector2i(0, 80),
+			5000
+		)
+	):
+		return false
 	joiner.process_mode = Node.PROCESS_MODE_DISABLED
 	client_peer.disconnect_peer(1)
 	if (
@@ -98,7 +112,9 @@ func _check_owner_delivery(
 	WorldChunks.refresh(host_map, 15.0)
 	return (
 		host_inventory.count_of(Inventory.STONE) == 4
-		and joiner_inventory.count_of(Inventory.STONE) == 4
+		and joiner_inventory.count_of(Inventory.STONE) == 0
+		and host_producers.stockpile_for(joiner_id) == Vector2i(0, 80)
+		and host_producers.stockpile_for(1) == Vector2i(0, 80)
 	)
 
 
@@ -215,6 +231,14 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	):
 		printerr("mine production: buyer did not disconnect")
 		return false
+	var site := Vector2i(31, -60)
+	var map: TileMap = host.get_node("World/worldMap")
+	var dormant_owner: int = map.structure_placement_at(site)["owner"]
+	WorldChunks.refresh(map, 28800.0)
+	var producers := host.get_node("World/ProductionUpgrades") as ProductionUpgrades
+	if producers.stockpile_for(dormant_owner) != Vector2i(120, 80):
+		printerr("mine production: dormant owner did not reach the cap")
+		return false
 	var returning := mount_main_scene()
 	var path := returning.get_path()
 	set_multiplayer(SceneMultiplayer.new(), path)
@@ -224,9 +248,9 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	var ok := (
 		await _join_production_world(host, returning, port)
 		and await wait_until(
-			func() -> bool: return BuildCosts.balance(inventory) == Vector2i(68, 45), 5000
+			func() -> bool: return BuildCosts.balance(inventory) == Vector2i(122, 81), 5000
 		)
-		and host_inventory.peer_balance(returning.multiplayer.get_unique_id()) == Vector2i(68, 45)
+		and host_inventory.peer_balance(returning.multiplayer.get_unique_id()) == Vector2i(122, 81)
 	)
 	returning.process_mode = Node.PROCESS_MODE_DISABLED
 	var peer := returning.multiplayer.multiplayer_peer
@@ -258,7 +282,14 @@ func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
 	var paid := await wait_until(
 		func() -> bool:
 			return (
-				_chain_phase(replicas, sites, 0.0) and _chain_balances(replicas, Vector2i(68, 45))
+				_chain_phase(replicas, sites, 0.0)
+				and _chain_balances(replicas, Vector2i(2, 1))
+				and (
+					replicas[1].world.get_node("ProductionUpgrades").stockpile_for(
+						replicas[1].multiplayer.get_unique_id()
+					)
+					== Vector2i(66, 44)
+				)
 			),
 		5000
 	)

@@ -279,6 +279,10 @@ func identity_for(peer_id: int) -> String:
 	return _identities.get(peer_id, "")
 
 
+func kingdom_owner(peer_id: int) -> int:
+	return _owners.get(peer_id, peer_id)
+
+
 func load_progress(save: WorldSave) -> void:
 	_offline = save.client_progress.duplicate(true) if save != null else {}
 	_admin_profiles.clear()
@@ -408,6 +412,8 @@ func sync_to_peer(peer_id: int) -> void:
 	var record := progress_for(peer_id)
 	if record.is_empty():
 		return
+	var producers := _world.get_node("ProductionUpgrades") as ProductionUpgrades
+	_inventory.record_peer_credit(peer_id, producers.take_stockpile(peer_id))
 	_receive_inventory.rpc_id(peer_id, _inventory.peer_balance(peer_id))
 	PlayerSave.apply_points(get_parent(), peer_id, record)
 	var charted: Variant = record.get("charted")

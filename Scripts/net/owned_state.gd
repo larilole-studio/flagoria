@@ -54,6 +54,9 @@ static func saved_owners(save: WorldSave) -> Array[int]:
 	for owner in save.soldier_armour_owners:
 		if owner > 1:
 			owners.append(owner)
+	for owner in save.production_stockpiles:
+		if owner > 1:
+			owners.append(owner)
 	return owners
 
 
@@ -81,6 +84,11 @@ static func replace_saved_owners(save: WorldSave, replacements: Dictionary) -> v
 	for owner in save.owner_appearances:
 		appearances[replacements.get(owner, owner)] = save.owner_appearances[owner]
 	save.owner_appearances = appearances
+	for owner in save.production_stockpiles.keys():
+		if replacements.has(owner):
+			var pending: Vector2i = save.production_stockpiles[owner]
+			save.production_stockpiles.erase(owner)
+			save.production_stockpiles[replacements[owner]] = pending
 
 
 static func _discovery_owners(save: WorldSave) -> Dictionary:

@@ -11,6 +11,7 @@ const CHOPPING := "Chopping"
 const SOLDIERS := "Soldiers"
 const TRADER := "Trader"
 const DEFAULT_TRAINING_WOOD := 8
+const PRODUCTION_STOCKPILE_CAP := Vector2i(120, 80)
 const MOVEMENT := "Movement"
 const BOMB := "Bomb"
 const COMMAND := "Command"

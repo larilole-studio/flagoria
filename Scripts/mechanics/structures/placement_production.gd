@@ -1,21 +1,18 @@
 extends RefCounted
-## Advances each registered placement on the host's world clock.
 
 const PHASE_SYNC_INTERVAL := 1.0
 
 var _map: TileMap
 var _kind: String
 var _resource: StringName
-var _peer_grant_rpc: StringName
 var _elapsed: Dictionary[int, float] = {}
 var _phase_sync_remaining := PHASE_SYNC_INTERVAL
 
 
-func _init(map: TileMap, kind: String, resource: StringName, peer_grant_rpc: StringName) -> void:
+func _init(map: TileMap, kind: String, resource: StringName) -> void:
 	_map = map
 	_kind = kind
 	_resource = resource
-	_peer_grant_rpc = peer_grant_rpc
 
 
 func _register_placement(id: int) -> void:
@@ -40,21 +37,17 @@ func elapsed(id: int) -> float:
 
 
 func restore_elapsed(id: int, saved: Variant) -> void:
-	# A fresh placement already starts at zero, including legacy saves.
 	if _elapsed.has(id) and (saved is int or saved is float):
 		var seconds := float(saved)
 		if seconds >= 0.0 and is_finite(seconds):
-			# Keep the phase when opening a save made with a longer cycle.
 			_elapsed[id] = fmod(seconds, BuildingLevels.cycle_seconds(_kind))
 
 
 func is_producing(id: int) -> bool:
-	## Replicas use owner connectivity to show whether a placement can deliver.
 	return _elapsed.has(id) and _owner_connected(_map._structures.owner_of(id))
 
 
 func advance(seconds: float) -> void:
-	## Consume undeliverable cycles and keep the fractional remainder.
 	if _elapsed.is_empty() or seconds <= 0.0 or not _map.is_inside_tree():
 		return
 	var api := _map.multiplayer
@@ -80,7 +73,6 @@ func advance(seconds: float) -> void:
 
 
 func sync_phases(peer_id := 0) -> void:
-	## Replicate host samples periodically, at payout, and after a join's placement list.
 	var api := _map.multiplayer
 	if _elapsed.is_empty() or not api.is_server() or api.get_peers().is_empty():
 		return
@@ -90,7 +82,6 @@ func sync_phases(peer_id := 0) -> void:
 
 
 func apply_phases(phases: Dictionary) -> void:
-	## Replica phases are read-only samples. Only advance() can grant output.
 	for id in phases:
 		if _elapsed.has(id):
 			_elapsed[id] = phases[id]
@@ -109,18 +100,7 @@ func _owner_connected(owner: int) -> bool:
 
 
 func _deliver(owner: int, amount: int) -> void:
-	if not _owner_connected(owner):
-		return
-	var requests := _map.get_node_or_null("../StructureRequests") as StructureRequests
-	if requests == null:
-		return
-	if owner == _map.multiplayer.get_unique_id():
-		if requests.inventory != null:
-			requests.inventory.add(_resource, amount)
-	else:
-		if requests.inventory != null:
-			var credit := (
-				Vector2i(amount, 0) if _resource == Inventory.WOOD else Vector2i(0, amount)
-			)
-			requests.inventory.record_peer_credit(owner, credit)
-		requests.rpc_id(owner, _peer_grant_rpc, amount)
+	var upgrades := _map.get_node_or_null("../ProductionUpgrades") as ProductionUpgrades
+	if upgrades != null:
+		var output := Vector2i(amount, 0) if _resource == Inventory.WOOD else Vector2i(0, amount)
+		upgrades.accrue_production(owner, output)

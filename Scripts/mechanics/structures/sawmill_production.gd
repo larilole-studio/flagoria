@@ -6,7 +6,7 @@ const STRUCTURE_NAME := BuildCosts.NAMED_STRUCTURES[BuildCosts.SAWMILL]
 
 
 func _init(map: TileMap) -> void:
-	super(map, STRUCTURE_NAME, Inventory.WOOD, &"receive_sawmill_wood")
+	super(map, STRUCTURE_NAME, Inventory.WOOD)
 
 
 func register_sawmill(id: int) -> void:

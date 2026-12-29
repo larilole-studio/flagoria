@@ -1,5 +1,7 @@
 extends "res://.cursor/skills/verify-flagoria/drives/place_sawmill.gd"
 
+const LevelDrive := preload("res://.cursor/skills/verify-flagoria/bin/production_level_drive.gd")
+
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
 const WORLD_LIST := WORLDS_VIEW + "/Body/ListInset/Scroll/List"
 const LEAVE_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/MainMenu"
@@ -167,14 +169,26 @@ func collect_output(sprite: AnimatedSprite2D, inventory: Inventory, output: int)
 	if inventory.count_of(output_resource()) != output or label.text != str(output):
 		return false
 	await snapshot("client-before-payout")
-	var paid_balance := output + (4 if is_mine() else 6)
+	var payout := 4 if is_mine() else 6
+	var producers := current_scene.get_node("World/ProductionUpgrades") as ProductionUpgrades
+	var owner := get_multiplayer().get_unique_id()
+	var expected := Vector2i(0, payout) if is_mine() else Vector2i(payout, 0)
+	if not await wait_until(
+		func() -> bool: return producers.stockpile_for(owner) == expected, 120.0
+	):
+		return false
+	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var anchor: Vector2i = placement(map)["anchor"]
+	if not await LevelDrive.collect(self, anchor, "client-stockpile"):
+		return false
+	var paid_balance := output + payout
 	if not await wait_until(
 		func() -> bool:
 			return (
 				inventory.count_of(output_resource()) == paid_balance
 				and label.text == str(paid_balance)
 			),
-		120.0
+		5.0
 	):
 		return false
 	await capture_client_payout()

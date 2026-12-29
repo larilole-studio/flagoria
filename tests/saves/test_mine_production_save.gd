@@ -19,7 +19,8 @@ func _test_mine_production_save() -> int:
 		placer.place(BuildCosts.MINE, [SITE], inventory)
 		and world.destroy_decor(SITE + Vector2i.DOWN)
 		and _check_cycles(scene, world, inventory)
-		and _check_level_round_trip(scene, world, inventory)
+		and _check_level_round_trip(scene, world)
+		and _check_dormant_stockpile(scene, world)
 	)
 	scene.queue_free()
 	await process_frame
@@ -30,13 +31,13 @@ func _test_mine_production_save() -> int:
 
 func _check_cycles(scene: Node, world: TileMap, inventory: Inventory) -> bool:
 	WorldChunks.refresh(world, 29.75)
-	if inventory.count_of(Inventory.STONE) != 0:
+	if _pending(world).y != 0:
 		return false
 	WorldChunks.refresh(world, 0.25)
-	if inventory.count_of(Inventory.STONE) != 4:
+	if _pending(world).y != 4:
 		return false
 	WorldChunks.refresh(world, 30.0)
-	return inventory.count_of(Inventory.STONE) == 8 and _check_reload(scene, world, inventory)
+	return _pending(world).y == 8 and _check_reload(scene, world, inventory)
 
 
 func _check_reload(scene: Node, world: TileMap, inventory: Inventory) -> bool:
@@ -44,19 +45,19 @@ func _check_reload(scene: Node, world: TileMap, inventory: Inventory) -> bool:
 	if not _reload(scene, world):
 		return false
 	WorldChunks.refresh(world, 14.5)
-	if inventory.count_of(Inventory.STONE) != 8:
+	if _pending(world).y != 8:
 		return false
 	WorldChunks.refresh(world, 0.25)
 	if (
-		inventory.count_of(Inventory.STONE) != 12
+		_pending(world).y != 12
 		or ConstructionRemover.new(world).remove(SITE, 1, inventory).is_empty()
 	):
 		return false
 	WorldChunks.refresh(world, 120.0)
-	return inventory.count_of(Inventory.STONE) == 12 and _legacy_cycle(world, inventory)
+	return _pending(world).y == 12 and _legacy_cycle(world)
 
 
-func _legacy_cycle(world: TileMap, inventory: Inventory) -> bool:
+func _legacy_cycle(world: TileMap) -> bool:
 	var legacy := {
 		WorldSave.chunk_key(SITE):
 		{
@@ -71,17 +72,17 @@ func _legacy_cycle(world: TileMap, inventory: Inventory) -> bool:
 	if StructureSaves.restore(legacy, world) != 1:
 		return false
 	WorldChunks.refresh(world, 14.75)
-	if inventory.count_of(Inventory.STONE) != 12:
+	if _pending(world).y != 12:
 		return false
 	WorldChunks.refresh(world, 0.25)
-	return inventory.count_of(Inventory.STONE) == 16
+	return _pending(world).y == 16
 
 
-func _check_level_round_trip(scene: Node, world: TileMap, inventory: Inventory) -> bool:
+func _check_level_round_trip(scene: Node, world: TileMap) -> bool:
 	if world.replace_structures([["mine", 1, SITE, 0, 1, false, 100, 1]]) != 1:
 		return false
 	WorldChunks.refresh(world, 30.0)
-	if inventory.count_of(Inventory.STONE) != 24:
+	if _pending(world).y != 24:
 		return false
 	if world.replace_structures([["mine", 1, SITE, 0, 1, false, 100, 14]]) != 1:
 		return false
@@ -89,7 +90,7 @@ func _check_level_round_trip(scene: Node, world: TileMap, inventory: Inventory) 
 		return false
 	WorldChunks.refresh(world, 30.0)
 	return (
-		inventory.count_of(Inventory.STONE) == 84
+		_pending(world).y == 80
 		and world.replace_structures(world.structures_for_sync(true)) == 1
 		and world.structure_placement_at(SITE).get("upgrade_level") == 14
 	)
@@ -105,4 +106,25 @@ func _reload(scene: Node, world: TileMap) -> bool:
 	if loaded == null:
 		return false
 	world.apply_map_params(loaded.params)
+	world.get_node("../ProductionUpgrades").restore_stockpiles(loaded.production_stockpiles)
 	return StructureSaves.restore(loaded.structures, world) == 1
+
+
+func _pending(world: TileMap) -> Vector2i:
+	return world.get_node("../ProductionUpgrades").stockpile_for(1)
+
+
+func _check_dormant_stockpile(scene: Node, world: TileMap) -> bool:
+	var dormant := 2147483648
+	if world.replace_structures([["mine", dormant, SITE, 0, 1, false, 25, 0]]) != 1:
+		return false
+	var producers := world.get_node("../ProductionUpgrades") as ProductionUpgrades
+	WorldChunks.refresh(world, 28800.0)
+	if producers.stockpile_for(dormant) != Vector2i(0, 80):
+		return false
+	if not _reload(scene, world):
+		return false
+	return (
+		producers.stockpile_for(dormant) == Vector2i(0, 80)
+		and world.structure_placement_at(SITE).get("owner") == dormant
+	)

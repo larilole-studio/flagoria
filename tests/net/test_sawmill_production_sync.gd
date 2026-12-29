@@ -85,19 +85,25 @@ func _check_owner_delivery(
 	):
 		return false
 
+	var host_producers := host.get_node("World/ProductionUpgrades") as ProductionUpgrades
+	var joiner_producers := joiner.get_node("World/ProductionUpgrades") as ProductionUpgrades
 	WorldChunks.refresh(joiner_map, 120.0)
 	var client_wood := joiner_inventory.count_of(Inventory.WOOD)
 	WorldChunks.refresh(host_map, 15.0)
 	if (
 		client_wood != 0
 		or not await wait_until(
-			func() -> bool: return joiner_inventory.count_of(Inventory.WOOD) == 6, 5000
+			func() -> bool: return joiner_producers.stockpile_for(joiner_id).x == 6, 5000
 		)
 		or host_inventory.count_of(Inventory.WOOD) != 0
 	):
 		return false
 	WorldChunks.refresh(host_map, 15.0)
-	if host_inventory.count_of(Inventory.WOOD) != 6:
+	var host_id: int = host_map.structure_placement_at(HOST_SITE)["id"]
+	if (
+		not host_producers.host_collect_production(host_id, 1)
+		or host_inventory.count_of(Inventory.WOOD) != 6
+	):
 		return false
 
 	client_peer.disconnect_peer(1)
@@ -105,8 +111,10 @@ func _check_owner_delivery(
 		return false
 	WorldChunks.refresh(host_map, 65.0)
 	return (
-		host_inventory.count_of(Inventory.WOOD) == 18
-		and joiner_inventory.count_of(Inventory.WOOD) == 6
+		host_inventory.count_of(Inventory.WOOD) == 6
+		and host_producers.stockpile_for(1) == Vector2i(12, 0)
+		and host_producers.stockpile_for(joiner_id) == Vector2i(18, 0)
+		and joiner_inventory.count_of(Inventory.WOOD) == 0
 		and _saved_elapsed(host_map, HOST_SITE) == 5.0
 		and _saved_elapsed(host_map, JOINER_SITE) == 20.0
 	)

@@ -14,6 +14,8 @@ var _shortage: RichTextLabel
 var _upgrade: Button
 var _forge_row: HBoxContainer
 var _forge: Button
+var _pending: RichTextLabel
+var _collect: Button
 
 @onready var _map: TileMap = $"../../World/worldMap"
 @onready var _interaction: Interaction = $"../../World/Interaction"
@@ -65,6 +67,13 @@ func _ready() -> void:
 		forge_price, ResourceAmounts.resource_price(BuildingLevels.FORGE_PRICE)
 	)
 	_panel.register_action(_forge)
+	_pending = _resource_row(rows, "Stockpile")
+	_collect = Button.new()
+	_collect.name = "CollectProduction"
+	_collect.text = "Collect"
+	_collect.pressed.connect(func() -> void: _requests.collect_production(_selected))
+	rows.add_child(_collect)
+	_panel.register_action(_collect)
 	_panel.hide()
 	get_parent().add_child.call_deferred(_panel)
 
@@ -160,6 +169,24 @@ func _process(_delta: float) -> void:
 		info = ["+%d maximum HP" % BuildingLevels.CASTLE_HP_PER_UPGRADE] if _upgrade.visible else []
 	else:
 		info = ["+1 shield heart"] if _forging else ["Unlocks armour forging"]
+	var pending: Vector2i = _requests.stockpile_for(peer_id)
+	_pending.visible = entry["owner"] == peer_id and BuildingLevels.is_producer(kind)
+	_collect.visible = _pending.visible
+	_collect.disabled = pending == Vector2i.ZERO
+	if _pending.visible:
+		ResourceAmounts.set_resource_line(
+			_pending,
+			(
+				["Stockpile  "]
+				+ ResourceAmounts.resource_amount(
+					"log", "%d/%d" % [pending.x, Tuning.PRODUCTION_STOCKPILE_CAP.x]
+				)
+				+ ["   "]
+				+ ResourceAmounts.resource_amount(
+					"stone", "%d/%d" % [pending.y, Tuning.PRODUCTION_STOCKPILE_CAP.y]
+				)
+			)
+		)
 	_info.visible = not info.is_empty()
 	ResourceAmounts.set_resource_line(_info, info)
 	_panel.visible = not _menu.is_open() and not HudLayoutVisual.blocks_hud_actions()

@@ -36,6 +36,7 @@ var owner_appearances: Dictionary[int, Dictionary] = {}
 ## Host-owned position and resources keyed by username. Unnamed clients and
 ## older saves use the client public key fingerprint as the key.
 var client_progress: Dictionary = {}
+var production_stockpiles: Dictionary[int, Vector2i] = {}
 var island_homes: Array[Vector2i] = []
 var admin_profiles: Array[String] = []
 ## Game version string of the build that last wrote the file. Empty when the
@@ -76,6 +77,12 @@ func world_to_dict() -> Dictionary:
 		out["owner_appearances"] = owner_appearances
 	if not client_progress.is_empty():
 		out["client_progress"] = client_progress
+	if not production_stockpiles.is_empty():
+		var stockpiles := {}
+		for owner in production_stockpiles:
+			var pending := production_stockpiles[owner]
+			stockpiles[str(owner)] = [pending.x, pending.y]
+		out["production_stockpiles"] = stockpiles
 	if not island_homes.is_empty():
 		out["island_homes"] = island_homes.map(cell_key)
 	if not admin_profiles.is_empty():
@@ -120,6 +127,27 @@ func world_from_dict(data: Dictionary) -> String:
 				owner_appearances[owner] = choice
 	var progress: Variant = data.get("client_progress", {})
 	client_progress = progress.duplicate(true) if progress is Dictionary else {}
+	production_stockpiles.clear()
+	var stockpiles: Variant = data.get("production_stockpiles")
+	if stockpiles is Dictionary:
+		for key in stockpiles:
+			var owner := str(key).to_int()
+			var pending: Variant = stockpiles[key]
+			if (
+				str(owner) == str(key)
+				and owner > 0
+				and owner < (1 << 53)
+				and pending is Array
+				and pending.size() == 2
+				and (pending[0] is int or pending[0] is float)
+				and (pending[1] is int or pending[1] is float)
+				and is_finite(float(pending[0]))
+				and is_finite(float(pending[1]))
+			):
+				var cap := Tuning.PRODUCTION_STOCKPILE_CAP
+				production_stockpiles[owner] = Vector2i(
+					clampf(pending[0], 0, cap.x), clampf(pending[1], 0, cap.y)
+				)
 	island_homes.clear()
 	var homes: Variant = data.get("island_homes")
 	if homes is Array and homes.size() <= 8:

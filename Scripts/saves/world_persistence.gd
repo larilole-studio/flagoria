@@ -79,6 +79,7 @@ static func capture(game: Node, params: MapGenParams, player: Dictionary) -> Wor
 	saved.ruined_sites = RuinedSites.for_map(map).snapshot()
 	SoldierSaves.capture_world(saved, game)
 	saved.player = player.duplicate(true)
+	saved.production_stockpiles = game.get_node("World/ProductionUpgrades").capture_stockpiles()
 	game.get_node("PlayerSessions").capture_save(saved)
 	saved.clock_elapsed = DayNight.elapsed
 	saved.match_seconds = DayNight.match_seconds
@@ -89,5 +90,8 @@ static func restore_edits(world: TileMap, soldiers: Node, loaded: WorldSave) -> 
 	var bridges: int = world.replace_bridges(BridgeBuilder.from_changes(loaded.tile_edits, world))
 	var cuts: int = world.restore_object_changes(loaded.object_changes)
 	var structures := StructureSaves.restore(loaded.structures, world)
+	var producers := world.get_node_or_null("../ProductionUpgrades") as ProductionUpgrades
+	if producers != null:
+		producers.restore_stockpiles(loaded.production_stockpiles)
 	RuinedSites.for_map(world).restore(loaded.ruined_sites)
 	return cuts + bridges + structures + SoldierSaves.restore_world(loaded, soldiers)

@@ -43,8 +43,19 @@ func run() -> void:
 
 	step("snapshot the placed mine with zero stone")
 	await snapshot("before-cycle")
-	step("wait for the first 30-second payout")
-	var credited := await wait_until(func() -> bool: return _shows_stone(inventory, hud, 4), 40.0)
+	var producers := current_scene.get_node("World/ProductionUpgrades") as ProductionUpgrades
+	var owner := get_multiplayer().get_unique_id()
+	step("wait for the first cycle to fill the stockpile")
+	var ready := await wait_until(
+		func() -> bool: return producers.stockpile_for(owner).y == 4, 40.0
+	)
+	step("collect the stockpile through the building menu")
+	var credited := (
+		ready
+		and _shows_stone(inventory, hud, 0)
+		and await LevelDrive.collect(self, target, "pending-stockpile")
+		and _shows_stone(inventory, hud, 4)
+	)
 	await snapshot("after-cycle")
 	if not credited:
 		printerr("mine production: expected four stone in the inventory and HUD")
@@ -73,7 +84,12 @@ func run() -> void:
 	var stone_before := inventory.count_of(Inventory.STONE)
 	step("observe the Level 4 mine credit 16 stone at 32 stone/min")
 	var paid := await wait_until(
-		func() -> bool: return _shows_stone(inventory, hud, stone_before + 16), 40.0
+		func() -> bool: return producers.stockpile_for(owner).y == 16, 40.0
+	)
+	paid = (
+		paid
+		and await LevelDrive.collect(self, target, "mine-level-four-stockpile")
+		and _shows_stone(inventory, hud, stone_before + 16)
 	)
 	if paid:
 		await snapshot("mine-level-four-payout")

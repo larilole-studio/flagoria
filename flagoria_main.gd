@@ -166,6 +166,7 @@ func _restore_loaded_world(loaded: WorldSave = null) -> int:
 	var world = get_node("World/worldMap")
 	$PlayerSessions.load_progress(loaded)
 	if loaded == null or world == null:
+		$World/ProductionUpgrades.restore_stockpiles({})
 		_saved_player_ready = false
 		_saved_player = {}
 		return 0
