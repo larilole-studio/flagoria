@@ -52,4 +52,40 @@ func run() -> void:
 			]
 		)
 	)
-	done(ok)
+	if not ok:
+		done(false)
+		return
+	await check_clipboard(menu, address, status)
+
+
+func check_clipboard(menu: Control, address: LineEdit, status: Label) -> void:
+	step("paste-address")
+	var paste := menu.get_node_or_null("Actions/PasteButton") as Button
+	if paste == null:
+		_fail("missing Paste button")
+		return
+	DisplayServer.clipboard_set("  localhost:9799\n")
+	await click(MULTIPLAYER_VIEW + "/Actions/PasteButton")
+	await snapshot("pasted-address")
+	if address.text != "localhost:9799" or status.visible or not menu.is_visible_in_tree():
+		_fail("Paste did not fill the address and clear the previous error")
+		return
+	DisplayServer.clipboard_set("")
+	await click(MULTIPLAYER_VIEW + "/Actions/PasteButton")
+	if address.text != "localhost:9799":
+		_fail("an empty clipboard changed the address")
+		return
+
+	step("hold-address")
+	var touch := InputEventScreenTouch.new()
+	touch.position = to_window(address, address.size / 2.0)
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	await create_timer(0.55).timeout
+	touch.pressed = false
+	Input.parse_input_event(touch)
+	if not await wait_until(func() -> bool: return address.is_menu_visible(), 2.0):
+		_fail("holding the address did not open its edit menu")
+		return
+	await snapshot("address-edit-menu")
+	done(true)

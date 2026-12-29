@@ -13,8 +13,14 @@ const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
 
+const ADDRESS_HOLD_MS := 500
+const ADDRESS_DRAG_LIMIT := 12.0
+
 var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
+var _address_touch := -1
+var _address_touch_at := Vector2.ZERO
+var _address_touch_started := 0
 var _page := Page.ROOT
 var _worlds := MenuWorlds.new(self)
 var _worlds_opener := ^"WorldsButton"
@@ -46,11 +52,14 @@ func _ready() -> void:
 	music.play(music.MENU_TRACK)
 	MenuVolume.bind_controls(self)
 	hud_editor.closed.connect(_on_hud_preview_closed)
-	# The join address is typed on the in-game letter keyboard, not the OS one.
 	letter_keyboard = preload("res://Scripts/ui/number_pad.tscn").instantiate()
 	letter_keyboard.name = "LetterKeyboard"
 	add_child(letter_keyboard)
-	letter_keyboard.attach_text(address_entry)
+	if not OS.has_feature("android"):
+		# The join address is typed on the in-game letter keyboard, not the OS one.
+		letter_keyboard.attach_text(address_entry)
+	address_entry.visibility_changed.connect(func() -> void: _address_touch = -1)
+	%PasteButton.pressed.connect(_paste_address)
 	visibility_changed.connect(letter_keyboard.close)
 	admin_panel = preload("res://Scripts/ui/map_admin_panel.tscn").instantiate()
 	admin_panel.visible = false
@@ -195,6 +204,44 @@ func _on_hud_preview_closed() -> void:
 	ux_layer.layer = get_parent().layer
 	_show_page(Page.SETTINGS)
 	%SettingsRows.get_node("CustomizeHud").grab_focus()
+
+
+func _input(event: InputEvent) -> void:
+	if not address_entry.is_visible_in_tree():
+		return
+	if event is InputEventScreenTouch:
+		if (
+			event.pressed
+			and _address_touch == -1
+			and address_entry.get_global_rect().has_point(event.position)
+		):
+			_address_touch = event.index
+			_address_touch_at = event.position
+			_address_touch_started = Time.get_ticks_msec()
+		elif not event.pressed and event.index == _address_touch:
+			_address_touch = -1
+			if (
+				not event.canceled
+				and Time.get_ticks_msec() - _address_touch_started >= ADDRESS_HOLD_MS
+			):
+				address_entry.grab_focus()
+				var edit_menu := address_entry.get_menu()
+				edit_menu.position = Vector2i(address_entry.get_screen_position())
+				edit_menu.reset_size()
+				edit_menu.popup.call_deferred()
+	elif event is InputEventScreenDrag and event.index == _address_touch:
+		if event.position.distance_to(_address_touch_at) > ADDRESS_DRAG_LIMIT:
+			_address_touch = -1
+
+
+func _paste_address() -> void:
+	var address := DisplayServer.clipboard_get().strip_edges()
+	if address.is_empty():
+		return
+	address_entry.text = address
+	address_entry.caret_column = address.length()
+	address_entry.text_changed.emit(address)
+	join_status.hide()
 
 
 func show_multiplayer() -> void:
