@@ -51,7 +51,7 @@ func restore_local_chart(chunks: Dictionary) -> void:
 	_chart.restore_chart(chunks)
 
 
-func configure_server() -> void:
+func configure_host() -> void:
 	var api := multiplayer as SceneMultiplayer
 	api.auth_callback = _accept_proof
 	api.peer_authenticating.connect(_send_challenge)

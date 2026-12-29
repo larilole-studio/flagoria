@@ -150,9 +150,8 @@ func check_worlds_navigation(scene: Node, top: Control) -> int:
 		printerr("FAIL main_menu_landscape_layout: Worlds did not open")
 		return fail + 1
 	var actions: VBoxContainer = worlds.get_node("Body/Actions")
-	var host: Button = actions.get_node("HostButton")
 	var map_button: Button = actions.get_node("MapSettingsButton")
-	if host.is_visible_in_tree() or not map_button.is_visible_in_tree():
+	if actions.has_node("HostButton") or not map_button.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: unexpected Singleplayer actions")
 		fail += 1
 	var list_column: Control = worlds.get_node("Body/ListInset")

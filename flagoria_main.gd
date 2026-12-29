@@ -44,10 +44,6 @@ func _enter_tree() -> void:
 
 func _ready():
 	var menu = $CanvasLayer2/MainMenu
-	menu.new_server_created.connect(
-		func(params: MapGenParams) -> void:
-			setup_server(params, host_port, true, null, not MapGen.has_loaded_world())
-	)
 	menu.new_player_added.connect(add_player)
 	menu.new_player_joined.connect(add_player_joined)
 	menu.join_cancelled.connect(_cancel_join)
@@ -111,6 +107,16 @@ func setup_server(
 	fresh_world := false,
 	websocket := false
 ) -> Error:
+	var err: Error
+	if websocket:
+		var bind_address := OS.get_environment("FLAGORIA_WEBSOCKET_BIND")
+		session_peer = WebSocketMultiplayerPeer.new()
+		err = session_peer.create_server(port, bind_address if not bind_address.is_empty() else "*")
+	else:
+		session_peer = ENetMultiplayerPeer.new()
+		err = session_peer.create_server(port)
+	if err != OK:
+		return err
 	fresh_world = fresh_world and saved_world == null and not MapGen.has_loaded_world()
 	world_params = params.duplicate_params()
 	world_params.ensure_seeds()
@@ -129,17 +135,7 @@ func setup_server(
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
 
-	var err: Error
-	if websocket:
-		var bind_address := OS.get_environment("FLAGORIA_WEBSOCKET_BIND")
-		session_peer = WebSocketMultiplayerPeer.new()
-		err = session_peer.create_server(port, bind_address if not bind_address.is_empty() else "*")
-	else:
-		session_peer = ENetMultiplayerPeer.new()
-		err = session_peer.create_server(port)
-	if err != OK:
-		return err
-	$PlayerSessions.configure_server()
+	$PlayerSessions.configure_host()
 	multiplayer.multiplayer_peer = session_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
