@@ -114,7 +114,24 @@ func run() -> void:
 		and hero() != null
 		and _server_ground_ready(9799, local_altitude)
 	)
-	_end(default_ok and invalid_ok and explicit_ok)
+	if not await _back_to_menu() or not await _start_server(9800, true):
+		_end(false, "could not start the WebSocket join")
+		return
+	step("join-websocket")
+	if not await _type_address("ws://127.0.0.1:9800"):
+		_end(false, "could not enter the WebSocket URL")
+		return
+	await snapshot("websocket-address")
+	local_altitude = _local_altitude()
+	await click(JOIN_BUTTON)
+	if not await wait_until(func() -> bool: return hero() != null, 20.0):
+		_end(false, "WebSocket did not spawn a player")
+		return
+	if await _await_server_ground(9800, local_altitude) == "":
+		return
+	await snapshot("joined-websocket")
+	var websocket_ok := current_scene.multiplayer.multiplayer_peer is WebSocketMultiplayerPeer
+	_end(default_ok and invalid_ok and explicit_ok and websocket_ok)
 
 
 func _type_address(text: String) -> bool:
@@ -125,6 +142,12 @@ func _type_address(text: String) -> bool:
 	await process_frame
 	await process_frame
 	for i in text.length():
+		if text[i] == "/":
+			var slash := kb.find_child("Slash", true, false) as Control
+			if slash == null:
+				return false
+			await click(str(current_scene.get_path_to(slash)))
+			continue
 		var ev := InputEventKey.new()
 		ev.pressed = true
 		ev.unicode = text.unicode_at(i)
@@ -325,13 +348,16 @@ func _player_names() -> String:
 	return ",".join(names)
 
 
-func _start_server(port: int) -> bool:
-	if _udp_bound(port):
-		printerr("join_port: UDP %d is already in use" % port)
+func _start_server(port: int, websocket := false) -> bool:
+	var protocol := "tcp" if websocket else "udp"
+	if _port_bound(port, protocol):
+		printerr("join_port: %s %d is already in use" % [protocol, port])
 		return false
 	var params_path := _write_server_map(port)
 	if params_path == "":
 		return false
+	var previous := OS.get_environment("FLAGORIA_SERVER_TRANSPORT")
+	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
 	var pid := (
 		OS
 		. create_process(
@@ -347,6 +373,7 @@ func _start_server(port: int) -> bool:
 			]
 		)
 	)
+	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", previous)
 	if pid <= 0:
 		printerr("join_port: could not start the server on %d" % port)
 		return false
@@ -356,7 +383,7 @@ func _start_server(port: int) -> bool:
 		if not OS.is_process_running(pid):
 			printerr("join_port: server on %d exited before it listened" % port)
 			return false
-		if _udp_bound(port):
+		if _port_bound(port, protocol):
 			print("join_port: listening %d" % port)
 			return true
 		await process_frame
@@ -364,12 +391,13 @@ func _start_server(port: int) -> bool:
 	return false
 
 
-func _udp_bound(port: int) -> bool:
-	## /proc UDP tables are not regular files, so FileAccess reads them empty.
-	var needle := ":%04X" % port
-	var output: Array = []
-	var code := OS.execute("grep", ["-q", needle, "/proc/net/udp", "/proc/net/udp6"], output, true)
-	return code == 0
+func _port_bound(port: int, protocol: String) -> bool:
+	# /proc socket tables are not regular files, so FileAccess reads them empty.
+	var needle := "^ +[0-9]+: [0-9A-F]+:%04X [0-9A-F]+:0000 " % port
+	return (
+		OS.execute("grep", ["-Eq", needle, "/proc/net/" + protocol, "/proc/net/" + protocol + "6"])
+		== 0
+	)
 
 
 func _stop_servers() -> void:

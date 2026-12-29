@@ -1,4 +1,4 @@
-# Dedicated server. UDP only. No host network, no extra privileges.
+# Dedicated server. UDP by default. No host network, no extra privileges.
 # FLAGORIA_PUBLISH is the host mapping (default every interface, port 9786).
 # Loopback-only: FLAGORIA_PUBLISH=127.0.0.1:9786:9786
 # Another port: FLAGORIA_SERVER_PORT=9799 FLAGORIA_PUBLISH=9799:9799

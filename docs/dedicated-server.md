@@ -28,7 +28,7 @@ timeout 15 "$GODOT" --headless --path .
 
 Result: exit `124`. The project does not quit on its own, so `timeout` stops it after 15 seconds and reports 124. Output is the engine banner only. The main scene loads (main menu). No window or GPU (`--headless` uses the headless display driver and dummy audio).
 
-Without `-- --server`, a headless launch does not call `create_server`. GUI hosting goes through Main Menu → Worlds → Host (`setup_server`, then `enet_peer.create_server(PORT)`), which adds the host as a player.
+Without `-- --server`, a headless launch does not call `create_server`. GUI hosting goes through Main Menu → Worlds → Host (`setup_server` with ENet`), which adds the host as a player.
 
 Without a prior import, the first headless open can fail to load `flagoria_main.tscn` until resources are imported. That matches the CI import step.
 
@@ -165,6 +165,34 @@ Idle dedicated hosting should be close to headless editor plus project. Two real
 ## 6. Docker
 
 [Docker dedicated server](docker-dedicated-server.md) is the container path: the official Godot 4.7.2 Linux editor, `--headless -- --server`, UDP `9786`, a read-only generation-params mount, and at most three restarts after a crash. The Compose volume at `/data` keeps world changes when a container is recreated. The bare `godot -- --server` command in [Laptop dedicated server](laptop-dedicated-server.md) is still the path without Docker. `tools/docker_dedicated_smoke.sh` is the loopback build, join, params, and SIGTERM check.
+
+## Play through an HTTP tunnel
+
+The dedicated server uses ENet/UDP by default. To run a WebSocket origin on
+loopback, start it with:
+
+```bash
+FLAGORIA_SERVER_TRANSPORT=websocket FLAGORIA_WEBSOCKET_BIND=127.0.0.1 \
+  godot --headless --path . -- --server --port 9786
+```
+
+The startup log reports `Dedicated server listening on WebSocket port 9786`.
+Use `ws://127.0.0.1:9786` in Multiplayer → Join for a local check.
+
+For a public server, run a tunnel connector on the same host. For example,
+in [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/get-started/),
+publish the hostname `play.example.com` with service type HTTP and origin
+`http://127.0.0.1:9786`. The tunnel must forward the WebSocket upgrade to
+Godot. Leave the game port closed to inbound traffic on the host. Players
+enter `wss://play.example.com` in Multiplayer → Join. The tunnel handles
+public TLS and forwards plain WebSocket traffic to the loopback origin.
+Use a hostname that accepts the game client's upgrade without an
+interactive browser sign-in.
+
+The server selects one transport at startup. For a container, use the
+[WebSocket Compose overlay](docker-dedicated-server.md#websocket-mode).
+WebSocket traffic runs over TCP, so packet loss can delay later game
+updates behind retransmissions.
 
 ## 7. Engine upgrade blockers
 

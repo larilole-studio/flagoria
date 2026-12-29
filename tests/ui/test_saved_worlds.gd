@@ -47,7 +47,7 @@ func capture_new_world() -> Array:
 			var cell := Vector2i(x, y)
 			terrain.append(world.cell_altitude(cell, world.biome_at(cell)))
 	var seed_value: int = scene.world_params.altitude_seed
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	await process_frame
@@ -358,8 +358,8 @@ func _check_legacy_state(scene: Node) -> int:
 func _release_scene(scene) -> void:
 	## Hosting replaces the tree's multiplayer peer. Put the offline peer
 	## back so the next test is not left with a closed server.
-	if scene.enet_peer != null:
-		scene.enet_peer.close()
+	if scene.session_peer != null:
+		scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 

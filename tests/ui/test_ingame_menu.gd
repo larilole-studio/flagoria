@@ -418,8 +418,8 @@ func _test_quit_prompt_on_back() -> int:
 	# In a match (a hosted session): Esc closes the prompt without opening the
 	# in-game menu, the world keeps running, and Quit closes the session.
 	var port := _free_udp_port()
-	scene.enet_peer.create_server(port)
-	scene.multiplayer.multiplayer_peer = scene.enet_peer
+	scene.session_peer.create_server(port)
+	scene.multiplayer.multiplayer_peer = scene.session_peer
 	scene.get_node("CanvasLayer1").show()  # as Host and Join do
 	var menu = scene.get_node("CanvasLayer1/InGameMenu")
 	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
@@ -449,7 +449,7 @@ func _test_quit_prompt_on_back() -> int:
 	if (
 		quits.size() != 1
 		or not scene.multiplayer.multiplayer_peer is OfflineMultiplayerPeer
-		or scene.enet_peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED
+		or scene.session_peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED
 	):
 		printerr(
 			(

@@ -22,10 +22,10 @@ const LETTER_ROWS := [
 	["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
 	["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
 	["a", "s", "d", "f", "g", "h", "j", "k", "l", "Colon", "Minus"],
-	["z", "x", "c", "v", "b", "n", "m", "Point", "Delete", "OK"],
+	["z", "x", "c", "v", "b", "n", "m", "Point", "Slash", "Delete", "OK"],
 ]
 ## Keys whose node name differs from the character they type.
-const KEY_CHAR := {"Minus": "-", "Point": ".", "Colon": ":"}
+const KEY_CHAR := {"Minus": "-", "Point": ".", "Colon": ":", "Slash": "/"}
 const KEY_TEXT := {"Delete": "Del", "OK": "OK"}
 const KEY_STYLE := {"Delete": &"KeyCapDelete", "OK": &"KeyCapOK"}
 const DIGIT_KEY_SIZE := Vector2(44, 26)

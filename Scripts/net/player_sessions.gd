@@ -51,19 +51,18 @@ func restore_local_chart(chunks: Dictionary) -> void:
 	_chart.restore_chart(chunks)
 
 
-func listen(peer: ENetMultiplayerPeer, port: int) -> Error:
+func configure_server() -> void:
 	var api := multiplayer as SceneMultiplayer
 	api.auth_callback = _accept_proof
 	api.peer_authenticating.connect(_send_challenge)
 	api.peer_authentication_failed.connect(_forget_peer)
-	return peer.create_server(port)
 
 
 func configure_client(host: String, port: int, username := "", appearance := {}) -> void:
 	var api := multiplayer as SceneMultiplayer
 	_join_name = clean_name(username)
 	_join_appearance = appearance.duplicate()
-	_key = _load_key(host.to_lower(), port)
+	_key = _load_key(host if "://" in host else host.to_lower(), port)
 	api.auth_callback = _respond_to_challenge
 
 

@@ -140,7 +140,7 @@ func _test_mob_contact_two_players() -> int:
 			)
 			fail += 1
 	OS.kill(pid)
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	if fail == 0:

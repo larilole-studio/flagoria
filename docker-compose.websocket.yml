@@ -1,0 +1,8 @@
+# Apply with docker compose -f docker-compose.yml -f docker-compose.websocket.yml.
+# Publish TCP on loopback for a tunnel connector running on the host.
+services:
+  dedicated:
+    ports: !override
+      - "${FLAGORIA_PUBLISH:-127.0.0.1:9786:9786}/tcp"
+    environment:
+      FLAGORIA_SERVER_TRANSPORT: websocket

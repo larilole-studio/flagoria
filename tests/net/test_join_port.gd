@@ -34,6 +34,9 @@ func _test_join_port_button() -> int:
 		["::1", JoinAddress.ERROR_UNSUPPORTED],
 		["[::1]:9799", JoinAddress.ERROR_UNSUPPORTED],
 		["host:1:2", JoinAddress.ERROR_UNSUPPORTED],
+		["ws://", JoinAddress.ERROR_WEBSOCKET],
+		["wss://host:65536/play", JoinAddress.ERROR_WEBSOCKET],
+		["https://host", JoinAddress.ERROR_WEBSOCKET],
 	]:
 		address.text = row[0]
 		join.pressed.emit()
@@ -158,13 +161,21 @@ func _test_join_port_button() -> int:
 		if not parsed["ok"] or parsed["host"] != row[1] or parsed["port"] != row[2]:
 			printerr("FAIL join_port_button: '%s' parsed as %s" % [row[0], parsed])
 			fail += 1
+	for row in [
+		["wss://Play.Example.test/Game", 443, "wss://play.example.test:443/Game"],
+		["ws://localhost", 80, "ws://localhost:80"],
+	]:
+		var parsed := JoinAddress.parse(row[0])
+		if not parsed["ok"] or parsed["port"] != row[1] or parsed["websocket_url"] != row[2]:
+			printerr("FAIL join_port_button: '%s' parsed as %s" % [row[0], parsed])
+			fail += 1
 	if fail == 0:
 		print("PASS test_join_port_button")
 	return fail
 
 
 func _drop_scene(scene) -> void:
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 

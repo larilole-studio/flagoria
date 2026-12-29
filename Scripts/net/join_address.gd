@@ -6,12 +6,15 @@ const PORT_MAX := 65535
 
 const ERROR_EMPTY := "Enter the host's IP address"
 const ERROR_ADDRESS := "Enter a hostname or an IPv4 address, and an optional port from 1 to 65535."
+const ERROR_WEBSOCKET := "Enter a WebSocket URL starting with ws:// or wss://."
 const ERROR_PORT := "Enter a port from 1 to 65535."
 const ERROR_UNSUPPORTED := "Addresses with more than one colon are not supported. Enter a hostname or an IPv4 address, and an optional port from 1 to 65535."
 
 
 static func parse(text: String) -> Dictionary:
 	var endpoint := text.strip_edges()
+	if endpoint.contains("://"):
+		return _parse_websocket(endpoint)
 	if endpoint.is_empty():
 		endpoint = "localhost"
 	var result := {
@@ -64,3 +67,30 @@ static func _hostname_ok(host: String) -> bool:
 			if not (digit or lower or upper or c == 45):
 				return false
 	return true
+
+
+static func _parse_websocket(endpoint: String) -> Dictionary:
+	var scheme := endpoint.get_slice("://", 0).to_lower()
+	var remainder := endpoint.substr(scheme.length() + 3)
+	var authority := remainder.replace("?", "/").get_slice("/", 0)
+	if (
+		scheme not in ["ws", "wss"]
+		or authority.is_empty()
+		or "#" in remainder
+		or " " in remainder
+		or remainder.strip_escapes() != remainder
+		or "://" in authority
+	):
+		return {"ok": false, "error": ERROR_WEBSOCKET}
+	var result := parse(authority)
+	if not result["ok"]:
+		return {"ok": false, "error": ERROR_WEBSOCKET}
+	var port := int(result["port"]) if result["explicit"] else (443 if scheme == "wss" else 80)
+	var suffix := remainder.substr(authority.length())
+	if suffix.begins_with("?"):
+		suffix = "/" + suffix
+	result["endpoint"] = endpoint
+	result["port"] = port
+	result["explicit"] = true
+	result["websocket_url"] = "%s://%s:%d%s" % [scheme, result["host"].to_lower(), port, suffix]
+	return result

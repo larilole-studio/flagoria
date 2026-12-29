@@ -43,8 +43,25 @@ bytes because current saves use gzip.
 FLAGORIA_PARAMS_FILE=./island.json docker compose up -d
 ```
 
-`docker compose stop` sends SIGTERM. The process saves the world, closes ENet, prints one `Dedicated server stopped.` line, and exits 0. A joined client returns to the main menu. A crash restarts at most three times (`restart: on-failure:3`). A clean SIGTERM does not restart. `FLAGORIA_CRASH_ONCE=1` is only for the smoke: the process exits 1 once, then the restart policy starts it. Leave it unset.
+`docker compose stop` sends SIGTERM. The process saves the world, closes its multiplayer listener, prints one `Dedicated server stopped.` line, and exits 0. A joined client returns to the main menu. A crash restarts at most three times (`restart: on-failure:3`). A clean SIGTERM does not restart. `FLAGORIA_CRASH_ONCE=1` is only for the smoke: the process exits 1 once, then the restart policy starts it. Leave it unset.
 
 The image imports the project during the build. Its home directory is writable and is discarded with the container. The process is not root.
 
 `tools/docker_dedicated_smoke.sh` builds the image. One client is a second container on the compose network (menu after SIGTERM, params seed, one-shot crash restart). Separately, host processes dial `127.0.0.1` on the published UDP port: two of them on 9786 see each other move, then rejoin within 60 seconds of `docker compose restart`, and one on 9799 checks the mounted seed. From the main menu, open Multiplayer and enter `localhost` to join a host on the same machine. A blank Join field shows `Enter the host's IP address` before any connection attempt. `player_joined` is printed before `create_client`, so that line alone is not a connection. The smoke prints host name resolution and, on failure, the server log and the client log. Two machines on a physical LAN were not run.
+
+## WebSocket mode
+
+Use Docker Compose 2.24.4 or newer to apply the WebSocket overlay:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.websocket.yml up -d
+```
+
+This selects `FLAGORIA_SERVER_TRANSPORT=websocket` and replaces the UDP
+port mapping with TCP on `127.0.0.1:9786`. A connector running on the
+host can reach that loopback address without publishing a game port on an
+external host interface. For a different port, set both
+`FLAGORIA_SERVER_PORT=9799` and `FLAGORIA_PUBLISH=127.0.0.1:9799:9799`
+before running the same command. Follow the
+[HTTP tunnel setup](dedicated-server.md#play-through-an-http-tunnel) to
+publish the WebSocket URL.

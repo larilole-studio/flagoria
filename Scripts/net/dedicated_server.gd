@@ -49,7 +49,7 @@ func _shutdown(game: Node) -> void:
 	var exit_code := 0
 	if not save_path.is_empty() or not game.save_name.is_empty():
 		exit_code = _save(game)
-	game.enet_peer.close()
+	game.session_peer.close()
 	game.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	print("Dedicated server stopped.")
 	var tree := game.get_tree()
