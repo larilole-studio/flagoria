@@ -59,7 +59,7 @@ Staged screenshot harness about 3 s under xvfb.
   `-- test_build_picker_buttons`,
   `-- test_build_tower_preview_matches_commit`,
   `-- test_build_tower_drag_places_and_demolish_taps`, `-- test_build_tower_out_of_reach` and
-  `-- test_construction_tower_footprint_stable` in `artifacts/verify.log` with no `FAIL`
+  `-- test_construction_tower_footprint_stable` in the verify output with no `FAIL`
   after them. The reach test also checks no wood is spent / no tower is placed
   on refusal, then moving into reach restores the green preview. The cache
   test checks identity across anchors and that placement leaves the definition

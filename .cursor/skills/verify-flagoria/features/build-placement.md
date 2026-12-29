@@ -93,7 +93,7 @@ test adds one scene boot, about 0.5 s.
   `-- test_build_preview_matches_commit_mid_invalid`,
   `-- test_build_preview_cache_invalidates_on_wood` and
   `-- test_build_picker_buttons` and
-  `-- test_bridge_picked_from_combat_places` in `artifacts/verify.log`
+  `-- test_bridge_picked_from_combat_places` in the verify output
   with no `FAIL` after them. Visual: `docs/screenshots/build_placement_preview.png`
   shows the picker and a green/red plank preview. The existing
   `bin/capture_build_placement.gd` screenshot helper captures a 10-tile preview
