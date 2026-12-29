@@ -122,11 +122,15 @@ func _test_dedicated_server_params_file() -> int:
 		printerr("FAIL dedicated_server_params_file save: %s" % saved["error"])
 		return fail + 1
 	# The docker params mount is this file copied somewhere else as bytes.
-	var mounted := OS.get_temp_dir().path_join("flagoria_ds_params_%d.json" % OS.get_process_id())
+	var mounted := OS.get_user_data_dir().path_join(
+		"flagoria_ds_params_%d.json" % OS.get_process_id()
+	)
 	var raw := FileAccess.get_file_as_bytes(saved["path"])
 	var handle := FileAccess.open(mounted, FileAccess.WRITE)
 	if handle == null or raw.size() < 2 or raw[0] != 0x1f or raw[1] != 0x8b:
-		printerr("FAIL dedicated_server_params_file save is not a gzip file to mount")
+		printerr("FAIL dedicated_server_params_file could not copy the gzip save to %s" % mounted)
+		scene.queue_free()
+		DirAccess.remove_absolute(key_path)
 		DirAccess.remove_absolute(saved["path"])
 		return fail + 1
 	handle.store_buffer(raw)
