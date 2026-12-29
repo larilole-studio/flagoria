@@ -234,8 +234,11 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	var site := Vector2i(31, -60)
 	var map: TileMap = host.get_node("World/worldMap")
 	var dormant_owner: int = map.structure_placement_at(site)["owner"]
-	WorldChunks.refresh(map, 28800.0)
 	var producers := host.get_node("World/ProductionUpgrades") as ProductionUpgrades
+	if producers.stockpile_for(dormant_owner) != Vector2i(66, 44):
+		printerr("mine production: pending output did not follow the dormant owner")
+		return false
+	WorldChunks.refresh(map, 28800.0)
 	if producers.stockpile_for(dormant_owner) != Vector2i(120, 80):
 		printerr("mine production: dormant owner did not reach the cap")
 		return false

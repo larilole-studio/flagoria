@@ -5,7 +5,6 @@ extends Node
 var _pending: Dictionary[int, Vector2i] = {}
 var _local_pending := Vector2i.ZERO
 
-@onready var _sessions := $"../../PlayerSessions"
 @onready var _map: TileMap = $"../worldMap"
 @onready var _interaction: Interaction = $"../Interaction"
 @onready var _inventory: Inventory = $"../../Inventory"
@@ -123,21 +122,26 @@ func _apply_upgrade(id: int, upgrade: int, hp: int) -> void:
 
 func stockpile_for(owner: int) -> Vector2i:
 	if multiplayer.is_server():
-		return _pending.get(_sessions.kingdom_owner(owner), Vector2i.ZERO)
+		return _pending.get(owner, Vector2i.ZERO)
 	return _local_pending if owner == multiplayer.get_unique_id() else Vector2i.ZERO
 
 
 func accrue_production(owner: int, amount: Vector2i) -> void:
 	if not multiplayer.is_server() or owner <= 0:
 		return
-	var kingdom: int = _sessions.kingdom_owner(owner)
 	var pending := stockpile_for(owner)
 	var next := pending + amount.min(Tuning.PRODUCTION_STOCKPILE_CAP - pending)
 	if next == pending:
 		return
-	_pending[kingdom] = next
+	_pending[owner] = next
 	if owner in multiplayer.get_peers():
 		_receive_stockpile.rpc_id(owner, next)
+
+
+func rebind_stockpile(from: int, to: int) -> void:
+	if from != to and _pending.has(from):
+		_pending[to] = _pending[from]
+		_pending.erase(from)
 
 
 func capture_stockpiles() -> Dictionary[int, Vector2i]:
@@ -182,7 +186,7 @@ func take_stockpile(peer_id: int) -> Vector2i:
 	if not multiplayer.is_server():
 		return Vector2i.ZERO
 	var amount := stockpile_for(peer_id)
-	_pending.erase(_sessions.kingdom_owner(peer_id))
+	_pending.erase(peer_id)
 	return amount
 
 

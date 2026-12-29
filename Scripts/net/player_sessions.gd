@@ -279,10 +279,6 @@ func identity_for(peer_id: int) -> String:
 	return _identities.get(peer_id, "")
 
 
-func kingdom_owner(peer_id: int) -> int:
-	return _owners.get(peer_id, peer_id)
-
-
 func load_progress(save: WorldSave) -> void:
 	_offline = save.client_progress.duplicate(true) if save != null else {}
 	_admin_profiles.clear()
@@ -349,6 +345,7 @@ func _reserve_owner() -> int:
 
 
 func _rebind_owner(from: int, to: int) -> void:
+	_world.get_node("ProductionUpgrades").rebind_stockpile(from, to)
 	var moved_appearance := _appearances.has(from)
 	if moved_appearance:
 		_appearances[to] = _appearances[from]
