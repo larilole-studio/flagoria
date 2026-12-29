@@ -27,7 +27,7 @@ Preconditions:
 
 - **Observe.** Log line `PASS test_map_characterization` with its cell count, header `-- test_map_cli_render_and_stats` with no `FAIL` after it, and `Map render golden: ok`. Time cost: ~3 s of `tools/verify.sh` together.
 - **Mutation proof (optional, revert after).** Temporarily change a terrain threshold default (for example `water_max_alt` on `MapGenParams`), re-run the test script, expect a `FAIL cell=...` line and non-zero exit, then revert the edit and confirm verify passes again.
-- **Proof.** Excerpt of PASS/FAIL lines in `artifacts/verify.log` or `artifacts/out/e2e-summary.txt`.
+- **Proof.** Record the map-check PASS/FAIL lines. For an end-to-end run, use `artifacts/out/e2e-summary.txt`.
 
 ## Gotchas
 

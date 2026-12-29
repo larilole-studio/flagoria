@@ -3,11 +3,11 @@
 Drive: drives/hud_direction_c.gd
 Source: Scripts/ui/hud_tool_row.gd
 
-In-match HUD uses `art/ui/hud_e4/` sage discs and Candy Glass stickers with linear filtering on the fractional 480×270 layout. `Scripts/ui/hud_tool_row.gd` positions the current controls against the visible viewport, with Attack mirrored across from the joystick.
+The match HUD positions its controls against the visible viewport using a fractional 480×270 layout. See [Round HUD buttons](./hud-round-buttons.md) for the default controls and Buildings picker, and [Sage HUD discs](./hud-button-styles.md) for shared styling.
 
 ## How to get to it (user POV)
 
-- Host a match. The hearts and counters float on one top-left line, Map and Menu sit top-right, and the lower thumb controls use sage soft-shadow discs. Buildings opens a centered radial over the blurred and dimmed playfield.
+- Host a match to see the viewport layout.
 
 ## Driving it with verify-flagoria helpers
 

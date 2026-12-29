@@ -6,19 +6,19 @@ Source: Scripts/ui/hud_tool_row.gd
 Source: Scripts/mechanics/building/build_placement.gd
 Source: Scripts/mechanics/building/build_tool_row.gd
 
-Map and Menu start on the top edge. Attack mirrors the joystick, with Run and the tool wheel nearby. Buildings opens the centered B2 radial. Seven wedges offer the build tools, including Plank and Wall. A separate Demolish control sits to the right. A single tap shows the name, current price and description in the left panel. Double tap confirms the selection and closes the picker. The rest of the match is blurred and dimmed.
+Hearts and counters share the top-left row. Map and Menu sit at the top right. Attack mirrors the joystick, with Run and the tool wheel nearby. Buildings opens the centered B2 radial. Its seven wedges offer Plank, Wall, Tower, Castle, Barracks, Mine and Sawmill. A separate Demolish control sits to the right. A single tap shows the name, current price and description in the left panel. Double tap confirms the selection and closes the picker. The rest of the match is blurred and dimmed.
 
 ## Sub-features
 
 - `hud-round-arc` `-- test_hud_no_overlap` and the live drive cover the default positions above. See [HUD customization](./hud-customize.md) for editing positions and [Sage HUD discs](./hud-button-styles.md) for shared styling.
-- `hud-build-list` Buildings opens the centered picker. A single tap explains a choice, double tap confirms, and an outside tap dismisses. The fixture checks that map movement and the pause button are blocked while the picker is open (`-- test_hud_round_buttons`, `-- test_build_picker_switches_tool`).
+- `hud-build-list` An outside tap dismisses the Buildings picker. The fixture checks that map movement and the pause button are blocked while the picker is open (`-- test_hud_round_buttons`, `-- test_build_picker_switches_tool`).
 - `hud-build-saved-layout` If a saved layout would put another HUD target over Buildings, the opener shifts clear. The regression test loads a wide saved layout in a narrower viewport, checks that all options are accessible, and dismisses the picker (`-- test_build_picker_saved_layout_tap`).
 - `hud-no-overlap` All visible tap targets stay inside the viewport and clear of one another at phone, desktop and tablet sizes. The test opens Buildings, Scores and the tool wheel, and repeats the default and Buildings states with a saved custom layout (`-- test_hud_no_overlap`).
 - `hud-layout-golden` Stock HUD hit rectangles match the saved layout at four window sizes for the default, Buildings and Scores states (`-- test_hud_layout_golden`).
 
 ## How to get to it (user POV)
 
-- Host a world. Buildings sits beside the right-thumb cluster and parchment is closed. Tap Buildings to show Plank, Wall, Tower, Castle, Barracks, Mine, Sawmill and Demolish, and tap Map to open parchment. Key 3 arms chop and key 1 returns to sword. Run is the small button beside attack.
+- Host a world. Buildings sits beside the right-thumb cluster. Tap Map to open parchment. Key 3 arms chop and key 1 returns to sword.
 
 ## Driving it with verify-flagoria helpers
 

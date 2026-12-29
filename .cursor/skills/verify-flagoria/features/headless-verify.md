@@ -40,7 +40,6 @@ Preconditions:
 
 - **Run verify.** Execute `./.cursor/skills/verify-flagoria/bin/drive-verify.sh`. Exit code `0`. Log contains `File budget: ok`, `Project load: ok`, `Script parse: ok`, `Tests: ok`, `Biome coverage: ok`, `Audio check: ok`, `Generator smoke: ok`, `Map render golden: ok`, and `Verification passed.`
 - **Confirm tests.** The same log contains `All tests passed.` from `tests/run_tests.gd`.
-- **Proof.** Keep `.cursor/skills/verify-flagoria/artifacts/verify.log` (written by the helper).
 - **Time cost.** ~2.7 min for the whole of `drive-verify.sh` on an 8-core machine, most of it the test runner (~75 s) and the audio check. CI's "Job times" summary has the current figure.
 
 ## Gotchas
