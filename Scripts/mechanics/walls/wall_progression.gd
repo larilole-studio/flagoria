@@ -1,6 +1,8 @@
 class_name WallProgression
 extends RefCounted
 
+enum RunChange { INVALID, PAINT, RESOLVE }
+
 const BASE_HP := 14
 const STONE_LEVEL := 6
 const FORTRESS_LEVEL := 11
@@ -84,3 +86,21 @@ static func display_atlas(base: Vector2i, level: int) -> Vector2i:
 	if level >= STONE_LEVEL:
 		return _banded.get(base, base)
 	return base
+
+
+static func upgrade_run(walls: Dictionary, health: Dictionary, cells: Array[Vector2i]) -> RunChange:
+	if cells.is_empty():
+		return RunChange.INVALID
+	for cell in cells:
+		if not walls.has(cell) or walls[cell]["level"] >= MAX_LEVEL:
+			return RunChange.INVALID
+	var change := RunChange.PAINT
+	for cell in cells:
+		var wall: Dictionary = walls[cell]
+		var level: int = wall["level"]
+		health[cell] = health.get(cell, max_hp(level)) + max_hp(level + 1) - max_hp(level)
+		wall["level"] = level + 1
+		if wall["level"] == STONE_LEVEL:
+			wall["family"] = WallSolver.STONE
+			change = RunChange.RESOLVE
+	return change

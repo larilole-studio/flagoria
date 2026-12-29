@@ -58,19 +58,19 @@ func hp(cell: Vector2i) -> int:
 
 
 func upgrade(cell: Vector2i) -> bool:
-	if not has_wall(cell):
-		return false
-	var wall: Dictionary = _wall_cells[cell]
-	var level: int = wall["level"]
-	if level >= WallProgression.MAX_LEVEL:
-		return false
-	_hp[cell] = hp(cell) + WallProgression.max_hp(level + 1) - WallProgression.max_hp(level)
-	wall["level"] = level + 1
-	if wall["level"] == WallProgression.STONE_LEVEL:
-		wall["family"] = WallSolver.STONE
-		resolve()
-	else:
-		_paint_free(cell)
+	return upgrade_run(_map, [cell])
+
+
+static func upgrade_run(map: TileMap, cells: Array[Vector2i]) -> bool:
+	var walls: WallBuilder = map._walls
+	match WallProgression.upgrade_run(walls._wall_cells, walls._hp, cells):
+		WallProgression.RunChange.INVALID:
+			return false
+		WallProgression.RunChange.RESOLVE:
+			walls.resolve()
+		_:
+			for cell in cells:
+				walls._paint_free(cell)
 	return true
 
 

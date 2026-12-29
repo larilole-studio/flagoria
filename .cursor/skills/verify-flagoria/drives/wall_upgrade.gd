@@ -36,39 +36,57 @@ func run() -> void:
 	step("inspect the wooden gate with insufficient funds")
 	var popup := current_scene.get_node(POPUP) as WorldTooltip
 	var button := popup.get_node("Rows/Upgrade") as Button
-	await tap_cell(cells[4])
-	if not button.disabled or not Bounds.check(self, popup, 1):
-		_fail("the gate upgrade should be visible and disabled with zero stone")
+	if not await _prove_first_purchase(cells, button, popup):
 		return
-	await snapshot("gate-shortage")
 
-	await grant_resources()
-	for tier in [[3, 6, "Stone"], [6, 11, "Ironbound"]]:
-		step("upgrade three segments to %s" % tier[2])
-		if not await _upgrade_group(cells.slice(tier[0], tier[0] + 3), tier[1], button):
-			return
-	await snapshot("wood-stone-ironbound")
+	for tier in [[3, 6, "Stone"], [7, 11, "Ironbound"]]:
+		step("upgrade the connected run to %s" % tier[2])
+		for level in range(tier[0], tier[1] + 1):
+			if not await _upgrade_run(cells, level, button):
+				return
+		await snapshot("whole-run-" + tier[2].to_lower())
 	await tap_cell(cells[7])
 	if button.disabled or not Bounds.check(self, popup, 1):
-		_fail("the Ironbound gate should show its next upgrade")
+		_fail("the Ironbound gate should show the next run upgrade")
 		return
 	await snapshot("ironbound-upgrade")
 	done(true)
 
 
-func _upgrade_group(cells: Array[Vector2i], target: int, button: Button) -> bool:
+func _prove_first_purchase(cells: Array[Vector2i], button: Button, popup: WorldTooltip) -> bool:
+	await tap_cell(cells[4])
+	if not button.disabled or not Bounds.check(self, popup, 1):
+		_fail("the gate upgrade should be visible and disabled with zero stone")
+		return false
+	await snapshot("gate-shortage")
+
+	await grant_resources()
+
+	var inventory: Inventory = current_scene.get_node(INVENTORY)
+	var before := BuildCosts.balance(inventory)
+	step("buy one upgrade for all nine wall segments")
+	if not await _upgrade_run(cells, 2, button):
+		return false
+	if BuildCosts.balance(inventory) != before - Vector2i(18, 27):
+		_fail("the nine-segment run did not cost 18 wood and 27 stone")
+		return false
+	await tap_cell(cells[4])
+	if button.text != "Upgrade 9 segments" or not Bounds.check(self, popup, 1):
+		_fail("the gate did not show the full run's next upgrade")
+		return false
+	await snapshot("whole-run-level-two")
+	return true
+
+
+func _upgrade_run(cells: Array[Vector2i], level: int, button: Button) -> bool:
+	await tap_cell(cells[4])
+	if not button.is_visible_in_tree() or button.disabled:
+		return _fail("run upgrade to level %d unavailable" % level)
+	await _touch_at(to_window(button, button.size / 2.0))
 	for cell in cells:
-		var wooden_atlas := _map.get_cell_atlas_coords(FOLIAGE_LAYER, cell)
-		for level in range(2, target + 1):
-			await tap_cell(cell)
-			if not button.is_visible_in_tree() or button.disabled:
-				return _fail("upgrade to level %d unavailable at %s" % [level, cell])
-			await _touch_at(to_window(button, button.size / 2.0))
-			if _map.wall_state(cell).get("level") != level:
-				return _fail("upgrade to level %d did not apply at %s" % [level, cell])
-		if _map.get_cell_atlas_coords(FOLIAGE_LAYER, cell) == wooden_atlas:
-			return _fail("the segment did not change appearance at %s" % cell)
-	if not _map.wall_state(cells[1]).get("gate", false):
+		if _map.wall_state(cell).get("level") != level:
+			return _fail("run upgrade to level %d did not apply at %s" % [level, cell])
+	if not _map.wall_state(cells[4]).get("gate", false):
 		return _fail("the upgraded gate did not survive")
 	return true
 

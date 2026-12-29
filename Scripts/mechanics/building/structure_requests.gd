@@ -327,14 +327,14 @@ func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int) -> String:
 		return reach_refusal
 	var local := peer_id == multiplayer.get_unique_id()
 	var balance := BuildCosts.balance(inventory) if local else inventory.peer_balance(peer_id)
-	var state := map.wall_state(cell)
-	var refusal := BuildCosts.wall_upgrade_refusal(state, peer_id, balance)
+	var quote := BuildCosts.wall_run_quote(map, cell, peer_id)
+	var price: Vector2i = quote["price"]
+	var refusal := BuildCosts.wall_upgrade_refusal(map.wall_state(cell), peer_id, balance, price)
 	if not refusal.is_empty():
 		return refusal
-	var price := BuildCosts.wall_upgrade_price(state["level"])
 	if local and not BuildCosts.charge(inventory, price):
 		return BuildCosts.SPEND_FAILED
-	if not map.upgrade_wall_cell(cell):
+	if not WallBuilder.upgrade_run(map, quote["cells"]):
 		if local:
 			BuildCosts.credit(inventory, price)
 		return BuildCosts.NOT_PLACED

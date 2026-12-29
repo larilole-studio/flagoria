@@ -97,15 +97,38 @@ static func wall_upgrade_price(level: int) -> Vector2i:
 	return Vector2i(level + 1, level + 2)
 
 
-static func wall_upgrade_refusal(state: Dictionary, peer_id: int, balance: Vector2i) -> String:
+static func wall_run_quote(map: TileMap, start: Vector2i, owner: int) -> Dictionary:
+	var cells: Array[Vector2i] = []
+	var price := Vector2i.ZERO
+	var remaining: Array[Vector2i] = [start]
+	var visited := {start: true}
+	while not remaining.is_empty():
+		var cell: Vector2i = remaining.pop_back()
+		var state: Dictionary = map.wall_state(cell)
+		if state.get("owner") != owner:
+			continue
+		var level: int = state["level"]
+		if level < WallProgression.MAX_LEVEL:
+			cells.append(cell)
+			price += wall_upgrade_price(level)
+		for offset in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			var neighbor: Vector2i = cell + offset
+			if not visited.has(neighbor):
+				visited[neighbor] = true
+				remaining.append(neighbor)
+	return {"cells": cells, "price": price}
+
+
+static func wall_upgrade_refusal(
+	state: Dictionary, peer_id: int, balance: Vector2i, price: Vector2i
+) -> String:
 	if state.is_empty():
 		return "select a wall"
 	if state.get("owner") != peer_id:
 		return "wall belongs to another player"
-	var level: int = state["level"]
-	if level >= WallProgression.MAX_LEVEL:
-		return "wall is at maximum level"
-	return shortage(balance, wall_upgrade_price(level))
+	if price == Vector2i.ZERO:
+		return "wall run is at maximum level"
+	return shortage(balance, price)
 
 
 static func balance(inventory: Inventory) -> Vector2i:
