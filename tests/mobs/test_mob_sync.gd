@@ -74,7 +74,7 @@ func _test_mobs_sync_to_peer() -> int:
 			printerr("FAIL mobs_sync_to_peer no mob moved on the client in 10 s")
 			fail += 1
 	stop_dedicated_test_host(host)
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	game.set_mob_rate(host_rate, false)

@@ -7,13 +7,13 @@ Source: Scripts/shell/menu_worlds.gd
 Source: Scripts/saves/map_save.gd
 Source: Scripts/shell/MainMenu.gd
 
-The Singleplayer screen lists every world save by name and the time the file was last written. Each row shows a small terrain preview from that save's generation inputs (`Scripts/ui/world_save_preview.gd`), cached under `user://saves/_previews/v2/` (whole-world fit, chart palette), with a plain placeholder when a preview is missing or broken. Load hosts that world with its saved host display name. Host, and New world, start a match that saves into a new file, so an existing save is not replaced. Save writes that match's file again. Delete asks first, then removes the file and its preview. Rename opens an inline name field; confirm calls `MapSave.rename_save` and renames the cached preview too.
+The Singleplayer screen lists every world save by name and the time the file was last written. Each row shows a small terrain preview from that save's generation inputs (`Scripts/ui/world_save_preview.gd`), cached under `user://saves/_previews/v2/` (whole-world fit, chart palette), with a plain placeholder when a preview is missing or broken. Load hosts that world with its saved host display name. Host new world and New world start a match that saves into a new file, so an existing save is not replaced. Save writes that match's file again. Delete asks first, then removes the file and its preview. Rename opens an inline name field; confirm calls `MapSave.rename_save` and renames the cached preview too.
 
 ## Sub-features
 
 - `worlds-list` `CanvasLayer2/WorldsPanel` (`Scripts/shell/menu_worlds.gd`) lists `MapSave.list_saves()`, newest first, as the file name and `YYYY-MM-DD HH:MM`, with a 64×40 terrain thumbnail per row. The scroll viewport and the seven action buttons share top and bottom edges. The bottom inset mirrors the space above the list.
 - `worlds-load` Load calls `MapGen.load_map_inputs` for the selected file and hosts it. Later saves of that match replace the same file.
-- `worlds-new` Host and New world clear any loaded world and pick a new file name. Unset seed fields are randomized for each match. Explicit seeds in Map Settings are reused. The file is written on the first Save.
+- `worlds-new` Host new world and New world clear any loaded world and pick a new file name. Unset seed fields are randomized for each match. Explicit seeds in Map Settings are reused. The file is written on the first Save.
 - `worlds-delete` Delete asks "Delete this world?" and Yes calls `MapSave.delete_save`.
 - `worlds-rename` Rename shows a name field prefilled with the selected save; Confirm calls `MapSave.rename_save` and refreshes the list with the new name still selected.
 - `worlds-legacy` plain JSON v1/v2 and gzip v3 files in `user://saves/` are listed and load. A pre-biome world previews with biomes disabled. A legacy save with missing biome seed and biomes disabled restores its buildings, walls, player position, health, resources and appearance. Opening the list does not rewrite it. A file this build writes is format version 3 (gzip). Rows show each file's modified time.

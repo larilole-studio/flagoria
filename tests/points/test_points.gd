@@ -890,6 +890,6 @@ func _mob_names(scene: Node) -> Array:
 
 
 func _close_scene(scene: Node) -> void:
-	scene.enet_peer.close()
+	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()

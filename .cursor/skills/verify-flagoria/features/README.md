@@ -23,6 +23,7 @@
 - [Main menu](./main-menu.md) — startup actions
 - [Client settings](./settings-client.md) — local preferences
 - [Main menu navigation](./menu-worlds-root.md) — world selection
+- [Self-Host](./self-host.md) — hosting and sharing connection details
 - [Saved servers](./saved-servers.md) — saved addresses
 - [Saved worlds](./saved-worlds.md) — host and restore
 - [In-game menu and quit prompt](./ingame-menu.md) — pause and quit

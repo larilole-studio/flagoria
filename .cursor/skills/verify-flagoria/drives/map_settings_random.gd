@@ -119,6 +119,7 @@ func run() -> void:
 	await snapshot("two-starting-players")
 	step("host-with-these")
 	await click(START)
+	await click(HOSTING_CONTINUE)
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
 		_fail("Host with these did not start the world")
 		return

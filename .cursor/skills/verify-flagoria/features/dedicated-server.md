@@ -13,13 +13,14 @@ Drive: not player-facing
 - `ds-world-restart` `test_dedicated_world_restart` starts with an empty save location, has a client cut trees and place a wall, observes the autosave, then checks the cuts and wall from a new server process after SIGTERM.
 - `ds-two-move` `test_dedicated_session_smoke`: one dedicated server and two headless clients. Client A holds an input action until it moves at least 4 px. The server and client B see that position and the returning profile under a new peer ID. The test does not click Main Menu Host or Join.
 - `ds-session-handoff` `test_dedicated_session_smoke`: two headless clients join a seeded dedicated server. One sends movement input, leaves, and returns with the same profile. The server and observer see the moved player under its new peer ID.
-- `ds-quit` SIGTERM closes ENet, prints `Dedicated server stopped.` once, and exits 0 (`test_server_quit`). A client that joined with `add_player_joined` is back on the main menu within 6 s of SIGTERM. The dedicated path does not call UPnP.
+- `ds-websocket` the same smoke runs over TCP. It verifies movement and rejoin and checks that a wall built by one client is visible on the server and its observer. Allow an extra ~10 s for the WebSocket round. See [Join Server](./join-port.md) for the player drive.
+- `ds-quit` SIGTERM closes the multiplayer listener, prints `Dedicated server stopped.` once, and exits 0 (`test_server_quit`). A client that joined with `add_player_joined` is back on the main menu within 6 s of SIGTERM. The dedicated path does not call UPnP.
 - `ds-docker` the same process in a non-root image (`docs/docker-dedicated-server.md`). Generation params are a read-only mount. A crash restarts at most three times. Not a player drive.
 - `ds-vpn` private VPN access is a manual runbook (`docs/private-server.md`). It is not a player drive and not a CI gate.
 
 ## How to get to it (user POV)
 
-- `godot --headless --path . -- --server --port 9799`, then Main Menu → Multiplayer → Join `127.0.0.1:9799` (see [Join an address with an optional port](./join-port.md); details in `docs/dedicated-server.md`).
+- `godot --headless --path . -- --server --port 9799`, then Main Menu → Join Server → Join `127.0.0.1:9799` (see [Join an address with an optional port](./join-port.md); details in `docs/dedicated-server.md`).
 
 ## Driving it with verify-flagoria helpers
 

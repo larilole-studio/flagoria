@@ -8,11 +8,12 @@ const WorldOpening = preload("res://Scripts/world/world_opening.gd")
 const PORT = 9786
 ## Most cuts in one join message (#354); see _sync_map_params_to_peer.
 const JOIN_CUTS_PER_MESSAGE := 500
-var enet_peer = ENetMultiplayerPeer.new()
+var session_peer = ENetMultiplayerPeer.new()
 ## UDP port the main menu's Host button listens on.
 var host_port := PORT
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
 var _dedicated_server := DedicatedServer.new()
+var _join_websocket_url := ""
 @onready var address_entry: LineEdit = %AddressEntry
 var world_params: MapGenParams
 ## The world save this match writes. Empty until Host or Load chooses one.
@@ -43,10 +44,6 @@ func _enter_tree() -> void:
 
 func _ready():
 	var menu = $CanvasLayer2/MainMenu
-	menu.new_server_created.connect(
-		func(params: MapGenParams) -> void:
-			setup_server(params, host_port, true, null, not MapGen.has_loaded_world())
-	)
 	menu.new_player_added.connect(add_player)
 	menu.new_player_joined.connect(add_player_joined)
 	menu.join_cancelled.connect(_cancel_join)
@@ -94,18 +91,7 @@ func start_dedicated_server(
 	port: int, params: MapGenParams = null, saved_world: WorldSave = null, fresh_world := false
 ) -> Error:
 	## Dedicated hosts have no local player and sync via the normal Join path.
-	get_node("CanvasLayer2/MainMenu").hide()
-	get_node("/root/MusicPlayer").stop(0.0)  # no one listens on a dedicated server
-	var err := setup_server(
-		params if params != null else MapGen.params, port, false, saved_world, fresh_world
-	)
-	if err != OK:
-		push_error("dedicated server: cannot listen on UDP port %s (error %s)" % [port, err])
-		return err
-	get_node("World/worldMap").resolve_player_spawn()
-	_dedicated_server.start()
-	print("Dedicated server listening on UDP port %s" % port)
-	return OK
+	return _dedicated_server.boot(self, port, params, saved_world, fresh_world)
 
 
 func _process(delta: float) -> void:
@@ -118,8 +104,19 @@ func setup_server(
 	port: int = PORT,
 	with_castle := true,
 	saved_world: WorldSave = null,
-	fresh_world := false
+	fresh_world := false,
+	websocket := false
 ) -> Error:
+	var err: Error
+	if websocket:
+		var bind_address := OS.get_environment("FLAGORIA_WEBSOCKET_BIND")
+		session_peer = WebSocketMultiplayerPeer.new()
+		err = session_peer.create_server(port, bind_address if not bind_address.is_empty() else "*")
+	else:
+		session_peer = ENetMultiplayerPeer.new()
+		err = session_peer.create_server(port)
+	if err != OK:
+		return err
 	fresh_world = fresh_world and saved_world == null and not MapGen.has_loaded_world()
 	world_params = params.duplicate_params()
 	world_params.ensure_seeds()
@@ -138,16 +135,15 @@ func setup_server(
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
 
-	var err: Error = $PlayerSessions.listen(enet_peer, port)
-	multiplayer.multiplayer_peer = enet_peer
+	$PlayerSessions.configure_host()
+	multiplayer.multiplayer_peer = session_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
 	multiplayer.peer_connected.connect(add_player)
 	multiplayer.peer_connected.connect(_sync_map_params_to_peer)
 	multiplayer.peer_disconnected.connect(remove_player)
-	if err == OK:
-		spawn_mobs()
-	return err
+	spawn_mobs()
+	return OK
 
 
 func spawn_mobs() -> int:
@@ -412,6 +408,7 @@ func add_player_joined(port: int = PORT, appearance: Variant = null):
 	_join_host = host
 	_join_port = port
 	_join_address = str(parsed["endpoint"])
+	_join_websocket_url = str(parsed.get("websocket_url", ""))
 	_join_dial.configure_client(self, appearance)
 	_start_join_attempt()
 
@@ -447,13 +444,12 @@ func _cancel_join() -> void:
 
 
 func _fail_join_address(message: String) -> void:
-	## The field is not a host or host:port. No ENet client is opened.
 	_close_join_peer()
 	get_node("CanvasLayer2/MainMenu").show_address_error(message)
 
 
 func _close_join_peer() -> void:
-	enet_peer.close()
+	session_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	var world = get_node_or_null("World/worldMap")
 	if world:
@@ -470,7 +466,7 @@ func _on_server_disconnected() -> void:
 func leave_to_main_menu() -> void:
 	## Leave the match for the main menu (the in-game menu's Main menu).
 	## Frees the port and resets world tuning before reloading the scene.
-	enet_peer.close()
+	session_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	Tuning.reset_all()
 	get_tree().reload_current_scene()
@@ -479,7 +475,7 @@ func leave_to_main_menu() -> void:
 func quit_game() -> void:
 	## Quit from the quit prompt: close the network session first, as leaving
 	## for the main menu does, so other players see this one leave.
-	enet_peer.close()
+	session_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	if quit_hook.is_valid():
 		quit_hook.call()

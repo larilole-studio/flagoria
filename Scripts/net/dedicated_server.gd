@@ -8,6 +8,36 @@ var _quit_path := ""
 var _stopping := false
 
 
+func boot(
+	game: Node, port: int, params: MapGenParams, saved_world: WorldSave, fresh_world: bool
+) -> Error:
+	var transport := OS.get_environment("FLAGORIA_SERVER_TRANSPORT")
+	if transport not in ["", "enet", "websocket"]:
+		push_error("dedicated server: FLAGORIA_SERVER_TRANSPORT must be enet or websocket")
+		return ERR_INVALID_PARAMETER
+	var websocket := transport == "websocket"
+	var protocol := "WebSocket" if websocket else "UDP"
+	game.get_node("CanvasLayer2/MainMenu").hide()
+	game.get_node("/root/MusicPlayer").stop(0.0)
+	var err: Error = game.setup_server(
+		params if params != null else MapGen.params,
+		port,
+		false,
+		saved_world,
+		fresh_world,
+		websocket
+	)
+	if err != OK:
+		push_error(
+			"dedicated server: cannot listen on %s port %s (error %s)" % [protocol, port, err]
+		)
+		return err
+	game.get_node("World/worldMap").resolve_player_spawn()
+	start()
+	print("Dedicated server listening on %s port %s" % [protocol, port])
+	return OK
+
+
 func start() -> void:
 	_quit_path = "/tmp/flagoria-server-quit-%d" % OS.get_process_id()
 	var status := GDExtensionManager.load_extension(
@@ -49,7 +79,7 @@ func _shutdown(game: Node) -> void:
 	var exit_code := 0
 	if not save_path.is_empty() or not game.save_name.is_empty():
 		exit_code = _save(game)
-	game.enet_peer.close()
+	game.session_peer.close()
 	game.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	print("Dedicated server stopped.")
 	var tree := game.get_tree()

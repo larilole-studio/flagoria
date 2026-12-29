@@ -43,6 +43,7 @@ func _run() -> void:
 				if node is CharacterBody2D:
 					_picked[str(node.name)] = [node.position.x, node.position.y]
 		)
+	var websocket := has_option("--websocket")
 	if mode == "host":
 		if host_game(main, _session_params()) == OK:
 			host_listening()
@@ -50,11 +51,16 @@ func _run() -> void:
 		var params := _session_params()
 		if has_option("--island-homes"):
 			params.starting_players = 2
+		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
+		if websocket:
+			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
 		if host_dedicated(main, params) == OK:
 			host_listening()
 	else:
 		if has_option("--profile"):
 			main.get_node("PlayerSessions").key_path_override = option("--profile")
+		if websocket:
+			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
 		await join_game(main)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
@@ -66,6 +72,8 @@ func _run() -> void:
 					_points_before_map = true
 		)
 	_id = main.multiplayer.get_unique_id()
+	var wall_path := probe_out.get_base_dir().path_join("wall-target")
+	var build_requested := false
 	var budget := WaitBudget.new(90000)
 	while game_active(main, budget):
 		if FileAccess.file_exists(probe_out + ".leave"):
@@ -96,10 +104,39 @@ func _run() -> void:
 			if walk != "" and InputMap.has_action(walk):
 				Input.action_press(walk)
 			_walking = walk
+		if (
+			websocket
+			and me
+			and not build_requested
+			and FileAccess.file_exists(probe_out + ".build")
+		):
+			build_requested = true
+			await _build_wall(main, me, wall_path)
 		if snapshot_due(main):
 			_write(main, world)
 		await process_frame
 	finish(main, func() -> void: _write(main, world))
+
+
+func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
+	var map := main.get_node("World/worldMap") as TileMap
+	var origin := map.local_to_map(map.to_local(player.global_position))
+	var placer := ConstructionPlacer.new(map)
+	var requests := main.get_node("World/StructureRequests") as StructureRequests
+	if not await fund_fixture(main, Vector2i(4, 0)):
+		return
+	for offset in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
+		var cell: Vector2i = origin + offset
+		if (
+			map.has_wall(cell)
+			or not placer.can_place_geometry(BuildCosts.WALL_BLOCK, [cell]).is_empty()
+		):
+			continue
+		if requests.place(BuildCosts.WALL_BLOCK, [cell]):
+			var file := FileAccess.open(wall_path, FileAccess.WRITE)
+			if file:
+				file.store_var(cell)
+			return
 
 
 func _session_params() -> MapGenParams:
@@ -167,4 +204,12 @@ func _write(main: Node, world: Node) -> void:
 		state["motion_stopped"] = (
 			own != null and _walking.is_empty() and own.velocity == Vector2.ZERO
 		)
+	if has_option("--websocket"):
+		var path := probe_out.get_base_dir().path_join("wall-target")
+		if FileAccess.file_exists(path):
+			var file := FileAccess.open(path, FileAccess.READ)
+			if file and file.get_length() > 0:
+				var cell: Variant = file.get_var()
+				if cell is Vector2i and world.get_node("worldMap").has_wall(cell):
+					state["built_wall"] = [cell.x, cell.y]
 	write_result(state)

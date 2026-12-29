@@ -140,7 +140,7 @@ func _test_start_castle() -> int:
 						)
 					)
 					fail += 1
-		scene.enet_peer.close()
+		scene.session_peer.close()
 		scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		scene.queue_free()
 		await process_frame
@@ -157,7 +157,7 @@ func _test_start_castle() -> int:
 			)
 		)
 		fail += 1
-	dedicated.enet_peer.close()
+	dedicated.session_peer.close()
 	dedicated.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	dedicated.queue_free()
 	await process_frame

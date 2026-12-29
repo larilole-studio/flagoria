@@ -72,6 +72,10 @@ func is_open() -> bool:
 func open() -> void:
 	if scoreboard != null and scoreboard.is_open():
 		scoreboard.close()
+	var endpoints: String = get_node("/root/Flagoria/CanvasLayer2/MainMenu").host_endpoints
+	var address := root_page.get_node("HostAddress") as Label
+	address.text = "Join Server: " + endpoints
+	address.visible = not endpoints.is_empty()
 	_return_to_root(resume_button)
 
 
