@@ -63,7 +63,7 @@ def test_sources() -> list[str]:
     return [p.read_text() for p in paths]
 
 
-def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
+def net_scenarios(sources: list[str], markers=NET_MARKERS, explicit=()) -> list[str]:
     """Test names (without the leading underscore), in run order."""
     bodies: dict[str, str] = {}
     for source in sources:
@@ -72,7 +72,8 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
             end = starts[i + 1].start() if i + 1 < len(starts) else len(source)
             # A runner forwarder and the helper it calls share a name.
             bodies[m.group(1)] = bodies.get(m.group(1), "") + source[m.end():end]
-    net = {name for name, body in bodies.items() if any(k in body for k in markers)}
+    net = {name for name, body in bodies.items()
+           if name in explicit or any(k in body for k in markers)}
     changed = True
     while changed:  # a function that calls a net helper is net too
         changed = False
@@ -84,10 +85,14 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
 
 
 SESSION_SMOKE = "test_dedicated_session_smoke"
+# This scenario launches its server via dedicated_join_helpers.gd. That
+# fixture also serves dedicated CLI checks that belong in regular verify.
+NIGHTLY_FIXTURE_SCENARIOS = ("_test_mobs_sync_to_peer",)
 
 
 def nightly_scenarios(sources: list[str]) -> list[str]:
-    return [name for name in net_scenarios(sources, ("OS.create_process(",)) if name != SESSION_SMOKE]
+    return [name for name in net_scenarios(sources, ("OS.create_process(",), NIGHTLY_FIXTURE_SCENARIOS)
+            if name != SESSION_SMOKE]
 
 
 # Worst-run seconds from one full main matrix (20 runs, 4 at a time).
@@ -507,6 +512,7 @@ def self_test() -> int:
 
     real = nightly_scenarios(test_sources())
     check(SESSION_SMOKE not in real, "required smoke included in nightly scenarios")
+    check("test_mobs_sync_to_peer" in real, "mob sync scenario missing from nightly")
     check("test_late_join_state" in real and "test_multiplayer_world_save_restart" in real,
           "late join and restart scenarios missing from nightly")
     seen: list[str] = []

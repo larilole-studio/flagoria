@@ -168,7 +168,6 @@ func city_snapshot() -> Array:
 func sync_to_peer(peer_id: int) -> void:
 	## Host: send the current cities to a peer that just joined.
 	if multiplayer.is_server():
-		tick()
 		receive_cities.rpc_id(peer_id, city_snapshot())
 
 

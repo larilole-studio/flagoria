@@ -366,8 +366,6 @@ func publish_structure(structure_name: String, owner: int, anchor: Vector2i) -> 
 	if not multiplayer.get_peers().is_empty():
 		var placement := map.structure_placement_at(anchor)
 		apply_structure.rpc(structure_name, owner, anchor, 0, placement["id"], true)
-	if cities != null:
-		cities.tick()
 
 
 func sync_to_peer(peer_id: int) -> void:

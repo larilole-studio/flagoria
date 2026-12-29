@@ -1,4 +1,4 @@
-extends "res://tests/helpers/test_helpers.gd"
+extends "res://tests/helpers/dedicated_join_helpers.gd"
 ## Mob state on other peers, and mobs hidden until their ground is drawn.
 
 
@@ -10,25 +10,13 @@ func _test_mobs_sync_to_peer() -> int:
 	print("-- test_mobs_sync_to_peer")
 	var game = root.get_node("GameSettings")
 	var host_rate: float = game.mob_rate  # the server process loads the same saved settings
-	var timeout_ms := 30000
 	await process_frame
 	var port := _free_udp_port()
 	if port == 0:
 		printerr("FAIL mobs_sync_to_peer found no free UDP port")
 		return 1
-	var pid := OS.create_process(
-		OS.get_executable_path(),
-		[
-			"--headless",
-			"--path",
-			ProjectSettings.globalize_path("res://"),
-			"--",
-			"--server",
-			"--port=%d" % port
-		]
-	)
-	if pid <= 0:
-		printerr("FAIL mobs_sync_to_peer could not start the server process")
+	var host := await ready_dedicated_test_host(port, "mobs_sync_to_peer")
+	if host.is_empty():
 		return 1
 	game.set_mob_rate(
 		game.MOB_RATE_MIN if host_rate == game.MOB_RATE_MAX else game.MOB_RATE_MAX, false
@@ -40,8 +28,8 @@ func _test_mobs_sync_to_peer() -> int:
 	var world = scene.get_node("World/worldMap")
 	scene.add_player_joined(port)
 	var plan: Array = []
-	var budget := WaitBudget.new(timeout_ms)
-	while budget.has_time() and OS.is_process_running(pid):
+	var budget := WaitBudget.new(30000)
+	while budget.has_time() and OS.is_process_running(host.pid):
 		var params: MapGenParams = scene.world_params
 		if plan.is_empty() and params != null and params.altitude_seed != 0:
 			plan = MobSpawner.plan(
@@ -85,7 +73,7 @@ func _test_mobs_sync_to_peer() -> int:
 		if fail == 0 and not moved:
 			printerr("FAIL mobs_sync_to_peer no mob moved on the client in 10 s")
 			fail += 1
-	OS.kill(pid)
+	stop_dedicated_test_host(host)
 	scene.enet_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()

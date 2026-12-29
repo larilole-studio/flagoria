@@ -57,3 +57,4 @@ against ~1.5 s for runner start-up). Drive about 20 s under xvfb.
 - Tower ring cells are not barriers; only free-form walls and `WALL_*` /
   `PALISADE_*` structure cells are.
 - A client does not rebuild cities. The host sends the list (#498).
+- A join receives the latest city list with the world snapshot. The host’s next geometry check publishes changes from the new starting castle to all peers.
