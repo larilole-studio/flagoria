@@ -20,7 +20,6 @@ const EMPTY_CELLS := "empty cells"
 const NOT_ENOUGH_WOOD := BuildCosts.NOT_ENOUGH_WOOD
 const MULTIPLAYER_ON := BuildCosts.MULTIPLAYER_ON
 const UNKNOWN_KIND := BuildCosts.UNKNOWN_KIND
-const PRODUCER_CAP := &"building.producer_cap"
 const TOWER_STRUCTURE := BuildCosts.NAMED_STRUCTURES[BuildCosts.TOWER]
 
 const _REASON_ORDER := [
@@ -173,15 +172,17 @@ func prerequisite_refusals(kind: StringName, owner: int) -> Array[String]:
 		return CastleProgression.refusals(_map, owner)
 	if kind != BuildCosts.MINE and kind != BuildCosts.SAWMILL:
 		return []
-	var name := named_structure_file(kind)
-	var cap := int(Tuning.value(PRODUCER_CAP))
 	# Each kingdom (owning player) has a separate cap for each producer kind.
-	var count := 0
-	for entry: Dictionary in _map.placed_structures().values():
-		if entry["owner"] == owner and entry["name"] == name:
-			count += 1
-			if count >= cap:
-				return ["kingdom cap reached (%d)" % cap]
+	var slots := ProducerSlots.status(_map, kind, owner)
+	if slots.x >= ProducerSlots.hard_cap():
+		return ["kingdom cap reached (%d)" % ProducerSlots.hard_cap()]
+	if slots.x >= slots.y:
+		return [
+			(
+				"%s slots %d/%d. Hold a ruin or city to earn more."
+				% [str(kind).capitalize(), slots.x, slots.y]
+			)
+		]
 	return []
 
 

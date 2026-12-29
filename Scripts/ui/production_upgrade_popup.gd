@@ -14,6 +14,7 @@ var _shortage: RichTextLabel
 var _upgrade: Button
 var _forge_row: HBoxContainer
 var _forge: Button
+var _slots: Label
 var _pending: RichTextLabel
 var _collect: Button
 
@@ -67,6 +68,8 @@ func _ready() -> void:
 		forge_price, ResourceAmounts.resource_price(BuildingLevels.FORGE_PRICE)
 	)
 	_panel.register_action(_forge)
+	_slots = Label.new()
+	rows.add_child(_slots)
 	_pending = _resource_row(rows, "Stockpile")
 	_collect = Button.new()
 	_collect.name = "CollectProduction"
@@ -158,11 +161,19 @@ func _process(_delta: float) -> void:
 		)
 		ResourceAmounts.set_resource_line(_shortage, status)
 	var info: Array
+	_slots.visible = BuildingLevels.is_producer(kind) and entry["owner"] == peer_id
 	if BuildingLevels.is_producer(kind):
 		var sticker := "stone" if kind == "mine" else "log"
-		var rate := BuildingLevels.per_minute(kind, upgrade)
+		var producer: RefCounted = (
+			_map.mine_production if kind == "mine" else _map.sawmill_production
+		)
+		var factor: float = producer.output_factor(_selected)
+		var rate := BuildingLevels.per_minute(kind, upgrade) * factor
 		info = _rate(sticker, rate)
-		if _next.visible:
+		if _slots.visible:
+			var slots := ProducerSlots.status(_map, StringName(kind), peer_id)
+			_slots.text = "Slots %d/%d" % [slots.x, slots.y]
+		if _next.visible and factor == 1.0:
 			var gain := BuildingLevels.per_minute(kind, upgrade + 1) - rate
 			info.append_array(["   "] + _rate(sticker, gain, "+"))
 	elif kind == "castle" and can_forge:

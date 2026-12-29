@@ -458,14 +458,16 @@ func apply_structure(
 
 
 @rpc("authority", "reliable", "call_remote")
-func _apply_production_phases(resource: StringName, phases: Dictionary) -> void:
+func _apply_production_phases(
+	resource: StringName, phases: Dictionary, cadence: Dictionary
+) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return
 	match resource:
 		Inventory.STONE:
-			map.mine_production.apply_phases(phases)
+			map.mine_production.apply_phases(phases, cadence)
 		Inventory.WOOD:
-			map.sawmill_production.apply_phases(phases)
+			map.sawmill_production.apply_phases(phases, cadence)
 
 
 @rpc("authority", "reliable", "call_remote")

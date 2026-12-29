@@ -12,6 +12,7 @@ const SOLDIERS := "Soldiers"
 const TRADER := "Trader"
 const DEFAULT_TRAINING_WOOD := 8
 const PRODUCTION_STOCKPILE_CAP := Vector2i(120, 80)
+const PRODUCER_HARD_CAP := 20
 const MOVEMENT := "Movement"
 const BOMB := "Bomb"
 const COMMAND := "Command"
@@ -46,7 +47,15 @@ static func _static_init() -> void:
 	_add(&"building.barracks_stone", BUILDING, "Barracks stone", 24, 0, 100, 1)
 	_add(&"building.sawmill_stone", BUILDING, "Sawmill stone", 8, 0, 100, 1)
 	_add(&"building.refund_share", BUILDING, "Demolish refund share", 0.5, 0, 1, 0.05, false)
-	_add(&"building.producer_cap", BUILDINGS, "Mines or sawmills per kingdom", 20, 1, 100, 1)
+	_add(
+		&"building.producer_cap",
+		BUILDINGS,
+		"Mines or sawmills per kingdom",
+		PRODUCER_HARD_CAP,
+		1,
+		PRODUCER_HARD_CAP,
+		1
+	)
 	_add(&"building_hp.castle", BUILDINGS, "Castle health", 60, 1, 300, 1)
 	_add(&"building_hp.barracks", BUILDINGS, "Barracks health", 30, 1, 300, 1)
 	_add(

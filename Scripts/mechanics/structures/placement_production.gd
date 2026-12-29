@@ -7,6 +7,7 @@ var _kind: String
 var _resource: StringName
 var _elapsed: Dictionary[int, float] = {}
 var _phase_sync_remaining := PHASE_SYNC_INTERVAL
+var _cadence: Dictionary = {}
 
 
 func _init(map: TileMap, kind: String, resource: StringName) -> void:
@@ -17,10 +18,12 @@ func _init(map: TileMap, kind: String, resource: StringName) -> void:
 
 func _register_placement(id: int) -> void:
 	_elapsed[id] = 0.0
+	_cadence.clear()
 
 
 func _remove_placement(id: int) -> void:
 	_elapsed.erase(id)
+	_cadence.clear()
 
 
 func structure_kind() -> String:
@@ -29,7 +32,12 @@ func structure_kind() -> String:
 
 func clear() -> void:
 	_elapsed.clear()
+	_cadence.clear()
 	_phase_sync_remaining = PHASE_SYNC_INTERVAL
+
+
+func output_factor(id: int) -> float:
+	return _cadence.get(id, 1.0)
 
 
 func elapsed(id: int) -> float:
@@ -53,10 +61,12 @@ func advance(seconds: float) -> void:
 	var api := _map.multiplayer
 	if not api.has_multiplayer_peer() or not api.is_server():
 		return
+	if _cadence.is_empty() or seconds >= _phase_sync_remaining:
+		_cadence = ProducerSlots.cadence_factors(_map.placed_structures(), _kind)
 	var cycle := BuildingLevels.cycle_seconds(_kind)
 	var completed_cycle := false
 	for id in _elapsed:
-		var total := _elapsed[id] + seconds
+		var total := _elapsed[id] + seconds * output_factor(id)
 		if total < cycle:
 			_elapsed[id] = total
 			continue
@@ -78,10 +88,11 @@ func sync_phases(peer_id := 0) -> void:
 		return
 	var requests := _map.get_node_or_null("../StructureRequests") as StructureRequests
 	if requests != null:
-		requests.rpc_id(peer_id, &"_apply_production_phases", _resource, _elapsed)
+		requests.rpc_id(peer_id, &"_apply_production_phases", _resource, _elapsed, _cadence)
 
 
-func apply_phases(phases: Dictionary) -> void:
+func apply_phases(phases: Dictionary, cadence: Dictionary) -> void:
+	_cadence = cadence
 	for id in phases:
 		if _elapsed.has(id):
 			_elapsed[id] = phases[id]
