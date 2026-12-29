@@ -27,7 +27,7 @@ Preconditions:
 - **Drive (two launches, #283).** Launch `drives/two_player/two_player_host.gd` under xvfb, then `drives/two_player/two_player_client.gd` after the host prints `VERIFY_READY`. The host enters Grove, the client enters River, and both open Scores.
 - **Proof.** Both launches exit 0. `host-scores` shows Grove (You) and River. `client-scores` shows Grove and River (You). [Saved worlds](./saved-worlds.md) covers restoring the host name through the CI save/load drive.
 - **Manual.** Run two instances; complete the README checklist (host, join, move, attack, regen, death).
-- **Placeholder #45.** The required Netcode stress check runs `test_dedicated_session_smoke`. The two-launch drive clicks the menu buttons but is not run in CI. Two GUI humans cutting or landing a sword hit are still not proven.
+- **[Tracking #45](https://github.com/larilole-studio/flagoria/issues/45).** The required Netcode stress check runs `test_dedicated_session_smoke`. The two-launch drive clicks the menu buttons but is not run in CI. Two GUI humans cutting or landing a sword hit are still not proven.
 - **Proof.** For manual runs: short note in `artifacts/out/e2e-summary.txt` that checklist steps passed. For #45: attach the smoke log path.
 
 ## Gotchas
