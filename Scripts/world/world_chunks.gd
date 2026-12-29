@@ -12,10 +12,14 @@ static func configure_object_layer(map: TileMap, restore_objects: Callable) -> v
 			(foliage as StructureObjectLayer).restore_objects = restore_objects
 
 
+static func resource_producers(map: TileMap) -> Array:
+	return [map.mine_production, map.sawmill_production]
+
+
 static func refresh(map, delta):
 	map.play_time += delta
-	map.mine_production.advance(delta)
-	map.sawmill_production.advance(delta)
+	for producer in resource_producers(map):
+		producer.advance(delta)
 	map.count += 1
 	if (map.count % map.chunk_refresh_frames) == 0:
 		map.regrow_due()

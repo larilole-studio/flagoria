@@ -354,6 +354,8 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 ## Rules
 
+- Register each new passive resource producer in `world_chunks.gd`'s `resource_producers` list for the world tick. Its output must grow through the shared `BuildingLevels` profile, and `ConstructionPlacer` must enforce a per-owner, per-kind placement limit on purchase. The producer contract test checks every entry in the world tick list.
+
 - A mechanic owns its logic, data and tests: scripts in `Scripts/mechanics/<mechanic>/`, resources in `data/<mechanic>/`, tests in `tests/mechanics/<mechanic>/`.
 - File size budget: a script under `Scripts/` or `flagoria_main.gd` stays within 500 lines and a test file within 1,500. `tools/verify.sh` runs `tools/file_budget.py`, and only files listed in `tools/file_budget_allow.txt`, each with a reason and a cap, may be larger.
 - Shared catalogues stay where they are: `Scripts/world/tile_catalog.gd` (a data table, allowed to stay large), `Scripts/world/BiomeCatalog.gd`, `Scripts/mechanics/mobs/mob_catalog.gd`, `Scripts/world/MapGenParams.gd`.
