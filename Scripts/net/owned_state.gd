@@ -4,6 +4,12 @@ extends RefCounted
 const FIRST_DORMANT_OWNER := 1 << 31
 
 
+static func rebind_world(world: Node, from: int, to: int) -> bool:
+	world.get_node("ProductionUpgrades").rebind_stockpile(from, to)
+	world.get_node("Soldiers").rebind_owner(from, to)
+	return WallBuilder.rebind_world_owner(world.get_node("worldMap"), from, to)
+
+
 static func available_home_owner(
 	active: Dictionary, offline: Dictionary, first_slot: int, count: int
 ) -> int:

@@ -345,15 +345,11 @@ func _reserve_owner() -> int:
 
 
 func _rebind_owner(from: int, to: int) -> void:
-	_world.get_node("ProductionUpgrades").rebind_stockpile(from, to)
 	var moved_appearance := _appearances.has(from)
 	if moved_appearance:
 		_appearances[to] = _appearances[from]
 		_appearances.erase(from)
-	var map := _world.get_node("worldMap") as TileMap
-	var changed: bool = WallBuilder.rebind_world_owner(map, from, to)
-	var soldiers := _world.get_node("Soldiers") as SoldierRequests
-	soldiers.rebind_owner(from, to)
+	var changed := OwnedState.rebind_world(_world, from, to)
 	_discovery.rebind_owner(from, to)
 	if changed and not multiplayer.get_peers().is_empty():
 		_receive_ownership.rpc(from, to)
