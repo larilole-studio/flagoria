@@ -2,76 +2,40 @@
 """Render and verify the Flagoria app and Android launcher icons."""
 
 import argparse
-import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 ART = Path(__file__).resolve().parents[2] / "art" / "icon"
-GRID = ART / "crest_128.txt"
-GRID_SIZE = 128
-BACKGROUND = (27, 47, 48, 255)
-PALETTE = {
-    "O": (20, 27, 27),  # outline and shadow
-    "T": (36, 59, 59),  # inner teal panel
-    "B": (129, 96, 71),  # outer bevel shadow
-    "r": (143, 62, 86),  # flag shadow
-    "b": (180, 140, 80),  # inner bevel shadow
-    "G": (212, 166, 84),  # gold trim and pole
-    "R": (224, 57, 76),  # flag
-    "g": (232, 189, 112),  # inner bevel highlight
-    "H": (244, 91, 89),  # flag highlight
-    "Y": (255, 225, 141),  # outer bevel and pole highlight
-}
+SOURCE = ART / "sky_archipelago.png"
+BACKGROUND = (47, 145, 224, 255)
 
 # Android layer, visible viewport and safe circle are 108dp, 72dp and 66dp.
 ADAPTIVE = 432
-SAFE_RADIUS = 132
+ART_SIZE = 264
 
 
-def load_grid():
-    rows = GRID.read_text(encoding="utf-8").splitlines()
-    if len(rows) != GRID_SIZE or any(len(row) != GRID_SIZE for row in rows):
-        raise SystemExit(f"{GRID.name} must be {GRID_SIZE} rows of {GRID_SIZE} characters")
-    art = Image.new("RGBA", (GRID_SIZE, GRID_SIZE))
-    for y, row in enumerate(rows):
-        for x, symbol in enumerate(row):
-            if symbol != ".":
-                art.putpixel((x, y), PALETTE[symbol] + (255,))
-    return art
-
-
-def up(img, scale):
-    return img.resize((img.width * scale, img.height * scale), Image.Resampling.NEAREST)
-
-
-def fits_safe_zone(art, scale, ox, oy):
-    """True if every opaque art pixel lies inside the adaptive safe circle."""
-    c = ADAPTIVE / 2
-    for y in range(art.height):
-        for x in range(art.width):
-            if art.getpixel((x, y))[3] == 0:
-                continue
-            for px, py in ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)):
-                if math.hypot(ox + px * scale - c, oy + py * scale - c) > SAFE_RADIUS:
-                    return False
-    return True
+def resize(art, size):
+    return art.resize((size, size), Image.Resampling.BOX)
 
 
 def foreground(art):
-    for scale in range(SAFE_RADIUS * 2 // GRID_SIZE, 0, -1):
-        offset = (ADAPTIVE - GRID_SIZE * scale) // 2
-        if fits_safe_zone(art, scale, offset, offset):
-            fg = Image.new("RGBA", (ADAPTIVE, ADAPTIVE))
-            fg.paste(up(art, scale), (offset, offset))
-            return fg
-    raise SystemExit("crest does not fit the adaptive safe zone")
+    """Center the scene and extend its sky into Android's motion margins."""
+    tile = resize(art, ART_SIZE)
+    inset = (ADAPTIVE - ART_SIZE) // 2
 
-
-def full_icon(art, size):
-    img = Image.new("RGBA", art.size, BACKGROUND)
-    img.alpha_composite(art)
-    return img.resize((size, size), Image.Resampling.NEAREST)
+    # Extend edge pixels so the launcher can move the art without exposing seams.
+    strip = Image.new("RGBA", (ADAPTIVE, ART_SIZE))
+    strip.paste(tile, (inset, 0))
+    strip.paste(tile.crop((0, 0, 1, ART_SIZE)).resize((inset, ART_SIZE)), (0, 0))
+    strip.paste(tile.crop((ART_SIZE - 1, 0, ART_SIZE, ART_SIZE)).resize((inset, ART_SIZE)),
+                (inset + ART_SIZE, 0))
+    layer = Image.new("RGBA", (ADAPTIVE, ADAPTIVE))
+    layer.paste(strip, (0, inset))
+    layer.paste(strip.crop((0, 0, ADAPTIVE, 1)).resize((ADAPTIVE, inset)), (0, 0))
+    layer.paste(strip.crop((0, ART_SIZE - 1, ADAPTIVE, ART_SIZE)).resize((ADAPTIVE, inset)),
+                (0, inset + ART_SIZE))
+    return layer
 
 
 def main():
@@ -79,12 +43,13 @@ def main():
     parser.add_argument("--check", action="store_true", help="compare generated and committed pixels")
     parser.add_argument("--preview", type=Path, help="write launcher previews to this folder")
     args = parser.parse_args()
-    art = load_grid()
+    with Image.open(SOURCE) as source:
+        art = source.convert("RGBA")
     fg = foreground(art)
     bg = Image.new("RGBA", fg.size, BACKGROUND)
     outputs = {
-        "icon.png": full_icon(art, 256),
-        "launcher_main_192.png": full_icon(art, 192),
+        "icon.png": resize(art, 256),
+        "launcher_main_192.png": resize(art, 192),
         "launcher_fg_432.png": fg,
         "launcher_bg_432.png": bg,
     }
@@ -118,7 +83,7 @@ def adaptive_masked(fg, bg, size, *, circle=True):
 
 def preview(out, art, fg, bg):
     out.mkdir(parents=True, exist_ok=True)
-    full_icon(art, 512).save(out / "icon_512.png")
+    resize(art, 512).save(out / "icon_512.png")
     adaptive_masked(fg, bg, 512).save(out / "icon_adaptive_512.png")
     small = Image.new("RGBA", (120, 64))
     small.alpha_composite(adaptive_masked(fg, bg, 48, circle=False), (8, 8))
@@ -129,7 +94,8 @@ def preview(out, art, fg, bg):
     ov.alpha_composite(fg)
     d = ImageDraw.Draw(ov)
     c = ADAPTIVE / 2
-    d.ellipse([c - SAFE_RADIUS, c - SAFE_RADIUS, c + SAFE_RADIUS, c + SAFE_RADIUS],
+    safe_radius = 132
+    d.ellipse([c - safe_radius, c - safe_radius, c + safe_radius, c + safe_radius],
               outline=(255, 0, 255, 255), width=2)
     ov.save(out / "adaptive_safe_zone.png")
     # Phone home-screen mock with the icon at 48 px among placeholder icons.
@@ -162,7 +128,7 @@ def preview(out, art, fg, bg):
         pd.text((cx + 24 - tw / 2, cy + 54), label, fill=(255, 255, 255, 255))
     pd.rounded_rectangle([20, h - 40, w - 20, h - 12], radius=14, fill=(92, 80, 128, 255))
     phone.save(out / "phone_mock_48.png")
-    up(phone, 2).save(out / "phone_mock_48_x2.png")
+    phone.resize((w * 2, h * 2), Image.Resampling.NEAREST).save(out / "phone_mock_48_x2.png")
     print("previews written to", out)
 
 
