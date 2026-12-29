@@ -5,9 +5,10 @@ const FIRST_DORMANT_OWNER := 1 << 31
 
 
 static func rebind_world(world: Node, from: int, to: int) -> bool:
+	var changed := WallBuilder.rebind_world_owner(world.get_node("worldMap"), from, to)
 	world.get_node("ProductionUpgrades").rebind_stockpile(from, to)
 	world.get_node("Soldiers").rebind_owner(from, to)
-	return WallBuilder.rebind_world_owner(world.get_node("worldMap"), from, to)
+	return changed
 
 
 static func available_home_owner(
