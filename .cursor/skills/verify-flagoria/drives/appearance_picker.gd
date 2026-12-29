@@ -33,7 +33,8 @@ func run() -> void:
 		await _click_editor(host_editor, "Pixel%d" % index)
 	await snapshot("host-custom-emblem")
 	await _click_editor(host_editor, "Done")
-	await click(HOST_BUTTON)
+	await click(NEW_WORLD_BUTTON)
+	await click(HOSTING_CONTINUE)
 	var sessions := current_scene.get_node("PlayerSessions")
 	var expected := {"color": "gold", "emblem": "custom:0000081070408"}
 	var ready := func() -> bool: return hero() != null and sessions.appearance_for(1) == expected

@@ -43,10 +43,6 @@ func _enter_tree() -> void:
 
 func _ready():
 	var menu = $CanvasLayer2/MainMenu
-	menu.new_server_created.connect(
-		func(params: MapGenParams) -> void:
-			setup_server(params, host_port, true, null, not MapGen.has_loaded_world())
-	)
 	menu.new_player_added.connect(add_player)
 	menu.new_player_joined.connect(add_player_joined)
 	menu.join_cancelled.connect(_cancel_join)
@@ -120,6 +116,9 @@ func setup_server(
 	saved_world: WorldSave = null,
 	fresh_world := false
 ) -> Error:
+	var err: Error = enet_peer.create_server(port)
+	if err != OK:
+		return err
 	fresh_world = fresh_world and saved_world == null and not MapGen.has_loaded_world()
 	world_params = params.duplicate_params()
 	world_params.ensure_seeds()
@@ -138,16 +137,15 @@ func setup_server(
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
 
-	var err: Error = $PlayerSessions.listen(enet_peer, port)
+	$PlayerSessions.configure_host()
 	multiplayer.multiplayer_peer = enet_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
 	multiplayer.peer_connected.connect(add_player)
 	multiplayer.peer_connected.connect(_sync_map_params_to_peer)
 	multiplayer.peer_disconnected.connect(remove_player)
-	if err == OK:
-		spawn_mobs()
-	return err
+	spawn_mobs()
+	return OK
 
 
 func spawn_mobs() -> int:
