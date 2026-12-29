@@ -95,31 +95,7 @@ func start_dedicated_server(
 	port: int, params: MapGenParams = null, saved_world: WorldSave = null, fresh_world := false
 ) -> Error:
 	## Dedicated hosts have no local player and sync via the normal Join path.
-	var transport := OS.get_environment("FLAGORIA_SERVER_TRANSPORT")
-	if transport not in ["", "enet", "websocket"]:
-		push_error("dedicated server: FLAGORIA_SERVER_TRANSPORT must be enet or websocket")
-		return ERR_INVALID_PARAMETER
-	var websocket := transport == "websocket"
-	var protocol := "WebSocket" if websocket else "UDP"
-	get_node("CanvasLayer2/MainMenu").hide()
-	get_node("/root/MusicPlayer").stop(0.0)  # no one listens on a dedicated server
-	var err := setup_server(
-		params if params != null else MapGen.params,
-		port,
-		false,
-		saved_world,
-		fresh_world,
-		websocket
-	)
-	if err != OK:
-		push_error(
-			"dedicated server: cannot listen on %s port %s (error %s)" % [protocol, port, err]
-		)
-		return err
-	get_node("World/worldMap").resolve_player_spawn()
-	_dedicated_server.start()
-	print("Dedicated server listening on %s port %s" % [protocol, port])
-	return OK
+	return _dedicated_server.boot(self, port, params, saved_world, fresh_world)
 
 
 func _process(delta: float) -> void:
