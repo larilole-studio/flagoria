@@ -14,7 +14,7 @@ Godot 4.7.2 can run headless, bind ENet on UDP, and accept peers. At spike time 
 
 - Engine: Godot 4.7.2 stable (`$GODOT --version` reports `4.7.2.stable.official…`)
 - Project feature tags include `4.7` and `Mobile`
-- Product networking: `ENetJoin ServerPeer`, port `9786` in `flagoria_main.gd`
+- Product networking: `ENetMultiplayerPeer`, port `9786` in `flagoria_main.gd`
 
 Run commands from the repo root with `GODOT` set to the 4.7.x editor binary.
 
@@ -28,7 +28,7 @@ timeout 15 "$GODOT" --headless --path .
 
 Result: exit `124`. The project does not quit on its own, so `timeout` stops it after 15 seconds and reports 124. Output is the engine banner only. The main scene loads (main menu). No window or GPU (`--headless` uses the headless display driver and dummy audio).
 
-Without `-- --server`, a headless launch does not call `create_server`. GUI hosting goes through Main Menu → Worlds → Host (`setup_server` with ENet`), which adds the host as a player.
+Without `-- --server`, a headless launch does not call `create_server`. GUI hosting goes through Main Menu → Worlds → Host (`setup_server` with ENet), which adds the host as a player.
 
 Without a prior import, the first headless open can fail to load `flagoria_main.tscn` until resources are imported. That matches the CI import step.
 
@@ -81,7 +81,7 @@ A minimal throwaway project outside the game repo showed:
 
 | Step | Result |
 | --- | --- |
-| `ENetJoin ServerPeer.create_server(9786)` headless | `CREATE_SERVER_ERR=0`, `SERVER_BOUND port=9786` |
+| `ENetMultiplayerPeer.create_server(9786)` headless | `CREATE_SERVER_ERR=0`, `SERVER_BOUND port=9786` |
 | OS listen check | UDP `*:9786` owned by the Godot process |
 | Second process `create_client("127.0.0.1", 9786)` | `CREATE_CLIENT_ERR=0`, client sees `PEERS=[1]`, `CLIENT_DONE connected=true` |
 
@@ -196,7 +196,7 @@ updates behind retransmissions.
 
 ## 7. Engine upgrade blockers
 
-None found for headless ENet on 4.7.2. `--headless`, `ENetJoin ServerPeer`, and cmdline user args behave as needed.
+None found for headless ENet on 4.7.2. `--headless`, `ENetMultiplayerPeer`, and cmdline user args behave as needed.
 
 Blockers are product and process, not engine version:
 
