@@ -119,6 +119,16 @@ func _early() -> bool:
 func _late() -> bool:
 	root.get_node("DayNight").match_seconds = 900.0
 	_health.set_health_now(6)
+	step("a pack still takes two half-hearts from the unwalled hero at 900 seconds")
+	if (
+		_pack("late_exposed").size() != 3
+		or not await wait_until(func(): return _health.health == 4, 4)
+	):
+		printerr("mob_progression: the exposed hero did not take a late hit")
+		return false
+	await snapshot("late-unwalled")
+	_mobs.clear_mobs()
+	_health.set_health_now(6)
 	var tower := StructurePlacer.load_named(DefenseStats.WOOD)
 	if _map.place_structure(tower, _camp + Vector2i(-3, 1), 1) < 0:
 		printerr("mob_progression: the late tower could not be placed")
@@ -147,7 +157,7 @@ func _late() -> bool:
 				printerr("mob_progression: late tower did not shoot")
 				return false
 			await snapshot("late-tower-firing")
-		if not await wait_until(func(): return awards.size() == i + 1, 4):
+		if not await wait_until(func(): return awards.size() == i + 1, 6):
 			printerr("mob_progression: late kill awards ", awards)
 			return false
 	await snapshot("late-tower-scoring")
