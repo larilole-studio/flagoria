@@ -61,13 +61,13 @@ FLAGORIA_SERVER_PORT=9799 FLAGORIA_PUBLISH=<server-vpn-ipv4>:9799:9799 docker co
 
 Join `<server-vpn-ipv4>:9799`.
 
-Generation params stay a read-only mount. They are not a saved world:
+Use `FLAGORIA_PARAMS_FILE` to seed a new world from a read-only mount.
 
 ```bash
 FLAGORIA_PARAMS_FILE=./island.json FLAGORIA_PUBLISH=<server-vpn-ipv4>:9786:9786 docker compose up -d
 ```
 
-Cuts, bridges, structures, and walls in the file are not restored, and the server does not autosave (#15). There is no saves volume.
+Compose stores autosaves and the shutdown save in its writable `/data` volume. See [Docker dedicated server](docker-dedicated-server.md) for the path and ownership settings.
 
 `docker compose stop` sends SIGTERM. One `Dedicated server stopped.` line, exit 0. A joined client returns to the main menu. The owner still sets the host firewall so the public interface does not accept that UDP port. Publishing on the VPN address does not replace that rule.
 
