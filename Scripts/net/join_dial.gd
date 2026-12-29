@@ -16,12 +16,15 @@ var redial_at := 0
 var closing := false
 
 
-func begin(main: Node, appearance: Variant) -> void:
+func configure_client(main: Node, appearance: Variant) -> void:
 	var menu := main.get_node("CanvasLayer2/MainMenu")
 	var choice: Dictionary = appearance if appearance is Dictionary else menu.join_appearance()
 	main.get_node("PlayerSessions").configure_client(
 		main._join_host, main._join_port, main.get_node("%JoinName").text, choice
 	)
+
+
+func begin(main: Node) -> void:
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS
 	redial_at = now + REDIAL_MS
@@ -61,8 +64,11 @@ func _ensure_signals(main: Node, mp: MultiplayerAPI, peer: ENetMultiplayerPeer) 
 	JoinEnetTimeout.ensure_relax_on_connected(mp, peer)
 
 
-func on_connected() -> void:
+func on_connected() -> bool:
+	if closing or until == 0:
+		return false
 	until = 0
+	return true
 
 
 func service(main: Node) -> void:
@@ -72,8 +78,7 @@ func service(main: Node) -> void:
 	var peer := mp.multiplayer_peer
 	var now := Time.get_ticks_msec()
 	if now >= until:
-		until = 0
-		main._on_join_failed()
+		main._on_join_failed(true)
 		return
 	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		return  # The ENet peer is connected and the identity handshake is still running.

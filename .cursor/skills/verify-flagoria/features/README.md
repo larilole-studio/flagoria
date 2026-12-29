@@ -36,7 +36,7 @@
 - [Two-player Host/Join](./two-player-host-join.md) — listen server
 - [Player names](./player-names.md) — world and peer identity
 - [Late-join world state](./late-join-state.md) — world state restore
-- [Join failure returns to the main menu](./join-fail.md) — return to menu
+- [Joining an unreachable server](./join-fail.md) — connection feedback and recovery
 - [Join requires a host address](./join-no-ip.md) — required address
 - [Join an address with an optional port](./join-port.md) — explicit port
 - [Dedicated server](./dedicated-server.md) — headless host

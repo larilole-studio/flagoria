@@ -37,7 +37,7 @@ func run() -> void:
 		[WORLDS_VIEW + "/Body/Actions/Back", MENU_ROOT, ""],
 		[MENU_ROOT + "/SelfHostButton", WORLDS_VIEW, ""],
 		[WORLDS_VIEW + "/Body/Actions/Back", MENU_ROOT, ""],
-		[MULTIPLAYER_BUTTON, MULTIPLAYER_VIEW, "multiplayer"],
+		[MULTIPLAYER_BUTTON, MULTIPLAYER_VIEW, "join-server"],
 		[MULTIPLAYER_VIEW + "/Actions/BackButton", MENU_ROOT, ""],
 		[MENU_ROOT + "/SettingsButton", SETTINGS_VIEW, "settings"],
 		[SETTINGS_VIEW + "/BackButton", MENU_ROOT, ""],

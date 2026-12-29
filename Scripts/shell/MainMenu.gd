@@ -2,6 +2,8 @@ extends PanelContainer
 
 signal new_player_added
 signal new_player_joined(port: int)
+signal join_cancelled
+signal join_retry_requested
 
 enum Page {
 	ROOT,
@@ -14,7 +16,9 @@ enum Page {
 	GAMEPLAY,
 	MAP_SETTINGS,
 	MATCH_MAP_SETTINGS,
-	MATCH
+	MATCH,
+	CONNECTING,
+	JOIN_FAILED,
 }
 
 const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
@@ -43,6 +47,12 @@ var _join_appearance := AppearancePicker.new(2)
 @onready var start_controls: Control = $RootLayout/Controls
 @onready var island: TextureRect = $RootLayout/Island
 @onready var multiplayer_panel: MarginContainer = $MultiplayerPanel
+@onready var join_overlay: MarginContainer = $JoinOverlay
+@onready var join_message: Label = $JoinOverlay/Rows/Status
+@onready var join_reason: Label = $JoinOverlay/Rows/Reason
+@onready var join_cancel: Button = $JoinOverlay/Rows/Actions/Cancel
+@onready var join_retry: Button = $JoinOverlay/Rows/Actions/Retry
+@onready var join_back: Button = $JoinOverlay/Rows/Actions/Back
 @onready var settings_panel: MarginContainer = $SettingsPanel
 @onready var music_volume: HSlider = %SettingsRows/MusicVolumeRow/MusicVolume
 @onready var sfx_volume: HSlider = %SettingsRows/SFXVolumeRow/SFXVolume
@@ -52,6 +62,9 @@ var _join_appearance := AppearancePicker.new(2)
 
 
 func _ready() -> void:
+	join_cancel.pressed.connect(_cancel_join)
+	join_retry.pressed.connect(join_retry_requested.emit)
+	join_back.pressed.connect(_on_multiplayer_back_pressed)
 	play_panel.resized.connect(_fit_start_screen)
 	_fit_start_screen()
 	var join_rows := multiplayer_panel.get_node("VBoxContainer")
@@ -178,17 +191,15 @@ func show_hosting(port: int) -> void:
 	_worlds.show_hosting(host_endpoints)
 
 
-func continue_hosting() -> void:
-	close_for_match()
-	ux_layer.show()
-
-
 func show_gameplay_settings() -> void:
 	_show_page(Page.GAMEPLAY)
 
 
-func close_for_match() -> void:
+func enter_match() -> void:
 	_show_page(Page.MATCH)
+	ux_layer.show()
+	var music = get_node("/root/MusicPlayer")
+	music.play(music.GAME_TRACK)
 
 
 func stop_hosting() -> void:
@@ -201,7 +212,12 @@ func _show_page(page: Page) -> void:
 	play_panel.visible = page == Page.ROOT
 	multiplayer_panel.visible = page == Page.MULTIPLAYER
 	settings_panel.visible = page == Page.SETTINGS
-	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD]
+	join_overlay.visible = page in [Page.CONNECTING, Page.JOIN_FAILED]
+	join_cancel.visible = page == Page.CONNECTING
+	join_reason.visible = page == Page.JOIN_FAILED
+	join_retry.visible = page == Page.JOIN_FAILED
+	join_back.visible = page == Page.JOIN_FAILED
+	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD] or join_overlay.visible
 	_worlds.show_pages(
 		page in [Page.WORLDS, Page.SELF_HOST, Page.HOSTING],
 		page == Page.GAMEPLAY,
@@ -326,7 +342,9 @@ func navigate_back() -> bool:
 			_on_worlds_back_pressed()
 		Page.HOSTING:
 			stop_hosting()
-		Page.MULTIPLAYER:
+		Page.CONNECTING:
+			_cancel_join()
+		Page.MULTIPLAYER, Page.JOIN_FAILED:
 			_on_multiplayer_back_pressed()
 		Page.SETTINGS:
 			_on_settings_back_pressed()
@@ -386,8 +404,29 @@ func show_host_failed(message: String) -> void:
 	_worlds.show_status(message)
 
 
-func show_join_failed(address: String) -> void:
-	MenuJoinFlow.show_join_failed(self, address)
+func show_join_connecting(address: String) -> void:
+	letter_keyboard.close()
+	join_status.hide()
+	ux_layer.hide()
+	join_message.text = "Connecting to %s…" % address
+	_show_page(Page.CONNECTING)
+	join_cancel.grab_focus()
+
+
+func show_join_failed(address: String, timed_out: bool) -> void:
+	join_message.text = "Could not join %s" % address
+	join_reason.text = (
+		"The connection timed out. Check the server address and try again."
+		if timed_out
+		else "The server could not be reached."
+	)
+	_show_page(Page.JOIN_FAILED)
+	join_retry.grab_focus()
+
+
+func _cancel_join() -> void:
+	join_cancelled.emit()
+	show_multiplayer()
 
 
 func show_address_error(message: String) -> void:

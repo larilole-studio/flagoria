@@ -247,7 +247,7 @@ func _worlds_panel() -> PanelContainer:
 	host_actions.name = "Actions"
 	host_actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	hosting.add_child(host_actions)
-	_world_button(host_actions, "Continue", menu.continue_hosting).text = "Continue to world"
+	_world_button(host_actions, "Continue", menu.enter_match).text = "Continue to world"
 	var stop := _world_button(host_actions, "Back", menu.stop_hosting)
 	stop.text = "Stop hosting"
 	stop.add_to_group("ui_back")
