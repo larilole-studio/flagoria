@@ -4,17 +4,17 @@ Drive: drives/two_player/two_player_host.gd
 Source: flagoria_main.gd
 Source: Scripts/shell/menu_join_flow.gd
 
-Two-player Host/Join starts a listen-server on one instance and connects a second instance so both players share one map. The Worlds screen accepts a host display name and Multiplayer accepts a username. Menu → Scores shows both names, with “(You)” on the local row.
+Two-player Host/Join starts a listen-server on one instance and connects a second instance so both players share one map. The Self-Host screen accepts a host display name and Multiplayer accepts a username. Menu → Scores shows both names, with “(You)” on the local row.
 
 ## Sub-features
 
-- `mp-host` Main Menu → Worlds → Host creates the server (UDP port `9786`) and spawns the host player.
+- `mp-host` Main Menu → Self-Host → Host new world creates the server (UDP port `9786`) and spawns the host player.
 - `mp-join` Main Menu → Multiplayer → Join with the host address (`localhost` for the same machine) connects and receives map params from the host.
 - `mp-move-attack-regen` both players move, attack, and regenerate (manual checklist).
 
 ## How to get to it (user POV)
 
-- Instance A: Open Worlds and press Host. Instance B: Open Multiplayer, enter `localhost` or the host address, then press Join.
+- Instance A: Open Self-Host, press Host new world, then Continue to world. Instance B: Open Multiplayer, enter `localhost` or the host address, then press Join.
 - Follow the README **Two-player play-test checklist** when present.
 
 ## Driving it with verify-flagoria helpers
@@ -41,4 +41,4 @@ Preconditions:
 - Never `pkill` by process name during cleanup — only recorded PIDs.
 - Both launches use UDP port `9786`; two pairs at once on one machine clash, so run one pair at a time.
 - The pair lives in `drives/two_player/`, not `drives/`, so `verify-drive.yml` (which runs each `drives/*.gd` alone) does not start half a pair.
-- The client drive cannot use `start_game()`, which presses Host; it waits for `JoinButton` itself and prints its own `VERIFY_READY` line.
+- The client drive cannot use `start_game()`, which starts a world; it waits for `JoinButton` itself and prints its own `VERIFY_READY` line.

@@ -15,7 +15,8 @@ var _cut := Vector2i.ZERO
 func host_from_menu() -> void:
 	await click(SELF_HOST_BUTTON)
 	await _enter_text(WORLDS_VIEW + "/Header/HostName", "Grove")
-	await click(HOST_BUTTON)
+	await click(NEW_WORLD_BUTTON)
+	await click(HOSTING_CONTINUE)
 
 
 func run() -> void:
