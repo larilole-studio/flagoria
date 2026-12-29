@@ -12,7 +12,7 @@ const SCORES_BUTTON := MENU_PANEL + "/Panel/Margin/VBox/Scores"
 
 
 func host_from_menu() -> void:
-	await click(WORLDS_BUTTON)
+	await click(SELF_HOST_BUTTON)
 	await _enter_text(WORLDS_VIEW + "/Header/HostName", "Grove")
 	await click(HOST_BUTTON)
 

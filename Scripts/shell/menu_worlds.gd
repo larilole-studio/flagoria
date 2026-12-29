@@ -14,10 +14,15 @@ func _init(main_menu: PanelContainer) -> void:
 	menu = main_menu
 
 
-func _on_worlds_pressed() -> void:
+func open(hosting: bool) -> void:
 	var panel := _worlds_panel()
+	var header := panel.get_node("Margin/VBox/Header")
+	header.get_node("Title").text = "Worlds" if hosting else "Singleplayer"
+	header.get_node("HostName").visible = hosting
+	header.get_node("AppearancePicker").visible = hosting
+	panel.get_node("Margin/VBox/Body/Actions/HostButton").visible = hosting
 	menu.show_worlds()
-	focus_action("HostButton")
+	focus_action("HostButton" if hosting else "NewWorld")
 	_refresh_worlds()
 	var scroll := panel.get_node_or_null("Margin/VBox/Body/ListInset/Scroll") as ScrollContainer
 	if scroll:
@@ -88,7 +93,7 @@ func _worlds_panel() -> PanelContainer:
 	header.name = "Header"
 	box.add_child(header)
 	var title := Label.new()
-	title.text = "Worlds"
+	title.name = "Title"
 	title.theme_type_variation = &"TitleLabel"
 	title.add_theme_font_size_override("font_size", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
