@@ -515,12 +515,12 @@ func stage_features(main: Node) -> String:
 	if not build_error.is_empty():
 		return build_error
 
-	var wood := inventory.count_of(Inventory.WOOD)
-	var stone := inventory.count_of(Inventory.STONE)
+	var producers := main.get_node("World/ProductionUpgrades") as ProductionUpgrades
 	world_map.mine_production.advance(60.0)
 	world_map.sawmill_production.advance(60.0)
-	if inventory.count_of(Inventory.WOOD) <= wood or inventory.count_of(Inventory.STONE) <= stone:
-		return "production delivery"
+	var pending := producers.stockpile_for(1)
+	if pending.x <= 0 or pending.y <= 0:
+		return "production stockpile"
 	if not stage_cuts():
 		return "tree or bush cut"
 	var regen_timer := builder.get_node("regen_timer") as Timer

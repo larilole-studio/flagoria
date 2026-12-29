@@ -6,7 +6,7 @@ const STRUCTURE_NAME := BuildCosts.NAMED_STRUCTURES[BuildCosts.MINE]
 
 
 func _init(map: TileMap) -> void:
-	super(map, STRUCTURE_NAME, Inventory.STONE, &"receive_mine_stone")
+	super(map, STRUCTURE_NAME, Inventory.STONE)
 
 
 func register_mine(id: int) -> void:

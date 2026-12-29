@@ -306,18 +306,6 @@ func receive_refund(amount: Vector2i) -> void:
 		BuildCosts.credit(inventory, amount)
 
 
-@rpc("authority", "reliable", "call_remote")
-func receive_mine_stone(stone: int) -> void:
-	if multiplayer.get_remote_sender_id() == 1 and inventory != null and stone > 0:
-		inventory.add(Inventory.STONE, stone)
-
-
-@rpc("authority", "reliable", "call_remote")
-func receive_sawmill_wood(wood: int) -> void:
-	if multiplayer.get_remote_sender_id() == 1 and inventory != null and wood > 0:
-		inventory.add(Inventory.WOOD, wood)
-
-
 func _host_upgrade_wall(cells: Array[Vector2i], peer_id: int) -> String:
 	if not multiplayer.is_server() or inventory == null or cells.size() != 1:
 		return BuildCosts.NOT_PLACED

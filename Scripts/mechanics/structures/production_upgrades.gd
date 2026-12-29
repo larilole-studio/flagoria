@@ -1,5 +1,9 @@
+class_name ProductionUpgrades
 extends Node
 ## Authoritative production purchases and level replication.
+
+var _pending: Dictionary[int, Vector2i] = {}
+var _local_pending := Vector2i.ZERO
 
 @onready var _map: TileMap = $"../worldMap"
 @onready var _interaction: Interaction = $"../Interaction"
@@ -114,3 +118,89 @@ func request_upgrade(id: int) -> void:
 @rpc("authority", "reliable", "call_remote")
 func _apply_upgrade(id: int, upgrade: int, hp: int) -> void:
 	_map._structures.set_upgrade_level(id, upgrade, hp)
+
+
+func stockpile_for(owner: int) -> Vector2i:
+	if multiplayer.is_server():
+		return _pending.get(owner, Vector2i.ZERO)
+	return _local_pending if owner == multiplayer.get_unique_id() else Vector2i.ZERO
+
+
+func accrue_production(owner: int, amount: Vector2i) -> void:
+	if not multiplayer.is_server() or owner <= 0:
+		return
+	var pending := stockpile_for(owner)
+	var next := pending + amount.min(Tuning.PRODUCTION_STOCKPILE_CAP - pending)
+	if next == pending:
+		return
+	_pending[owner] = next
+	if owner in multiplayer.get_peers():
+		_receive_stockpile.rpc_id(owner, next)
+
+
+func rebind_stockpile(from: int, to: int) -> void:
+	if from != to and _pending.has(from):
+		_pending[to] = _pending[from]
+		_pending.erase(from)
+
+
+func capture_stockpiles() -> Dictionary[int, Vector2i]:
+	return _pending.duplicate()
+
+
+func restore_stockpiles(pending: Dictionary) -> void:
+	_pending.assign(pending)
+	_local_pending = Vector2i.ZERO
+
+
+func collect_production(id: int) -> void:
+	if multiplayer.is_server():
+		host_collect_production(id, multiplayer.get_unique_id())
+	else:
+		_request_collect_production.rpc_id(1, id)
+
+
+func host_collect_production(id: int, peer_id: int) -> bool:
+	if not multiplayer.is_server():
+		return false
+	var entry := placement(id)
+	var kind: String = entry.get("name", "")
+	if (
+		entry.get("owner") != peer_id
+		or not BuildingLevels.is_producer(kind)
+		or not within_reach(entry, peer_id)
+	):
+		return false
+	var amount := take_stockpile(peer_id)
+	if amount == Vector2i.ZERO:
+		return false
+	if peer_id == multiplayer.get_unique_id():
+		BuildCosts.credit(_inventory, amount)
+	else:
+		_inventory.record_peer_credit(peer_id, amount)
+		_receive_collection.rpc_id(peer_id, amount)
+	return true
+
+
+func take_stockpile(peer_id: int) -> Vector2i:
+	if not multiplayer.is_server():
+		return Vector2i.ZERO
+	var amount := stockpile_for(peer_id)
+	_pending.erase(peer_id)
+	return amount
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _request_collect_production(id: int) -> void:
+	host_collect_production(id, multiplayer.get_remote_sender_id())
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_stockpile(pending: Vector2i) -> void:
+	_local_pending = pending
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_collection(amount: Vector2i) -> void:
+	_local_pending = Vector2i.ZERO
+	BuildCosts.credit(_inventory, amount)

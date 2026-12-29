@@ -110,6 +110,7 @@
 - [Place a sawmill](./place-sawmill.md) — sawmill placement
 - [Production building cap](./producer-cap.md) — building limit
 - [Produce wood at placed sawmills](./sawmill-production.md) — wood output
+- [Kingdom production stockpile](./production-stockpile.md) — capped passive output
 - [Sawmill animation and sound](./sawmill-animation.md) — motion and sound
 - [Produce stone at placed mines](./mine-production.md) — stone output
 - [Sawmill and Stone Mine Wheelhouses](./producer-wheelhouses.md) — 15 production levels

@@ -41,9 +41,18 @@ func run() -> void:
 
 	step("snapshot before the first payout")
 	await snapshot("before-cycle")
-	step("wait for the first 30-second payout")
-	var credited := await wait_until(
-		func() -> bool: return _shows_resources(inventory, hud, 6), 40.0
+	var producers := current_scene.get_node("World/ProductionUpgrades") as ProductionUpgrades
+	var owner := get_multiplayer().get_unique_id()
+	step("wait for the first cycle to fill the stockpile")
+	var ready := await wait_until(
+		func() -> bool: return producers.stockpile_for(owner).x == 6, 40.0
+	)
+	step("collect the stockpile through the building menu")
+	var credited := (
+		ready
+		and _shows_resources(inventory, hud, 0)
+		and await LevelDrive.collect(self, target, "pending-stockpile")
+		and _shows_resources(inventory, hud, 6)
 	)
 	await snapshot("after-cycle")
 	if not credited:
