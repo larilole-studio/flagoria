@@ -181,7 +181,7 @@ jobs:
             echo
             echo "Test build signed with the project's stable test key. Install instructions: [docs/android-apk.md]($repo_url/blob/$commit/docs/android-apk.md)."
           } > "$RUNNER_TEMP/notes.md"
-          gh release create "$tag" "$apk" \
+          gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" \
             --prerelease \
             --target "$commit" \
             --title "$tag" \
