@@ -14,23 +14,25 @@ const REDIAL_MS := 1000
 var until := 0
 var redial_at := 0
 var closing := false
-
-
-func configure_client(main: Node, appearance: Variant) -> void:
-	var menu := main.get_node("CanvasLayer2/MainMenu")
-	var choice: Dictionary = appearance if appearance is Dictionary else menu.join_appearance()
-	var url: String = main._join_websocket_url
-	var identity_endpoint: String = main._join_host if url.is_empty() else url
-	main.get_node("PlayerSessions").configure_client(
-		identity_endpoint,
-		main._join_port,
-		main.get_node("%JoinName").text,
-		choice,
-		func() -> String: return menu.password_entry.text
-	)
+var _using_websocket := false
 
 
 func begin(main: Node) -> void:
+	_start_transport(main, not main._join_websocket_url.is_empty())
+
+
+func _start_transport(main: Node, websocket: bool) -> void:
+	_using_websocket = websocket
+	var menu := main.get_node("CanvasLayer2/MainMenu")
+	var identity_endpoint: String = main._join_websocket_url if websocket else main._join_host
+	var identity_port: int = 443 if websocket and main._join_try_udp else main._join_port
+	main.get_node("PlayerSessions").configure_client(
+		identity_endpoint,
+		identity_port,
+		main.get_node("%JoinName").text,
+		main._join_appearance,
+		func() -> String: return menu.password_entry.text
+	)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS
 	redial_at = now + REDIAL_MS
@@ -47,19 +49,17 @@ func open(main: Node) -> void:
 	closing = false
 	var peer: MultiplayerPeer
 	var err: Error
-	var url: String = main._join_websocket_url
-	if url.is_empty():
+	if not _using_websocket:
 		var enet := ENetMultiplayerPeer.new()
 		peer = enet
 		err = enet.create_client(main._join_host, main._join_port)
 	else:
 		var websocket := WebSocketMultiplayerPeer.new()
 		peer = websocket
-		err = websocket.create_client(url)
+		err = websocket.create_client(main._join_websocket_url)
 	main.session_peer = peer
 	if err != OK:
-		until = 0
-		main._on_join_failed()
+		_fail_transport(main, false)
 		return
 	var mp := main.multiplayer as MultiplayerAPI
 	mp.multiplayer_peer = peer
@@ -94,7 +94,7 @@ func service(main: Node) -> void:
 	var peer := mp.multiplayer_peer
 	var now := Time.get_ticks_msec()
 	if now >= until:
-		main._on_join_failed(true)
+		_fail_transport(main, true)
 		return
 	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		return  # The ENet peer is connected and the identity handshake is still running.
@@ -104,8 +104,18 @@ func service(main: Node) -> void:
 	):
 		return
 	if now >= redial_at:
-		redial_at = now + REDIAL_MS
-		open(main)
+		if _using_websocket and main._join_try_udp:
+			_start_transport(main, false)
+		else:
+			redial_at = now + REDIAL_MS
+			open(main)
+
+
+func _fail_transport(main: Node, timed_out: bool) -> void:
+	if _using_websocket and main._join_try_udp:
+		_start_transport(main, false)
+	else:
+		main._on_join_failed(timed_out)
 
 
 func defers_failure() -> bool:

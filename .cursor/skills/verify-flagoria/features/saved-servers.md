@@ -4,7 +4,7 @@ Drive: drives/saved_servers.gd
 Source: Scripts/shell/menu_saved_servers.gd
 Source: Scripts/shell/saved_servers.gd
 
-Open **Join Server** to see saved servers. Each successful connection saves the address as entered, with surrounding whitespace removed and the optional port retained. The most recent connection appears first. Rejoining the same address keeps one entry.
+Open **Join Server** to see saved servers. Each successful connection saves its normalized address. For a bare domain, this is a `wss://` address after a secure WebSocket connection, or `host:9786` after UDP fallback. The most recent connection appears first. Rejoining the same address keeps one entry.
 
 Tap an address to fill the field, then press **Join**. To remove a selected address, press **Delete** and confirm with **Yes**. **No** cancels.
 

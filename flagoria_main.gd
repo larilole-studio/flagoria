@@ -14,6 +14,8 @@ var host_port := PORT
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
 var _dedicated_server := DedicatedServer.new()
 var _join_websocket_url := ""
+var _join_try_udp := false
+var _join_appearance: Dictionary
 @onready var address_entry: LineEdit = %AddressEntry
 var world_params: MapGenParams
 ## The world save this match writes. Empty until Host or Load chooses one.
@@ -29,7 +31,6 @@ var _saved_player: Dictionary = {}
 var _saved_player_ready := false
 ## Called instead of SceneTree.quit() when set (tests).
 var quit_hook := Callable()
-## Address last passed to create_client; used by the join-failed message (#348).
 var _join_address := ""
 ## Host and port of the last Join attempt. 0 / "" until one starts.
 var _join_host := ""
@@ -411,7 +412,12 @@ func add_player_joined(port: int = PORT, appearance: Variant = null):
 	_join_port = port
 	_join_address = str(parsed["endpoint"])
 	_join_websocket_url = str(parsed.get("websocket_url", ""))
-	_join_dial.configure_client(self, appearance)
+	_join_try_udp = parsed.get("try_udp", false)
+	if _join_try_udp and port != PORT:
+		_join_websocket_url = ""
+		_join_try_udp = false
+	var menu := $CanvasLayer2/MainMenu
+	_join_appearance = appearance if appearance is Dictionary else menu.join_appearance()
 	_start_join_attempt()
 
 
@@ -423,7 +429,14 @@ func _start_join_attempt() -> void:
 func _on_join_connected() -> void:
 	if not _join_dial.on_connected():
 		return
-	SavedServers.remember(address_entry.text)
+	var resolved := _join_address
+	var websocket := session_peer is WebSocketMultiplayerPeer
+	if _join_try_udp and websocket:
+		resolved = _join_websocket_url.trim_suffix(":443")
+	elif not websocket and ":" not in resolved:
+		if _join_port != PORT or JoinAddress.is_domain(_join_host):
+			resolved = "%s:%d" % [_join_host, _join_port]
+	SavedServers.remember(resolved)
 	$CanvasLayer2/MainMenu.password_entry.clear()
 	$CanvasLayer2/MainMenu.enter_match()
 
@@ -443,7 +456,12 @@ func _on_join_password_rejected() -> void:
 
 func _on_join_failed(timed_out := false) -> void:
 	_cancel_join()
-	$CanvasLayer2/MainMenu.show_join_failed(_join_address, timed_out)
+	var transport := "UDP"
+	if _join_try_udp:
+		transport = "WebSocket or UDP"
+	elif not _join_websocket_url.is_empty():
+		transport = "WebSocket"
+	$CanvasLayer2/MainMenu.show_join_failed(_join_address, transport, timed_out)
 
 
 func _cancel_join() -> void:
