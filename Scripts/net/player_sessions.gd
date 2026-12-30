@@ -86,13 +86,9 @@ func _send_challenge(peer_id: int) -> void:
 
 
 func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
-	if peer_id == 1 and challenge == PackedByteArray([JoinAuthentication.AUTH_VERSION]):
-		(multiplayer as SceneMultiplayer).complete_auth(peer_id)
-		return
-	if peer_id == 1 and challenge == PackedByteArray([JoinAuthentication.PASSWORD_REJECTED]):
-		join_password_rejected.emit()
-		return
-	_join_auth.respond(multiplayer as SceneMultiplayer, peer_id, challenge)
+	_join_auth.respond(
+		multiplayer as SceneMultiplayer, peer_id, challenge, join_password_rejected.emit
+	)
 
 
 func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
@@ -126,7 +122,11 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 			return
 	var active_profile := not identity.is_empty() and identity in _identities.values()
 	if not username.is_empty():
-		if identity.is_empty() or active_profile or not _can_use_name(username.to_lower(), identity):
+		if (
+			identity.is_empty()
+			or active_profile
+			or not _can_use_name(username.to_lower(), identity)
+		):
 			api.disconnect_peer(peer_id)
 			return
 		_names[peer_id] = username

@@ -43,7 +43,16 @@ func new_challenge() -> PackedByteArray:
 	return challenge + PackedByteArray([AUTH_VERSION])
 
 
-func respond(api: SceneMultiplayer, peer_id: int, challenge: PackedByteArray) -> void:
+func respond(
+	api: SceneMultiplayer, peer_id: int, challenge: PackedByteArray, password_rejected: Callable
+) -> void:
+	if peer_id == 1:
+		if challenge == PackedByteArray([AUTH_VERSION]):
+			api.complete_auth(peer_id)
+			return
+		if challenge == PackedByteArray([PASSWORD_REJECTED]):
+			password_rejected.call()
+			return
 	var versioned := (
 		challenge.size() in [CHALLENGE_BYTES + 1, CHALLENGE_BYTES + 2]
 		and challenge[-1] == AUTH_VERSION
