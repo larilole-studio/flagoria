@@ -24,8 +24,8 @@ services:
     stop_grace_period: 10s
     restart: unless-stopped
     cpus: 1.5
-    mem_limit: 1g
-    memswap_limit: 1g
+    mem_limit: 512m
+    memswap_limit: 512m
     pids_limit: 128
     security_opt:
       - no-new-privileges:true
