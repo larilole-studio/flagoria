@@ -139,8 +139,12 @@ func setup_server(
 	multiplayer.multiplayer_peer = session_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
-	multiplayer.peer_connected.connect(add_player)
-	multiplayer.peer_connected.connect(_sync_map_params_to_peer)
+	multiplayer.peer_connected.connect(
+		func(peer_id: int) -> void:
+			add_player(peer_id)
+			if $PlayerSessions.has_admitted_player(peer_id):
+				_sync_map_params_to_peer(peer_id)
+	)
 	multiplayer.peer_disconnected.connect(remove_player)
 	spawn_mobs()
 	return OK
@@ -261,7 +265,7 @@ func _on_world_child_entered(node: Node) -> void:
 
 
 func _sync_map_params_to_peer(peer_id: int) -> void:
-	if world_params == null or not $PlayerSessions.has_admitted_player(peer_id):
+	if world_params == null:
 		return
 	var player = get_node_or_null("World/" + str(peer_id))
 	if player == null and not $PlayerSessions.island_homes.is_empty():
