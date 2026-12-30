@@ -113,11 +113,8 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	var username := ""
 	if proof.size() > 1 and proof[0] == JoinAuthentication.NAMED_PROOF:
 		var name_end := 2 + proof[1]
-		if name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
-			api.disconnect_peer(peer_id)
-			return
 		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
-		if username.is_empty():
+		if username.is_empty() or name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
 			api.disconnect_peer(peer_id)
 			return
 		proof = proof.slice(name_end)
