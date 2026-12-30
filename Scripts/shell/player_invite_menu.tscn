@@ -1,0 +1,74 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/shell/player_invite_menu.gd" id="1_players"]
+[ext_resource type="PackedScene" path="res://Scripts/ui/number_pad.tscn" id="2_keyboard"]
+
+[node name="Players" type="VBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(280, 0)
+script = ExtResource("1_players")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+text = "Players and invites"
+horizontal_alignment = 1
+
+[node name="Players" type="ItemList" parent="."]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+accessibility_name = "World players and pending invites"
+
+[node name="Invite" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Username" type="LineEdit" parent="Invite"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Username"
+accessibility_name = "Invite username"
+max_length = 24
+
+[node name="Expiry" type="OptionButton" parent="Invite"]
+layout_mode = 2
+accessibility_name = "Invite expiry"
+
+[node name="Actions" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Issue" type="Button" parent="Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "Create invite"
+
+[node name="Revoke" type="Button" parent="Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "Revoke invite"
+
+[node name="Result" type="HBoxContainer" parent="."]
+visible = false
+layout_mode = 2
+
+[node name="Code" type="LineEdit" parent="Result"]
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+accessibility_name = "New invite code"
+
+[node name="Copy" type="Button" parent="Result"]
+layout_mode = 2
+text = "Copy code"
+
+[node name="Status" type="Label" parent="."]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="." groups=["ui_back"]]
+layout_mode = 2
+text = "Back"
+
+[node name="LetterKeyboard" parent="." instance=ExtResource("2_keyboard")]
+top_level = true
+layout_mode = 0
