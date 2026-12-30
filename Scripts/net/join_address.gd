@@ -6,17 +6,34 @@ const PORT_MAX := 65535
 
 const ERROR_EMPTY := "Enter the host's IP address"
 const ERROR_ADDRESS := "Enter a hostname or an IPv4 address, and an optional port from 1 to 65535."
-const ERROR_WEBSOCKET := "Enter a WebSocket URL starting with ws:// or wss://."
+const ERROR_WEBSOCKET := "Enter a server URL starting with ws://, wss://, http://, or https://."
 const ERROR_PORT := "Enter a port from 1 to 65535."
 const ERROR_UNSUPPORTED := "Addresses with more than one colon are not supported. Enter a hostname or an IPv4 address, and an optional port from 1 to 65535."
 
 
 static func parse(text: String) -> Dictionary:
 	var endpoint := text.strip_edges()
-	if endpoint.contains("://"):
-		return _parse_websocket(endpoint)
 	if endpoint.is_empty():
-		endpoint = "localhost"
+		return _parse_udp("localhost")
+	var forced_udp := endpoint.to_lower().begins_with("udp://")
+	if forced_udp:
+		endpoint = endpoint.substr(6).strip_edges()
+	elif endpoint.contains("://"):
+		return _parse_websocket(endpoint)
+	while endpoint.ends_with("/"):
+		endpoint = endpoint.trim_suffix("/")
+	var result := _parse_udp(endpoint)
+	if result["ok"] and not forced_udp and not result["explicit"] and is_domain(result["host"]):
+		result["websocket_url"] = "wss://%s:443" % str(result["host"]).to_lower()
+		result["try_udp"] = true
+	return result
+
+
+static func is_domain(host: String) -> bool:
+	return "." in host and not host.is_valid_ip_address()
+
+
+static func _parse_udp(endpoint: String) -> Dictionary:
 	var result := {
 		"ok": false,
 		"host": "",
@@ -73,6 +90,7 @@ static func _parse_websocket(endpoint: String) -> Dictionary:
 	var scheme := endpoint.get_slice("://", 0).to_lower()
 	var remainder := endpoint.substr(scheme.length() + 3)
 	var authority := remainder.replace("?", "/").get_slice("/", 0)
+	scheme = {"http": "ws", "https": "wss"}.get(scheme, scheme)
 	if (
 		scheme not in ["ws", "wss"]
 		or authority.is_empty()
@@ -82,14 +100,16 @@ static func _parse_websocket(endpoint: String) -> Dictionary:
 		or "://" in authority
 	):
 		return {"ok": false, "error": ERROR_WEBSOCKET}
-	var result := parse(authority)
+	var result := _parse_udp(authority)
 	if not result["ok"]:
 		return {"ok": false, "error": ERROR_WEBSOCKET}
 	var port := int(result["port"]) if result["explicit"] else (443 if scheme == "wss" else 80)
 	var suffix := remainder.substr(authority.length())
 	if suffix.begins_with("?"):
 		suffix = "/" + suffix
-	result["endpoint"] = endpoint
+	elif suffix.rstrip("/").is_empty():
+		suffix = ""
+	result["endpoint"] = "%s://%s%s" % [scheme, authority.to_lower(), suffix]
 	result["port"] = port
 	result["explicit"] = true
 	result["websocket_url"] = "%s://%s:%d%s" % [scheme, result["host"].to_lower(), port, suffix]
