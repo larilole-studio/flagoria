@@ -113,9 +113,8 @@ func _host_buy_armour(peer_id: int, anchor: Vector2i) -> bool:
 		not multiplayer.is_server()
 		or peer_id in armoured_owners
 		or not _can_use_barracks(peer_id, anchor)
+		or not SoldierStats.armour_unlocked(_barracks_entry(peer_id, anchor))
 	):
-		return false
-	if not _armour_unlocked(_barracks_entry(peer_id, anchor)):
 		return false
 	if not _charge(peer_id, SoldierStats.ARMOUR_COST):
 		return false
@@ -125,10 +124,6 @@ func _host_buy_armour(peer_id: int, anchor: Vector2i) -> bool:
 			soldier.equip_armour()
 	_sync_armour(peer_id)
 	return true
-
-
-static func _armour_unlocked(entry: Dictionary) -> bool:
-	return int(entry.get("upgrade_level", 0)) + 1 >= SoldierStats.ARMOUR_BARRACKS_LEVEL
 
 
 func _sync_armour(peer_id: int) -> void:
@@ -458,15 +453,10 @@ func training_offer(select_nearby := true) -> Dictionary:
 	for quantity in TRAIN_QUANTITIES:
 		presets.append(_training_preset(quantity, unit_cost * quantity, slots, distance, inventory))
 	var armour := _training_preset(1, SoldierStats.ARMOUR_COST, 1, distance, inventory)
-	var armour_reason: String = armour["reason"]
-	if peer in armoured_owners:
-		armour_reason = "Armour upgraded"
-	elif not _armour_unlocked(entry):
-		armour_reason = "Requires barracks Lv %d" % SoldierStats.ARMOUR_BARRACKS_LEVEL
 	return {
 		"anchor": anchor,
 		"presets": presets,
-		"armour_reason": armour_reason,
+		"armour_reason": SoldierStats.armour_reason(entry, peer in armoured_owners, armour["reason"]),
 		"armour_missing": armour["missing"].y,
 	}
 
