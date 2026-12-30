@@ -70,8 +70,9 @@ func report() -> Array[int]:
 
 
 func _report_for(peer: int) -> Array[int]:
-	var state := -1 if _next <= 0.0 else _checkpoint
-	return [state, _scores.get(_sessions.kingdom_owner(peer), 0)]
+	if _next <= 0.0 or _sessions == null:
+		return [-1, 0]
+	return [_checkpoint, _scores.get(_sessions.kingdom_owner(peer), 0)]
 
 
 func _publish() -> void:
