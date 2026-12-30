@@ -18,11 +18,13 @@ var _slots: Label
 var _pending: RichTextLabel
 var _collect: Button
 var _travel := CastleTravelMenu.new()
+var _siege: Button
 
 @onready var _map: TileMap = $"../../World/worldMap"
 @onready var _interaction: Interaction = $"../../World/Interaction"
 @onready var _inventory: Inventory = $"../../Inventory"
 @onready var _requests := $"../../World/ProductionUpgrades"
+@onready var _sieges: SiegeWindows = $"../../World/SiegeWindows"
 @onready var _menu := $"../InGameMenu"
 
 
@@ -80,6 +82,11 @@ func _ready() -> void:
 	_panel.register_action(_collect)
 	rows.add_child(_travel)
 	_travel.build(get_node("../../World/CastleTravel"), _panel)
+	_siege = Button.new()
+	_siege.name = "DeclareSiege"
+	_siege.pressed.connect(func() -> void: _sieges.declare(_selected))
+	rows.add_child(_siege)
+	_panel.register_action(_siege)
 	_panel.hide()
 	get_parent().add_child.call_deferred(_panel)
 
@@ -190,6 +197,11 @@ func _process(_delta: float) -> void:
 	_pending.visible = entry["owner"] == peer_id and BuildingLevels.is_producer(kind)
 	_collect.visible = _pending.visible
 	_collect.disabled = pending == Vector2i.ZERO
+	_siege.visible = SiegeWindows.is_home(entry) and entry["owner"] == peer_id
+	if _siege.visible:
+		var mins := ceili(_sieges.remaining(entry["anchor"]) / 60.0)
+		_siege.disabled = mins > 0
+		_siege.text = "Siege open · %d min" % mins if mins > 0 else "Open 30 min siege"
 	if _pending.visible:
 		ResourceAmounts.set_resource_line(
 			_pending,

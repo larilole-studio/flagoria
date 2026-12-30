@@ -46,8 +46,11 @@ var _breached := {}
 var _flags := Node2D.new()
 var _ruins
 var _blocked_castle := 0
+var _siege_notice := ""
+var _siege_notice_id := 0
 @onready var _map: TileMap = get_node_or_null("../worldMap")
 @onready var _mobs: Node = get_node_or_null("../Mobs")
+@onready var _sieges: SiegeWindows = get_node_or_null("../SiegeWindows")
 
 
 func _ready() -> void:
@@ -114,7 +117,8 @@ func _refresh_colours() -> void:
 func _physics_process(delta: float) -> void:
 	var changed := tick(delta)
 	var blocked := _local_blocked_castle()
-	if changed or blocked != _blocked_castle:
+	var siege_changed := _update_siege_notice()
+	if changed or blocked != _blocked_castle or siege_changed:
 		_blocked_castle = blocked
 		queue_redraw()
 
@@ -135,10 +139,12 @@ func tick(delta: float) -> bool:
 			changed = progress.erase(id) or changed
 			continue
 		var allow_mobs := not id in _foundation_ids
+		var castle := {}
 		if id in _castle_ids:
-			var castle := placer.placement_details(id)
+			castle = placer.placement_details(id)
 			var home: bool = castle.get("start_castle", false)
-			if home and castle.get("hp", 1) > 0:
+			var protected := _sieges != null and _sieges.home_protected(castle)
+			if home and (castle.get("hp", 1) > 0 or protected):
 				changed = progress.erase(id) or changed
 				continue
 			allow_mobs = home or owner != StructurePlacer.OWNER_NEUTRAL
@@ -146,6 +152,8 @@ func tick(delta: float) -> bool:
 		if not sides.is_empty() and _ruins.living_defenders(id) > 0:
 			changed = progress.erase(id) or changed
 			continue
+		if _sieges != null and not castle.is_empty() and sides.size() == 1 and not sides.has(owner):
+			_sieges.declare_on_attack(castle)
 		changed = _step(placer, id, owner, sides, delta) or changed
 	for id in progress.keys():
 		if not _towers.has(id):
@@ -175,6 +183,8 @@ func sync_to_peer(peer_id: int) -> void:
 	## Host: send the current owner and progress to a peer that just joined.
 	if multiplayer.is_server():
 		receive_capture_state.rpc_id(peer_id, capture_snapshot())
+		if _sieges != null:
+			_sieges.sync_to_peer(peer_id)
 
 
 func sync_ruins_to_peer(peer_id: int) -> void:
@@ -273,6 +283,8 @@ func _step(placer: StructurePlacer, id: int, owner: int, sides: Dictionary, delt
 
 
 func _capture(placer: StructurePlacer, id: int, owner: int, play_cue: bool) -> void:
+	if _sieges != null and id in _castle_ids:
+		_sieges.close(placer.placement_details(id)["anchor"])
 	placer.set_owner(id, owner)
 	_flags.queue_redraw()
 	if id in _castle_ids and placer.placement_details(id).get("start_castle", false):
@@ -346,16 +358,47 @@ func _local_blocked_castle() -> int:
 	return 0
 
 
+func _update_siege_notice() -> bool:
+	var id := 0
+	var message := ""
+	var player := get_parent().get_node_or_null(str(multiplayer.get_unique_id())) as Node2D
+	if _sieges != null and player != null and Mob.is_alive(player):
+		for castle_id in _castle_ids:
+			var centre := _centre(_towers[castle_id][0])
+			if player.global_position.distance_to(centre) > CAPTURE_RADIUS * 2.0:
+				continue
+			var castle: Dictionary = _map._structures.placement_details(castle_id)
+			if _sieges.home_protected(castle):
+				message = "Offline home protected"
+			else:
+				var mins := ceili(_sieges.remaining(castle["anchor"]) / 60.0)
+				if mins > 0:
+					message = "Siege open · %d min" % mins
+			if not message.is_empty():
+				id = castle_id
+				break
+	var changed := id != _siege_notice_id or message != _siege_notice
+	_siege_notice_id = id
+	_siege_notice = message
+	return changed
+
+
+func _draw_notice(id: int, message: String) -> void:
+	var at := to_local(_centre(_towers[id][0])) + Vector2(0, 27)
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	at.x -= width * 0.5
+	draw_rect(Rect2(at + Vector2(-4, -11), Vector2(width + 8, 15)), BAR_BACK)
+	draw_string(font, at, message, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+
+
 func _draw() -> void:
 	if _map == null:
 		return
 	if _towers.has(_blocked_castle):
-		var at := to_local(_centre(_towers[_blocked_castle][0])) + Vector2(0, 27)
-		var font := ThemeDB.fallback_font
-		var width := font.get_string_size(GARRISON_WARNING, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		at.x -= width * 0.5
-		draw_rect(Rect2(at + Vector2(-4, -11), Vector2(width + 8, 15)), BAR_BACK)
-		draw_string(font, at, GARRISON_WARNING, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+		_draw_notice(_blocked_castle, GARRISON_WARNING)
+	elif _towers.has(_siege_notice_id):
+		_draw_notice(_siege_notice_id, _siege_notice)
 	for id: int in progress:
 		if not _towers.has(id):
 			continue

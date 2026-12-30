@@ -177,12 +177,13 @@ func _refresh() -> void:
 
 
 func _refresh_campaign() -> void:
-	_campaign_label.visible = _campaign != null
 	if _campaign == null:
+		_campaign_label.hide()
 		return
 	var state := _campaign.report()
+	_campaign_label.visible = state[0] >= 0
 	if state[0] < 0:
-		_campaign_label.text = "Campaign · Claim a ruin to begin"
+		_campaign_label.text = ""
 	elif state[0] < RuinCampaign.CHECKPOINTS:
 		var progress := "Campaign · Day %d of 3 · %d points" % [state[0] + 1, state[1]]
 		_campaign_label.text = progress + "\nHold a ruin and a separate city at dawn"
