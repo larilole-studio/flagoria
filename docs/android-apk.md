@@ -2,7 +2,7 @@
 
 A manual run of the `android-apk` workflow on `main` exports a debug-signed Android APK and publishes it as a GitHub pre-release tagged and named `v<next-minor>-test.<N>`, for example `v1.4.0-test.3`. `<next-minor>` is the highest `vX.Y.Z` release tag with the minor bumped (`v1.3.1` gives `v1.4.0`); `<N>` is one more than the highest existing test number for that version, starting at 1. `tools/next_test_tag.sh` computes the tag (`git tag -l | ./tools/next_test_tag.sh`). The release notes link the commit and, when there is one, the pull request it came from. Pushes to `main` do not publish a release.
 
-These are test builds, debug-exported and signed with the project's stable test key. The key is stored as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` repository secrets; a manual run fails if any of them is missing. Each build gets a higher Android version code (the workflow run number plus one), so a newer build installs over an older one. The workflow logs the APK's signing certificate SHA-256 and fails if it does not match the configured key.
+These are test builds, debug-exported and signed with the project's stable test key. The signing job reads the stable test key from the `android-test-signing` environment and fails if a signing secret is missing. Each build gets a higher Android version code (the workflow run number plus one), so a newer build installs over an older one. The workflow logs the APK's signing certificate SHA-256 and fails if it does not match the configured key.
 
 Closing a GitHub milestone also publishes the next Android test pre-release from `main`. Closing milestones requires triage or write access to the repository.
 
@@ -21,7 +21,11 @@ Builds published before the stable key was introduced were each signed with a di
 
 ## Run a build manually
 
-Open **Actions > android-apk > Run workflow** on `main`. Pull requests that touch the workflow or `export_presets.cfg` run the export only and attach the APK as a workflow artifact, without publishing a release. Pull request runs that cannot read the secrets (for example from forks) sign with a throwaway key and log a warning; that APK cannot update an installed build.
+Open **Actions > android-apk > Run workflow** on protected `main`. An environment reviewer approves the release jobs. The signing job checks the pinned SHA-512 digests for the Godot editor and export-template archives on every run, including cache hits. The publish job downloads the signed APK and creates the pre-release.
+
+### Configure signing
+
+Before enabling the workflow, create the `android-test-signing` GitHub environment. Restrict its deployment branches to `main`, require a maintainer reviewer, and disable bypassing its protection rules. Store the existing stable key as the environment secrets `ANDROID_TEST_KEYSTORE_BASE64`, `ANDROID_TEST_KEYSTORE_PASSWORD` and `ANDROID_TEST_KEY_ALIAS`. Remove the old repository-level `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets as part of the migration. Pull request builds use the independent debug workflow below.
 
 ## Pull request debug builds
 

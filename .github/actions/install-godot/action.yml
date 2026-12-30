@@ -10,7 +10,7 @@ inputs:
     required: false
     default: "false"
   verify-sha512:
-    description: "true to verify the linux zip against docker/godot-*-linux.sha512"
+    description: "true to verify the editor and requested templates against pinned SHA-512 digests"
     required: false
     default: "false"
 outputs:
@@ -20,21 +20,32 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Select Godot cache
+      id: cache-path
+      shell: bash
+      env:
+        GODOT_VERSION: ${{ inputs.godot-version }}
+        VERIFY_SHA512: ${{ inputs.verify-sha512 }}
+      run: |
+        cache_dir="${HOME}/.cache/flagoria-godot/${GODOT_VERSION}"
+        if [ "$VERIFY_SHA512" = "true" ]; then
+          cache_dir="${cache_dir}-sha512"
+        fi
+        echo "dir=$cache_dir" >> "$GITHUB_OUTPUT"
     - name: Restore Godot cache
       id: godot-cache
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
-        path: ~/.cache/flagoria-godot/${{ inputs.godot-version }}
-        key: godot-${{ inputs.godot-version }}-linux-x86_64${{ inputs.export-templates == 'true' && format('-export-templates-{0}', inputs.godot-version) || '' }}
+        path: ${{ steps.cache-path.outputs.dir }}
+        key: godot-${{ inputs.godot-version }}-linux-x86_64${{ inputs.export-templates == 'true' && format('-export-templates-{0}', inputs.godot-version) || '' }}${{ inputs.verify-sha512 == 'true' && '-sha512' || '' }}
     - name: Install Godot 4.7.2
       shell: bash
       env:
         GODOT_VERSION: ${{ inputs.godot-version }}
         FLAGORIA_CI_GODOT_TEMPLATES: ${{ inputs.export-templates == 'true' && '1' || '0' }}
         FLAGORIA_CI_GODOT_VERIFY_SHA512: ${{ inputs.verify-sha512 == 'true' && '1' || '0' }}
-        FLAGORIA_GODOT_CACHE_DIR: ~/.cache/flagoria-godot/${{ inputs.godot-version }}
+        FLAGORIA_GODOT_CACHE_DIR: ${{ steps.cache-path.outputs.dir }}
       run: |
         set -euo pipefail
-        export FLAGORIA_GODOT_CACHE_DIR="${HOME}/.cache/flagoria-godot/${GODOT_VERSION}"
         echo "godot actions cache hit: ${{ steps.godot-cache.outputs.cache-hit }}"
         "${GITHUB_WORKSPACE}/tools/ci_install_godot.sh"
