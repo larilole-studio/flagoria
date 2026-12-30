@@ -6,6 +6,7 @@ const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.
 const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const POPUP := "CanvasLayer1/ProductionLevel"
 const ACTION := POPUP + "/Rows/Upgrade"
+const GARRISON := POPUP + "/Rows/GarrisonUpgrade"
 
 
 func run() -> void:
@@ -33,10 +34,7 @@ func run() -> void:
 	clock.set_process(false)
 	clock.seek_phase("day")
 	await tap_key(KEY_3)
-	if (
-		not await _buy_at(map, player, keep, "Castle", 6, 2)
-		or not await _buy_at(map, player, citadel, "Castle", 11, 2)
-	):
+	if not await _buy_castle_tiers(map, player, keep, citadel):
 		done(false)
 		return
 	await snapshot("citadel-upgrade")
@@ -67,6 +65,17 @@ func run() -> void:
 	done(true)
 
 
+func _buy_castle_tiers(
+	map: TileMap, player: CharacterBody2D, keep: Vector2i, citadel: Vector2i
+) -> bool:
+	return (
+		await _buy_at(map, player, keep, "Castle", 6, 2)
+		and CastleProgression.tier_perks(map.structure_placement_at(keep)) == Vector2i(1, 0)
+		and await _buy_at(map, player, citadel, "Castle", 11, 2)
+		and CastleProgression.tier_perks(map.structure_placement_at(citadel)) == Vector2i(1, 1)
+	)
+
+
 func _buy_at(
 	map: TileMap, player: CharacterBody2D, cell: Vector2i, title: String, level: int, actions: int
 ) -> bool:
@@ -89,9 +98,12 @@ func _buy_at(
 	if not await wait_until(func() -> bool: return popup.visible and not button.disabled, 3.0):
 		printerr("armour upgrade: no available upgrade for ", title)
 		return false
-	if not Bounds.check(self, popup, actions):
+	var choosing := title == "Castle"
+	if not Bounds.check(self, popup, actions + int(choosing)):
 		return false
-	await click(ACTION)
+	if choosing:
+		await snapshot("castle-level-%d-choice" % level)
+	await click(GARRISON if level == 11 else ACTION)
 	if map.structure_placement_at(cell).get("upgrade_level") != level - 1:
 		printerr("armour upgrade: ", title, " did not reach level ", level)
 		return false
