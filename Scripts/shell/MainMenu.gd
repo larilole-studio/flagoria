@@ -41,6 +41,7 @@ var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new(2)
 
 @onready var address_entry: LineEdit = %AddressEntry
+@onready var join_invite_code: LineEdit = %JoinInviteCode
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
 @onready var ux_layer = $/root/Flagoria/CanvasLayer1
 @onready var play_panel: Control = $RootLayout
@@ -64,7 +65,7 @@ var _join_appearance := AppearancePicker.new(2)
 func _ready() -> void:
 	join_cancel.pressed.connect(_cancel_join)
 	join_retry.pressed.connect(join_retry_requested.emit)
-	join_back.pressed.connect(_on_multiplayer_back_pressed)
+	join_back.pressed.connect(_back_from_join_failure)
 	play_panel.resized.connect(_fit_start_screen)
 	_fit_start_screen()
 	var join_rows := multiplayer_panel.get_node("VBoxContainer")
@@ -81,6 +82,7 @@ func _ready() -> void:
 	if not OS.has_feature("android"):
 		# The join address is typed on the in-game letter keyboard, not the OS one.
 		letter_keyboard.attach_text(address_entry)
+		letter_keyboard.attach_text(join_invite_code)
 	address_entry.visibility_changed.connect(func() -> void: _address_touch = -1)
 	%PasteButton.pressed.connect(_paste_address)
 	visibility_changed.connect(letter_keyboard.close)
@@ -156,6 +158,12 @@ func _begin_host() -> void:
 
 
 func _on_join_button_pressed():
+	if (
+		not join_invite_code.text.strip_edges().is_empty()
+		and %JoinName.text.strip_edges().is_empty()
+	):
+		show_address_error("Enter the username the invite was issued for.")
+		return
 	MenuJoinFlow._on_join_button_pressed(self)
 
 
@@ -196,6 +204,7 @@ func show_gameplay_settings() -> void:
 
 
 func enter_match() -> void:
+	join_invite_code.clear()
 	_show_page(Page.MATCH)
 	ux_layer.show()
 	var music = get_node("/root/MusicPlayer")
@@ -318,6 +327,7 @@ func show_multiplayer() -> void:
 
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
+	join_invite_code.clear()
 	_show_page(Page.ROOT)
 	start_controls.get_node("MultiplayerButton").grab_focus()
 
@@ -344,8 +354,10 @@ func navigate_back() -> bool:
 			stop_hosting()
 		Page.CONNECTING:
 			_cancel_join()
-		Page.MULTIPLAYER, Page.JOIN_FAILED:
+		Page.MULTIPLAYER:
 			_on_multiplayer_back_pressed()
+		Page.JOIN_FAILED:
+			_back_from_join_failure()
 		Page.SETTINGS:
 			_on_settings_back_pressed()
 		_:
@@ -420,8 +432,17 @@ func show_join_failed(address: String, timed_out: bool) -> void:
 		if timed_out
 		else "The server could not be reached."
 	)
+	if not join_invite_code.text.strip_edges().is_empty():
+		join_reason.text = "Check the server address, username, and invite code."
 	_show_page(Page.JOIN_FAILED)
 	join_retry.grab_focus()
+
+
+func _back_from_join_failure() -> void:
+	if join_invite_code.text.is_empty():
+		_on_multiplayer_back_pressed()
+	else:
+		show_multiplayer()
 
 
 func _cancel_join() -> void:
