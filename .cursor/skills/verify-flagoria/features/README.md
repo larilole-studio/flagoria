@@ -15,11 +15,12 @@
 
 ### Menus and persistence
 
-- [Android test build update prompt](./android-update-prompt.md) — startup APK offer
+- [Android update prompt](./android-update-prompt.md) — startup APK offer
 - [Map Settings panel](./map-settings-panel.md) — world controls
 - [Map save files](./map-save.md) — world files
 - [Object removals save](./object-removals-save.md) — persist removed objects
 - [Player save](./player-save.md) — profile persistence
+- [Return summary](./away-summary.md) — changes while a player was away
 - [Main menu](./main-menu.md) — startup actions
 - [Client settings](./settings-client.md) — local preferences
 - [Main menu navigation](./menu-worlds-root.md) — world selection
@@ -191,6 +192,7 @@
 
 - [Points](./points.md) — scoring rules
 - [Castle conquest points](./castle-conquest-points.md) — capture rewards
+- [Ruin campaign](./ruin-campaign.md) — three dawns of ruin and city holdings
 - [Points scoreboard](./points-scoreboard.md) — Scores menu
 - [Starting castle](./start-castle.md) — opening stronghold
 - [Early ruins](./early-ruins.md) — early discoveries

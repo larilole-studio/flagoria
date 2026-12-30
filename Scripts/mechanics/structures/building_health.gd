@@ -4,6 +4,7 @@ extends Node2D
 ## and saves. Live damage arrives on the same reliable channel as removal.
 
 signal building_damaged(placement_id: int, owner: int, hp: int)
+signal building_damage_recorded(placement: Dictionary, amount: int)
 signal building_zeroed(placement_id: int)
 signal owner_alert(id: int, cell: Vector2i, building: String)
 
@@ -124,6 +125,7 @@ func host_damage(placement_id: int, amount: int, attacker_side: int) -> bool:
 		receive_damage.rpc(placement_id, remaining)
 	_publish_owner_alert(placement_id, entry)
 	_apply_damage(placement_id, remaining, entry["owner"])
+	building_damage_recorded.emit(entry, before - remaining)
 	if remaining == 0 and _map.remove_structure(placement_id):
 		_requests.publish_structure_removed(placement_id)
 	return true

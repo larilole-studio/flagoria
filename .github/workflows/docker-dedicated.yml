@@ -7,6 +7,7 @@ on:
     paths:
       - Dockerfile
       - docker-compose.yml
+      - docker-compose.websocket.yml
       - .dockerignore
       - docker/**
       - tools/docker_dedicated_smoke.sh
@@ -19,6 +20,7 @@ on:
     paths:
       - Dockerfile
       - docker-compose.yml
+      - docker-compose.websocket.yml
       - .dockerignore
       - docker/**
       - tools/docker_dedicated_smoke.sh
@@ -43,6 +45,9 @@ jobs:
         uses: ./.github/actions/install-godot
         with:
           verify-sha512: "true"
+
+      - name: Validate WebSocket overlay
+        run: docker compose -f docker-compose.yml -f docker-compose.websocket.yml config --quiet
 
       - name: Build and smoke
         run: ./tools/docker_dedicated_smoke.sh

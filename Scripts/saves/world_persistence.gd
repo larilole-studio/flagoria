@@ -77,6 +77,7 @@ static func capture(game: Node, params: MapGenParams, player: Dictionary) -> Wor
 	saved.tile_edits = BridgeBuilder.to_changes(map.bridges_for_sync())
 	saved.structures = StructureSaves.to_changes(map)
 	saved.ruined_sites = RuinedSites.for_map(map).snapshot()
+	saved.ruin_campaign = game.get_node("World/RuinCampaign").save_state()
 	SoldierSaves.capture_world(saved, game)
 	saved.player = player.duplicate(true)
 	saved.production_stockpiles = game.get_node("World/ProductionUpgrades").capture_stockpiles()
@@ -98,4 +99,7 @@ static func restore_edits(world: TileMap, soldiers: Node, loaded: WorldSave) -> 
 	if sieges != null:
 		sieges.restore(loaded.siege_windows)
 	RuinedSites.for_map(world).restore(loaded.ruined_sites)
+	var campaign := world.get_node_or_null("../RuinCampaign") as RuinCampaign
+	if campaign != null:
+		campaign.restore_state(loaded.ruin_campaign)
 	return cuts + bridges + structures + SoldierSaves.restore_world(loaded, soldiers)
