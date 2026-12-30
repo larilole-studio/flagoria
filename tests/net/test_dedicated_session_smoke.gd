@@ -103,10 +103,15 @@ func _run_session(websocket: bool) -> int:
 		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated", "--seat-hold=7"])
-	launch.call(["--profile=" + profile])
-	var ok := await wait_until(_roster_agrees.bind(read, [1]), STARTUP_MS)
+	launch.call(["--profile=" + dir.path_join("observer.key")])
+	var ok := await wait_until(
+		func() -> bool:
+			var observer: String = read.call(1).get("id", "")
+			return _roster_agrees(read, [1]) and _owns_home(read, observer, [0, 1]),
+		STARTUP_MS
+	)
 	if ok:
-		launch.call(["--profile=" + dir.path_join("observer.key")])
+		launch.call(["--profile=" + profile])
 		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
 	if ok:
 		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
@@ -155,6 +160,8 @@ func _homes_agree(read: Callable) -> bool:
 	if Vector2(gates[0][0], gates[0][1]).distance_to(Vector2(gates[1][0], gates[1][1])) < 704.0:
 		return false
 	for peer: String in homes:
+		if not _owns_home(read, peer, [0, 1, 2]):
+			return false
 		var gate := Vector2(homes[peer][0], homes[peer][1])
 		for viewer in [0, 1, 2]:
 			if _position(read, viewer, peer).distance_to(gate) > 24.0:
@@ -162,15 +169,26 @@ func _homes_agree(read: Callable) -> bool:
 	return true
 
 
+func _owns_home(read: Callable, peer: String, viewers: Array) -> bool:
+	var gate: Array = read.call(0).get("homes", {}).get(peer, [])
+	if gate.size() != 2:
+		return false
+	var key := str(Vector2(gate[0], gate[1]))
+	for viewer in viewers:
+		if read.call(viewer).get("castle_owners", {}).get(key) != peer:
+			return false
+	return true
+
+
 func _move_and_build(read: Callable, probes: Array[Dictionary], websocket: bool) -> bool:
-	var actor: String = read.call(1)["id"]
-	var start := _position(read, 1, actor)
-	var command: String = probes[1]["out"] + ".walk"
+	var actor: String = read.call(2)["id"]
+	var start := _position(read, 2, actor)
+	var command: String = probes[2]["out"] + ".walk"
 	var moved := false
 	if (
 		websocket
 		and not await wait_until(
-			func() -> bool: return read.call(1).get("chart_ready", false), SYNC_MS
+			func() -> bool: return read.call(2).get("chart_ready", false), SYNC_MS
 		)
 	):
 		printerr("FAIL dedicated session: starting ground was not charted")
@@ -184,11 +202,11 @@ func _move_and_build(read: Callable, probes: Array[Dictionary], websocket: bool)
 			return false
 		moved = await wait_until(
 			func() -> bool:
-				var own := _position(read, 1, actor)
+				var own := _position(read, 2, actor)
 				return (
 					own.is_finite()
 					and own.distance_to(start) >= MOVE_DISTANCE
-					and (not websocket or not read.call(1).get("fog_witness", []).is_empty())
+					and (not websocket or not read.call(2).get("fog_witness", []).is_empty())
 				),
 			3000 if websocket else 1500
 		)
@@ -199,10 +217,10 @@ func _move_and_build(read: Callable, probes: Array[Dictionary], websocket: bool)
 		not moved
 		or not await wait_until(
 			func() -> bool:
-				var own := _position(read, 1, actor)
+				var own := _position(read, 2, actor)
 				return (
 					own.distance_to(start) >= MOVE_DISTANCE
-					and read.call(1).get("motion_stopped", false)
+					and read.call(2).get("motion_stopped", false)
 					and _positions_agree(read, actor, [0, 1, 2], own)
 				),
 			SYNC_MS
@@ -212,16 +230,17 @@ func _move_and_build(read: Callable, probes: Array[Dictionary], websocket: bool)
 		return false
 
 	if websocket:
-		var build: String = probes[1]["out"] + ".build"
+		var build: String = probes[2]["out"] + ".build"
 		if (
 			not publish_probe_command(build, "")
 			or not await wait_until(
 				func() -> bool:
-					var wall: Array = read.call(1).get("built_wall", [])
+					var wall: Array = read.call(2).get("built_wall", [])
 					return (
-						wall.size() == 2
+						wall.size() == 3
 						and read.call(0).get("built_wall") == wall
-						and read.call(2).get("built_wall") == wall
+						and read.call(1).get("built_wall") == wall
+						and wall[2] == actor
 					),
 				SYNC_MS
 			)
@@ -234,14 +253,15 @@ func _move_and_build(read: Callable, probes: Array[Dictionary], websocket: bool)
 func _rejoin(
 	read: Callable, launch: Callable, probes: Array[Dictionary], profile: String, websocket: bool
 ) -> bool:
-	var actor: String = read.call(1)["id"]
+	var actor: String = read.call(2)["id"]
+	var observer: String = read.call(1)["id"]
 	var position := _position(read, 0, actor)
 	var home: Array = read.call(0)["homes"][actor]
-	var witness: Array = read.call(1).get("fog_witness", [])
+	var witness: Array = read.call(2).get("fog_witness", [])
 	if websocket and witness.size() != 2:
 		printerr("FAIL dedicated session: no drawn and charted cell beyond the rejoin window")
 		return false
-	if not await _leave(read, probes, 1):
+	if not await _leave(read, probes, 2):
 		printerr("FAIL dedicated session: original client did not leave")
 		return false
 	var args := ["--profile=" + profile, RETURNING_NAME]
@@ -253,14 +273,17 @@ func _rejoin(
 			var returning: String = read.call(3).get("id", "")
 			return (
 				returning != actor
-				and _roster_agrees(read, [2, 3])
-				and _positions_agree(read, returning, [0, 2, 3], position)
+				and _roster_agrees(read, [1, 3])
+				and _positions_agree(read, returning, [0, 1, 3], position)
 				and _returning_home_agrees(read, returning, home)
+				and _owns_home(read, returning, [0, 1, 3])
+				and _owns_home(read, observer, [0, 1, 3])
+				and (not websocket or _wall_owner_agrees(read, returning))
 			),
 		STARTUP_MS
 	):
 		printerr(
-			"FAIL dedicated session: rejoin did not restore the moved position under a new peer"
+			"FAIL dedicated session: rejoin did not restore position and ownership under a new peer"
 		)
 		return false
 	if not websocket:
@@ -281,6 +304,16 @@ func _rejoin(
 	return restored
 
 
+func _wall_owner_agrees(read: Callable, owner: String) -> bool:
+	var wall: Array = read.call(0).get("built_wall", [])
+	return (
+		wall.size() == 3
+		and wall[2] == owner
+		and read.call(1).get("built_wall") == wall
+		and read.call(3).get("built_wall") == wall
+	)
+
+
 func _leave(read: Callable, probes: Array[Dictionary], index: int) -> bool:
 	var peer: String = read.call(index)["id"]
 	if not publish_probe_command(probes[index]["out"] + ".leave", ""):
@@ -290,7 +323,7 @@ func _leave(read: Callable, probes: Array[Dictionary], index: int) -> bool:
 			return (
 				not OS.is_process_running(probes[index]["pid"])
 				and not read.call(0).get("players", {}).has(peer)
-				and not read.call(2).get("players", {}).has(peer)
+				and not read.call(1).get("players", {}).has(peer)
 			),
 		SYNC_MS
 	)
@@ -306,7 +339,7 @@ func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profi
 	var released := func() -> bool:
 		return (
 			read.call(0).get("unclaimed_homes", 0) == 1
-			and read.call(2).get("unclaimed_homes", 0) == 1
+			and read.call(1).get("unclaimed_homes", 0) == 1
 		)
 	if not await _leave(read, probes, 3) or not await wait_until(released, 14000):
 		printerr("FAIL dedicated session: disconnected seat was not released")
@@ -320,7 +353,7 @@ func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profi
 		func() -> bool:
 			var visitor: String = read.call(4).get("id", "")
 			return (
-				_roster_agrees(read, [2, 4])
+				_roster_agrees(read, [1, 4])
 				and read.call(0).get("homes", {}).get(visitor) == home
 				and read.call(4).get("homes", {}).get(visitor) == home
 			),
@@ -336,8 +369,8 @@ func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profi
 		func() -> bool:
 			var owner: String = read.call(5).get("id", "")
 			return (
-				_roster_agrees(read, [2, 5])
-				and _positions_agree(read, owner, [0, 2, 5], saved_position)
+				_roster_agrees(read, [1, 5])
+				and _positions_agree(read, owner, [0, 1, 5], saved_position)
 			),
 		STARTUP_MS
 	):
@@ -347,7 +380,7 @@ func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profi
 
 
 func _returning_home_agrees(read: Callable, peer: String, home: Array) -> bool:
-	for index in [0, 2, 3]:
+	for index in [0, 1, 3]:
 		if read.call(index).get("homes", {}).get(peer) != home:
 			return false
 	return true

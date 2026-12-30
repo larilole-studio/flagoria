@@ -51,7 +51,8 @@ static func release_planned(map: _WorldMap, anchor: Vector2i, from: int, seat: i
 	var entry := map.structure_placement_at(anchor)
 	if entry.get("anchor") == anchor and belongs_to(entry, from):
 		var id: int = entry["id"]
-		map._structures.set_owner(id, 0)
+		if entry["owner"] == from:
+			map._structures.set_owner(id, 0)
 		map._structures.mark_start_castle(id, seat)
 
 
