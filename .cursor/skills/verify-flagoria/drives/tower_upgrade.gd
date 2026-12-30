@@ -107,7 +107,8 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 	await snapshot("tower-level-2")
 
 	step("tap empty ground after the first upgrade")
-	await tap_cell(ground)
+	if not await _tap_ground_outside_popup(map, popup, ground):
+		return false
 	await snapshot("level-2-ground-tap")
 	var ground_closed := _selection_closed(popup)
 	await tap_cell(anchor + Vector2i.UP)
@@ -158,7 +159,7 @@ func _tap_ground_outside_popup(map: TileMap, popup: WorldTooltip, ground: Vector
 			):
 				await tap_cell(cell)
 				return true
-	printerr("tower upgrade: no visible empty ground outside the Ballista tooltip")
+	printerr("tower upgrade: no visible empty ground outside the tower tooltip")
 	return false
 
 
