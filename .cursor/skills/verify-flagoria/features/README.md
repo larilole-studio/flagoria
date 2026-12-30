@@ -110,6 +110,7 @@
 - [Place a mine](./place-mine.md) — mine placement
 - [Place a sawmill](./place-sawmill.md) — sawmill placement
 - [Production building cap](./producer-cap.md) — building limit
+- [Territory slots for producers](./producer-slots.md) — expansion and extra-producer rates
 - [Produce wood at placed sawmills](./sawmill-production.md) — wood output
 - [Kingdom production stockpile](./production-stockpile.md) — capped passive output
 - [Sawmill animation and sound](./sawmill-animation.md) — motion and sound

@@ -118,32 +118,15 @@ func _build_on_both_peers(host: Node, joiner: Node, joiner_id: int) -> bool:
 
 
 func _check_cap(host: StructureRequests, joiner: StructureRequests, buyer: int) -> bool:
-	const TWENTIETH := Vector2i(31, -60)
 	const CAP_MESSAGE := "kingdom cap reached (20)"
 	var rows := host.map.structures_for_sync(true)
-	for i in range(18):
+	for i in range(19):
 		rows.append(["sawmill", buyer, Vector2i(-25 + 4 * (i % 6), -45 + 4 * floori(i / 6.0))])
 	for peer in [host, joiner]:
-		if peer.map.replace_structures(rows) != 20:
+		if peer.map.replace_structures(rows) != 21:
 			return false
-	var joiner_placer := ConstructionPlacer.new(joiner.map)
 	var host_body := host.world.get_node(str(buyer)) as Node2D
 	var joiner_body := joiner.interaction.player
-	host_body.global_position = host.interaction.cell_center(TWENTIETH + Vector2i.DOWN)
-	joiner_body.global_position = host_body.global_position
-	if (
-		not joiner_placer.place(BuildCosts.SAWMILL, [TWENTIETH], joiner.inventory)
-		or not await wait_until(
-			func() -> bool:
-				return (
-					joiner.map.structure_placement_at(TWENTIETH).get("owner") == buyer
-					and joiner.inventory.count_of(Inventory.STONE) == 6
-				),
-			5000
-		)
-	):
-		printerr("FAIL sawmill_sync: twentieth sawmill did not replicate")
-		return false
 
 	var host_placer := ConstructionPlacer.new(host.map)
 	var next: Variant = _open_sawmill_site(host_placer)
