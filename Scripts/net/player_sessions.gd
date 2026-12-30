@@ -126,11 +126,7 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 			return
 	var active_profile := not identity.is_empty() and identity in _identities.values()
 	if not username.is_empty():
-		if (
-			identity.is_empty()
-			or active_profile
-			or not _can_use_name(username.to_lower(), identity)
-		):
+		if identity.is_empty() or active_profile or not _can_use_name(username.to_lower(), identity):
 			api.disconnect_peer(peer_id)
 			return
 		_names[peer_id] = username
