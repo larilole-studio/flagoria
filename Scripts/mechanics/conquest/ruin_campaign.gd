@@ -49,13 +49,13 @@ func advance(now: float) -> void:
 			continue
 		var owner := int(entry.get("owner", 0))
 		if owner > 0:
-			holding_ruin[_sessions.kingdom_owner(owner)] = true
+			holding_ruin[_sessions.kingdom_owner.call(owner)] = true
 	var placements: Dictionary = _map.placed_structures()
 	for id in _cities.cities:
 		var entry: Dictionary = placements.get(id, {})
 		var owner := int(entry.get("owner", 0))
 		if owner > 0 and not _ruins.has(entry.get("anchor", Vector2i.MAX)):
-			holding_city[_sessions.kingdom_owner(owner)] = true
+			holding_city[_sessions.kingdom_owner.call(owner)] = true
 	while now >= _next and _checkpoint < CHECKPOINTS:
 		for owner: int in holding_ruin:
 			if holding_city.has(owner):
@@ -72,7 +72,7 @@ func report() -> Array[int]:
 func _report_for(peer: int) -> Array[int]:
 	if _next <= 0.0 or _sessions == null:
 		return [-1, 0]
-	return [_checkpoint, _scores.get(_sessions.kingdom_owner(peer), 0)]
+	return [_checkpoint, _scores.get(_sessions.kingdom_owner.call(peer), 0)]
 
 
 func _publish() -> void:

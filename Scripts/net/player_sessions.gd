@@ -16,6 +16,7 @@ const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
+var kingdom_owner := func(peer_id: int) -> int: return _owners.get(peer_id, peer_id)
 var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
@@ -370,10 +371,6 @@ func _bind_progress_slot(peer_id: int) -> void:
 func progress_for(peer_id: int) -> Dictionary:
 	var record: Variant = _offline.get(_progress_slots.get(peer_id, ""))
 	return record if record is Dictionary else {}
-
-
-func kingdom_owner(peer_id: int) -> int:
-	return _owners.get(peer_id, peer_id)
 
 
 func initial_position(peer_id: int, fallback: Vector2, host_progress: Dictionary) -> Vector2:
