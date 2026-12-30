@@ -130,7 +130,7 @@ func display_ground(map, cell: Vector2i) -> Vector2i:
 	return logical
 
 
-func paint_window(map, center: Vector2i, size: Vector2i) -> void:
+func paint_window(map, center: Vector2i, size: Vector2i, explored: ExploredMap = null) -> void:
 	# Native TileMap.clear() can bypass script methods. A painted cell always
 	# has either a ground tile or a sea collider, even after gameplay edits.
 	if (
@@ -140,16 +140,17 @@ func paint_window(map, center: Vector2i, size: Vector2i) -> void:
 	):
 		_clear_drawn()
 	var window := Rect2i(center - size / 2, size)
-	if window == _last_window:
-		return
-	_last_window = window
+	if explored == null:
+		if window == _last_window:
+			return
+		_last_window = window
 
 	var cells: Array[Vector2i] = []
 	var painted := Rect2i()
 	for x in range(window.position.x, window.end.x):
 		for y in range(window.position.y, window.end.y):
 			var cell := Vector2i(x, y)
-			if _painted.has(cell):
+			if _painted.has(cell) or (explored != null and not explored.is_explored(cell)):
 				continue
 			_painted[cell] = true
 			cells.append(cell)

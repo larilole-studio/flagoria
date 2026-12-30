@@ -4,6 +4,7 @@ signal names_changed
 signal appearances_changed
 signal join_password_rejected
 
+const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const JoinAuthentication = preload("res://Scripts/net/join_authentication.gd")
@@ -421,6 +422,8 @@ func _receive_chart(part: Dictionary, complete: bool) -> void:
 	_joining_chart.merge(PlayerSave.decode_chart(part))
 	if complete:
 		_chart.restore_chart(_joining_chart, true)
+		var map := _world.get_node("worldMap") as TileMap
+		WorldChunks.restore_explored_ground(map, local_chart)
 		_joining_chart.clear()
 
 

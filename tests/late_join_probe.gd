@@ -146,6 +146,9 @@ func _session_params() -> MapGenParams:
 	params.temperature_seed = 11
 	params.items_seed = 11
 	params.biome_seed = 11
+	if has_option("--fog-rejoin"):
+		params.chunk_width = 16
+		params.chunk_height = 16
 	return params
 
 
@@ -204,6 +207,8 @@ func _write(main: Node, world: Node) -> void:
 		state["motion_stopped"] = (
 			own != null and _walking.is_empty() and own.velocity == Vector2.ZERO
 		)
+		if own and has_option("--fog-rejoin"):
+			_sample_fog(main, world.get_node("worldMap"), own, state)
 	if has_option("--websocket"):
 		var path := probe_out.get_base_dir().path_join("wall-target")
 		if FileAccess.file_exists(path):
@@ -213,3 +218,23 @@ func _write(main: Node, world: Node) -> void:
 				if cell is Vector2i and world.get_node("worldMap").has_wall(cell):
 					state["built_wall"] = [cell.x, cell.y]
 	write_result(state)
+
+
+func _sample_fog(main: Node, map: TileMap, own: Node2D, state: Dictionary) -> void:
+	var chart: MapChart = main.get_node("CanvasLayer1/MapChart")
+	var origin := map.local_to_map(map.to_local(own.global_position))
+	if has_option("--fog-witness"):
+		var coordinates := option("--fog-witness").split(",")
+		var witness := Vector2i(int(coordinates[0]), int(coordinates[1]))
+		state["witness_charted"] = chart.explored.is_explored(witness)
+		state["witness_drawn"] = map.is_drawn(witness)
+		return
+	state["chart_ready"] = chart.explored.is_explored(origin)
+	# Eleven cells out is beyond both the fixture's draw window and the
+	# parchment reveal radius. The original client can only have uncovered
+	# these cells from an earlier position.
+	for direction in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var cell: Vector2i = origin + direction * 11
+		if map.is_drawn(cell) and chart.explored.is_explored(cell):
+			state["fog_witness"] = [cell.x, cell.y]
+			return
