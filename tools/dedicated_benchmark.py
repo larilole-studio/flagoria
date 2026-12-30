@@ -113,7 +113,13 @@ async def relay(stack, transport, destination, sent):
 
 
 def key_values(path):
-    return dict(line.split(maxsplit=1) for line in path.read_text().splitlines() if line)
+    values = {}
+    for line in path.read_text().splitlines():
+        fields = line.split(maxsplit=1)
+        if len(fields) == 2:
+            key, value = fields
+            values[key] = value
+    return values
 
 
 def process_sample(pid, container):
