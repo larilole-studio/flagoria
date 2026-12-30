@@ -6,6 +6,7 @@ extends RefCounted
 ## Re-dial every 1 s for 6 s, which still connects through a 4 s stall, and
 ## an unanswered join still returns inside the 8 s menu check.
 
+const JoinAddress = preload("res://Scripts/net/join_address.gd")
 const JoinEnetTimeout = preload("res://Scripts/net/join_enet_timeout.gd")
 
 const BUDGET_MS := 6000
@@ -14,23 +15,54 @@ const REDIAL_MS := 1000
 var until := 0
 var redial_at := 0
 var closing := false
+var _using_websocket := false
+var _websocket_url := ""
+var _try_udp := false
+var _appearance: Dictionary
 
 
-func configure_client(main: Node, appearance: Variant) -> void:
+func prepare(main: Node, parsed: Dictionary, appearance: Variant) -> void:
+	_websocket_url = parsed.get("websocket_url", "")
+	_try_udp = parsed.get("try_udp", false)
+	if _try_udp and main._join_port != JoinAddress.DEFAULT_PORT:
+		_websocket_url = ""
+		_try_udp = false
 	var menu := main.get_node("CanvasLayer2/MainMenu")
-	var choice: Dictionary = appearance if appearance is Dictionary else menu.join_appearance()
-	var url: String = main._join_websocket_url
-	var identity_endpoint: String = main._join_host if url.is_empty() else url
-	main.get_node("PlayerSessions").configure_client(
-		identity_endpoint,
-		main._join_port,
-		main.get_node("%JoinName").text,
-		choice,
-		func() -> String: return menu.password_entry.text
-	)
+	_appearance = appearance if appearance is Dictionary else menu.join_appearance()
+
+
+func resolved_address(main: Node) -> String:
+	if _using_websocket and _try_udp:
+		return _websocket_url.trim_suffix(":443")
+	var endpoint: String = main._join_address
+	if not _using_websocket and ":" not in endpoint:
+		if main._join_port != JoinAddress.DEFAULT_PORT or JoinAddress.is_domain(main._join_host):
+			return "%s:%d" % [main._join_host, main._join_port]
+	return endpoint
+
+
+func transport_label() -> String:
+	if _try_udp:
+		return "WebSocket or UDP"
+	return "UDP" if _websocket_url.is_empty() else "WebSocket"
 
 
 func begin(main: Node) -> void:
+	_start_transport(main, not _websocket_url.is_empty())
+
+
+func _start_transport(main: Node, websocket: bool) -> void:
+	_using_websocket = websocket
+	var menu := main.get_node("CanvasLayer2/MainMenu")
+	var identity_endpoint: String = _websocket_url if websocket else main._join_host
+	var identity_port: int = 443 if websocket and _try_udp else main._join_port
+	main.get_node("PlayerSessions").configure_client(
+		identity_endpoint,
+		identity_port,
+		main.get_node("%JoinName").text,
+		_appearance,
+		func() -> String: return menu.password_entry.text
+	)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS
 	redial_at = now + REDIAL_MS
@@ -47,19 +79,17 @@ func open(main: Node) -> void:
 	closing = false
 	var peer: MultiplayerPeer
 	var err: Error
-	var url: String = main._join_websocket_url
-	if url.is_empty():
+	if not _using_websocket:
 		var enet := ENetMultiplayerPeer.new()
 		peer = enet
 		err = enet.create_client(main._join_host, main._join_port)
 	else:
 		var websocket := WebSocketMultiplayerPeer.new()
 		peer = websocket
-		err = websocket.create_client(url)
+		err = websocket.create_client(_websocket_url)
 	main.session_peer = peer
 	if err != OK:
-		until = 0
-		main._on_join_failed()
+		_fail_transport(main, false)
 		return
 	var mp := main.multiplayer as MultiplayerAPI
 	mp.multiplayer_peer = peer
@@ -94,7 +124,7 @@ func service(main: Node) -> void:
 	var peer := mp.multiplayer_peer
 	var now := Time.get_ticks_msec()
 	if now >= until:
-		main._on_join_failed(true)
+		_fail_transport(main, true)
 		return
 	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		return  # The ENet peer is connected and the identity handshake is still running.
@@ -104,8 +134,18 @@ func service(main: Node) -> void:
 	):
 		return
 	if now >= redial_at:
-		redial_at = now + REDIAL_MS
-		open(main)
+		if _using_websocket and _try_udp:
+			_start_transport(main, false)
+		else:
+			redial_at = now + REDIAL_MS
+			open(main)
+
+
+func _fail_transport(main: Node, timed_out: bool) -> void:
+	if _using_websocket and _try_udp:
+		_start_transport(main, false)
+	else:
+		main._on_join_failed(timed_out)
 
 
 func defers_failure() -> bool:

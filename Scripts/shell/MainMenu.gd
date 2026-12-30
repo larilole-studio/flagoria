@@ -416,12 +416,12 @@ func show_join_connecting(address: String) -> void:
 	join_cancel.grab_focus()
 
 
-func show_join_failed(address: String, timed_out: bool) -> void:
+func show_join_failed(address: String, transport: String, timed_out: bool) -> void:
 	join_message.text = "Could not join %s" % address
 	join_reason.text = (
-		"The connection timed out. Check the server address and try again."
+		"Could not reach the server over %s. The connection timed out." % transport
 		if timed_out
-		else "The server could not be reached."
+		else "Could not reach the server over %s." % transport
 	)
 	_show_page(Page.JOIN_FAILED)
 	join_retry.grab_focus()

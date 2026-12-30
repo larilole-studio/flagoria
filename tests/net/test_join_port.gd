@@ -34,9 +34,10 @@ func _test_join_port_button() -> int:
 		["::1", JoinAddress.ERROR_UNSUPPORTED],
 		["[::1]:9799", JoinAddress.ERROR_UNSUPPORTED],
 		["host:1:2", JoinAddress.ERROR_UNSUPPORTED],
+		["udp://", JoinAddress.ERROR_ADDRESS],
+		["ftp://host", JoinAddress.ERROR_WEBSOCKET],
 		["ws://", JoinAddress.ERROR_WEBSOCKET],
 		["wss://host:65536/play", JoinAddress.ERROR_WEBSOCKET],
-		["https://host", JoinAddress.ERROR_WEBSOCKET],
 	]:
 		address.text = row[0]
 		join.pressed.emit()
@@ -81,7 +82,7 @@ func _test_join_port_button() -> int:
 		not retry.is_visible_in_tree()
 		or not overlay.get_node("Rows/Actions/Back").is_visible_in_tree()
 		or not reason.is_visible_in_tree()
-		or reason.text != "The connection timed out. Check the server address and try again."
+		or reason.text != "Could not reach the server over UDP. The connection timed out."
 		or requested != [port]
 		or cancel.is_visible_in_tree()
 		or hud.visible
@@ -150,23 +151,49 @@ func _test_join_port_button() -> int:
 
 	# Exercise address forms independently of DNS and of whether a host is listening.
 	for row in [
-		["   ", "localhost", 9786],
-		["localhost", "localhost", 9786],
-		["127.0.0.1", "127.0.0.1", 9786],
-		["join-example.test", "join-example.test", 9786],
-		["127.0.0.1:65535", "127.0.0.1", 65535],
-		["localhost:9799", "localhost", 9799],
+		["   ", "localhost", 9786, ""],
+		["localhost", "localhost", 9786, ""],
+		["127.0.0.1", "127.0.0.1", 9786, ""],
+		[" Join-Example.test/// ", "Join-Example.test", 9786, "wss://join-example.test:443"],
+		["udp://join-example.test/", "join-example.test", 9786, ""],
+		["join-example.test:9799", "join-example.test", 9799, ""],
+		["127.0.0.1:65535", "127.0.0.1", 65535, ""],
+		["localhost:9799", "localhost", 9799, ""],
 	]:
 		var parsed := JoinAddress.parse(row[0])
-		if not parsed["ok"] or parsed["host"] != row[1] or parsed["port"] != row[2]:
+		if (
+			not parsed["ok"]
+			or parsed["host"] != row[1]
+			or parsed["port"] != row[2]
+			or parsed.get("websocket_url", "") != row[3]
+		):
 			printerr("FAIL join_port_button: '%s' parsed as %s" % [row[0], parsed])
 			fail += 1
 	for row in [
-		["wss://Play.Example.test/Game", 443, "wss://play.example.test:443/Game"],
-		["ws://localhost", 80, "ws://localhost:80"],
+		[
+			"wss://Play.Example.test/Game",
+			"wss://play.example.test/Game",
+			443,
+			"wss://play.example.test:443/Game"
+		],
+		["ws://localhost", "ws://localhost", 80, "ws://localhost:80"],
+		["ws://localhost:9800/", "ws://localhost:9800", 9800, "ws://localhost:9800"],
+		[" https://Host.test/game ", "wss://host.test/game", 443, "wss://host.test:443/game"],
+		["http://Host.test/", "ws://host.test", 80, "ws://host.test:80"],
+		[
+			"wss://host.test:9443/game/?q=/",
+			"wss://host.test:9443/game/?q=/",
+			9443,
+			"wss://host.test:9443/game/?q=/"
+		],
 	]:
 		var parsed := JoinAddress.parse(row[0])
-		if not parsed["ok"] or parsed["port"] != row[1] or parsed["websocket_url"] != row[2]:
+		if (
+			not parsed["ok"]
+			or parsed["endpoint"] != row[1]
+			or parsed["port"] != row[2]
+			or parsed["websocket_url"] != row[3]
+		):
 			printerr("FAIL join_port_button: '%s' parsed as %s" % [row[0], parsed])
 			fail += 1
 	if fail == 0:
