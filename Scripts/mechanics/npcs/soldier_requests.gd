@@ -456,7 +456,8 @@ func training_offer(select_nearby := true) -> Dictionary:
 	return {
 		"anchor": anchor,
 		"presets": presets,
-		"armour_reason": SoldierStats.armour_reason(entry, peer in armoured_owners, armour["reason"]),
+		"armour_reason":
+		SoldierStats.armour_reason(entry, peer in armoured_owners, armour["reason"]),
 		"armour_missing": armour["missing"].y,
 	}
 
