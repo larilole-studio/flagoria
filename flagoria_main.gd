@@ -442,13 +442,8 @@ func _close_join_peer() -> void:
 func _on_server_disconnected() -> void:
 	if _join_dial.waiting_for_snapshot:
 		_join_dial.on_rejected("The server disconnected before the world finished loading.", self)
-		return
-	if _join_dial.defers_failure():
-		return
-	var rejoin := {}
-	if world_params != null:
-		rejoin = _join_dial.rejoin_details(self)
-	leave_to_main_menu(rejoin)
+	elif not _join_dial.defers_failure():
+		leave_to_main_menu(_join_dial.rejoin_details(self))
 
 
 func leave_to_main_menu(rejoin := {}) -> void:
