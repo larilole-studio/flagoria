@@ -14,6 +14,7 @@ Casting takes 10 seconds. Movement, damage or combat interrupts it. A completed
 warp puts the hero at the destination gate and starts a five-minute cooldown.
 The hero keeps personal gear. Soldiers follow their orders and travel on land.
 
+- **Two peers.**  checks host validation, movement interruption, hero-only arrival, late join and the saved cooldown.
 - **Save.** `test_castle_travel_save` checks visits, time held, contest and cooldown.
 - **Display fixture.** Compare level and first-visit refusals, a channel, the
   destination gate after arrival, cooldown and an active siege.
