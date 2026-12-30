@@ -1,4 +1,4 @@
-extends "res://tests/helpers/test_helpers.gd"
+extends "res://tests/helpers/dedicated_join_helpers.gd"
 ## Mob contact damage.
 
 
@@ -91,19 +91,8 @@ func _test_mob_contact_two_players() -> int:
 	if port == 0:
 		printerr("FAIL mob_contact_two_players found no free UDP port")
 		return 1
-	var pid := OS.create_process(
-		OS.get_executable_path(),
-		[
-			"--headless",
-			"--path",
-			ProjectSettings.globalize_path("res://"),
-			"--",
-			"--server",
-			"--port=%d" % port
-		]
-	)
-	if pid <= 0:
-		printerr("FAIL mob_contact_two_players could not start the server process")
+	var host := await ready_dedicated_test_host(port, "mob_contact_two_players")
+	if host.is_empty():
 		return 1
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
@@ -112,7 +101,7 @@ func _test_mob_contact_two_players() -> int:
 	var fail := 0
 	var player: Node2D = null
 	var budget := WaitBudget.new(30000)
-	while budget.has_time() and OS.is_process_running(pid):
+	while budget.has_time() and OS.is_process_running(host.pid):
 		player = scene.get_node("World").get_node_or_null(str(scene.multiplayer.get_unique_id()))
 		if player and scene.world_params and not _contact_mobs(mobs_node).is_empty():
 			break
@@ -139,7 +128,7 @@ func _test_mob_contact_two_players() -> int:
 				)
 			)
 			fail += 1
-	OS.kill(pid)
+	stop_dedicated_test_host(host)
 	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
