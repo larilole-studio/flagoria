@@ -48,6 +48,7 @@ func _ready():
 	menu.new_player_joined.connect(add_player_joined)
 	menu.join_cancelled.connect(_cancel_join)
 	menu.join_retry_requested.connect(_start_join_attempt)
+	$PlayerSessions.join_password_rejected.connect(_on_join_password_rejected, CONNECT_DEFERRED)
 	get_node("World").child_entered_tree.connect(_on_world_child_entered)
 	$QuitLayer/QuitPrompt.quit_confirmed.connect(quit_game)
 	$QuitLayer/QuitPrompt.navigate_back = $CanvasLayer2/MainMenu.navigate_back
@@ -105,7 +106,8 @@ func setup_server(
 	with_castle := true,
 	saved_world: WorldSave = null,
 	fresh_world := false,
-	websocket := false
+	websocket := false,
+	password := ""
 ) -> Error:
 	var err: Error
 	if websocket:
@@ -135,7 +137,7 @@ func setup_server(
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
 
-	$PlayerSessions.configure_host()
+	$PlayerSessions.configure_host(password)
 	multiplayer.multiplayer_peer = session_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
@@ -414,7 +416,9 @@ func add_player_joined(port: int = PORT, appearance: Variant = null):
 
 
 func _start_join_attempt() -> void:
-	$CanvasLayer2/MainMenu.show_join_connecting(_join_address)
+	var menu = $CanvasLayer2/MainMenu
+	$PlayerSessions.set_join_password(menu.password_entry.text)
+	menu.show_join_connecting(_join_address)
 	_join_dial.begin(self)
 
 
@@ -422,6 +426,8 @@ func _on_join_connected() -> void:
 	if not _join_dial.on_connected():
 		return
 	SavedServers.remember(address_entry.text)
+	$PlayerSessions.set_join_password("")
+	$CanvasLayer2/MainMenu.password_entry.clear()
 	$CanvasLayer2/MainMenu.enter_match()
 
 
@@ -431,12 +437,22 @@ func _on_connection_failed() -> void:
 	_on_join_failed()
 
 
+func _on_join_password_rejected() -> void:
+	if not _join_dial.defers_failure():
+		return
+	_cancel_join()
+	var menu = $CanvasLayer2/MainMenu
+	menu.password_entry.clear()
+	menu.show_address_error("Wrong password. Try again.")
+
+
 func _on_join_failed(timed_out := false) -> void:
 	_cancel_join()
 	$CanvasLayer2/MainMenu.show_join_failed(_join_address, timed_out)
 
 
 func _cancel_join() -> void:
+	$PlayerSessions.set_join_password("")
 	_join_dial.abandon()
 	_join_dial.set_closing(true)
 	_close_join_peer()

@@ -2,10 +2,14 @@ extends Node
 
 signal names_changed
 signal appearances_changed
+signal join_password_rejected
 
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const CHALLENGE_BYTES := 32
+const PASSWORD_PROOF_BYTES := 32
+const PASSWORD_REQUIRED := 1
+const PASSWORD_REJECTED := 2
 const SIGNATURE_BYTES := 256
 const MAX_PROOF_BYTES := 1024
 const MAX_NAME_LENGTH := 24
@@ -20,6 +24,8 @@ var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
 var _crypto := Crypto.new()
+var _server_password_key := PackedByteArray()
+var _join_password_key := PackedByteArray()
 var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
 var _identities: Dictionary[int, String] = {}
@@ -51,7 +57,10 @@ func restore_local_chart(chunks: Dictionary) -> void:
 	_chart.restore_chart(chunks)
 
 
-func configure_host() -> void:
+func configure_host(password := "") -> void:
+	_server_password_key = (
+		password.sha256_buffer() if not password.is_empty() else PackedByteArray()
+	)
 	var api := multiplayer as SceneMultiplayer
 	api.auth_callback = _accept_proof
 	api.peer_authenticating.connect(_send_challenge)
@@ -64,6 +73,10 @@ func configure_client(host: String, port: int, username := "", appearance := {})
 	_join_appearance = appearance.duplicate()
 	_key = _load_key(host if "://" in host else host.to_lower(), port)
 	api.auth_callback = _respond_to_challenge
+
+
+func set_join_password(password: String) -> void:
+	_join_password_key = password.sha256_buffer()
 
 
 func _exit_tree() -> void:
@@ -110,13 +123,21 @@ func _create_key(path: String) -> CryptoKey:
 func _send_challenge(peer_id: int) -> void:
 	var api := multiplayer as SceneMultiplayer
 	var challenge := _crypto.generate_random_bytes(CHALLENGE_BYTES)
+	if not _server_password_key.is_empty():
+		challenge.append(PASSWORD_REQUIRED)
 	_challenges[peer_id] = challenge
 	api.send_auth(peer_id, challenge)
 
 
 func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 	var api := multiplayer as SceneMultiplayer
-	if peer_id != 1 or challenge.size() != CHALLENGE_BYTES:
+	if peer_id == 1 and challenge == PackedByteArray([PASSWORD_REJECTED]):
+		join_password_rejected.emit()
+		return
+	var protected := (
+		challenge.size() == CHALLENGE_BYTES + 1 and challenge[CHALLENGE_BYTES] == PASSWORD_REQUIRED
+	)
+	if peer_id != 1 or (not protected and challenge.size() != CHALLENGE_BYTES):
 		api.disconnect_peer(peer_id)
 		return
 	var proof := PackedByteArray([0])
@@ -132,7 +153,12 @@ func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 		named.append_array(name_bytes)
 		named.append_array(proof)
 		proof = named
-	if api.send_auth(peer_id, JoinAppearance.wrap(proof, _join_appearance)) == OK:
+	var response := JoinAppearance.wrap(proof, _join_appearance)
+	if protected:
+		var password_proof := _password_proof(_join_password_key, challenge)
+		password_proof.append_array(response)
+		response = password_proof
+	if api.send_auth(peer_id, response) == OK:
 		api.complete_auth(peer_id)
 
 
@@ -140,6 +166,18 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	var api := multiplayer as SceneMultiplayer
 	var challenge: PackedByteArray = _challenges.get(peer_id, PackedByteArray())
 	_challenges.erase(peer_id)
+	if challenge.is_empty():
+		api.disconnect_peer(peer_id)
+		return
+	if not _server_password_key.is_empty():
+		var expected := _password_proof(_server_password_key, challenge)
+		if (
+			proof.size() <= PASSWORD_PROOF_BYTES
+			or not _crypto.constant_time_compare(expected, proof.slice(0, PASSWORD_PROOF_BYTES))
+		):
+			api.send_auth(peer_id, PackedByteArray([PASSWORD_REJECTED]))
+			return
+		proof = proof.slice(PASSWORD_PROOF_BYTES)
 	var message := JoinAppearance.unwrap(proof)
 	if message.is_empty():
 		api.disconnect_peer(peer_id)
@@ -153,16 +191,17 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 			return
 		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
 		proof = proof.slice(name_end)
-	if (
-		challenge.is_empty()
-		or (proof != PackedByteArray([0]) and not _identify(peer_id, proof, challenge, username))
-	):
+	if proof != PackedByteArray([0]) and not _identify(peer_id, proof, challenge, username):
 		api.disconnect_peer(peer_id)
 		return
 	if not username.is_empty():
 		_names[peer_id] = username
 	_pending_appearances[peer_id] = message["choice"]
 	api.complete_auth(peer_id)
+
+
+func _password_proof(key: PackedByteArray, challenge: PackedByteArray) -> PackedByteArray:
+	return _crypto.hmac_digest(HashingContext.HASH_SHA256, key, challenge)
 
 
 func _identify(

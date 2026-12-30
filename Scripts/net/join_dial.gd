@@ -60,8 +60,8 @@ func open(main: Node) -> void:
 	var mp := main.multiplayer as MultiplayerAPI
 	mp.multiplayer_peer = peer
 	_ensure_signals(main, mp)
+	JoinEnetTimeout.ensure_relax_on_connected(mp, peer as ENetMultiplayerPeer)
 	if peer is ENetMultiplayerPeer:
-		JoinEnetTimeout.ensure_relax_on_connected(mp, peer)
 		JoinEnetTimeout.apply_dial_timeout(peer)
 	var world = main.get_node("World/worldMap")
 	world.player_spawned = true

@@ -27,6 +27,9 @@ static func ensure_relax_on_connected(mp: MultiplayerAPI, enet: ENetMultiplayerP
 	## again: the previous peer has been closed.
 	if _relax_call.is_valid() and mp.connected_to_server.is_connected(_relax_call):
 		mp.connected_to_server.disconnect(_relax_call)
+	_relax_call = Callable()
+	if enet == null:
+		return
 	_relax_call = _relax.bind(enet)
 	mp.connected_to_server.connect(_relax_call)
 

@@ -40,6 +40,7 @@
 - [Join requires a host address](./join-no-ip.md) — required address
 - [Join an address with an optional port](./join-port.md) — explicit port
 - [Dedicated server](./dedicated-server.md) — headless host
+- [Dedicated join password](./join-password.md) — optional shared access
 - [Dedicated cut-and-hit round](./dedicated-play-round.md) — headless actions
 - [Multiplayer tuning](./tuning-sync.md) — shared values
 
