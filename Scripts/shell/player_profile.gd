@@ -49,5 +49,5 @@ func _save() -> void:
 	config.set_value(SECTION, "appearance", appearance)
 	var temporary := "%s.%d.tmp" % [PATH, OS.get_process_id()]
 	if config.save(temporary) != OK or DirAccess.rename_absolute(temporary, PATH) != OK:
-		push_warning("Could not save the local player profile.")
+		push_error("Could not save the local player profile.")
 	changed.emit()
