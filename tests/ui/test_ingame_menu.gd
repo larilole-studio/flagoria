@@ -326,12 +326,12 @@ func _test_ingame_menu_client_has_no_save() -> int:
 	var host := Node.new()
 	root.add_child(host)
 	var host_api := SceneMultiplayer.new()
+	var client_api := SceneMultiplayer.new()
 	var host_peer := ENetMultiplayerPeer.new()
 	var client_peer := ENetMultiplayerPeer.new()
 	var port := _free_udp_port()
 	var fail := 0
-	var client = load("res://flagoria_main.tscn").instantiate()
-	root.add_child(client)
+	var client := open_rpc_test_scene(client_api)
 	set_multiplayer(host_api, host.get_path())
 	if port == 0 or host_peer.create_server(port) != OK:
 		printerr("FAIL ingame_menu_client_has_no_save: could not start a host")
@@ -341,7 +341,7 @@ func _test_ingame_menu_client_has_no_save() -> int:
 		fail = 1
 	else:
 		host_api.multiplayer_peer = host_peer
-		client.multiplayer.multiplayer_peer = client_peer
+		client_api.multiplayer_peer = client_peer
 		if not await _client_connected(host_api, client_peer):
 			printerr("FAIL ingame_menu_client_has_no_save: client did not connect")
 			fail = 1
@@ -352,13 +352,11 @@ func _test_ingame_menu_client_has_no_save() -> int:
 			if not menu.resume_button.is_visible_in_tree() or menu.save_button.is_visible_in_tree():
 				printerr("FAIL ingame_menu_client_has_no_save: client menu should omit Save")
 				fail = 1
-	client.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	set_multiplayer(null, host.get_path())
 	client_peer.close()
 	host_peer.close()
-	client.queue_free()
 	host.queue_free()
-	await process_frame
+	await close_rpc_test_scene(client)
 	if fail == 0:
 		print("PASS test_ingame_menu_client_has_no_save")
 	return fail
