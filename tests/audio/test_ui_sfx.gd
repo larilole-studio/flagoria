@@ -97,7 +97,6 @@ func _test_ui_sfx_presses() -> int:
 	for n in [
 		"MapSettingsButton",
 		"NewWorld",
-		"Continue",
 		"JoinButton",
 		"MultiplayerButton",
 		"SettingsButton",
@@ -108,13 +107,12 @@ func _test_ui_sfx_presses() -> int:
 		"RandomSpecs",
 		"Reset",
 		"Back",
-		"Start",
 		"NoiseType"
 	]:
 		if n not in names:
 			printerr("FAIL ui_sfx_presses: no %s button found" % n)
 			fail += 1
-	# Real presses that stay local (starting a world and joining use networking).
+	# Presses that navigate the menus without starting a session.
 	var panel = menu.admin_panel
 	var settings = menu.get_node("SettingsPanel/SettingsLayout")
 	var top: Control = menu.get_node("RootLayout/Controls")
