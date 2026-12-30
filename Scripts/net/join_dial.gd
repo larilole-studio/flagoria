@@ -22,7 +22,11 @@ func configure_client(main: Node, appearance: Variant) -> void:
 	var url: String = main._join_websocket_url
 	var identity_endpoint: String = main._join_host if url.is_empty() else url
 	main.get_node("PlayerSessions").configure_client(
-		identity_endpoint, main._join_port, main.get_node("%JoinName").text, choice
+		identity_endpoint,
+		main._join_port,
+		main.get_node("%JoinName").text,
+		choice,
+		func() -> String: return menu.password_entry.text
 	)
 
 
@@ -60,8 +64,8 @@ func open(main: Node) -> void:
 	var mp := main.multiplayer as MultiplayerAPI
 	mp.multiplayer_peer = peer
 	_ensure_signals(main, mp)
+	JoinEnetTimeout.ensure_relax_on_connected(mp, peer as ENetMultiplayerPeer)
 	if peer is ENetMultiplayerPeer:
-		JoinEnetTimeout.ensure_relax_on_connected(mp, peer)
 		JoinEnetTimeout.apply_dial_timeout(peer)
 	var world = main.get_node("World/worldMap")
 	world.player_spawned = true

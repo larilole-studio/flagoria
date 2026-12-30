@@ -127,17 +127,14 @@ func _trained(read: Callable, host_balance: Array) -> bool:
 	var builder: String = client.get("id", "0")
 	var charges: Dictionary = host.get("issued_charges", {})
 	var rows: Array = host.get("soldiers", [])
-	var armoured_recruit := func(row: Array) -> bool:
-		return int(row[1]) == int(builder) and row.slice(2) == [10.0, true]
 	return (
 		client.get("training_complete", false)
 		and client.get("training_charge") == [40.0, 25.0]
-		# The host ledger includes the construction, training and the one-time armour charge.
-		and charges == {builder: [82.0, 69.0]}
+		# The host ledger includes construction, training, the barracks level, and armour.
+		and charges == {builder: [107.0, 129.0]}
 		and host.get("balance") == host_balance
 		and host.get("pending_jobs") == 0
-		and rows.size() == 5
-		and rows.all(armoured_recruit)
+		and rows == [[float(builder), true, 50.0, 5.0]]
 		and rows == client.get("soldiers")
 	)
 

@@ -352,7 +352,7 @@ func _train_at_barracks(
 		func() -> bool: return host_snapshot().get("pending_jobs") == 5, 3000
 	):
 		return "host did not queue exactly one batch of five"
-	if not await wait_for_state(func() -> bool: return requests.soldiers().size() == 5, 10000):
+	if not await wait_for_state(func() -> bool: return _recruit_count(requests) == 5, 10000):
 		return "batch of five did not spawn"
 	requests.train(land, 5)
 	if not await wait_for_round_trip(main):
@@ -364,24 +364,35 @@ func _train_at_barracks(
 func _buy_armour(
 	main: Node, requests: SoldierRequests, inventory: Inventory, land: Vector2i
 ) -> String:
-	await fund_fixture(main, Vector2i(0, 40))
+	await fund_fixture(main, Vector2i(25, 80))
+	var world: TileMap = main.get_node("World/worldMap")
+	var upgrades: ProductionUpgrades = main.get_node("World/ProductionUpgrades")
+	var barracks_id: int = world.structure_placement_at(land)["id"]
+	upgrades.upgrade(barracks_id)
+	var upgraded := await wait_for_state(
+		func() -> bool: return upgrades.placement(barracks_id).get("upgrade_level") == 1, 5000
+	)
+	if not upgraded or not await wait_for_round_trip(main):
+		return "barracks upgrade did not replicate"
 	var before_armour := BuildCosts.balance(inventory)
 	requests.buy_armour(land)
 	requests.buy_armour(land)
 	var peer := main.multiplayer.get_unique_id()
+	var fully_armoured := func(soldier: Soldier) -> bool:
+		return soldier.armoured and soldier.hp == soldier.member_count() * 10
 	if not await wait_for_state(
 		func() -> bool:
 			return (
 				peer in requests.armoured_owners
-				and requests.soldiers().size() == 5
-				and requests.soldiers().all(
-					func(soldier: Soldier) -> bool: return soldier.armoured and soldier.hp == 10
-				)
+				and _recruit_count(requests) == 5
+				and requests.soldiers().all(fully_armoured)
 			),
 		5000
 	):
 		return "armour did not reach the owner and existing soldiers"
-	if before_armour - BuildCosts.balance(inventory) != Vector2i(0, 20):
+	if not await wait_for_round_trip(main):
+		return "host did not acknowledge the armour purchase"
+	if before_armour - BuildCosts.balance(inventory) != Vector2i(0, 60):
 		return "armour did not charge exactly once"
 	return ""
 
@@ -503,10 +514,21 @@ func _soldier_rows(requests: SoldierRequests) -> Array:
 	return rows
 
 
-func _soldier_ownership(requests: SoldierRequests) -> Array:
-	var rows: Array = []
+func _recruit_count(requests: SoldierRequests) -> int:
+	var count := 0
 	for unit: Soldier in requests.soldiers():
-		rows.append([str(unit.name), unit.owner_peer, unit.hp, unit.armoured])
+		count += unit.member_count()
+	return count
+
+
+func _soldier_ownership(requests: SoldierRequests) -> Array:
+	var totals := {}
+	for unit: Soldier in requests.soldiers():
+		var key := Vector2i(unit.owner_peer, int(unit.armoured))
+		var row: Array = totals.get_or_add(key, [unit.owner_peer, unit.armoured, 0, 0])
+		row[2] += unit.hp
+		row[3] += unit.member_count()
+	var rows := totals.values()
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return str(a) < str(b))
 	return rows
 

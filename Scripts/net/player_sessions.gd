@@ -2,14 +2,14 @@ extends Node
 
 signal names_changed
 signal appearances_changed
+signal join_password_rejected
 
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
-const CHALLENGE_BYTES := 32
+const JoinAuthentication = preload("res://Scripts/net/join_authentication.gd")
 const SIGNATURE_BYTES := 256
 const MAX_PROOF_BYTES := 1024
 const MAX_NAME_LENGTH := 24
-const NAMED_PROOF := 0
 const KEY_DIR := "user://multiplayer-identities"
 const KEY_LOCK_SECONDS := 30
 const CHART_CHUNKS_PER_MESSAGE := 128
@@ -20,7 +20,7 @@ var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
 var _crypto := Crypto.new()
-var _key: CryptoKey
+var _join_auth := JoinAuthentication.new(_crypto)
 var _challenges: Dictionary[int, PackedByteArray] = {}
 var _identities: Dictionary[int, String] = {}
 var _offline := {}
@@ -29,8 +29,6 @@ var _names: Dictionary[int, String] = {}
 var _appearances: Dictionary[int, Dictionary] = {}
 var _admin_profiles: Array[String] = []
 var _admin_peers := PackedInt32Array()
-var _join_name := ""
-var _join_appearance := {}
 var _pending_appearances: Dictionary[int, Dictionary] = {}
 var _owners: Dictionary[int, int] = {}
 var _peer_charts: Dictionary[int, ExploredMap] = {}
@@ -51,18 +49,20 @@ func restore_local_chart(chunks: Dictionary) -> void:
 	_chart.restore_chart(chunks)
 
 
-func configure_host() -> void:
+func configure_host(password := "") -> void:
+	_join_auth.configure_host(password)
 	var api := multiplayer as SceneMultiplayer
 	api.auth_callback = _accept_proof
 	api.peer_authenticating.connect(_send_challenge)
 	api.peer_authentication_failed.connect(_forget_peer)
 
 
-func configure_client(host: String, port: int, username := "", appearance := {}) -> void:
+func configure_client(
+	host: String, port: int, username := "", appearance := {}, read_password := Callable()
+) -> void:
 	var api := multiplayer as SceneMultiplayer
-	_join_name = clean_name(username)
-	_join_appearance = appearance.duplicate()
-	_key = _load_key(host if "://" in host else host.to_lower(), port)
+	var key := _load_key(host if "://" in host else host.to_lower(), port)
+	_join_auth.configure_client(key, clean_name(username), appearance, read_password)
 	api.auth_callback = _respond_to_challenge
 
 
@@ -109,54 +109,42 @@ func _create_key(path: String) -> CryptoKey:
 
 func _send_challenge(peer_id: int) -> void:
 	var api := multiplayer as SceneMultiplayer
-	var challenge := _crypto.generate_random_bytes(CHALLENGE_BYTES)
+	var challenge := _join_auth.new_challenge()
 	_challenges[peer_id] = challenge
 	api.send_auth(peer_id, challenge)
 
 
 func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
-	var api := multiplayer as SceneMultiplayer
-	if peer_id != 1 or challenge.size() != CHALLENGE_BYTES:
-		api.disconnect_peer(peer_id)
+	if peer_id == 1 and challenge == PackedByteArray([JoinAuthentication.PASSWORD_REJECTED]):
+		join_password_rejected.emit()
 		return
-	var proof := PackedByteArray([0])
-	if _key != null:
-		var signature := _crypto.sign(
-			HashingContext.HASH_SHA256, _digest(challenge, _join_name), _key
-		)
-		proof = _key.save_to_string(true).to_utf8_buffer()
-		proof.append_array(signature)
-	if not _join_name.is_empty():
-		var name_bytes := _join_name.to_utf8_buffer()
-		var named := PackedByteArray([NAMED_PROOF, name_bytes.size()])
-		named.append_array(name_bytes)
-		named.append_array(proof)
-		proof = named
-	if api.send_auth(peer_id, JoinAppearance.wrap(proof, _join_appearance)) == OK:
-		api.complete_auth(peer_id)
+	_join_auth.respond(multiplayer as SceneMultiplayer, peer_id, challenge)
 
 
 func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	var api := multiplayer as SceneMultiplayer
 	var challenge: PackedByteArray = _challenges.get(peer_id, PackedByteArray())
 	_challenges.erase(peer_id)
-	var message := JoinAppearance.unwrap(proof)
+	if challenge.is_empty():
+		api.disconnect_peer(peer_id)
+		return
+	var identity_proof: Variant = _join_auth.check_password(api, peer_id, challenge, proof)
+	if identity_proof == null:
+		return
+	var message := JoinAppearance.unwrap(identity_proof)
 	if message.is_empty():
 		api.disconnect_peer(peer_id)
 		return
 	proof = message["proof"]
 	var username := ""
-	if proof.size() > 1 and proof[0] == NAMED_PROOF:
+	if proof.size() > 1 and proof[0] == JoinAuthentication.NAMED_PROOF:
 		var name_end := 2 + proof[1]
 		if name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
 			api.disconnect_peer(peer_id)
 			return
 		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
 		proof = proof.slice(name_end)
-	if (
-		challenge.is_empty()
-		or (proof != PackedByteArray([0]) and not _identify(peer_id, proof, challenge, username))
-	):
+	if proof != PackedByteArray([0]) and not _identify(peer_id, proof, challenge, username):
 		api.disconnect_peer(peer_id)
 		return
 	if not username.is_empty():
@@ -175,17 +163,14 @@ func _identify(
 	if key.load_from_string(proof.slice(0, signature_at).get_string_from_utf8(), true) != OK:
 		return false
 	var signature := proof.slice(signature_at)
-	if not _crypto.verify(HashingContext.HASH_SHA256, _digest(challenge, username), signature, key):
+	var digest := JoinAuthentication.identity_digest(challenge, username)
+	if not _crypto.verify(HashingContext.HASH_SHA256, digest, signature, key):
 		return false
 	var identity := key.save_to_string(true).sha256_text()
 	# A second copy of an active profile joins as a fresh guest.
 	if identity not in _identities.values():
 		_identities[peer_id] = identity
 	return true
-
-
-static func _digest(challenge: PackedByteArray, username: String) -> PackedByteArray:
-	return ("Flagoria resume 1:" + challenge.hex_encode() + username).sha256_buffer()
 
 
 static func clean_name(value: String) -> String:
