@@ -223,6 +223,9 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 
 
 func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
+	if client.has_node("CanvasLayer1/AwaySummary"):
+		printerr("mine production: first join showed a return summary")
+		return false
 	var original_peer := client.multiplayer.get_unique_id()
 	client.process_mode = Node.PROCESS_MODE_DISABLED
 	client.multiplayer.multiplayer_peer.disconnect_peer(1)
@@ -234,6 +237,11 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	var site := Vector2i(31, -60)
 	var map: TileMap = host.get_node("World/worldMap")
 	var dormant_owner: int = map.structure_placement_at(site)["owner"]
+	var mill_id: int = map.structure_placement_at(site)["id"]
+	var buildings: BuildingHealth = host.get_node("World/BuildingHealth")
+	if not buildings.host_damage(mill_id, 3, 1):
+		printerr("mine production: no offline damage at the sawmill")
+		return false
 	var producers := host.get_node("World/ProductionUpgrades") as ProductionUpgrades
 	if producers.stockpile_for(dormant_owner) != Vector2i(66, 44):
 		printerr("mine production: pending output did not follow the dormant owner")
@@ -251,7 +259,12 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	var ok := (
 		await _join_production_world(host, returning, port)
 		and await wait_until(
-			func() -> bool: return BuildCosts.balance(inventory) == Vector2i(122, 81), 5000
+			func() -> bool:
+				return (
+					BuildCosts.balance(inventory) == Vector2i(122, 81)
+					and _shows_away_report(returning)
+				),
+			5000
 		)
 		and host_inventory.peer_balance(returning.multiplayer.get_unique_id()) == Vector2i(122, 81)
 	)
@@ -265,6 +278,21 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	if not ok:
 		printerr("mine production: buyer rejoined with the wrong ledger balance")
 	return ok
+
+
+func _shows_away_report(scene: Node) -> bool:
+	var summary := scene.get_node_or_null("CanvasLayer1/AwaySummary") as AwaySummaryPopup
+	if summary == null:
+		return false
+	var production := summary.find_child("AwayProduction", true, false) as RichTextLabel
+	var damage := summary.find_child("AwayDamage", true, false) as Label
+	return (
+		production != null
+		and damage != null
+		and "120" in production.text
+		and "80" in production.text
+		and "Sawmill 3 HP" in damage.text
+	)
 
 
 func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
