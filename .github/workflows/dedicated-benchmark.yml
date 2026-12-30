@@ -1,0 +1,55 @@
+name: dedicated-benchmark
+
+on:
+  pull_request:
+    paths:
+      - 'Scripts/net/**'
+      - 'flagoria_main.gd'
+      - 'flagoria_main.tscn'
+      - 'addons/server_shutdown/**'
+      - 'docker/**'
+      - 'Dockerfile'
+      - 'docker-compose*.yml'
+      - 'tools/dedicated_benchmark*'
+      - '.github/workflows/dedicated-benchmark.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dedicated-benchmark-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Godot 4.7.2
+        uses: ./.github/actions/install-godot
+
+      - name: Import project
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" \
+            XDG_CACHE_HOME="$scratch/cache" godot --headless --path . --editor --import
+
+      - name: Measure both transports
+        run: |
+          for transport in udp websocket; do
+            python3 tools/dedicated_benchmark.py run --seconds 6 --transport "$transport" \
+              --output "artifacts/out/benchmark/$transport.json"
+          done
+
+      - name: Upload benchmark
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dedicated-server-benchmark
+          path: artifacts/out/benchmark/
+          if-no-files-found: warn

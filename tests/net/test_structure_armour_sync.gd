@@ -77,8 +77,9 @@ func _upgrade_both(host: Node, joiner: Node, buyer: int) -> bool:
 	body.global_position = host_map.to_global(host_map.map_to_local(CASTLE + Vector2i.DOWN))
 	if host_requests.host_forge(1, buyer) or host_health.max_hp(1) != 60:
 		return false
+	var tier_perks_ok := true
 	for level in range(1, 15):
-		joiner_requests.upgrade(1)
+		joiner_requests.upgrade(1, level == 5)
 		if not await wait_until(
 			func() -> bool:
 				return joiner_map.structure_placement_at(CASTLE).get("upgrade_level") == level,
@@ -101,6 +102,16 @@ func _upgrade_both(host: Node, joiner: Node, buyer: int) -> bool:
 			):
 				printerr("FAIL castle HP or debit: level ", level + 1)
 				return false
+		if level in [5, 10]:
+			var expected_slots := 2 if level == 5 else 3
+			for map: TileMap in [host_map, joiner_map]:
+				if (
+					ProducerSlots.status(map, BuildCosts.MINE, buyer) != Vector2i(0, expected_slots)
+					or CastleProgression.barracks_bonus(map, buyer, CASTLE + Vector2i(0, 12)) != 2
+					or CastleProgression.barracks_bonus(map, buyer, CASTLE + Vector2i(0, 13)) != 0
+				):
+					printerr("FAIL castle tier perks: level ", level + 1)
+					tier_perks_ok = false
 	var capped: bool = not host_requests.host_upgrade(1, buyer)
 	body.global_position = host_map.to_global(host_map.map_to_local(BARRACKS + Vector2i.DOWN))
 	if host_requests.host_forge(2, buyer):
@@ -116,6 +127,7 @@ func _upgrade_both(host: Node, joiner: Node, buyer: int) -> bool:
 	joiner_requests.forge(2)
 	return (
 		capped
+		and tier_perks_ok
 		and await wait_until(
 			func() -> bool:
 				return (

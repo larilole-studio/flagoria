@@ -18,7 +18,8 @@ static func status(map: TileMap, kind: StringName, owner: int) -> Vector2i:
 			slots += 1
 		elif name == BuildCosts.CASTLE:
 			if not entry.get("start_castle", false):
-				slots += BuildingLevels.castle_tier(entry.get("upgrade_level", 0))
+				slots += 1
+			slots += CastleProgression.tier_perks(entry).x
 		elif cities != null and cities.cities.has(id):
 			slots += 1
 	return Vector2i(count, mini(slots, hard_cap()))
