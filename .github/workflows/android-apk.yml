@@ -6,18 +6,12 @@ on:
     types: [closed]
   milestone:
     types: [closed]
-  pull_request:
-    paths:
-      - .github/workflows/android-apk.yml
-      - .github/actions/android-apk-prelude/**
-      - tools/ci_export_android_apk.sh
-      - tools/ci_godot_android_editor_settings.sh
-      - tools/next_test_tag.sh
-      - tools/check_apk_audio.sh
-      - export_presets.cfg
-
 permissions:
   contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  queue: max
 
 env:
   GODOT_VERSION: 4.7.2
@@ -28,6 +22,7 @@ jobs:
   close-milestone:
     if: >-
       github.event_name == 'issues' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
       github.repository == 'larilole-studio/flagoria' &&
       github.actor == 'peterdays' &&
       github.event.issue.state_reason == 'completed' &&
@@ -61,49 +56,46 @@ jobs:
 
   apk:
     needs: close-milestone
-    if: ${{ !cancelled() && (github.event_name != 'issues' || needs.close-milestone.outputs.closed == 'true') }}
-    permissions:
-      contents: write
-    concurrency:
-      group: android-apk-${{ github.ref }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    name: Export Android debug APK
+    if: >-
+      !cancelled() &&
+      github.repository == 'larilole-studio/flagoria' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'milestone' ||
+       (github.event_name == 'issues' && needs.close-milestone.outputs.closed == 'true'))
+    name: Sign Android test APK
+    environment: android-test-signing
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.build-version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ (github.event_name == 'issues' || github.event_name == 'milestone') && 'main' || '' }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
 
       - uses: ./.github/actions/android-apk-prelude
         with:
           godot-version: ${{ env.GODOT_VERSION }}
+          verify-sha512: "true"
           android-build-tools: ${{ env.ANDROID_BUILD_TOOLS }}
           android-platform: ${{ env.ANDROID_PLATFORM }}
 
       - name: Set up signing keystore and editor settings
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_TEST_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_TEST_KEY_ALIAS }}
         run: |
           set -euo pipefail
           keystore="$RUNNER_TEMP/signing.keystore"
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
-            alias="$KEY_ALIAS"
-            pass="$KEYSTORE_PASSWORD"
-          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            echo "::warning::Signing secrets are not available to this run; using a throwaway key. This APK cannot update an installed build."
-            alias=androiddebugkey
-            pass="$(openssl rand -hex 16)"
-            keytool -genkeypair -keystore "$keystore" -storepass "$pass" \
-              -alias "$alias" -keypass "$pass" -keyalg RSA -keysize 2048 \
-              -validity 10000 -dname "CN=throwaway pull request build"
-          else
-            echo "::error::Missing ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS secret. Published builds must be signed with the stable key."
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Missing Android test signing environment secrets."
             exit 1
           fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          alias="$KEY_ALIAS"
+          pass="$KEYSTORE_PASSWORD"
           echo "::add-mask::$pass"
           {
             echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$keystore"
@@ -116,11 +108,7 @@ jobs:
         id: build-version
         run: |
           set -euo pipefail
-          tag="v0.0.0-pr"
-          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
-            git fetch --force --tags origin
-            tag="$(git tag -l | ./tools/next_test_tag.sh)"
-          fi
+          tag="$(git tag -l | ./tools/next_test_tag.sh)"
           # Android only installs an update over an existing app when the
           # version code is higher, so every build gets a new one.
           code=$((GITHUB_RUN_NUMBER + 1))
@@ -158,15 +146,26 @@ jobs:
           path: Builds/android/flagoria-debug.apk
           if-no-files-found: error
 
+  publish:
+    needs: apk
+    environment: android-test-signing
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flagoria-debug-apk
+          path: Builds/android
+
       - name: Publish pre-release
-        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ steps.build-version.outputs.tag }}
+          RELEASE_TAG: ${{ needs.apk.outputs.tag }}
         run: |
           set -euo pipefail
           tag="$RELEASE_TAG"
-          commit=$(git rev-parse HEAD)
+          commit="$GITHUB_SHA"
           short="${commit::7}"
           apk="Builds/android/flagoria-${tag}-${short}.apk"
           cp Builds/android/flagoria-debug.apk "$apk"

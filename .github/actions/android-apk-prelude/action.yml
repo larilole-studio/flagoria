@@ -6,6 +6,10 @@ inputs:
   godot-version:
     description: Godot stable version (matches workflow env GODOT_VERSION)
     required: true
+  verify-sha512:
+    description: Verify the editor and templates against pinned SHA-512 digests
+    required: false
+    default: "false"
   android-build-tools:
     description: Android SDK build-tools version (matches ANDROID_BUILD_TOOLS)
     required: true
@@ -37,3 +41,4 @@ runs:
       with:
         godot-version: ${{ inputs.godot-version }}
         export-templates: "true"
+        verify-sha512: ${{ inputs.verify-sha512 }}

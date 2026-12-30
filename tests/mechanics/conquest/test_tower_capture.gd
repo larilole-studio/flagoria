@@ -6,6 +6,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const DT := 0.125
 const TICKS := 40  # CAPTURE_TIME / DT
+const OwnedState := preload("res://Scripts/net/owned_state.gd")
 
 
 func _tower(label: String) -> Dictionary:
@@ -432,6 +433,124 @@ func _test_start_castle_requires_breach() -> int:
 		print("PASS test_start_castle_requires_breach")
 	else:
 		printerr("FAIL start_castle_requires_breach: progress, ownership or restored HP mismatch")
+	return 0 if ok else 1
+
+
+func _test_offline_home_siege() -> int:
+	print("-- test_offline_home_siege")
+	var scene := mount_main_scene()
+	var world: TileMap = scene.get_node("World/worldMap")
+	var capture: TowerCapture = scene.get_node("World/TowerCapture")
+	var health: BuildingHealth = scene.get_node("World/BuildingHealth")
+	var sieges: SiegeWindows = scene.get_node("World/SiegeWindows")
+	var dormant := OwnedState.FIRST_DORMANT_OWNER
+	var anchor := Vector2i(18, 24)
+	var outpost := anchor + Vector2i(12, 0)
+	world.apply_map_params(_spawn_params(11, 0.0))
+	world.generate_chunk(world.map_to_local(anchor))
+	(
+		world
+		. replace_structures(
+			[
+				["castle", dormant, anchor, 0, 1, true],
+				["castle", dormant, outpost, 0, 2, false],
+			]
+		)
+	)
+	capture.set_physics_process(false)
+	var attacker := _contact_player(scene.get_node("World"))
+	attacker.name = "2"
+	attacker.position = world.map_to_local(outpost + Vector2i(0, 2))
+	var before := DayNight.match_seconds
+	DayNight.match_seconds = 100.0
+	var ok := not health.host_damage(1, 60, 2)
+	ok = not health.host_damage(1, 60, StructurePlacer.OWNER_MOBS) and ok
+	ok = health.hp(1) == 60 and not sieges.is_active(anchor) and ok
+	capture.tick(5.0)
+	ok = world.structure_placement_at(outpost).get("owner") == 2 and ok
+	attacker.position = world.map_to_local(anchor + Vector2i(0, 2))
+	OwnedState.rebind_world(scene.get_node("World"), dormant, 1)
+	ok = health.host_damage(1, 1, 2) and sieges.remaining(anchor) == 1800.0 and ok
+	OwnedState.rebind_world(scene.get_node("World"), 1, dormant)
+	DayNight.match_seconds = 200.0
+	ok = health.host_damage(1, 60, 2) and sieges.remaining(anchor) == 1700.0 and ok
+	var saved := WorldSave.new()
+	saved.siege_windows = sieges.save_state()
+	var resumed := WorldSave.new()
+	resumed.world_from_dict(JSON.parse_string(JSON.stringify(saved.world_to_dict())))
+	sieges.restore(resumed.siege_windows)
+	ok = health.hp(1) == 0 and sieges.remaining(anchor) == 1700.0 and ok
+	DayNight.match_seconds = 1900.0
+	capture.tick(5.0)
+	ok = world.structure_placement_at(anchor).get("owner") == dormant and ok
+	var defender := _contact_player(scene.get_node("World"))
+	defender.name = "1"
+	defender.position = world.map_to_local(anchor + Vector2i.DOWN)
+	OwnedState.rebind_world(scene.get_node("World"), dormant, 1)
+	ok = not sieges.host_declare(1, 2) and sieges.host_declare(1, 1) and ok
+	OwnedState.rebind_world(scene.get_node("World"), 1, dormant)
+	defender.position = world.map_to_local(anchor + Vector2i(0, 5))
+	capture.tick(5.0)
+	ok = world.structure_placement_at(anchor).get("owner") == 2 and health.hp(1) == 60 and ok
+	ok = not sieges.is_active(anchor) and ok
+	ok = health.host_damage(2, 1, 1) and sieges.is_active(outpost) and ok
+	ok = world.remove_structure(2) and not sieges.is_active(outpost) and ok
+	DayNight.match_seconds = before
+	scene.queue_free()
+	await process_frame
+	if ok:
+		print("PASS test_offline_home_siege")
+	else:
+		printerr("FAIL offline_home_siege: protection, declaration, persistence or capture")
+	return 0 if ok else 1
+
+
+func _test_offline_perimeter_raid_budget() -> int:
+	print("-- test_offline_perimeter_raid_budget")
+	var scene := mount_main_scene()
+	var world: TileMap = scene.get_node("World/worldMap")
+	var buildings: BuildingHealth = scene.get_node("World/BuildingHealth")
+	var sieges: SiegeWindows = scene.get_node("World/SiegeWindows")
+	var dormant := OwnedState.FIRST_DORMANT_OWNER
+	var home := Vector2i(18, 24)
+	var fragile := home + Vector2i(0, 3)
+	var intact := fragile + Vector2i.RIGHT
+	var field := home + Vector2i(0, 13)
+	world.apply_map_params(_spawn_params(11, 0.0))
+	world.generate_chunk(world.map_to_local(home))
+	world.replace_structures([["castle", dormant, home, 0, 1, true]])
+	(
+		world
+		. replace_wall_cells_from_host(
+			[
+				[fragile, dormant, false, 1, 1],
+				[intact, dormant, false, 14, 1],
+				[field, dormant, false, 1, 1],
+			]
+		)
+	)
+	var ok: bool = not buildings.host_raid_wall_damage(fragile) and world.wall_hp(fragile) == 1
+	for i in 12:
+		ok = buildings.host_raid_wall_damage(intact) and ok
+	sieges.restore(sieges.save_state())
+	ok = not buildings.host_raid_wall_damage(intact) and world.wall_hp(intact) == 2 and ok
+	ok = buildings.host_raid_wall_damage(field) and not world.has_wall(field) and ok
+	OwnedState.rebind_world(scene.get_node("World"), dormant, 1)
+	OwnedState.rebind_world(scene.get_node("World"), 1, dormant)
+	ok = buildings.host_raid_wall_damage(intact) and world.wall_hp(intact) == 1 and ok
+	var defender := _contact_player(scene.get_node("World"))
+	defender.name = "1"
+	defender.position = world.map_to_local(home + Vector2i.DOWN)
+	OwnedState.rebind_world(scene.get_node("World"), dormant, 1)
+	ok = sieges.host_declare(1, 1) and ok
+	OwnedState.rebind_world(scene.get_node("World"), 1, dormant)
+	ok = buildings.host_raid_wall_damage(fragile) and not world.has_wall(fragile) and ok
+	scene.queue_free()
+	await process_frame
+	if ok:
+		print("PASS test_offline_perimeter_raid_budget")
+	else:
+		printerr("FAIL offline_perimeter_raid_budget: protection, cap or reset")
 	return 0 if ok else 1
 
 

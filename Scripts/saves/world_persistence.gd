@@ -81,6 +81,7 @@ static func capture(game: Node, params: MapGenParams, player: Dictionary) -> Wor
 	SoldierSaves.capture_world(saved, game)
 	saved.player = player.duplicate(true)
 	saved.production_stockpiles = game.get_node("World/ProductionUpgrades").capture_stockpiles()
+	saved.siege_windows = game.get_node("World/SiegeWindows").save_state()
 	game.get_node("PlayerSessions").capture_save(saved)
 	saved.clock_elapsed = DayNight.elapsed
 	saved.match_seconds = DayNight.match_seconds
@@ -94,6 +95,9 @@ static func restore_edits(world: TileMap, soldiers: Node, loaded: WorldSave) -> 
 	var producers := world.get_node_or_null("../ProductionUpgrades") as ProductionUpgrades
 	if producers != null:
 		producers.restore_stockpiles(loaded.production_stockpiles)
+	var sieges := world.get_node_or_null("../SiegeWindows") as SiegeWindows
+	if sieges != null:
+		sieges.restore(loaded.siege_windows)
 	RuinedSites.for_map(world).restore(loaded.ruined_sites)
 	var campaign := world.get_node_or_null("../RuinCampaign") as RuinCampaign
 	if campaign != null:
