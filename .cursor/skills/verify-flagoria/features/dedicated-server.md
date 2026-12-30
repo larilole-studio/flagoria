@@ -35,3 +35,7 @@ Drive: not player-facing
 - Cities do nothing while a peer is connected. Tower capture and flags-held points run on the host and replicate ([Conquest sync](./conquest-sync.md), #497).
 
 `test_dedicated_server_params_file` also verifies restored wall health and the returning profile’s resource balance after booting from a mounted save.
+
+## WebSocket heartbeat proof
+
+- `ds-websocket-heartbeat` admitted native WebSocket peers ping every 25 s. A missing pong closes the socket on the next overdue poll. Run `python3 tools/websocket_heartbeat_probe.py` after importing the project on Linux. The loopback relay verifies 120 s of quiet connectivity with a 100 s idle timer, independent stale-session cleanup on both ends within 55 s, and client cleanup on resume with an expired heartbeat. Allow about 3 minutes locally.

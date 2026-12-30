@@ -94,7 +94,8 @@ func _run() -> void:
 	_id = main.multiplayer.get_unique_id()
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
-	var budget := WaitBudget.new(90000)
+	var heartbeat := has_option("--heartbeat")
+	var budget := WaitBudget.new(240000 if heartbeat else 90000)
 	while game_active(main, budget):
 		if FileAccess.file_exists(probe_out + ".leave"):
 			_write(main, world)
@@ -142,6 +143,22 @@ func _run() -> void:
 		if snapshot_due(main):
 			_write(main, world)
 		await process_frame
+	if heartbeat and mode == "join" and (not is_instance_valid(main) or not main.is_inside_tree()):
+		var menu_ready := await wait_for_state(
+			func() -> bool:
+				return (
+					current_scene != null
+					and (
+						current_scene
+						. get_node("CanvasLayer2/MainMenu/RootLayout")
+						. is_visible_in_tree()
+					)
+				),
+			3000
+		)
+		write_result({"main_menu": menu_ready}, true)
+		quit(int(not menu_ready))
+		return
 	finish(main, func() -> void: _write(main, world))
 
 
@@ -219,6 +236,8 @@ func _write(main: Node, world: Node) -> void:
 		"host_points": points.total_of(1) if points else 0,
 		"points_before_map": _points_before_map,
 	}
+	if has_option("--heartbeat"):
+		state["live_peers"] = Array(main.multiplayer.get_peers())
 	if has_option("--island-homes"):
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
