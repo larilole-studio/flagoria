@@ -213,6 +213,8 @@ func _write(main: Node, world: Node) -> void:
 		"host_points": points.total_of(1) if points else 0,
 		"points_before_map": _points_before_map,
 	}
+	if has_option("--heartbeat"):
+		state["live_peers"] = Array(main.multiplayer.get_peers())
 	if has_option("--island-homes"):
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}

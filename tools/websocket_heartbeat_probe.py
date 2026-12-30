@@ -64,7 +64,7 @@ class Relay:
                 raise AssertionError("relay idle timer fired during blackhole")
             writer.close()
             raise AssertionError("relay hit its 100-second idle timer")
-        except asyncio.IncompleteReadError:
+        except (asyncio.IncompleteReadError, ConnectionResetError):
             self.eof.add(direction)
 
     async def connect(self, client_reader, client_writer, port):
@@ -165,17 +165,23 @@ async def session(work, upstream, host, suspended, idle):
                             "client did not return to the menu on resume")
 
             def cleared():
-                return (snapshot(output).get("main_menu") and snapshot(host).get("id") == "1"
-                        and peer not in snapshot(host)["players"] and relay.eof == {0, 1})
+                server_state = snapshot(host)
+                return (snapshot(output).get("main_menu") and server_state.get("id") == "1"
+                        and peer not in server_state["players"]
+                        and int(peer) not in server_state["live_peers"])
 
             await until(cleared, max(0, 55 - (time.monotonic() - started)),
                         f"{name}: client and server did not clear the session within 55 s")
             elapsed = time.monotonic() - started
             assert elapsed <= 55, f"{name}: cleanup took {elapsed:.1f} s"
+            if links[0].done():
+                links[0].result()
             assert not snapshot(output).get("errors"), snapshot(output)
             print(f"PASS {name} WebSocket cleared after {elapsed:.1f} s")
         except Exception:
             print(f"{name} relay frames: {relay.frames}, closed sides: {relay.eof}")
+            print(f"{name} client: {snapshot(output)}")
+            print(f"{name} host players: {snapshot(host).get('players')}")
             raise
         finally:
             for link in links:
