@@ -164,7 +164,7 @@ Idle dedicated hosting should be close to headless editor plus project. Two real
 
 ## 6. Docker
 
-[Docker dedicated server](docker-dedicated-server.md) is the container path: the official Godot 4.7.2 Linux editor, `--headless -- --server`, UDP `9786`, a read-only generation-params mount, and at most three restarts after a crash. The Compose volume at `/data` keeps world changes when a container is recreated. The bare `godot -- --server` command in [Laptop dedicated server](laptop-dedicated-server.md) is still the path without Docker. `tools/docker_dedicated_smoke.sh` is the loopback build, join, params, and SIGTERM check.
+[Docker dedicated server](docker-dedicated-server.md) is the container path: the official Godot 4.7.2 Linux editor, `--headless -- --server`, UDP `9786`, a read-only generation-params mount, and automatic restarts unless an operator stops the container. The Compose volume at `/data` keeps world changes when a container is recreated. The bare `godot -- --server` command in [Laptop dedicated server](laptop-dedicated-server.md) is still the path without Docker. `tools/docker_dedicated_smoke.sh` is the loopback build, join, params, and SIGTERM check.
 
 ## Play through an HTTP tunnel
 

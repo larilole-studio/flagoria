@@ -43,7 +43,7 @@ bytes because current saves use gzip.
 FLAGORIA_PARAMS_FILE=./island.json docker compose up -d
 ```
 
-`docker compose stop` sends SIGTERM. The process saves the world, closes its multiplayer listener, prints one `Dedicated server stopped.` line, and exits 0. A joined client returns to the main menu. A crash restarts at most three times (`restart: on-failure:3`). A clean SIGTERM does not restart. `FLAGORIA_CRASH_ONCE=1` is only for the smoke: the process exits 1 once, then the restart policy starts it. Leave it unset.
+`docker compose stop` sends SIGTERM. The process saves the world, closes its multiplayer listener, prints one `Dedicated server stopped.` line, and exits 0. A joined client returns to the main menu. Docker restarts the server after it exits unless an operator explicitly stopped it (`restart: unless-stopped`). `FLAGORIA_CRASH_ONCE=1` is only for the smoke: the process exits 1 once, then the restart policy starts it. Leave it unset.
 
 The image imports the project during the build. Its home directory is writable and is discarded with the container. The process is not root.
 
@@ -65,3 +65,19 @@ external host interface. For a different port, set both
 before running the same command. Follow the
 [HTTP tunnel setup](dedicated-server.md#play-through-an-http-tunnel) to
 publish the WebSocket URL.
+
+## Resource limits and VM checks
+
+The base and WebSocket configurations cap the server at 1.5 CPU cores,
+1 GiB of RAM with no additional swap, and 128 tasks. Docker drops all
+Linux capabilities and sets `no-new-privileges`. The local logging driver
+rotates three files at 10 MiB each.
+
+Validate the limits on a 2-vCPU VM with at least 2 GiB of RAM using a
+representative populated save. After the server is listening, run
+`docker stats` during joins and record the highest dedicated-container
+memory reading. Measure from starting Join to the player's world appearing.
+Record the median and slowest of five joins per transport, with the VM
+tier, map size, save revision, and player count. Use the actual tunnel URL
+for the WebSocket sample. Check `docker compose ps` and the server log for
+restarts or memory-limit failures between attempts.
