@@ -357,7 +357,9 @@ func _start_server(port: int, websocket := false) -> bool:
 	if params_path == "":
 		return false
 	var previous := OS.get_environment("FLAGORIA_SERVER_TRANSPORT")
+	var previous_invite := OS.get_environment("FLAGORIA_SERVER_REQUIRE_INVITE")
 	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
+	OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "0")
 	var pid := (
 		OS
 		. create_process(
@@ -374,6 +376,7 @@ func _start_server(port: int, websocket := false) -> bool:
 		)
 	)
 	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", previous)
+	OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", previous_invite)
 	if pid <= 0:
 		printerr("join_port: could not start the server on %d" % port)
 		return false

@@ -166,6 +166,19 @@ Idle dedicated hosting should be close to headless editor plus project. Two real
 
 [Docker dedicated server](docker-dedicated-server.md) is the container path: the official Godot 4.7.2 Linux editor, `--headless -- --server`, UDP `9786`, a read-only generation-params mount, and at most three restarts after a crash. The Compose volume at `/data` keeps world changes when a container is recreated. The bare `godot -- --server` command in [Laptop dedicated server](laptop-dedicated-server.md) is still the path without Docker. `tools/docker_dedicated_smoke.sh` is the loopback build, join, params, and SIGTERM check.
 
+## Invite-only onboarding
+
+Dedicated servers require an invite for each new username by default. On an empty world,
+join locally with a username before exposing the listener or tunnel. That verified identity
+becomes the first admin. Open Menu → Players to create an invite for each new username.
+Returning devices enter their username without a code. To move progress to a new device,
+have the player leave and re-issue an invite for the same username.
+
+Set `FLAGORIA_SERVER_REQUIRE_INVITE=0` to admit new players without a code. Listen hosts
+allow open joins by default and can start the game with `FLAGORIA_SERVER_REQUIRE_INVITE=1`
+to require invites. Existing username bindings apply in both modes. Keep a configured save
+path for dedicated worlds that should retain their username bindings and invites after restart.
+
 ## Play through an HTTP tunnel
 
 The dedicated server uses ENet/UDP by default. To run a WebSocket origin on

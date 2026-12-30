@@ -15,6 +15,7 @@ func run() -> void:
 	for _i in 3:
 		await process_frame
 	var main = current_scene
+	OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "0")
 	if main.start_dedicated_server(PORT) != OK:
 		_fail("could not listen on %d" % PORT)
 		return

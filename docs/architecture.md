@@ -236,6 +236,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/shell/menu_saved_servers.gd`
 - `Scripts/shell/menu_volume.gd`
 - `Scripts/shell/menu_worlds.gd`
+- `Scripts/shell/player_invite_menu.gd`
 - `Scripts/shell/quit_prompt.gd`
 - `Scripts/shell/saved_servers.gd`
 - `Scripts/shell/worlds_save_list.gd`
