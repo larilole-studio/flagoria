@@ -368,12 +368,13 @@ func publish_structure(structure_name: String, owner: int, anchor: Vector2i) -> 
 		apply_structure.rpc(structure_name, owner, anchor, 0, placement["id"], true)
 
 
-func sync_to_peer(peer_id: int) -> void:
+func sync_to_peer(peer_id: int, send_walls := true) -> void:
 	## Host: free-form walls and solved auto junction cells for a peer that
 	## just joined. Cities are sent by Cities.sync_to_peer after this.
 	if not multiplayer.is_server():
 		return
-	apply_wall_state.rpc_id(peer_id, _wall_snapshot(), [])
+	if send_walls:
+		apply_wall_state.rpc_id(peer_id, wall_snapshot(), [])
 	# The placement list has already been sent on the same reliable channel.
 	map.mine_production.sync_phases(peer_id)
 	map.sawmill_production.sync_phases(peer_id)
@@ -383,12 +384,12 @@ func _publish(hit: Array = []) -> void:
 	## Walls first, then Cities.tick, so a closed or opened loop is the host's
 	## decision and leaves on the same reliable channel.
 	if not multiplayer.get_peers().is_empty():
-		apply_wall_state.rpc(_wall_snapshot(), hit)
+		apply_wall_state.rpc(wall_snapshot(), hit)
 	if cities != null:
 		cities.tick()
 
 
-func _wall_snapshot() -> Array:
+func wall_snapshot() -> Array:
 	## Wall state rows and solved auto junctions [cell, tile name].
 	var autos: Array = []
 	for cell: Vector2i in map.auto_structure_cells():
@@ -476,6 +477,10 @@ func apply_wall_state(snapshot: Array, hit: Array) -> void:
 		return
 	if not hit.is_empty():
 		WallImpact.show_hit(map, hit[0], hit[1], hit[2])
+	install_wall_snapshot(snapshot)
+
+
+func install_wall_snapshot(snapshot: Array) -> void:
 	map.replace_wall_cells_from_host(snapshot[0])
 	for entry in snapshot[1]:
 		if (

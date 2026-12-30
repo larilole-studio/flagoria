@@ -4,6 +4,7 @@ Drive: drives/join_port.gd
 Source: Scripts/net/join_address.gd
 Source: Scripts/net/join_dial.gd
 Source: Scripts/net/join_handshake.gd
+Source: Scripts/net/map_join_sync.gd
 Source: Scripts/shell/menu_join_flow.gd
 Source: Scripts/ui/number_pad.gd
 

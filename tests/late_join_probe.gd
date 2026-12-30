@@ -24,6 +24,9 @@ var _kill_text = null
 var _deaths := 0
 var _walking := ""
 var _points_before_map := false
+var _map_packets := 0
+var _map_packet_max := 0
+var _max_buffered := 0
 
 
 func _run() -> void:
@@ -56,7 +59,16 @@ func _run() -> void:
 			OS.set_environment("FLAGORIA_SEAT_RESERVATION_SECONDS", option("--seat-hold"))
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
-		if host_dedicated(main, params) == OK:
+		var result: int
+		if has_option("--populated-map"):
+			var saved := _save_fixture(world.get_node("worldMap"), params)
+			if saved == null:
+				quit(1)
+				return
+			result = main.start_dedicated_server(probe_port, params, saved)
+		else:
+			result = host_dedicated(main, params)
+		if result == OK:
 			host_listening()
 	else:
 		if has_option("--profile"):
@@ -65,6 +77,10 @@ func _run() -> void:
 			main.get_node("%JoinName").text = option("--name")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
+		if has_option("--slow-reader"):
+			main.multiplayer.peer_packet.connect(_record_map_packet)
+			create_timer(0.25).timeout.connect(_poll_slow_reader.bind(main))
+			multiplayer_poll = false
 		await join_game(main)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
@@ -116,6 +132,13 @@ func _run() -> void:
 		):
 			build_requested = true
 			await _build_wall(main, me, wall_path)
+		if has_option("--populated-map") and main.multiplayer.is_server():
+			for peer_id: int in main.multiplayer.get_peers():
+				var socket: WebSocketPeer = main.session_peer.get_peer(peer_id)
+				if socket:
+					_max_buffered = maxi(
+						_max_buffered, socket.get_current_outbound_buffered_amount()
+					)
 		if snapshot_due(main):
 			_write(main, world)
 		await process_frame
@@ -225,6 +248,25 @@ func _write(main: Node, world: Node) -> void:
 				var cell: Variant = file.get_var()
 				if cell is Vector2i and world.get_node("worldMap").has_wall(cell):
 					state["built_wall"] = [cell.x, cell.y]
+	if has_option("--populated-map"):
+		var map: TileMap = world.get_node("worldMap")
+		var walls: Array = map.free_wall_cells(true)
+		walls.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var cuts: Dictionary = map.cut_changes()
+		var cut_count := 0
+		for chunk: Dictionary in cuts.values():
+			for key in chunk:
+				chunk[key].erase("age")
+				cut_count += 1
+		var params: Dictionary = main.world_params.to_dict() if main.world_params else {}
+		var rows := [walls, map.bridges_for_sync(), cuts, map.structures_for_sync(true), params]
+		state["map_digest"] = JSON.stringify(rows).sha256_text()
+		state["map_bytes"] = var_to_bytes(rows).size()
+		state["map_counts"] = [walls.size(), rows[1].size(), cut_count, rows[3].size()]
+		state["map_playable"] = map.player_spawned and main.world_params != null
+		state["map_packets"] = _map_packets
+		state["map_packet_max"] = _map_packet_max
+		state["max_buffered"] = _max_buffered
 	write_result(state)
 
 
@@ -246,3 +288,64 @@ func _sample_fog(main: Node, map: TileMap, own: Node2D, state: Dictionary) -> vo
 		if map.is_drawn(cell) and chart.explored.is_explored(cell):
 			state["fog_witness"] = [cell.x, cell.y]
 			return
+
+
+func _record_map_packet(peer_id: int, packet: PackedByteArray) -> void:
+	if peer_id == 1:
+		_map_packets += 1
+		_map_packet_max = maxi(_map_packet_max, packet.size() + 5)
+
+
+func _poll_slow_reader(main: Node) -> void:
+	if is_instance_valid(main):
+		var reading := _map_packets == 0 or FileAccess.file_exists(probe_out + ".resume")
+		if reading and main.multiplayer.has_multiplayer_peer():
+			main.multiplayer.poll()
+		create_timer(0.25).timeout.connect(_poll_slow_reader.bind(main))
+
+
+func _save_fixture(map: TileMap, params: MapGenParams) -> WorldSave:
+	map.apply_map_params(params)
+	var saved := WorldSave.new(params)
+	var origin: Vector2i = map.resolve_player_spawn()
+	var tower := StructurePlacer.load_named("tower_wood")
+	for shift in [Vector2i(5, 0), Vector2i(-5, 0), Vector2i(0, 5), Vector2i(0, -5)]:
+		var anchor: Vector2i = origin + shift
+		if StructurePlacer.footprint(tower, anchor).keys().all(
+			func(cell: Vector2i) -> bool: return WorldCellQueries.on_land(map, cell)
+		):
+			saved.structures[WorldSave.chunk_key(anchor)] = {
+				WorldSave.cell_key(anchor): {"structure": "tower_wood", "owner": 1}
+			}
+			break
+	var wall_count := 0
+	var bridge_count := 0
+	var cut_count := 0
+	for y in range(-96, 97):
+		for x in range(-96, 97):
+			var offset := Vector2i(x, y)
+			if offset.length_squared() < 144:
+				continue
+			var cell := origin + offset
+			var chunk := WorldSave.chunk_key(cell)
+			var key := WorldSave.cell_key(cell)
+			if bridge_count < 80 and map.predict_cell(cell)[0] == TileCatalog.WATER:
+				var edits: Dictionary = saved.tile_edits.get_or_add(chunk, {})
+				edits[key] = {"tile": "BRIDGE_PLANK_H"}
+				bridge_count += 1
+			elif cut_count < 40 and map.tree_cuts.grown(cell) != null:
+				var cuts: Dictionary = saved.object_changes.get_or_add(chunk, {})
+				cuts[key] = {"cut": map.tree_cuts.grown(cell).save_key, "age": 10}
+				cut_count += 1
+			elif wall_count < 2200 and WorldCellQueries.on_land(map, cell):
+				var structures: Dictionary = saved.structures.get_or_add(chunk, {})
+				structures[key] = {"wall": "palisade", "hp": 11}
+				wall_count += 1
+			if [wall_count, bridge_count, cut_count] == [2200, 80, 40]:
+				break
+		if [wall_count, bridge_count, cut_count] == [2200, 80, 40]:
+			break
+	var path := probe_out + ".world"
+	if MapSave.save_world_to_path(saved, path)["error"] != "":
+		return null
+	return MapSave.load_world(path)["world"]
