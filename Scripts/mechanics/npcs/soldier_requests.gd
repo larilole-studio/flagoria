@@ -113,6 +113,7 @@ func _host_buy_armour(peer_id: int, anchor: Vector2i) -> bool:
 		not multiplayer.is_server()
 		or peer_id in armoured_owners
 		or not _can_use_barracks(peer_id, anchor)
+		or not SoldierStats.armour_unlocked(_barracks_entry(peer_id, anchor))
 	):
 		return false
 	if not _charge(peer_id, SoldierStats.ARMOUR_COST):
@@ -455,7 +456,8 @@ func training_offer(select_nearby := true) -> Dictionary:
 	return {
 		"anchor": anchor,
 		"presets": presets,
-		"armour_reason": "Armour upgraded" if peer in armoured_owners else armour["reason"],
+		"armour_reason":
+		SoldierStats.armour_reason(entry, peer in armoured_owners, armour["reason"]),
 		"armour_missing": armour["missing"].y,
 	}
 
