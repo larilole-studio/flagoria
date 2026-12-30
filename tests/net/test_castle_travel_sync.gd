@@ -9,7 +9,7 @@ func _test_castle_travel_two_players() -> int:
 	for scene in [host, client, late]:
 		set_multiplayer(SceneMultiplayer.new(), scene.get_path())
 	var port := _free_udp_port()
-	var ok := (
+	var ok: bool = (
 		port != 0
 		and host.setup_server(_spawn_params(11, 0.003), port, false) == OK
 		and await _join_travel_world(host, client, port)

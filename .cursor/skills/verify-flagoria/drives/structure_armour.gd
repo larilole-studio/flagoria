@@ -89,7 +89,8 @@ func _buy_at(
 	if not await wait_until(func() -> bool: return popup.visible and not button.disabled, 3.0):
 		printerr("armour upgrade: no available upgrade for ", title)
 		return false
-	if not Bounds.check(self, popup, actions):
+	var visible_actions := actions + int(title == "Castle")
+	if not Bounds.check(self, popup, visible_actions):
 		return false
 	await click(ACTION)
 	if map.structure_placement_at(cell).get("upgrade_level") != level - 1:
@@ -98,4 +99,4 @@ func _buy_at(
 	if title == "Barracks" and button.text != "Forge armour":
 		printerr("armour upgrade: level two did not unlock the Barracks forge")
 		return false
-	return Bounds.check(self, popup, actions)
+	return Bounds.check(self, popup, visible_actions)
