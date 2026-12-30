@@ -148,18 +148,8 @@ func _restore_warp_cooldown(
 
 func _travel_castles(map: TileMap, owner: int) -> Dictionary:
 	var source := StartCastle.home_anchor(map, owner)
-	var castle := StructurePlacer.load_named("castle")
-	var destination := Vector2i.MAX
-	for cell: Vector2i in map.get_used_cells(0):
-		if cell.distance_to(source) < 10.0 or not map.predicted_clear(cell + Vector2i.DOWN):
-			continue
-		if (
-			WorldCellQueries.on_land(map, cell + Vector2i.DOWN)
-			and map.can_place_structure(castle, cell).is_empty()
-		):
-			destination = cell
-			break
-	if destination == Vector2i.MAX:
+	var destination: Variant = StartCastle.find_anchor(map, StartCastle.structure(), source, 8)
+	if destination == null:
 		return {}
 	var fixtures := [
 		["castle", owner, source, 0, 1, true, 85, 5, owner],
