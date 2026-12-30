@@ -16,6 +16,7 @@ enum Page {
 	MATCH,
 	CONNECTING,
 	JOIN_FAILED,
+	DISCONNECTED,
 }
 
 const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
@@ -37,11 +38,14 @@ var _address_touch_started := 0
 var _page := Page.ROOT
 var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new()
+var _rejoining := false
+var _rejoin_requires_password := false
 
 @onready var join_name_entry: LineEdit = %JoinName
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var password_entry: LineEdit = %JoinPassword
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
+@onready var multiplayer_back: Button = $MultiplayerPanel/VBoxContainer/Actions/BackButton
 @onready var ux_layer = $/root/Flagoria/CanvasLayer1
 @onready var play_panel: Control = $RootLayout
 @onready var start_controls: Control = $RootLayout/Controls
@@ -64,7 +68,7 @@ var _join_appearance := AppearancePicker.new()
 func _ready() -> void:
 	$RootLayout/Controls/Version.text = "Build: " + BuildVersion.display()
 	join_cancel.pressed.connect(_cancel_join)
-	join_retry.pressed.connect(join_retry_requested.emit)
+	join_retry.pressed.connect(_on_join_retry_pressed)
 	join_back.pressed.connect(_on_multiplayer_back_pressed)
 	play_panel.resized.connect(_fit_start_screen)
 	_fit_start_screen()
@@ -137,6 +141,10 @@ func bind_profile_editor(field: LineEdit, picker: AppearancePicker) -> void:
 	refresh.call()
 
 
+func join_appearance() -> Dictionary:
+	return _join_appearance.choice() if _rejoining else player_profile.appearance
+
+
 func _on_join_button_pressed():
 	MenuJoinFlow._on_join_button_pressed(self)
 
@@ -172,11 +180,12 @@ func _show_page(page: Page) -> void:
 	play_panel.visible = page == Page.ROOT
 	multiplayer_panel.visible = page == Page.MULTIPLAYER
 	settings_panel.visible = page == Page.SETTINGS
-	join_overlay.visible = page in [Page.CONNECTING, Page.JOIN_FAILED]
+	join_overlay.visible = page in [Page.CONNECTING, Page.JOIN_FAILED, Page.DISCONNECTED]
 	join_cancel.visible = page == Page.CONNECTING
 	join_reason.visible = page == Page.JOIN_FAILED
-	join_retry.visible = page == Page.JOIN_FAILED
-	join_back.visible = page == Page.JOIN_FAILED
+	join_retry.visible = page in [Page.JOIN_FAILED, Page.DISCONNECTED]
+	join_retry.text = "Rejoin" if page == Page.DISCONNECTED else "Retry"
+	join_back.visible = join_retry.visible
 	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD] or join_overlay.visible
 	_worlds.show_pages(page == Page.WORLDS, page == Page.GAMEPLAY)
 	if admin_panel != null:
@@ -264,13 +273,26 @@ func _paste_address() -> void:
 func show_multiplayer() -> void:
 	join_status.hide()
 	multiplayer_panel.refresh_servers()
+	var rows := multiplayer_panel.get_node("VBoxContainer")
+	for path in [
+		"SavedTitle", "SavedScroll", "JoinName", "Actions/PasteButton", "Actions/DeleteButton"
+	]:
+		rows.get_node(path).visible = not _rejoining
+	address_entry.visible = not _rejoining
+	password_entry.placeholder_text = (
+		"Server password" if _rejoining else "Server password (optional)"
+	)
+	multiplayer_back.text = "Cancel" if _rejoining else "Back"
 	_show_page(Page.MULTIPLAYER)
-	multiplayer_panel.get_node("VBoxContainer/Actions/BackButton").grab_focus()
+	multiplayer_back.grab_focus()
 
 
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
 	password_entry.clear()
+	_rejoining = false
+	join_name_entry.text = player_profile.username
+	_join_appearance.apply_choice(player_profile.appearance)
 	_show_page(Page.ROOT)
 	start_controls.get_node("MultiplayerButton").grab_focus()
 
@@ -295,7 +317,7 @@ func navigate_back() -> bool:
 			_on_worlds_back_pressed()
 		Page.CONNECTING:
 			_cancel_join()
-		Page.MULTIPLAYER, Page.JOIN_FAILED:
+		Page.MULTIPLAYER, Page.JOIN_FAILED, Page.DISCONNECTED:
 			_on_multiplayer_back_pressed()
 		Page.SETTINGS:
 			_on_settings_back_pressed()
@@ -357,10 +379,34 @@ func show_join_failed(address: String, transport: String, timed_out: bool) -> vo
 	join_retry.grab_focus()
 
 
+func show_disconnected(details: Dictionary) -> void:
+	address_entry.text = details["address"]
+	join_name_entry.text = details["username"]
+	_join_appearance.apply_choice(details["appearance"])
+	_rejoin_requires_password = details["password_required"]
+	join_message.text = "Disconnected from %s" % address_entry.text
+	_show_page(Page.DISCONNECTED)
+	join_retry.grab_focus()
+
+
+func _on_join_retry_pressed() -> void:
+	if _page != Page.DISCONNECTED:
+		join_retry_requested.emit()
+		return
+	_rejoining = true
+	if _rejoin_requires_password:
+		show_address_error("Enter the password to rejoin %s." % address_entry.text)
+	else:
+		_on_join_button_pressed()
+
+
 func _cancel_join() -> void:
 	join_cancelled.emit()
-	password_entry.clear()
-	show_multiplayer()
+	if _rejoining:
+		_on_multiplayer_back_pressed()
+	else:
+		password_entry.clear()
+		show_multiplayer()
 
 
 func show_address_error(message: String) -> void:

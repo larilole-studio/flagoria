@@ -7,6 +7,7 @@ const JoinDial = preload("res://Scripts/net/join_dial.gd")
 const MapJoinSync = preload("res://Scripts/net/map_join_sync.gd")
 const WorldOpening = preload("res://Scripts/world/world_opening.gd")
 const PORT = 9786
+const REJOIN_HANDOFF := &"dedicated_websocket_rejoin"
 const JOIN_CUTS_PER_MESSAGE := MapJoinSync.UDP_CUT_ROWS
 var session_peer = ENetMultiplayerPeer.new()
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
@@ -51,6 +52,11 @@ func _ready():
 	get_node("World").child_entered_tree.connect(_on_world_child_entered)
 	$QuitLayer/QuitPrompt.quit_confirmed.connect(quit_game)
 	$QuitLayer/QuitPrompt.navigate_back = $CanvasLayer2/MainMenu.navigate_back
+	var tree := get_tree()
+	if tree.has_meta(REJOIN_HANDOFF):
+		var details: Dictionary = tree.get_meta(REJOIN_HANDOFF)
+		tree.remove_meta(REJOIN_HANDOFF)
+		menu.show_disconnected(details)
 
 	var args := OS.get_cmdline_user_args()
 	var server_port := server_port_from_args(args)
@@ -439,17 +445,20 @@ func _on_server_disconnected() -> void:
 		return
 	if _join_dial.defers_failure():
 		return
-	## Host left mid-game: same return as the in-game Main menu button (#348).
-	leave_to_main_menu()
+	var rejoin := {}
+	if world_params != null:
+		rejoin = _join_dial.rejoin_details(self)
+	leave_to_main_menu(rejoin)
 
 
-func leave_to_main_menu() -> void:
-	## Leave the match for the main menu (the in-game menu's Main menu).
-	## Frees the port and resets world tuning before reloading the scene.
-	session_peer.close()
-	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+func leave_to_main_menu(rejoin := {}) -> void:
+	_cancel_join()
 	Tuning.reset_all()
-	get_tree().reload_current_scene()
+	var tree := get_tree()
+	if not rejoin.is_empty():
+		tree.set_meta(REJOIN_HANDOFF, rejoin)
+	if tree.reload_current_scene() != OK and not rejoin.is_empty():
+		tree.remove_meta(REJOIN_HANDOFF)
 
 
 func quit_game() -> void:

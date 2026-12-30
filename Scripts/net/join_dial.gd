@@ -23,6 +23,8 @@ var _websocket_url := ""
 var _try_udp := false
 var _username := ""
 var _appearance: Dictionary
+var _password_required := false
+var _admitted_peer_id := 0
 
 
 func prepare(main: Node, parsed: Dictionary, appearance: Variant) -> void:
@@ -35,7 +37,7 @@ func prepare(main: Node, parsed: Dictionary, appearance: Variant) -> void:
 	var profile = menu.player_profile
 	profile.set_username(menu.join_name_entry.text)
 	_username = profile.username
-	_appearance = appearance if appearance is Dictionary else profile.appearance
+	_appearance = appearance if appearance is Dictionary else menu.join_appearance()
 
 
 func resolved_address(main: Node) -> String:
@@ -46,6 +48,17 @@ func resolved_address(main: Node) -> String:
 		if main._join_port != JoinAddress.DEFAULT_PORT or JoinAddress.is_domain(main._join_host):
 			return "%s:%d" % [main._join_host, main._join_port]
 	return endpoint
+
+
+func rejoin_details(main: Node) -> Dictionary:
+	if not _using_websocket or _admitted_peer_id == 0:
+		return {}
+	return {
+		"address": resolved_address(main),
+		"username": _username,
+		"appearance": main.get_node("PlayerSessions").appearance_for(_admitted_peer_id),
+		"password_required": _password_required,
+	}
 
 
 func transport_label() -> String:
@@ -63,12 +76,15 @@ func _start_transport(main: Node, websocket: bool) -> void:
 	var menu := main.get_node("CanvasLayer2/MainMenu")
 	var identity_endpoint: String = _websocket_url if websocket else main._join_host
 	var identity_port: int = 443 if websocket and _try_udp else main._join_port
+	_admitted_peer_id = 0
 	main.get_node("PlayerSessions").configure_client(
 		identity_endpoint,
 		identity_port,
 		_username,
 		_appearance,
-		func() -> String: return menu.password_entry.text
+		func() -> String:
+			_password_required = true
+			return menu.password_entry.text
 	)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS
@@ -84,6 +100,7 @@ func open(main: Node) -> void:
 	if previous != null:
 		previous.close()
 	closing = false
+	_password_required = false
 	var peer: MultiplayerPeer
 	var err: Error
 	if not _using_websocket:
@@ -192,6 +209,7 @@ func on_rejected(message: String, main: Node) -> void:
 
 func _finish_join(main: Node) -> void:
 	abandon()
+	_admitted_peer_id = main.multiplayer.get_unique_id()
 	SavedServers.remember(resolved_address(main))
 	var menu := main.get_node("CanvasLayer2/MainMenu")
 	menu.password_entry.clear()
