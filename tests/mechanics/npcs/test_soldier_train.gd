@@ -260,13 +260,13 @@ func _test_barracks_armour_save() -> int:
 	var wounded := requests.spawn_saved({"name": "wounded", "owner": 1, "pos": at, "hp": 5})
 	var inventory: Inventory = scene.get_node("Inventory")
 	var ok := not requests.buy_armour(anchor)
-	BuildCosts.credit(inventory, Vector2i(33, 40))
+	BuildCosts.credit(inventory, Vector2i(33, 60))
 	ok = not requests.buy_armour(anchor) and ok
 	var upgrades: ProductionUpgrades = scene.get_node("World/ProductionUpgrades")
 	var barracks_id: int = world.structure_placement_at(anchor)["id"]
 	ok = upgrades.host_upgrade(barracks_id, 1) and ok
 	ok = not requests.buy_armour(anchor) and ok
-	BuildCosts.credit(inventory, Vector2i(0, 40))
+	BuildCosts.credit(inventory, Vector2i(0, 20))
 	ok = ok and not requests.buy_armour(anchor + Vector2i(32, 0))
 	ok = ok and requests.buy_armour(anchor)
 	ok = ok and not requests.buy_armour(anchor)
