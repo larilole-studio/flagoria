@@ -91,7 +91,16 @@ func _channel_and_refusals() -> bool:
 	if not await _status_contains("Movement interrupted"):
 		return false
 	await snapshot("warp-interrupted")
-	step("complete an uninterrupted channel")
+	return await _complete_channel()
+
+
+func _complete_channel() -> bool:
+	step("return to the origin and complete an uninterrupted channel")
+	if not await _approach(_origin):
+		return false
+	await tap_cell(_origin)
+	if not await _show_routes() or not await _await_control(WARP_MENU + "/Warp", false):
+		return false
 	await click(WARP_MENU + "/Warp")
 	var arrived := await wait_until(
 		func() -> bool: return WalkCells.cell_at(_map, _player) == _destination + Vector2i.DOWN,
@@ -160,4 +169,9 @@ func _await_control(path: String, disabled: bool) -> bool:
 
 func _status_contains(message: String) -> bool:
 	var status := current_scene.get_node(WARP_MENU + "/TravelStatus") as Label
-	return await wait_until(func() -> bool: return status.visible and message in status.text, 4.0)
+	var reached := await wait_until(
+		func() -> bool: return status.visible and message in status.text, 4.0
+	)
+	if not reached:
+		printerr("Castle Warp expected ", message, " but showed ", status.text)
+	return reached
