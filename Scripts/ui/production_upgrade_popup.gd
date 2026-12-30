@@ -164,7 +164,7 @@ func _process(_delta: float) -> void:
 	_forge.disabled = armour_full or funds.x < BuildingLevels.FORGE_PRICE.x
 	var short := (price - funds).max(Vector2i.ZERO)
 	_upgrade.disabled = full or short != Vector2i.ZERO
-	var castle_owned := kind == "castle" and entry["owner"] == peer_id
+	var castle_owned: bool = kind == "castle" and entry["owner"] == peer_id
 	var choose_perk := castle_owned and CastleProgression.tier_choice_bit(upgrade + 1) != 0
 	_garrison.visible = choose_perk
 	_garrison.disabled = _upgrade.disabled
