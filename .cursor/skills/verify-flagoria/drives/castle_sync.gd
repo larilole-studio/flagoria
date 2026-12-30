@@ -10,7 +10,7 @@ const CLIENT_SHOT_S := 25.0
 
 func run() -> void:
 	step("start")
-	if not await start_game() or not _listen_for_fixture_players(9786):
+	if not await start_game(9786):
 		return
 	var capture: Node = current_scene.get_node("World/TowerCapture")
 	capture.set_physics_process(false)

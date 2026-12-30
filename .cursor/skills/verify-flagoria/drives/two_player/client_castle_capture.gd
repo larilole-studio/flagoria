@@ -15,11 +15,6 @@ var _anchor: Vector2i
 var _id: int
 
 
-func host_from_menu() -> void:
-	await super.host_from_menu()
-	_listen_for_fixture_players(PORT)
-
-
 func run() -> void:
 	var role := OS.get_environment("FLAGORIA_CASTLE_DRIVE_ROLE")
 	var sync := OS.get_environment("FLAGORIA_CASTLE_DRIVE_SYNC")
@@ -34,7 +29,7 @@ func run() -> void:
 	):
 		_fail("host did not move aside")
 		return
-	var started := await start_game() if hosting else await _join_from_menu(PORT)
+	var started := await start_game(PORT) if hosting else await _join_from_menu(PORT)
 	if not started:
 		return
 	_map = current_scene.get_node(WORLD_MAP)

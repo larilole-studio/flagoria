@@ -12,11 +12,6 @@ const BARRACKS_OFFSET := Vector2i(3, 0)
 var _port := 0
 
 
-func host_from_menu() -> void:
-	await super.host_from_menu()
-	_listen_for_fixture_players(_port)
-
-
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() == 3 and args[0] == "--path-client":
@@ -28,7 +23,7 @@ func run() -> void:
 		return
 	_port = socket.get_local_port()
 	socket.close()
-	if not await start_game():
+	if not await start_game(_port):
 		return
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var mobs: MobSpawner = current_scene.get_node("World/Mobs")

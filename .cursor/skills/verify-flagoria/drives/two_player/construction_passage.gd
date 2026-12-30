@@ -13,17 +13,12 @@ var _map: TileMap
 var _port := int(OS.get_environment("FLAGORIA_CONSTRUCTION_PORT"))
 
 
-func host_from_menu() -> void:
-	await super.host_from_menu()
-	_listen_for_fixture_players(_port)
-
-
 func run() -> void:
 	if _port <= 0:
 		_fail("set FLAGORIA_CONSTRUCTION_PORT to an unused UDP port")
 		return
 	var client := OS.get_environment("FLAGORIA_CONSTRUCTION_ROLE") == "client"
-	var ready := await _join_from_menu(_port) if client else await start_game()
+	var ready := await _join_from_menu(_port) if client else await start_game(_port)
 	if not ready:
 		return
 	_map = current_scene.get_node(WORLD_MAP)

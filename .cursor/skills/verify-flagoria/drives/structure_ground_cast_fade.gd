@@ -21,7 +21,7 @@ func run() -> void:
 	if _joining:
 		done(await _join_settlement())
 		return
-	if not await start_game():
+	if not await start_game(-1 if _exchange.is_empty() else PORT):
 		return
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var center := map.local_to_map(map.to_local(hero().global_position))
@@ -33,8 +33,7 @@ func run() -> void:
 	if _exchange.is_empty():
 		done(await _capture_phases(map))
 		return
-	if _listen_for_fixture_players(PORT):
-		done(await _host_settlement(map, center))
+	done(await _host_settlement(map, center))
 
 
 func _settle(map: TileMap, center: Vector2i) -> bool:

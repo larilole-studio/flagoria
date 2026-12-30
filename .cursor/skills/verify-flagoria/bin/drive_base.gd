@@ -73,11 +73,13 @@ func run() -> void:
 ## Loads the main scene, starts a new world, and prints the ready line once the local
 ## hero exists under World. On failure it prints why, calls done(false) and
 ## returns false.
-func start_game() -> bool:
+func start_game(fixture_port := -1) -> bool:
 	if change_scene_to_file(MAIN) != OK:
 		return _fail("cannot load " + MAIN)
 	if not await wait_until(menu_root_visible, START_TIMEOUT_S):
 		return _fail("main menu did not open")
+	if fixture_port >= 0 and not _listen_for_fixture_players(fixture_port):
+		return false
 	await host_from_menu()
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
 		return _fail("no local hero under World after clicking New world")

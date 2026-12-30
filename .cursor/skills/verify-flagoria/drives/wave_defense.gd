@@ -46,7 +46,7 @@ func run() -> void:
 	_port = socket.get_local_port()
 	socket.close()
 	OS.set_environment("FLAGORIA_WAVE_PORT", str(_port))
-	if not await start_game():
+	if not await start_game(_port):
 		return
 	_bind_scene()
 	step("join the first observer before choosing tower sites")
@@ -79,7 +79,6 @@ func host_from_menu() -> void:
 	settings.set_tower_range(48, false)
 	settings.set_mob_rate(0.5, false)
 	await super.host_from_menu()
-	_listen_for_fixture_players(_port)
 
 
 func _bind_scene() -> void:

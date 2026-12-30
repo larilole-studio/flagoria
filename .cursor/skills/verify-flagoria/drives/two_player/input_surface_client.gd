@@ -21,11 +21,6 @@ var _interaction: Interaction
 var _port := int(OS.get_environment("FLAGORIA_INPUT_PORT"))
 
 
-func host_from_menu() -> void:
-	await super.host_from_menu()
-	_listen_for_fixture_players(_port)
-
-
 func run() -> void:
 	var role := OS.get_environment("FLAGORIA_INPUT_ROLE")
 	_sync = OS.get_environment("FLAGORIA_INPUT_SYNC")
@@ -36,7 +31,7 @@ func run() -> void:
 	if not hosting and not await _await_file("ready"):
 		_fail("host did not open the world")
 		return
-	var started := await start_game() if hosting else await _join_from_menu(_port)
+	var started := await start_game(_port) if hosting else await _join_from_menu(_port)
 	if not started:
 		return
 	_map = current_scene.get_node(WORLD_MAP)
