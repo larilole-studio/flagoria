@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const DedicatedWorld := preload("res://Scripts/net/dedicated_server.gd")
+
 const SITE := Vector2i(19, -59)
 const IDLE_SITE := Vector2i(31, -60)
 
@@ -19,7 +21,7 @@ func _test_sawmill_animation_late_join() -> int:
 	set_multiplayer(client, joiner.get_path())
 	var client_peer := ENetMultiplayerPeer.new()
 	var ok: bool = (
-		host.setup_server(_spawn_params(11, 0.003), port) == OK
+		DedicatedWorld.open_world(host, _spawn_params(11, 0.003), port) == OK
 		and await _check_late_join(host, joiner, server, client, client_peer, port)
 	)
 	var joiner_path := joiner.get_path()

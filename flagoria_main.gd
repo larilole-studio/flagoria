@@ -104,22 +104,6 @@ func start_singleplayer(
 	add_player(1)
 
 
-func setup_server(
-	params: MapGenParams,
-	port: int = PORT,
-	saved_world: WorldSave = null,
-	fresh_world := false,
-	websocket := false,
-	password := ""
-) -> Error:
-	var err := listen_server(port, websocket, password)
-	if err != OK:
-		return err
-	prepare_world(params, false, saved_world, fresh_world)
-	spawn_mobs()
-	return OK
-
-
 func listen_server(port: int, websocket := false, password := "") -> Error:
 	var err: Error
 	if websocket:
