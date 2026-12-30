@@ -11,6 +11,7 @@ const WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 @onready var _map: WorldMap = $"../worldMap"
 @onready var _requests: StructureRequests = $"../StructureRequests"
+@onready var _sieges: SiegeWindows = get_node_or_null("../SiegeWindows")
 
 
 func hp(placement_id: int) -> int:
@@ -110,6 +111,14 @@ func host_damage(placement_id: int, amount: int, attacker_side: int) -> bool:
 	var before := _remaining_hp(entry)
 	if before <= 0 or entry["owner"] == attacker_side:
 		return false
+	if _sieges != null:
+		if _sieges.home_protected(entry):
+			return false
+		if attacker_side == StructurePlacer.OWNER_MOBS and not SiegeWindows.is_home(entry):
+			amount = _sieges.perimeter_damage(entry["owner"], entry["anchor"], amount, before)
+			if amount <= 0:
+				return false
+		_sieges.declare_on_attack(entry)
 	var remaining := maxi(0, before - amount)
 	if not multiplayer.get_peers().is_empty():
 		receive_damage.rpc(placement_id, remaining)
@@ -117,7 +126,19 @@ func host_damage(placement_id: int, amount: int, attacker_side: int) -> bool:
 	_apply_damage(placement_id, remaining, entry["owner"])
 	if remaining == 0 and _map.remove_structure(placement_id):
 		_requests.publish_structure_removed(placement_id)
+		if _sieges != null:
+			_sieges.close(entry["anchor"])
 	return true
+
+
+func host_raid_wall_damage(cell: Vector2i) -> bool:
+	if not multiplayer.is_server() or not _map.has_wall(cell):
+		return false
+	var wall := _map.wall_state(cell)
+	var amount := 1
+	if _sieges != null:
+		amount = _sieges.perimeter_damage(wall["owner"], cell, 1, _map.wall_hp(cell))
+	return amount > 0 and _requests.host_damage_wall(cell, amount)
 
 
 @rpc("authority", "call_remote", "reliable")
