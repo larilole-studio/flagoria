@@ -350,7 +350,7 @@ func _bind_progress_slot(peer_id: int) -> void:
 	if not identity.is_empty():
 		# A profile from an older save takes its existing progress into its first named slot.
 		_progress_slots[peer_id] = OwnedState.progress_slot(
-			_offline, _seat_profiles, _progress_slots.values(), identity, name_for(peer_id).to_lower()
+			_offline, _seat_profiles, _progress_slots, identity, name_for(peer_id)
 		)
 
 

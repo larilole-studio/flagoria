@@ -45,12 +45,16 @@ static func restore_reservations(
 
 
 static func progress_slot(
-	offline: Dictionary, seat_profiles: Dictionary, active_slots: Array,
-	identity: String, username: String
+	offline: Dictionary,
+	seat_profiles: Dictionary,
+	active_slots: Dictionary,
+	identity: String,
+	display_name: String
 ) -> String:
+	var username := display_name.to_lower()
 	var record: Variant = offline.get(username)
 	var claimed: bool = record is Dictionary and record.get("identity", "") != identity
-	if username.is_empty() or claimed or username in active_slots:
+	if username.is_empty() or claimed or username in active_slots.values():
 		return identity
 	var legacy: Variant = offline.get(identity)
 	if record == null and legacy is Dictionary:
