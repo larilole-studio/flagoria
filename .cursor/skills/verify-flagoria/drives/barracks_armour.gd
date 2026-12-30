@@ -24,7 +24,7 @@ func _upgrade_army(map: WorldMap, requests: SoldierRequests, post: Vector2i) -> 
 	var popup := current_scene.get_node(PANEL) as WorldTooltip
 	var armour := popup.get_node("Rows/ArmourButton") as Button
 	if not await wait_until(
-		func() -> bool: return armour.is_visible_in_tree() and not armour.disabled, 3.0
+		func() -> bool: return armour.is_visible_in_tree() and armour.disabled, 3.0
 	):
 		return false
 	var zoom := InputEventKey.new()
@@ -34,6 +34,15 @@ func _upgrade_army(map: WorldMap, requests: SoldierRequests, post: Vector2i) -> 
 	for notch in 7:
 		Input.parse_input_event(zoom)
 		await process_frame
+	await snapshot("armour-requires-barracks-level-two")
+	var anchor: Vector2i = requests.training_offer()["anchor"]
+	step("upgrade the barracks to level two")
+	await tap_cell(anchor)
+	var upgrade: Button = current_scene.get_node("CanvasLayer1/ProductionLevel/Rows/Upgrade")
+	if not await _click_action(upgrade):
+		return false
+	if not await wait_until(func() -> bool: return not armour.disabled, 3.0):
+		return false
 	step("train a recruit while the armour offer is available")
 	await click(TRAIN)
 	if not await _wait_for_recruit(requests):
@@ -49,7 +58,6 @@ func _upgrade_army(map: WorldMap, requests: SoldierRequests, post: Vector2i) -> 
 	):
 		return false
 	var squad := requests.soldiers()[0] as Soldier
-	var anchor: Vector2i = requests.training_offer()["anchor"]
 	if not await _send_squad(map, squad, post):
 		return false
 	if not popup.visible:
@@ -72,7 +80,7 @@ func _buy_and_train(
 	if not await wait_until(func() -> bool: return armour.disabled, 2.0):
 		printerr("armour drive: purchase did not complete, offer=", requests.training_offer())
 		return false
-	if not squad.armoured or BuildCosts.balance(inventory) != before - Vector2i(0, 20):
+	if not squad.armoured or BuildCosts.balance(inventory) != before - Vector2i(0, 60):
 		printerr(
 			"armour drive: squad or payment unchanged ",
 			squad.armoured,

@@ -260,11 +260,17 @@ func _test_barracks_armour_save() -> int:
 	var wounded := requests.spawn_saved({"name": "wounded", "owner": 1, "pos": at, "hp": 5})
 	var inventory: Inventory = scene.get_node("Inventory")
 	var ok := not requests.buy_armour(anchor)
-	BuildCosts.credit(inventory, Vector2i(8, 24))
+	BuildCosts.credit(inventory, Vector2i(33, 40))
+	ok = not requests.buy_armour(anchor) and ok
+	var upgrades: ProductionUpgrades = scene.get_node("World/ProductionUpgrades")
+	var barracks_id: int = world.structure_placement_at(anchor)["id"]
+	ok = upgrades.host_upgrade(barracks_id, 1) and ok
+	ok = not requests.buy_armour(anchor) and ok
+	BuildCosts.credit(inventory, Vector2i(0, 40))
 	ok = ok and not requests.buy_armour(anchor + Vector2i(32, 0))
 	ok = ok and requests.buy_armour(anchor)
 	ok = ok and not requests.buy_armour(anchor)
-	ok = ok and BuildCosts.balance(inventory) == Vector2i(8, 4)
+	ok = ok and BuildCosts.balance(inventory) == Vector2i(8, 0)
 	ok = ok and wounded.armoured and wounded.hp == 9 and not foreign.armoured and foreign.hp == 6
 
 	var save := WorldSave.new()
@@ -285,6 +291,7 @@ func _test_barracks_armour_save() -> int:
 	var legacy := requests.get_node_or_null("legacy") as Soldier
 	ok = ok and restored != null and restored.armoured and restored.hp == 9
 	ok = ok and legacy != null and not legacy.armoured and legacy.hp == 5
+	BuildCosts.credit(inventory, Vector2i(0, 4))
 	ok = ok and not requests.buy_armour(anchor) and requests.host_train(1, anchor)
 	requests.advance(4.0)
 	var recruit := requests.get_node_or_null("soldier_1_0") as Soldier
