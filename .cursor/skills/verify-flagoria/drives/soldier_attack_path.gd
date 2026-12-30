@@ -14,7 +14,7 @@ var _port := 0
 
 func host_from_menu() -> void:
 	await super.host_from_menu()
-	listen_for_fixture_players(_port)
+	_listen_for_fixture_players(_port)
 
 
 func run() -> void:

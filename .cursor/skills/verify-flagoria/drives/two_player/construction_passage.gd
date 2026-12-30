@@ -15,7 +15,7 @@ var _port := int(OS.get_environment("FLAGORIA_CONSTRUCTION_PORT"))
 
 func host_from_menu() -> void:
 	await super.host_from_menu()
-	listen_for_fixture_players(_port)
+	_listen_for_fixture_players(_port)
 
 
 func run() -> void:

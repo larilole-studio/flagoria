@@ -79,7 +79,7 @@ func host_from_menu() -> void:
 	settings.set_tower_range(48, false)
 	settings.set_mob_rate(0.5, false)
 	await super.host_from_menu()
-	listen_for_fixture_players(_port)
+	_listen_for_fixture_players(_port)
 
 
 func _bind_scene() -> void:

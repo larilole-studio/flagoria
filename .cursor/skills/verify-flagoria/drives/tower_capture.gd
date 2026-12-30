@@ -22,7 +22,7 @@ func host_from_menu() -> void:
 
 func run() -> void:
 	step("start")
-	if not await start_game() or not listen_for_fixture_players(9786):
+	if not await start_game() or not _listen_for_fixture_players(9786):
 		return
 	for node in current_scene.get_node("World/Mobs").get_children():
 		if node is Mob:

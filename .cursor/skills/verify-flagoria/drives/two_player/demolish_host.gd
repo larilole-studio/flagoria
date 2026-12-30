@@ -5,7 +5,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 func host_from_menu() -> void:
 	await super.host_from_menu()
-	listen_for_fixture_players(int(OS.get_environment("FLAGORIA_DEMOLISH_PORT")))
+	_listen_for_fixture_players(int(OS.get_environment("FLAGORIA_DEMOLISH_PORT")))
 
 
 func run() -> void:

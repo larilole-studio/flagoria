@@ -33,7 +33,7 @@ func run() -> void:
 	if _exchange.is_empty():
 		done(await _capture_phases(map))
 		return
-	if listen_for_fixture_players(PORT):
+	if _listen_for_fixture_players(PORT):
 		done(await _host_settlement(map, center))
 
 

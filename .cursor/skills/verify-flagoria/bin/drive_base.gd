@@ -137,7 +137,7 @@ func host_from_menu() -> void:
 
 
 ## Only for drives that explicitly provision additional peers.
-func listen_for_fixture_players(port: int) -> bool:
+func _listen_for_fixture_players(port: int) -> bool:
 	var error: Error = current_scene.listen_server(port)
 	if error != OK:
 		return _fail("could not listen for fixture players on port %d: %s" % [port, error])

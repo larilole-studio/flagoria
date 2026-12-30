@@ -16,7 +16,7 @@ func host_from_menu() -> void:
 	params.set_island_size(MapGenParams.MEDIUM)
 	await super.host_from_menu()
 	if _role == "observer":
-		listen_for_fixture_players(_port)
+		_listen_for_fixture_players(_port)
 
 
 func run() -> void:
