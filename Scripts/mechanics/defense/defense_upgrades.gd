@@ -213,7 +213,7 @@ func _purchase(id: int, peer_id: int, requested: int) -> String:
 
 @rpc("any_peer", "reliable", "call_remote")
 func _request_upgrade(id: int, requested: int) -> void:
-	if not ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.BUILD):
+	if not ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.UPGRADE):
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	var reason := _purchase(id, peer_id, requested)

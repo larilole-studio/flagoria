@@ -110,13 +110,13 @@ func host_forge(id: int, peer_id: int) -> bool:
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_forge(id: int) -> void:
-	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.BUILD):
+	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.UPGRADE):
 		host_forge(id, multiplayer.get_remote_sender_id())
 
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_upgrade(id: int, garrison := false) -> void:
-	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.BUILD):
+	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.UPGRADE):
 		host_upgrade(id, multiplayer.get_remote_sender_id(), garrison)
 
 

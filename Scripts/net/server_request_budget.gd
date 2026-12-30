@@ -1,11 +1,12 @@
 class_name ServerRequestBudget
 extends RefCounted
 
-enum Action { BUILD, GATE, ORDER, TRADE, BOMB, REPLY }
+enum Action { BUILD, UPGRADE, GATE, ORDER, TRADE, BOMB, REPLY }
 
 const META_KEY := &"server_request_budget"
 const LIMITS := {
 	Action.BUILD: [8, 250_000],
+	Action.UPGRADE: [16, 250_000],
 	Action.GATE: [4, 500_000],
 	Action.ORDER: [8, 250_000],
 	Action.TRADE: [4, 500_000],
