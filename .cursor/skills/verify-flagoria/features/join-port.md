@@ -1,6 +1,7 @@
 # Join an address with an optional port
 
 Drive: drives/join_port.gd
+Source: flagoria_main.gd
 Source: Scripts/net/join_address.gd
 Source: Scripts/net/join_dial.gd
 Source: Scripts/shell/menu_join_flow.gd

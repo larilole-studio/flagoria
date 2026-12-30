@@ -41,3 +41,8 @@ func allow(peer: int) -> bool:
 	_tokens[peer] = tokens - 1.0 if ok else tokens
 	_last[peer] = now
 	return ok
+
+
+func forget(peer: int) -> void:
+	_tokens.erase(peer)
+	_last.erase(peer)

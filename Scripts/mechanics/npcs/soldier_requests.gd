@@ -91,7 +91,7 @@ func host_train(peer_id: int, anchor: Vector2i, quantity := 1) -> bool:
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_train(anchor: Vector2i, quantity := 1) -> void:
-	if not multiplayer.is_server():
+	if not ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.ORDER):
 		return
 	host_train(multiplayer.get_remote_sender_id(), anchor, quantity)
 
@@ -104,7 +104,7 @@ func buy_armour(anchor: Vector2i) -> bool:
 
 @rpc("any_peer", "reliable", "call_remote")
 func _request_armour(anchor: Vector2i) -> void:
-	if multiplayer.is_server():
+	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.ORDER):
 		_host_buy_armour(multiplayer.get_remote_sender_id(), anchor)
 
 
@@ -173,7 +173,9 @@ func host_set_order(peer_id: int, next := "") -> bool:
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_order(next := "") -> void:
-	if not multiplayer.is_server():
+	if not ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.ORDER):
+		return
+	if next not in ["", "hold", "follow", "regroup"]:
 		return
 	var sender := multiplayer.get_remote_sender_id()
 	host_set_order(sender, next)
@@ -247,13 +249,8 @@ func request_move(
 	send_count := 0,
 	expected_count := 0
 ) -> void:
-	if not multiplayer.is_server():
-		return
-	var sender := multiplayer.get_remote_sender_id()
-	var recipient := host_order(sender, names, target, next, send_count, expected_count)
-	if sequence > 0:
-		var formation_name := str(recipient.name) if recipient != null and send_count > 0 else ""
-		receive_map_order_result.rpc_id(sender, sequence, recipient != null, formation_name)
+	if multiplayer.is_server():
+		_formations.request_move(self, names, target, next, sequence, send_count, expected_count)
 
 
 @rpc("authority", "reliable", "call_remote")

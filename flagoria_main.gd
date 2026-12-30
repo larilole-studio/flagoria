@@ -11,6 +11,7 @@ const JOIN_CUTS_PER_MESSAGE := 500
 var session_peer = ENetMultiplayerPeer.new()
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
 var _dedicated_server := DedicatedServer.new()
+var _snapshots := ServerSnapshots.new()
 @onready var address_entry: LineEdit = %AddressEntry
 var world_params: MapGenParams
 ## The world save this match writes.
@@ -93,6 +94,7 @@ func start_dedicated_server(
 func _process(delta: float) -> void:
 	_join_dial.service(self)
 	_dedicated_server.service(self, delta)
+	_snapshots.service(multiplayer, _complete_join)
 
 
 func start_singleplayer(params: MapGenParams, profile, fresh_world := false) -> void:
@@ -113,10 +115,7 @@ func listen_server(port: int, websocket := false, password := "", reserve_second
 	session_peer = listener["peer"]
 	$PlayerSessions.configure_host(password, reserve_seconds)
 	multiplayer.multiplayer_peer = session_peer
-	# Send tuning on the reliable channel before the joining player's spawn.
-	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
-	multiplayer.peer_connected.connect(add_player)
-	multiplayer.peer_connected.connect(_sync_map_params_to_peer)
+	multiplayer.peer_connected.connect(_queue_join)
 	multiplayer.peer_disconnected.connect(remove_player)
 	return OK
 
@@ -141,7 +140,6 @@ func prepare_world(
 	)
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
-
 
 func spawn_mobs() -> int:
 	## Server only: place mobs and the trader near the starting area.
@@ -221,16 +219,6 @@ func _place_own_player() -> void:
 	_apply_player_spots({})
 
 
-func _player_spots() -> Dictionary:
-	## Each player name -> position on this peer (the server's copies when
-	## the host calls it).
-	var spots := {}
-	for child in get_node("World").get_children():
-		if child is CharacterBody2D:
-			spots[str(child.name)] = child.position
-	return spots
-
-
 func _apply_player_spots(spots: Dictionary) -> void:
 	## Put each listed player on the given spot. Spots for players not yet
 	## in the tree wait in _pending_spots until _on_world_child_entered.
@@ -257,6 +245,17 @@ func _on_world_child_entered(node: Node) -> void:
 		_place_own_player.call_deferred()
 
 
+func _queue_join(peer_id: int) -> void:
+	_snapshots.enqueue(peer_id, multiplayer)
+
+
+func _complete_join(peer_id: int) -> void:
+	$TuningSync.sync_to_peer(peer_id)
+	add_player(peer_id)
+	if has_node("World/" + str(peer_id)):
+		_sync_map_params_to_peer(peer_id)
+
+
 func _sync_map_params_to_peer(peer_id: int) -> void:
 	if world_params == null:
 		return
@@ -274,7 +273,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 		parts[0],
 		world.structures_for_sync(true),
 		world.bridges_for_sync(),
-		_player_spots(),
+		ServerSnapshots.player_spots($World),
 		world.resolve_player_spawn()
 	)
 	$PlayerSessions.sync_to_peer(peer_id)
@@ -368,6 +367,7 @@ func add_player(peer_id):
 		return
 	var player = Player.instantiate()
 	player.name = str(peer_id)
+	player.validate_remote_movement = int(peer_id) != 1
 	var pose: Vector2 = $PlayerSessions.initial_position(
 		int(peer_id), _land_spawn_position(player), _saved_player if _saved_player_ready else {}
 	)
@@ -488,6 +488,7 @@ func quit_game() -> void:
 
 
 func remove_player(peer_id):
+	_snapshots.forget(peer_id)
 	var player := get_node_or_null("/root/Flagoria/World/" + str(peer_id)) as Node2D
 	$PlayerSessions.remember_disconnect(peer_id, player)
 	if player:

@@ -82,6 +82,8 @@ func _complete_foundation(foundation: Dictionary, peer_id: int) -> String:
 
 @rpc("any_peer", "reliable", "call_remote")
 func _request_finish_foundation(anchor: Vector2i) -> void:
+	if not ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.BUILD):
+		return
 	var peer := multiplayer.get_remote_sender_id()
 	var refusal := _host_finish_foundation(anchor, peer)
 	if not refusal.is_empty() and multiplayer.is_server():
