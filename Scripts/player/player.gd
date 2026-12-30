@@ -17,7 +17,11 @@ const ACCEL = 120
 const FRICTION = 95
 
 var input = Vector2.ZERO
+var owner_warps := 0
 var _last_land_position := Vector2.INF
+var _warp_hold := Vector2.INF
+var _warp_hold_until := 0
+var _warp_version := 0
 
 @onready var camera = $Camera2D
 @onready var joystick = get_node_or_null(^"/root/Flagoria/CanvasLayer1/player_joystick")  # none when the hero runs outside the game scene, as in tests
@@ -301,6 +305,17 @@ func _on_respawned(at: Vector2):
 	body_shape.set_deferred("disabled", true)
 
 
+func apply_castle_warp(at: Vector2, version: int) -> void:
+	if is_multiplayer_authority():
+		owner_warps = version
+	else:
+		_warp_version = version
+		_warp_hold = at
+		_warp_hold_until = Time.get_ticks_msec() + RESPAWN_HOLD_MS
+	_last_land_position = at
+	_apply_land_position(at)
+
+
 func _on_synchronized():
 	# The owner keeps sending its pre-respawn position until the respawn
 	# reaches it; keep the copy at the spawn until an update the owner sent
@@ -310,6 +325,11 @@ func _on_synchronized():
 			_respawn_hold = Vector2.INF
 		else:
 			position = _respawn_hold
+	if _warp_hold != Vector2.INF:
+		if owner_warps >= _warp_version or Time.get_ticks_msec() > _warp_hold_until:
+			_warp_hold = Vector2.INF
+		else:
+			position = _warp_hold
 	var map := get_node_or_null("../worldMap") as TileMap
 	if map == null:
 		return

@@ -104,18 +104,12 @@ func start_singleplayer(
 	add_player(1)
 
 
-func listen_server(port: int, websocket := false, password := "") -> Error:
-	var err: Error
-	if websocket:
-		var bind_address := OS.get_environment("FLAGORIA_WEBSOCKET_BIND")
-		session_peer = WebSocketMultiplayerPeer.new()
-		err = session_peer.create_server(port, bind_address if not bind_address.is_empty() else "*")
-	else:
-		session_peer = ENetMultiplayerPeer.new()
-		err = session_peer.create_server(port)
-	if err != OK:
-		return err
-	$PlayerSessions.configure_host(password)
+func listen_server(port: int, websocket := false, password := "", reserve_seconds := -1) -> Error:
+	var listener := DedicatedServer.listen(port, websocket, reserve_seconds >= 0)
+	if listener["error"] != OK:
+		return listener["error"]
+	session_peer = listener["peer"]
+	$PlayerSessions.configure_host(password, reserve_seconds)
 	multiplayer.multiplayer_peer = session_peer
 	# Send tuning on the reliable channel before the joining player's spawn.
 	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
@@ -133,8 +127,8 @@ func prepare_world(
 	world_params.ensure_seeds()
 	get_node("/root/MapGen").params = world_params.duplicate_params()
 	_apply_params_to_world(world_params)
-	_restore_loaded_world(saved_world)
 	$PlayerSessions.has_local_host = with_castle
+	_restore_loaded_world(saved_world)
 	WorldOpening.prepare(
 		$World/worldMap,
 		world_params,

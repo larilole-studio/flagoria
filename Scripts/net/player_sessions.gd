@@ -6,12 +6,7 @@ signal join_password_rejected
 
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
-const JoinAuthentication = preload("res://Scripts/net/join_authentication.gd")
-const SIGNATURE_BYTES := 256
-const MAX_PROOF_BYTES := 1024
-const MAX_NAME_LENGTH := 24
-const KEY_DIR := "user://multiplayer-identities"
-const KEY_LOCK_SECONDS := 30
+const SessionAuth = preload("res://Scripts/net/session_auth.gd")
 const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
@@ -20,9 +15,7 @@ var kingdom_owner := func(peer_id: int) -> int: return _owners.get(peer_id, peer
 var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
-var _crypto := Crypto.new()
-var _join_auth := JoinAuthentication.new(_crypto)
-var _challenges: Dictionary[int, PackedByteArray] = {}
+var _auth := SessionAuth.new()
 var _identities: Dictionary[int, String] = {}
 var _offline := {}
 var _progress_slots: Dictionary[int, String] = {}
@@ -35,6 +28,9 @@ var _owners: Dictionary[int, int] = {}
 var _peer_charts: Dictionary[int, ExploredMap] = {}
 var _joining_chart := {}
 var _next_owner := OwnedState.FIRST_DORMANT_OWNER
+var _reserve_seconds := -1
+var _seat_profiles: Dictionary[int, String] = {}
+var _claimed_seats: Dictionary[int, int] = {}
 @onready var _inventory: Inventory = $"../Inventory"
 @onready var _world: Node = $"../World"
 @onready var _chart: MapChart = $"../CanvasLayer1/MapChart"
@@ -44,6 +40,7 @@ var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 func _ready() -> void:
 	var recorded: Signal = _world.get_node("BuildingHealth").building_damage_recorded
 	recorded.connect(AwaySummary.record_offline_damage.bind(_offline))
+	set_process(false)
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
 
@@ -52,136 +49,57 @@ func restore_local_chart(chunks: Dictionary) -> void:
 	_chart.restore_chart(chunks)
 
 
-func configure_host(password := "") -> void:
-	_join_auth.configure_host(password)
-	var api := multiplayer as SceneMultiplayer
-	api.auth_callback = _accept_proof
-	api.peer_authenticating.connect(_send_challenge)
-	api.peer_authentication_failed.connect(_forget_peer)
+func configure_host(password := "", reserve_seconds := -1) -> void:
+	_reserve_seconds = reserve_seconds
+	_auth.configure_host(
+		multiplayer as SceneMultiplayer, _admit_peer, _forget_peer, password, reserve_seconds >= 0
+	)
+	set_process(_reserve_seconds >= 0)
 
 
 func configure_client(
 	host: String, port: int, username := "", appearance := {}, read_password := Callable()
 ) -> void:
-	var api := multiplayer as SceneMultiplayer
-	var key := _load_key(host if "://" in host else host.to_lower(), port)
-	_join_auth.configure_client(key, clean_name(username), appearance, read_password)
-	api.auth_callback = _respond_to_challenge
+	_auth.configure_client(
+		multiplayer as SceneMultiplayer,
+		host,
+		port,
+		username,
+		appearance,
+		key_path_override,
+		read_password,
+		join_password_rejected
+	)
 
 
 func _exit_tree() -> void:
-	var api := multiplayer as SceneMultiplayer
-	if api != null and api.auth_callback in [_accept_proof, _respond_to_challenge]:
-		api.auth_callback = Callable()
+	_auth.detach()
 
 
-func _load_key(host: String, port: int) -> CryptoKey:
-	var endpoint := "[%s]:%d" % [host, port]
-	var path := KEY_DIR.path_join(endpoint.sha256_text() + ".key")
-	if not key_path_override.is_empty():
-		path = key_path_override
-	var key := CryptoKey.new()
-	if FileAccess.file_exists(path):
-		return key if key.load(path) == OK else null
-	if DirAccess.make_dir_recursive_absolute(path.get_base_dir()) != OK:
-		return null
-	var lock := path + ".lock"
-	var modified := FileAccess.get_modified_time(lock)
-	if modified > 0 and Time.get_unix_time_from_system() - modified > KEY_LOCK_SECONDS:
-		DirAccess.remove_absolute(lock)
-	if DirAccess.make_dir_absolute(lock) != OK:
-		return key if FileAccess.file_exists(path) and key.load(path) == OK else null
-	key = _create_key(path)
-	DirAccess.remove_absolute(lock)
-	return key
+func _process(_delta: float) -> void:
+	_auth.service()
+	_expire_seats()
 
 
-func _create_key(path: String) -> CryptoKey:
-	var key := CryptoKey.new()
-	if FileAccess.file_exists(path):
-		return key if key.load(path) == OK else null
-	key = _crypto.generate_rsa(2048)
-	if key == null:
-		return null
-	var temporary := "%s.%d.tmp" % [path, OS.get_process_id()]
-	if key.save(temporary) == OK and DirAccess.rename_absolute(temporary, path) == OK:
-		return key
-	DirAccess.remove_absolute(temporary)
-	return null
-
-
-func _send_challenge(peer_id: int) -> void:
-	var api := multiplayer as SceneMultiplayer
-	var challenge := _join_auth.new_challenge()
-	_challenges[peer_id] = challenge
-	api.send_auth(peer_id, challenge)
-
-
-func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
-	if peer_id == 1 and challenge == PackedByteArray([JoinAuthentication.PASSWORD_REJECTED]):
-		join_password_rejected.emit()
-		return
-	_join_auth.respond(multiplayer as SceneMultiplayer, peer_id, challenge)
-
-
-func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
-	var api := multiplayer as SceneMultiplayer
-	var challenge: PackedByteArray = _challenges.get(peer_id, PackedByteArray())
-	_challenges.erase(peer_id)
-	if challenge.is_empty():
-		api.disconnect_peer(peer_id)
-		return
-	var identity_proof: Variant = _join_auth.check_password(api, peer_id, challenge, proof)
-	if identity_proof == null:
-		return
-	var message := JoinAppearance.unwrap(identity_proof)
-	if message.is_empty():
-		api.disconnect_peer(peer_id)
-		return
-	proof = message["proof"]
-	var username := ""
-	if proof.size() > 1 and proof[0] == JoinAuthentication.NAMED_PROOF:
-		var name_end := 2 + proof[1]
-		if name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
-			api.disconnect_peer(peer_id)
-			return
-		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
-		proof = proof.slice(name_end)
-	if proof != PackedByteArray([0]) and not _identify(peer_id, proof, challenge, username):
-		api.disconnect_peer(peer_id)
-		return
+func _admit_peer(peer_id: int, username: String, identity: String, choice: Dictionary) -> bool:
+	var dedicated_home := _reserve_seconds >= 0 and not island_homes.is_empty()
+	if dedicated_home:
+		_expire_seats()
+	# A second copy of an active profile joins as a fresh guest.
+	if not identity.is_empty() and identity not in _identities.values():
+		_identities[peer_id] = identity
 	if not username.is_empty():
 		_names[peer_id] = username
-	_pending_appearances[peer_id] = message["choice"]
-	api.complete_auth(peer_id)
-
-
-func _identify(
-	peer_id: int, proof: PackedByteArray, challenge: PackedByteArray, username: String
-) -> bool:
-	if proof.size() <= SIGNATURE_BYTES or proof.size() > MAX_PROOF_BYTES:
-		return false
-	var signature_at := proof.size() - SIGNATURE_BYTES
-	var key := CryptoKey.new()
-	if key.load_from_string(proof.slice(0, signature_at).get_string_from_utf8(), true) != OK:
-		return false
-	var signature := proof.slice(signature_at)
-	var digest := JoinAuthentication.identity_digest(challenge, username)
-	if not _crypto.verify(HashingContext.HASH_SHA256, digest, signature, key):
-		return false
-	var identity := key.save_to_string(true).sha256_text()
-	# A second copy of an active profile joins as a fresh guest.
-	if identity not in _identities.values():
-		_identities[peer_id] = identity
+	if dedicated_home:
+		_bind_progress_slot(peer_id)
+		if not _claim_seat(peer_id):
+			return false
+	_pending_appearances[peer_id] = choice
 	return true
 
 
-static func clean_name(value: String) -> String:
-	return value.strip_escapes().strip_edges().left(MAX_NAME_LENGTH)
-
-
 func set_host_name(value: String) -> void:
-	var host_name := clean_name(value)
+	var host_name := SessionAuth.clean_name(value)
 	if host_name.is_empty():
 		_names.erase(1)
 	else:
@@ -273,6 +191,8 @@ func load_progress(save: WorldSave) -> void:
 		_admin_profiles.assign(save.admin_profiles)
 	_appearances.clear()
 	_owners.clear()
+	_claimed_seats.clear()
+	_seat_profiles.clear()
 	_peer_charts.clear()
 	_joining_chart.clear()
 	_progress_slots.clear()
@@ -282,6 +202,12 @@ func load_progress(save: WorldSave) -> void:
 		return
 	island_homes.assign(save.island_homes)
 	_next_owner = OwnedState.migrate_saved_owners(save)
+	if _reserve_seconds >= 0:
+		_seat_profiles.assign(
+			OwnedState.restore_reservations(
+				_offline, int(has_local_host), island_homes.size(), _seat_deadline()
+			)
+		)
 	_appearances.assign(save.owner_appearances)
 	var found: Variant = save.player.get("discovered")
 	_discovery.restore_found(found if found is Dictionary else {})
@@ -289,10 +215,15 @@ func load_progress(save: WorldSave) -> void:
 
 func place_starting_castle(peer_id: int) -> Variant:
 	if peer_id > 1:
-		_bind_progress_slot(peer_id)
+		var dedicated_home := _reserve_seconds >= 0 and not island_homes.is_empty()
+		if not dedicated_home:
+			_bind_progress_slot(peer_id)
 		var previous := int(progress_for(peer_id).get("owner", 0))
 		var owner := previous
-		if owner < OwnedState.FIRST_DORMANT_OWNER:
+		if dedicated_home:
+			owner = _claimed_seats.get(peer_id, 0)
+			_claimed_seats.erase(peer_id)
+		elif owner < OwnedState.FIRST_DORMANT_OWNER:
 			owner = (
 				OwnedState.available_home_owner(
 					_owners, _offline, int(has_local_host), island_homes.size()
@@ -305,6 +236,10 @@ func place_starting_castle(peer_id: int) -> Variant:
 			_forget_peer(peer_id)
 			return null
 		_owners[peer_id] = owner
+		if dedicated_home:
+			_seat_profiles.erase(owner)
+			if previous >= OwnedState.FIRST_DORMANT_OWNER and not _is_home_owner(previous):
+				_rebind_owner(previous, peer_id)
 		if previous == owner or not island_homes.is_empty():
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
@@ -312,6 +247,67 @@ func place_starting_castle(peer_id: int) -> Variant:
 	if island_homes.is_empty():
 		return StartCastle.place_for_peer(_world.get_node("worldMap"), peer_id)
 	return null
+
+
+func _is_home_owner(owner: int) -> bool:
+	var index := owner - OwnedState.FIRST_DORMANT_OWNER
+	return index >= int(has_local_host) and index < island_homes.size()
+
+
+func _claim_seat(peer_id: int) -> bool:
+	var previous := int(progress_for(peer_id).get("owner", 0))
+	var taken := _owners.values() + _claimed_seats.values()
+	if (
+		_seat_profiles.has(previous)
+		and _seat_profiles[previous] == _progress_slots.get(peer_id)
+		and previous not in taken
+	):
+		_claimed_seats[peer_id] = previous
+		return true
+	for index in range(int(has_local_host), island_homes.size()):
+		var owner := OwnedState.FIRST_DORMANT_OWNER + index
+		if not _seat_profiles.has(owner) and owner not in taken:
+			_claimed_seats[peer_id] = owner
+			return true
+	return false
+
+
+func _seat_deadline() -> float:
+	return Time.get_unix_time_from_system() + _reserve_seconds
+
+
+func _expire_seats() -> void:
+	if _seat_profiles.is_empty():
+		return
+	var now := Time.get_unix_time_from_system()
+	var claimed := _claimed_seats.values()
+	var released := false
+	for owner: int in _seat_profiles.keys():
+		if owner in claimed:
+			continue
+		var record: Dictionary = _offline[_seat_profiles[owner]]
+		if now >= float(record["seat_until"]):
+			record["owner"] = _release_seat(owner, owner)
+			record.erase("seat_until")
+			_seat_profiles.erase(owner)
+			released = true
+	if released:
+		publish_roster(true)
+
+
+func _release_seat(owner: int, from: int) -> int:
+	var archive := _reserve_owner()
+	var anchor := island_homes[owner - OwnedState.FIRST_DORMANT_OWNER]
+	_rebind_owner(from, archive)
+	_release_home(anchor, archive, owner)
+	if not multiplayer.get_peers().is_empty():
+		_release_home.rpc(anchor, archive, owner)
+	return archive
+
+
+@rpc("authority", "reliable", "call_remote")
+func _release_home(anchor: Vector2i, archive: int, owner: int) -> void:
+	StartCastle.release_planned(_world.get_node("worldMap"), anchor, archive, owner)
 
 
 func home_spawn(peer_id: int) -> Variant:
@@ -326,8 +322,8 @@ func home_spawn(peer_id: int) -> Variant:
 
 
 func _reserve_owner() -> int:
-	var owner := _next_owner
-	_next_owner += 1
+	var owner := maxi(_next_owner, OwnedState.FIRST_DORMANT_OWNER + island_homes.size())
+	_next_owner = owner + 1
 	return owner
 
 
@@ -351,21 +347,11 @@ func _receive_ownership(from: int, to: int) -> void:
 
 func _bind_progress_slot(peer_id: int) -> void:
 	var identity := identity_for(peer_id)
-	if identity.is_empty():
-		return
-	var username := name_for(peer_id).to_lower()
-	var record: Variant = _offline.get(username)
-	var claimed: bool = record is Dictionary and record.get("identity", "") != identity
-	if username.is_empty() or claimed or username in _progress_slots.values():
-		_progress_slots[peer_id] = identity
-		return
-	_progress_slots[peer_id] = username
-	# A profile from an older save takes its existing progress into its first named slot.
-	var legacy: Variant = _offline.get(identity)
-	if record == null and legacy is Dictionary:
-		legacy["identity"] = identity
-		_offline[username] = legacy
-		_offline.erase(identity)
+	if not identity.is_empty():
+		# A profile from an older save takes its existing progress into its first named slot.
+		_progress_slots[peer_id] = OwnedState.progress_slot(
+			_offline, _seat_profiles, _progress_slots, identity, name_for(peer_id)
+		)
 
 
 func progress_for(peer_id: int) -> Dictionary:
@@ -435,7 +421,7 @@ func _send_chart(peer_id: int, charted: Dictionary) -> void:
 func _receive_chart(part: Dictionary, complete: bool) -> void:
 	_joining_chart.merge(PlayerSave.decode_chart(part))
 	if complete:
-		_chart.restore_chart(_joining_chart, true)
+		_chart.restore_rejoin_chart(_joining_chart)
 		_joining_chart.clear()
 
 
@@ -485,9 +471,22 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 	var slot := str(_progress_slots.get(peer_id, ""))
 	var had_appearance := _appearances.has(peer_id)
 	if _owners.has(peer_id):
+		var owner := _owners[peer_id]
 		if body != null and not slot.is_empty():
 			_offline[slot] = _capture_peer(peer_id, body)
-		_rebind_owner(peer_id, _owners[peer_id])
+		var record := progress_for(peer_id)
+		var dedicated_home := _reserve_seconds >= 0 and _is_home_owner(owner)
+		if dedicated_home and (_reserve_seconds == 0 or record.is_empty()):
+			var archive := _release_seat(owner, peer_id)
+			if not record.is_empty():
+				record["owner"] = archive
+				record.erase("seat_until")
+		else:
+			_rebind_owner(peer_id, owner)
+			if dedicated_home:
+				record["owner"] = owner
+				record["seat_until"] = _seat_deadline()
+				_seat_profiles[owner] = slot
 	_inventory.forget_peer_balance(peer_id)
 	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
 	_forget_peer(peer_id)
@@ -496,8 +495,8 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 
 
 func _forget_peer(peer_id: int) -> void:
-	_challenges.erase(peer_id)
 	_pending_appearances.erase(peer_id)
+	_claimed_seats.erase(peer_id)
 	_names.erase(peer_id)
 	_progress_slots.erase(peer_id)
 	_identities.erase(peer_id)
@@ -515,5 +514,7 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 		"owner": _owners[peer_id],
 		"away": {"holdings": AwaySummary.holdings_of(_world, peer_id)}
 	}
+	if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
+		record["seat_until"] = _seat_deadline()
 	record.merge(PlayerSave.capture_position_and_gear(body))
 	return record.merged(PlayerSave.capture_points(get_parent(), peer_id))

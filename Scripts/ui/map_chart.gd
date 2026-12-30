@@ -11,6 +11,7 @@ const HERO := {
 	"Down": preload("res://art/ui/map/ui_map_marker_hero_down.png"),
 	"Left": preload("res://art/ui/map/ui_map_marker_hero_left.png"),
 }
+const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
 const CELL_PX := 2
 const CHECK_FRAMES := 15  ## physics frames between reveals
 const WORLD_PATH := "/root/Flagoria/World"
@@ -157,6 +158,11 @@ func restore_chart(chunks: Dictionary, merge := false) -> void:
 		_images[chunk] = img
 		_textures[chunk] = ImageTexture.create_from_image(img)
 	chart_changed.emit()
+
+
+func restore_rejoin_chart(chunks: Dictionary) -> void:
+	restore_chart(chunks, true)
+	WorldChunks.restore_explored_ground(_map() as TileMap, explored)
 
 
 func local_player() -> Node2D:

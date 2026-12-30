@@ -134,6 +134,7 @@
 - [Upgrade a tower in place](./defense-upgrades.md) — in-place upgrades
 - [Twin-Tier Garrison Watchtowers](./twin-tier-garrison.md) — tower variants
 - [Build castle](./build-castle.md) — castle placement
+- [Castle Warp](./castle-travel.md) — earned travel between owned keeps
 - [Demolish construction](./demolish-construction.md) — remove builds
 - [Build barracks](./build-barracks.md) — barracks placement
 - [Castle progression and Barracks armour](./structure-armour.md) — castle and Barracks levels

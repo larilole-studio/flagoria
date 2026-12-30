@@ -47,6 +47,14 @@ static func place_planned(map: _WorldMap, anchor: Vector2i, owner: int) -> bool:
 	return true
 
 
+static func release_planned(map: _WorldMap, anchor: Vector2i, from: int, seat: int) -> void:
+	var entry := map.structure_placement_at(anchor)
+	if entry.get("anchor") == anchor and belongs_to(entry, from):
+		var id: int = entry["id"]
+		map._structures.set_owner(id, 0)
+		map._structures.mark_start_castle(id, seat)
+
+
 static func home_anchor(map: _WorldMap, owner: int) -> Vector2i:
 	for entry: Dictionary in map.placed_structures().values():
 		if belongs_to(entry, owner):

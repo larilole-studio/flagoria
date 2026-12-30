@@ -52,6 +52,8 @@ func _run() -> void:
 		if has_option("--island-homes"):
 			params.starting_players = 2
 		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
+		if has_option("--seat-hold"):
+			OS.set_environment("FLAGORIA_SEAT_RESERVATION_SECONDS", option("--seat-hold"))
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
 		if host_dedicated(main, params) == OK:
@@ -59,6 +61,8 @@ func _run() -> void:
 	else:
 		if has_option("--profile"):
 			main.get_node("PlayerSessions").key_path_override = option("--profile")
+		if has_option("--name"):
+			main.get_node("%JoinName").text = option("--name")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
 		await join_game(main)
@@ -146,6 +150,9 @@ func _session_params() -> MapGenParams:
 	params.temperature_seed = 11
 	params.items_seed = 11
 	params.biome_seed = 11
+	if has_option("--fog-rejoin"):
+		params.chunk_width = 16
+		params.chunk_height = 16
 	return params
 
 
@@ -192,18 +199,24 @@ func _write(main: Node, world: Node) -> void:
 	if has_option("--island-homes"):
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
+		var unclaimed_homes := 0
 		for entry: Dictionary in map.placed_structures().values():
+			if entry.get("start_castle", false) and entry["owner"] == 0:
+				unclaimed_homes += 1
 			var owner := str(entry.get("home_owner", 0))
 			if players.has(owner):
 				var gate: Vector2i = entry.anchor + StartCastle.GATE_FRONT
 				var at := map.map_to_local(gate)
 				homes[owner] = [at.x, at.y]
 		state["homes"] = homes
+		state["unclaimed_homes"] = unclaimed_homes
 	if has_option("--profile"):
 		var own := world.get_node_or_null(str(_id)) as CharacterBody2D
 		state["motion_stopped"] = (
 			own != null and _walking.is_empty() and own.velocity == Vector2.ZERO
 		)
+		if own and has_option("--fog-rejoin"):
+			_sample_fog(main, world.get_node("worldMap"), own, state)
 	if has_option("--websocket"):
 		var path := probe_out.get_base_dir().path_join("wall-target")
 		if FileAccess.file_exists(path):
@@ -213,3 +226,23 @@ func _write(main: Node, world: Node) -> void:
 				if cell is Vector2i and world.get_node("worldMap").has_wall(cell):
 					state["built_wall"] = [cell.x, cell.y]
 	write_result(state)
+
+
+func _sample_fog(main: Node, map: TileMap, own: Node2D, state: Dictionary) -> void:
+	var chart: MapChart = main.get_node("CanvasLayer1/MapChart")
+	var origin := map.local_to_map(map.to_local(own.global_position))
+	if has_option("--fog-witness"):
+		var coordinates := option("--fog-witness").split(",")
+		var witness := Vector2i(int(coordinates[0]), int(coordinates[1]))
+		state["witness_charted"] = chart.explored.is_explored(witness)
+		state["witness_drawn"] = map.is_drawn(witness)
+		return
+	state["chart_ready"] = chart.explored.is_explored(origin)
+	# Eleven cells out is beyond both the fixture's draw window and the
+	# parchment reveal radius. The original client can only have uncovered
+	# these cells from an earlier position.
+	for direction in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var cell: Vector2i = origin + direction * 11
+		if map.is_drawn(cell) and chart.explored.is_explored(cell):
+			state["fog_witness"] = [cell.x, cell.y]
+			return

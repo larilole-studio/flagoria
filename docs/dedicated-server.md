@@ -119,6 +119,22 @@ What the boot does (`start_dedicated_server` in `flagoria_main.gd`):
 
 A port outside 1 to 65535, a port that cannot be bound, or an invalid file selected for startup logs an error and exits `1`. A launch without `--server` behaves as before.
 
+On maps with planned player homes, a signed profile reserves its seat for 300
+seconds after leaving. Set `FLAGORIA_SEAT_RESERVATION_SECONDS` to an integer
+from 0 to 86400 to change the grace period. A value of 0 releases the seat
+on disconnect. Guests without a profile release their seat immediately.
+When the reservation expires, the starter castle becomes available to the
+next player. The signed profile retains character progress and property
+outside the starter castle and can return when a seat is available.
+
+The dedicated listener allows up to 12 remote peers and up to four concurrent
+game authentication exchanges. Authentication starts have a burst allowance
+of six and replenish at three per second. ENet applies the 12-peer ceiling
+at the listener. WebSocket applies the ceiling to multiplayer authentication
+and admission after the HTTP upgrade. Godot's WebSocket handshake timeout is
+three seconds. Set a separate limit on pending TCP and HTTP connections at the
+HTTP tunnel or its upstream proxy.
+
 The server runs until it is stopped. `kill -TERM <pid>` closes ENet, prints one line `Dedicated server stopped.`, and exits 0. A joined client returns to the main menu. A laptop LAN runbook is [Laptop dedicated server](laptop-dedicated-server.md): default UDP `9786`, optional `--port`, and the machine's LAN IPv4. That LAN join is manual, not a CI gate. Friends off that LAN use [Private VPN access](private-server.md). The process still has no bind flag; the VPN address and the host firewall are a manual step.
 
 For a persistent world, set `--save-file=<path>` to an absolute path or a
