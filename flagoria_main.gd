@@ -257,16 +257,15 @@ func _on_peer_connected(peer_id: int) -> void:
 		return
 	$TuningSync.sync_to_peer(peer_id)
 	add_player(peer_id)
-	_sync_map_params_to_peer(peer_id)
+	if has_node("World/%d" % peer_id) and PeerSend.is_open(multiplayer, peer_id):
+		_sync_map_params_to_peer(peer_id)
 
 
 func _sync_map_params_to_peer(peer_id: int) -> void:
-	if world_params == null or not PeerSend.is_open(multiplayer, peer_id):
+	if world_params == null:
 		return
-	var player := get_node_or_null("World/" + str(peer_id)) as Node2D
-	if player == null:
-		return
-	var spot := player.position
+	var player := get_node_or_null("World/%d" % peer_id) as Node2D
+	var spot := player.position if player else Vector2.INF
 	var world = get_node("World/worldMap")
 	var parts := WorldSave.split_changes(world.object_changes(), JOIN_CUTS_PER_MESSAGE)
 	rpc_id(
