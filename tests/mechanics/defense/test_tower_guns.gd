@@ -235,6 +235,77 @@ func _test_ballista_firing_stats() -> int:
 	return 0 if correct else 1
 
 
+func _test_tower_siege_role() -> int:
+	print("-- test_tower_siege_role")
+	var t := _guns("tower_siege_role")
+	if t.is_empty():
+		return 1
+	var world: TileMap = t["world"]
+	var guns: TowerGuns = t["guns"]
+	var upgrades: DefenseUpgrades = t["scene"].get_node("World/DefenseUpgrades")
+	var inventory: Inventory = t["scene"].get_node("Inventory")
+	inventory.add(Inventory.WOOD, 1050)
+	inventory.add(Inventory.STONE, 840)
+	var direction: Vector2 = t["dir"]
+	var enemy := _body(t, 2, direction * 56.0)
+	var cell: Vector2i = t["flag"] + Vector2i(direction) * 2
+	world.generate_chunk(world.map_to_local(cell))
+	var walls: Array[Vector2i] = [cell]
+	var correct: bool = world.place_wall_cells(walls, 2)
+	await physics_frame
+	await physics_frame
+	guns.tick(0.05)
+	guns.tick(0.6)
+	var early_hp: int = world.wall_hp(cell)
+	var siege_hp := -1
+	correct = correct and early_hp == 14 and _health(enemy) == 6
+	for level in range(1, 15):
+		correct = upgrades.upgrade(t["id"], level) and correct
+		if level == 5:
+			await physics_frame
+			await physics_frame
+			guns.tick(0.05)
+			correct = correct and world.wall_hp(cell) == 14
+			guns.tick(0.6)
+			siege_hp = world.wall_hp(cell)
+			correct = correct and siege_hp == 8 and _health(enemy) == 6
+	for upgrade in 10:
+		correct = world.upgrade_wall_cell(cell) and correct
+	await physics_frame
+	await physics_frame
+	guns.tick(3.0)
+	guns.tick(0.6)
+	var late_hp: int = world.wall_hp(cell)
+	correct = correct and late_hp == 26 and _health(enemy) == 6
+	t["scene"].queue_free()
+	if not correct:
+		var centre: Vector2 = t["centre"]
+		var hit := AttackAim.first_terrain_hit(
+			world.get_world_2d().direct_space_state,
+			centre + direction * TowerGuns.LOS_LEAD,
+			enemy.global_position,
+			[enemy.get_rid()]
+		)
+		printerr(
+			"tower siege fixture: target ",
+			enemy.global_position,
+			" HP ",
+			_health(enemy),
+			" wall ",
+			cell,
+			" flag ",
+			t["flag"],
+			" ray ",
+			hit,
+			" arrows ",
+			guns.arrows.size()
+		)
+		printerr(
+			"FAIL tower_siege_role: wall HP ", [early_hp, siege_hp, late_hp], " want [14, 8, 26]"
+		)
+	return 0 if correct else 1
+
+
 func _test_destroyed_tower_stops_firing() -> int:
 	print("-- test_destroyed_tower_stops_firing")
 	var t := _guns("destroyed_tower_stops_firing")

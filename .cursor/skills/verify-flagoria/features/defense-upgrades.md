@@ -14,7 +14,7 @@ Select the flag on an owned tower to open its anchored upgrade tooltip. The leve
 | Lv 2 | 10 wood and 8 stone | +16 px, +1 damage, +20 max HP |
 | Ballista (Lv 3) | 20 wood and 16 stone | +48 px, +2 damage, +64 max HP |
 
-After Ballista, each purchase adds another 8 px range, 1 damage and 24 max HP, and cuts reload by 0.09 seconds. The Ballista still adds 0.9 seconds to the wooden tower reload. Prices rise by 10 wood and 8 stone per purchase, reaching 140 wood and 112 stone for Lv 15. Upgrading adds the max HP gain to current HP and preserves existing damage. The host checks the owner, funds and requested level. Connected peers receive the approved level and HP. The existing placement data carries both values to late joiners and restored worlds.
+After Ballista, each purchase adds another 8 px range and 24 max HP, and cuts reload by 0.09 seconds. Unit damage rises through Lv 5. At Lv 6, the tower trades unit damage for [siege defense](tower-roles.md). The Ballista adds 0.9 seconds to the wooden tower reload. Prices rise by 10 wood and 8 stone per purchase, reaching 140 wood and 112 stone for Lv 15. Upgrading adds the max HP gain to current HP and preserves existing damage. The host checks the owner, funds and requested level. Connected peers receive the approved level and HP. The existing placement data carries both values to late joiners and restored worlds.
 
 ## Verification
 

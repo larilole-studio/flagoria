@@ -35,6 +35,7 @@ func _ready() -> void:
 	rows.add_child(_title)
 	rows.add_child(HSeparator.new())
 	_stats = Label.new()
+	_stats.name = "Stats"
 	rows.add_child(_stats)
 	_price = _resource_row(rows, "Price")
 	_gain = Label.new()
@@ -111,6 +112,10 @@ func _process(_delta: float) -> void:
 	_stats.text = (
 		"%d px range  ·  %d max HP" % [_guns.firing_range(kind, current), _health.max_hp(id)]
 	)
+	var wall_damage := DefenseStats.wall_damage(kind, current)
+	_stats.text += (
+		"\nSiege defense  ·  %d wall damage" % wall_damage if wall_damage > 0 else "\nAnti-infantry"
+	)
 	_quote(kind, next)
 	_panel.show()
 	var at := _map.map_to_local(entry["anchor"]) - Vector2(0, 48)
@@ -132,13 +137,15 @@ func _quote(kind: String, next: int) -> void:
 		var before := DefenseStats.for_kind(kind, next - 1)
 		var after := DefenseStats.for_kind(kind, next)
 		_gain.text = (
-			"+%d px  ·  +%d damage  ·  +%d max HP"
-			% [
-				after["reach"] - before["reach"],
-				after["damage"] - before["damage"],
-				after["health"] - before["health"],
-			]
+			"+%d px  ·  +%d max HP"
+			% [after["reach"] - before["reach"], after["health"] - before["health"]]
 		)
+		var damage_change := int(after["damage"]) - int(before["damage"])
+		if damage_change != 0:
+			_gain.text += "\n%+d damage to units" % damage_change
+		var wall_damage := DefenseStats.wall_damage(kind, next)
+		if wall_damage != DefenseStats.wall_damage(kind, next - 1):
+			_gain.text += "\nSiege defense  ·  %d wall damage" % wall_damage
 		if next > DefenseStats.BALLISTA_LEVEL:
 			_gain.text += "\n%.2f s faster reload" % (before["cooldown"] - after["cooldown"])
 		_button.accessibility_name = (
