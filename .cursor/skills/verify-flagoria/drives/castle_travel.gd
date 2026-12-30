@@ -86,7 +86,7 @@ func _channel_and_refusals() -> bool:
 	if not await _status_contains("Warping"):
 		return false
 	await snapshot("warp-channel")
-	if not await WalkCells.follow(self, _map, _player, _origin + Vector2i(1, 2)):
+	if not await WalkCells.follow(self, _map, _player, _origin + Vector2i.ONE):
 		return false
 	if not await _status_contains("Movement interrupted"):
 		return false
@@ -148,7 +148,7 @@ func _check_travel_bounds() -> bool:
 
 
 func _approach(anchor: Vector2i) -> bool:
-	return await WalkCells.follow(self, _map, _player, anchor + Vector2i(0, 2))
+	return await WalkCells.follow(self, _map, _player, anchor + Vector2i.DOWN)
 
 
 func _show_routes() -> bool:

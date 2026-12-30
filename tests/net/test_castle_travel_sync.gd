@@ -43,6 +43,7 @@ func _join_travel_world(host: Node, client: Node, port: int, username: String) -
 			return (
 				peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 				and peer.get_unique_id() in host.multiplayer.get_peers()
+				and client.world_params != null
 				and client.has_node("World/%d" % peer.get_unique_id())
 			),
 		7000
@@ -54,12 +55,14 @@ func _exercise_travel(host: Node, client: Node, late: Node, port: int) -> bool:
 	var owner := client.multiplayer.get_unique_id()
 	var hero: CharacterBody2D = host.get_node_or_null("World/%d" % owner)
 	if hero == null:
+		printerr("Castle travel: the host has no copy of the traveler")
 		return false
 	var mobs: MobSpawner = host.get_node("World/Mobs")
 	mobs.clear_mobs()
 	mobs.set_physics_process(false)
 	var setup := _travel_castles(map, owner)
 	if setup.is_empty():
+		printerr("Castle travel: could not place the two castle fixtures")
 		return false
 	var source: Vector2i = setup["source"]
 	var destination: Vector2i = setup["destination"]
@@ -72,6 +75,7 @@ func _exercise_travel(host: Node, client: Node, late: Node, port: int) -> bool:
 	var soldiers: SoldierRequests = host.get_node("World/Soldiers")
 	var recruit := soldiers.spawn_saved({"owner": owner, "pos": stand, "order": "hold"})
 	if recruit == null:
+		printerr("Castle travel: could not stage a soldier at the origin")
 		return false
 	var soldier_position := recruit.global_position
 	var clock: Node = root.get_node("DayNight")
@@ -86,11 +90,15 @@ func _exercise_travel(host: Node, client: Node, late: Node, port: int) -> bool:
 		}
 	)
 	if travel.host_begin(1, source_id, destination_id):
+		printerr("Castle travel: the host let a different kingdom start the warp")
 		return false
 	if not _walk_interrupts(travel, hero, owner, source_id, destination_id, stand):
+		printerr("Castle travel: the host did not accept a new channel after movement")
 		return false
 	clock.match_seconds = 711.0
 	travel.advance_channels()
+	if hero.global_position != land:
+		printerr("Castle travel: host hero stayed at ", hero.global_position, " instead of ", land)
 	return (
 		hero.global_position == land
 		and recruit.global_position == soldier_position
