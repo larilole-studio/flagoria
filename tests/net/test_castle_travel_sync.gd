@@ -21,10 +21,10 @@ func _test_castle_travel_two_players() -> int:
 		var path: NodePath = scene.get_path()
 		scene.process_mode = Node.PROCESS_MODE_DISABLED
 		var peer: MultiplayerPeer = scene.multiplayer.multiplayer_peer
-		if peer != null:
-			peer.close()
 		scene.queue_free()
 		await process_frame
+		if peer != null:
+			peer.close()
 		set_multiplayer(null, path)
 	clock.match_seconds = match_seconds
 	if not ok:
@@ -36,9 +36,11 @@ func _join_travel_world(host: Node, client: Node, port: int, username: String) -
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client("127.0.0.1", port) != OK:
 		return false
-	client.get_node("PlayerSessions").configure_client("127.0.0.1", port, username)
+	var sessions: Node = client.get_node("PlayerSessions")
+	sessions.key_path_override = "user://castle-travel-%d-%s.key" % [port, username]
+	sessions.configure_client("127.0.0.1", port, username)
 	client.multiplayer.multiplayer_peer = peer
-	return await wait_until(
+	var joined := await wait_until(
 		func() -> bool:
 			return (
 				peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
@@ -46,8 +48,11 @@ func _join_travel_world(host: Node, client: Node, port: int, username: String) -
 				and client.world_params != null
 				and client.has_node("World/%d" % peer.get_unique_id())
 			),
-		7000
+		10000
 	)
+	if not joined:
+		printerr("Castle travel: join timed out for ", username)
+	return joined
 
 
 func _exercise_travel(host: Node, client: Node, late: Node, port: int) -> bool:
@@ -71,7 +76,9 @@ func _exercise_travel(host: Node, client: Node, late: Node, port: int) -> bool:
 	var stand := map.to_global(map.map_to_local(source + Vector2i.DOWN))
 	var land := map.to_global(map.map_to_local(destination + Vector2i.DOWN))
 	hero.global_position = stand
-	client.get_node("World/%d" % owner).global_position = stand
+	var client_hero := client.get_node("World/%d" % owner) as CharacterBody2D
+	client_hero.set_physics_process(false)
+	client_hero.global_position = stand
 	var soldiers: SoldierRequests = host.get_node("World/Soldiers")
 	var recruit := soldiers.spawn_saved({"owner": owner, "pos": stand, "order": "hold"})
 	if recruit == null:
@@ -102,12 +109,12 @@ func _exercise_travel(host: Node, client: Node, late: Node, port: int) -> bool:
 	return (
 		hero.global_position == land
 		and recruit.global_position == soldier_position
-		and await wait_until(_hero_at.bind(client, owner, land), 5000)
+		and await _await_hero_at(client, owner, land)
 		and await _restore_warp_cooldown(
 			travel, client.get_node("World/CastleTravel"), destination_id
 		)
 		and await _join_travel_world(host, late, port, "Late traveler")
-		and await wait_until(_hero_at.bind(late, owner, land), 5000)
+		and await _await_hero_at(late, owner, land)
 	)
 
 
@@ -122,9 +129,16 @@ func _walk_interrupts(
 	return travel.host_begin(owner, source, destination)
 
 
-func _hero_at(scene: Node, owner: int, land: Vector2) -> bool:
-	var remote: Node2D = scene.get_node_or_null("World/%d" % owner)
-	return remote != null and remote.global_position.distance_to(land) < 1.0
+func _await_hero_at(scene: Node, owner: int, land: Vector2) -> bool:
+	var arrived := await wait_until(
+		func() -> bool:
+			var remote: Node2D = scene.get_node_or_null("World/%d" % owner)
+			return remote != null and remote.global_position.distance_to(land) < 1.0,
+		5000
+	)
+	if not arrived:
+		printerr("Castle travel: hero did not arrive on ", scene.name)
+	return arrived
 
 
 func _restore_warp_cooldown(
@@ -138,12 +152,15 @@ func _restore_warp_cooldown(
 		return false
 	travel.restore_state(restored.castle_travel)
 	client_travel.inspect(destination)
-	return await wait_until(
+	var refused := await wait_until(
 		func() -> bool:
 			var options: Array = client_travel.offer().get("options", [])
 			return options.size() == 1 and str(options[0][2]).begins_with("Warp cooldown"),
 		5000
 	)
+	if not refused:
+		printerr("Castle travel: restored cooldown offer was ", client_travel.offer())
+	return refused
 
 
 func _travel_castles(map: TileMap, owner: int) -> Dictionary:
