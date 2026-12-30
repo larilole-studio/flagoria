@@ -40,3 +40,9 @@ Drive: not player-facing
 ## WebSocket heartbeat proof
 
 - `ds-websocket-heartbeat` admitted native WebSocket peers ping every 25 s. A missing pong closes the socket on the next overdue poll. Run `python3 tools/websocket_heartbeat_probe.py` after importing the project on Linux. The loopback relay verifies 120 s of quiet connectivity with a 100 s idle timer, independent stale-session cleanup on both ends within 55 s, and client cleanup on resume with an expired heartbeat. Allow about 3 minutes locally.
+
+## Nightly proxied WebSocket joins
+
+`test_dedicated_websocket_proxy_join` runs clients through a loopback HTTP/1.1 WebSocket upgrade proxy with delayed headers and seeded jitter on relayed bytes. A player moves and builds four walls before a fresh profile joins. Both the fresh profile and the returning builder must enter the match and see the walls. The builder also restores its home and position under a new peer ID.
+
+Run `python3 tools/stress_netcode.py -j 1 -n 1 --only=dedicated_websocket_proxy_join`. Failure logs identify the stage and include each peer's last snapshot.
