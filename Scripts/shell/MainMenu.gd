@@ -25,6 +25,7 @@ const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
+const PlayerProfile = preload("res://Scripts/shell/player_profile.gd")
 
 const ADDRESS_HOLD_MS := 500
 const ADDRESS_DRAG_LIMIT := 12.0
@@ -32,6 +33,7 @@ const ADDRESS_DRAG_LIMIT := 12.0
 var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
 var host_endpoints := ""
+var player_profile := PlayerProfile.new()
 var _address_touch := -1
 var _address_touch_at := Vector2.ZERO
 var _address_touch_started := 0
@@ -40,6 +42,7 @@ var _map_settings_from := Page.WORLDS
 var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new(2)
 
+@onready var join_name_entry: LineEdit = %JoinName
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var password_entry: LineEdit = %JoinPassword
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
@@ -71,7 +74,8 @@ func _ready() -> void:
 	var join_rows := multiplayer_panel.get_node("VBoxContainer")
 	join_rows.add_child(_join_appearance)
 	_join_appearance.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	join_rows.move_child(_join_appearance, join_rows.get_node("JoinName").get_index() + 1)
+	join_rows.move_child(_join_appearance, join_name_entry.get_index() + 1)
+	bind_profile_editor(join_name_entry, _join_appearance)
 	var music = get_node("/root/MusicPlayer")
 	music.play(music.MENU_TRACK)
 	MenuVolume.bind_controls(self)
@@ -133,16 +137,15 @@ func is_self_host() -> bool:
 	)
 
 
-func host_name_entry() -> LineEdit:
-	return _worlds.host_name_entry()
-
-
-func host_appearance() -> Dictionary:
-	return _worlds.host_appearance()
-
-
-func join_appearance() -> Dictionary:
-	return _join_appearance.choice()
+func bind_profile_editor(field: LineEdit, picker: AppearancePicker) -> void:
+	var refresh := func() -> void:
+		if field.text != player_profile.username:
+			field.text = player_profile.username
+		picker.apply_choice(player_profile.appearance)
+	player_profile.changed.connect(refresh)
+	field.text_changed.connect(player_profile.set_username)
+	picker.choice_changed.connect(player_profile.set_appearance)
+	refresh.call()
 
 
 func _on_new_world_pressed() -> void:

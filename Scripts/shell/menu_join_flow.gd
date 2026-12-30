@@ -13,7 +13,6 @@ static func _on_host_button_pressed(menu: PanelContainer):
 	var map_gen = menu.get_node("/root/MapGen")
 	var game = menu.get_node("/root/Flagoria")
 	if not map_gen.has_loaded_world():
-		game.get_node("PlayerSessions").set_host_name(menu.host_name_entry().text)
 		var menu_script: GDScript = load("res://Scripts/shell/ingame_menu.gd")
 		game.save_name = menu_script.unused_save_name(
 			menu_script.auto_save_name(Time.get_datetime_dict_from_system())
@@ -36,10 +35,11 @@ static func _begin_host(menu: PanelContainer) -> void:
 		return
 
 	var sessions := game.get_node("PlayerSessions") as Node
-	var name: String = menu.host_name_entry().text.strip_edges()
-	if menu.is_self_host() and not name.is_empty():
-		sessions.set_host_name(name)
-	sessions.choose_initial_appearance(1, menu.host_appearance())
+	var profile = menu.player_profile
+	if not is_new:
+		profile.migrate_world_profile(sessions.name_for(1), sessions.appearance_for(1))
+	sessions.set_host_name(profile.username)
+	sessions.set_appearance(1, profile.appearance["color"], profile.appearance["emblem"])
 	if menu.is_self_host():
 		menu.show_hosting(game.host_port)
 	else:

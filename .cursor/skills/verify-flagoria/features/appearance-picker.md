@@ -1,17 +1,25 @@
-# Player appearance picker
+# Player profile and appearance
 
 Drive: drives/appearance_picker.gd
 Source: Scripts/shell/appearance_picker.gd
-Source: Scripts/shell/MainMenu.gd
-Source: Scripts/shell/menu_worlds.gd
+Source: Scripts/shell/player_profile.gd
 Source: Scripts/shell/menu_join_flow.gd
-Source: Scripts/net/join_appearance.gd
 Source: Scripts/net/join_dial.gd
-Source: Scripts/net/player_sessions.gd
 
-Open Appearance in Self-Host before hosting or in Join Server before joining. Pick a curated color and a preset emblem, or draw an emblem on the 7×7 grid. The preview updates as you make changes.
+Singleplayer, Self-Host, and Join Server share a device-local username, banner
+color, and emblem. Edits are saved as they are made and appear in the other
+menus after leaving a match or restarting the app. A new profile starts with
+the blue banner. On a device without a profile, opening a saved world imports
+its saved host name and banner. Later profile edits also apply when hosting a
+saved world.
 
-The host accepts the choice once per owner for that world. A loaded or returning owner keeps their saved choice. If the requested color is already used, the host takes the first free palette color. When every palette color is in use, the host keeps the requested color and assigns an unused emblem for that color if needed. Choices from dormant owners still count. Invalid choices fall back to the default before resolving collisions.
+The Appearance button opens the palette, preset emblems, and the custom 7×7
+grid. Dedicated joins send the profile with the join request. The server still
+resolves color collisions and restores a returning player's world appearance.
 
-- Run `bin/launch.sh drives/appearance_picker.gd --display`. Check the Join Server preview in `join-appearance` and the editable grid and custom preview in `host-custom-emblem`. The drive checks that hosting uses the displayed choice. Time cost: about 10 seconds.
-- The [late-join save and restart scenario](./late-join-state.md) checks two-peer acceptance, a color collision, an unsupported choice and saved-choice precedence on reconnect. Time cost: no new processes.
+Run `bin/launch.sh drives/appearance_picker.gd --display`. The drive edits a
+username and a custom banner in Join Server, then starts a new process with the
+same user data. Check `self-host-prefilled`, `join-server-prefilled`, and
+`singleplayer-prefilled` for the same name and banner. The drive starts a
+Singleplayer world and connects to a dedicated server, checking the displayed
+name and appearance in both sessions. Allow about 20 seconds for the drive.

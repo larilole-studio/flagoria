@@ -35,8 +35,6 @@ func show_pages(worlds: bool, gameplay: bool, self_host: bool) -> void:
 	box.visible = worlds
 	var actions := box.get_node("Body/Actions")
 	box.get_node("Header/Title").text = "Self-Host" if self_host else "Singleplayer"
-	box.get_node("Header/HostName").visible = self_host
-	box.get_node("Header/AppearancePicker").visible = self_host
 	actions.get_node("Load").text = "Host saved world" if self_host else "Load"
 	actions.get_node("NewWorld").text = "Host new world" if self_host else "New world"
 	for action in ["Delete", "Rename", "GameplaySettingsButton"]:
@@ -68,14 +66,6 @@ func _open_gameplay() -> void:
 func back_from_gameplay() -> void:
 	menu.show_worlds()
 	focus_action("GameplaySettingsButton")
-
-
-func host_name_entry() -> LineEdit:
-	return _worlds_panel().get_node("Margin/VBox/Header/HostName") as LineEdit
-
-
-func host_appearance() -> Dictionary:
-	return _worlds_panel().get_node("Margin/VBox/Header/AppearancePicker").choice()
 
 
 func _worlds_list() -> ItemList:
@@ -115,12 +105,13 @@ func _worlds_panel() -> PanelContainer:
 	header.add_child(title)
 	var host_name := LineEdit.new()
 	host_name.name = "HostName"
-	host_name.placeholder_text = "Host name"
+	host_name.placeholder_text = "Username"
 	host_name.max_length = 24
-	host_name.custom_minimum_size.x = 144.0
+	host_name.custom_minimum_size.x = 96.0
 	host_name.add_theme_font_size_override("font_size", 14)
 	header.add_child(host_name)
-	header.add_child(menu.AppearancePicker.new())
+	var appearance = menu.AppearancePicker.new()
+	header.add_child(appearance)
 	var body := HBoxContainer.new()
 	body.name = "Body"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -252,6 +243,7 @@ func _worlds_panel() -> PanelContainer:
 	stop.text = "Stop hosting"
 	stop.add_to_group("ui_back")
 	menu.get_parent().add_child(panel)
+	menu.bind_profile_editor(host_name, appearance)
 	# Balance the Worlds title above the list without changing the shared margins.
 	bottom_inset.custom_minimum_size.y = ceilf(header.get_combined_minimum_size().y)
 	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:

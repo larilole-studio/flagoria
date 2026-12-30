@@ -18,13 +18,15 @@ var closing := false
 
 func configure_client(main: Node, appearance: Variant) -> void:
 	var menu := main.get_node("CanvasLayer2/MainMenu")
-	var choice: Dictionary = appearance if appearance is Dictionary else menu.join_appearance()
+	var profile = menu.player_profile
+	profile.set_username(menu.join_name_entry.text)
+	var choice: Dictionary = appearance if appearance is Dictionary else profile.appearance
 	var url: String = main._join_websocket_url
 	var identity_endpoint: String = main._join_host if url.is_empty() else url
 	main.get_node("PlayerSessions").configure_client(
 		identity_endpoint,
 		main._join_port,
-		main.get_node("%JoinName").text,
+		profile.username,
 		choice,
 		func() -> String: return menu.password_entry.text
 	)
