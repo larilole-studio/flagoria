@@ -20,6 +20,7 @@ func host_from_menu() -> void:
 
 func check_scores(local_name: String, remote_name: String) -> bool:
 	await click(MENU_BUTTON)
+	await snapshot("host-menu" if get_multiplayer().is_server() else "client-menu")
 	await click(SCORES_BUTTON)
 	var scoreboard: ScoreboardPanel = current_scene.get_node(SCOREBOARD)
 	var lines := "\n".join(scoreboard.display_lines())
