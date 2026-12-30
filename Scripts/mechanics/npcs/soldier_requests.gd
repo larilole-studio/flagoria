@@ -353,7 +353,7 @@ func _slots_available(peer_id: int, anchor: Vector2i) -> int:
 	for soldier: Soldier in soldiers():
 		if soldier.is_owned_alive(peer_id):
 			count += soldier.member_anchors.count(anchor)
-	return maxi(0, int(Tuning.value(&"soldiers.cap_per_barracks")) - count)
+	return maxi(0, CastleProgression.barracks_capacity(_map(), peer_id, anchor) - count)
 
 
 func _pending_count(peer_id: int, anchor: Vector2i) -> int:

@@ -145,6 +145,7 @@
 - [Structure ground casts through the day/night cycle](./structure-ground-cast-fade.md) — day and night shadows
 - [Structure placement](./structure-placement.md) — apply structure data
 - [Defense towers](./defense-towers.md) — attack behavior
+- [Tower roles and wall damage](./tower-roles.md) — siege shots and bomb balance
 - [Tower and ballista ground casts](./defense-ground-cast.md) — tower and ballista shadows
 - [Stone Survey defense overlays](./stone-survey-defense.md) — range and bolt styling
 - [Defend a base against a raid wave](./wave-defense.md) — host and peer raid proof

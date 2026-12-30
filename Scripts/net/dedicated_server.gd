@@ -1,11 +1,13 @@
 extends RefCounted
 
 const AUTOSAVE_SECONDS := 60.0
+const BenchmarkMetrics := preload("res://Scripts/net/dedicated_benchmark_metrics.gd")
 
 var save_path := ""
 var _until_save := AUTOSAVE_SECONDS
 var _quit_path := ""
 var _stopping := false
+var _benchmark_metrics: BenchmarkMetrics
 
 
 func boot(
@@ -35,6 +37,9 @@ func boot(
 		return err
 	game.get_node("World/worldMap").resolve_player_spawn()
 	start()
+	if OS.get_environment("FLAGORIA_BENCHMARK") == "1":
+		_benchmark_metrics = BenchmarkMetrics.new()
+		game.get_tree().physics_frame.connect(_benchmark_metrics.begin_tick.bind(game))
 	print("Dedicated server listening on %s port %s" % [protocol, port])
 	return OK
 

@@ -15,11 +15,11 @@ func placement(id: int) -> Dictionary:
 	return _map._structures.placement_details(id)
 
 
-func upgrade(id: int) -> void:
+func upgrade(id: int, garrison := false) -> void:
 	if multiplayer.is_server():
-		host_upgrade(id, multiplayer.get_unique_id())
+		host_upgrade(id, multiplayer.get_unique_id(), garrison)
 	else:
-		request_upgrade.rpc_id(1, id)
+		request_upgrade.rpc_id(1, id, garrison)
 
 
 func forge(id: int) -> void:
@@ -39,14 +39,16 @@ func within_reach(entry: Dictionary, peer_id: int) -> bool:
 	)
 
 
-func host_upgrade(id: int, peer_id: int) -> bool:
+func host_upgrade(id: int, peer_id: int, garrison := false) -> bool:
 	if not multiplayer.is_server():
 		return false
 	var entry := placement(id)
 	var kind: String = entry.get("name", "")
 	var next := int(entry.get("upgrade_level", 0)) + 1
+	var perk := CastleProgression.tier_choice_bit(next) if kind == BuildCosts.CASTLE else 0
 	if (
 		entry.get("owner") != peer_id
+		or (garrison and perk == 0)
 		or not BuildingLevels.supports(kind)
 		or not BuildingLevels.valid_upgrade(kind, next)
 		or not within_reach(entry, peer_id)
@@ -63,14 +65,15 @@ func host_upgrade(id: int, peer_id: int) -> bool:
 	var hp := _health.hp(id)
 	if entry["name"] == "castle":
 		hp += BuildingLevels.CASTLE_HP_PER_UPGRADE
-	if not _map._structures.set_upgrade_level(id, next, hp):
+	var choices := int(entry.get("garrison_tiers", 0)) | (perk if garrison else 0)
+	if not _map._structures.set_upgrade_level(id, next, hp, choices):
 		if local:
 			BuildCosts.credit(_inventory, price)
 		return false
 	if not local:
 		_interaction.issue_charge(peer_id, price)
 	if not multiplayer.get_peers().is_empty():
-		_apply_upgrade.rpc(id, next, hp)
+		_apply_upgrade.rpc(id, next, hp, choices)
 	return true
 
 
@@ -111,13 +114,13 @@ func request_forge(id: int) -> void:
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_upgrade(id: int) -> void:
-	host_upgrade(id, multiplayer.get_remote_sender_id())
+func request_upgrade(id: int, garrison := false) -> void:
+	host_upgrade(id, multiplayer.get_remote_sender_id(), garrison)
 
 
 @rpc("authority", "reliable", "call_remote")
-func _apply_upgrade(id: int, upgrade: int, hp: int) -> void:
-	_map._structures.set_upgrade_level(id, upgrade, hp)
+func _apply_upgrade(id: int, upgrade: int, hp: int, garrison_tiers: int) -> void:
+	_map._structures.set_upgrade_level(id, upgrade, hp, garrison_tiers)
 
 
 func stockpile_for(owner: int) -> Vector2i:

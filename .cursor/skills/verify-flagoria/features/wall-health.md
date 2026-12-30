@@ -9,7 +9,7 @@ Source: Scripts/mechanics/combat/bomb_throws.gd
 
 Level 1 palisades have 14 HP, level 6 stone walls have 28 HP, and level 11
 Ironbound walls have 42 HP. A sword strike
-deals 3 wall damage and the standard bomb deals 8 per wall tile in its blast.
+deals 3 wall damage and the standard bomb deals 6 per wall tile in its blast.
 Raiders still deal 1 HP per hit. Damage and removal are host-authoritative.
 Named placements have their own [building health](./building-health.md).
 

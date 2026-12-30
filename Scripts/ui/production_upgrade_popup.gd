@@ -12,6 +12,8 @@ var _info: RichTextLabel
 var _next: RichTextLabel
 var _shortage: RichTextLabel
 var _upgrade: Button
+var _garrison: Button
+var _castle_perks: Label
 var _forge_row: HBoxContainer
 var _forge: Button
 var _slots: Label
@@ -58,6 +60,16 @@ func _ready() -> void:
 	_upgrade.pressed.connect(_request_selected)
 	rows.add_child(_upgrade)
 	_panel.register_action(_upgrade)
+	_garrison = Button.new()
+	_garrison.name = "GarrisonUpgrade"
+	_garrison.text = "Upgrade · Garrison"
+	_garrison.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_garrison.pressed.connect(func() -> void: _requests.upgrade(_selected, true))
+	rows.add_child(_garrison)
+	_panel.register_action(_garrison)
+	_castle_perks = Label.new()
+	_castle_perks.name = "CastlePerks"
+	rows.add_child(_castle_perks)
 	_forge_row = HBoxContainer.new()
 	rows.add_child(_forge_row)
 	_forge = Button.new()
@@ -165,6 +177,18 @@ func _process(_delta: float) -> void:
 	_forge.disabled = armour_full or funds.x < BuildingLevels.FORGE_PRICE.x
 	var short := (price - funds).max(Vector2i.ZERO)
 	_upgrade.disabled = full or short != Vector2i.ZERO
+	var castle_owned: bool = kind == "castle" and entry["owner"] == peer_id
+	var choose_perk := castle_owned and CastleProgression.tier_choice_bit(upgrade + 1) != 0
+	_garrison.visible = choose_perk
+	_garrison.disabled = _upgrade.disabled
+	if choose_perk:
+		_upgrade.text = "Upgrade · Logistics"
+	_castle_perks.visible = castle_owned and (choose_perk or upgrade >= 5)
+	if choose_perk:
+		_castle_perks.text = "Logistics +1 slot per producer\nGarrison +2 slots per nearby barracks"
+	elif _castle_perks.visible:
+		var perks := CastleProgression.tier_perks(entry)
+		_castle_perks.text = "Logistics %d · Garrison %d" % [perks.x, perks.y]
 	_shortage.visible = _upgrade.visible and _upgrade.disabled
 	if _next.visible:
 		ResourceAmounts.set_resource_line(_next, ResourceAmounts.resource_price(price))

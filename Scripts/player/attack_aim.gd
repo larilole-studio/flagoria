@@ -47,14 +47,20 @@ static func clear_shot(
 	## True when nothing solid on the terrain layer lies on the segment from
 	## `from` to `to`. Used so a sword swing only hurts a mob it can see.
 	## `exclude` is a list of RIDs (the attacker) so the ray ignores them.
+	return first_terrain_hit(space, from, to, exclude).is_empty()
+
+
+static func first_terrain_hit(
+	space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2, exclude: Array = []
+) -> Dictionary:
 	if space == null:
-		return true
+		return {}
 	var query := PhysicsRayQueryParameters2D.create(from, to)
 	query.collision_mask = TERRAIN_MASK
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	query.exclude = exclude
-	return space.intersect_ray(query).is_empty()
+	return space.intersect_ray(query)
 
 
 const ARC_POINTS := 16
