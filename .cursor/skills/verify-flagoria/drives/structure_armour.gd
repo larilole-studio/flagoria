@@ -105,7 +105,10 @@ func _buy_at(
 		await snapshot("castle-level-%d-choice" % level)
 		if not await _check_castle_bounds(popup, actions + 1):
 			return false
-	await click(GARRISON if level == 11 else ACTION)
+		var choice := current_scene.get_node(GARRISON if level == 11 else ACTION) as Button
+		await _click_castle_choice(choice)
+	else:
+		await click(ACTION)
 	if map.structure_placement_at(cell).get("upgrade_level") != level - 1:
 		printerr("armour upgrade: ", title, " did not reach level ", level)
 		return false
@@ -130,3 +133,15 @@ func _check_castle_bounds(popup: WorldTooltip, actions: int) -> bool:
 		await process_frame
 		ok = Bounds.check(self, popup, actions) and ok
 	return ok
+
+
+func _click_castle_choice(button: Button) -> void:
+	var at := button.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		root.push_input(event, true)
+		await process_frame
