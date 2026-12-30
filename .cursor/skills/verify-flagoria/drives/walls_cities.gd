@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 ## A client closes a wall loop around a tower. Snapshots: wall-tool,
@@ -13,7 +14,7 @@ var _reported_peers: Dictionary = {}
 
 func run() -> void:
 	step("start")
-	if not await start_game():
+	if not await start_game() or not listen_for_fixture_players(9786):
 		return
 	var mobs: MobSpawner = current_scene.get_node("World/Mobs")
 	mobs.clear_mobs()

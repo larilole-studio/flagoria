@@ -16,7 +16,7 @@ func run() -> void:
 		_finished = true
 		quit(0 if ok else 1)
 		return
-	if not await start_game():
+	if not await start_game() or not listen_for_fixture_players(9786):
 		return
 	var client_pid := launch_joiner()
 	if client_pid == -1:

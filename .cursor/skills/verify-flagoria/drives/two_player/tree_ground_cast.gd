@@ -19,7 +19,7 @@ func run() -> void:
 		_fail("set TREE_CAST_PEER_EXCHANGE for the paired fixture")
 		return
 	if _host:
-		if not await start_game():
+		if not await start_game() or not listen_for_fixture_players(PORT):
 			return
 		root.get_node("DayNight").seek_phase("night")
 		_write("listening", true)

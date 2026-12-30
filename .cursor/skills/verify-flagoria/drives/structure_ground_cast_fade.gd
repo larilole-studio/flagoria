@@ -33,7 +33,8 @@ func run() -> void:
 	if _exchange.is_empty():
 		done(await _capture_phases(map))
 		return
-	done(await _host_settlement(map, center))
+	if listen_for_fixture_players(PORT):
+		done(await _host_settlement(map, center))
 
 
 func _settle(map: TileMap, center: Vector2i) -> bool:
