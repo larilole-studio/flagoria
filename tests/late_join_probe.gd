@@ -222,16 +222,21 @@ func _write(main: Node, world: Node) -> void:
 	if has_option("--island-homes"):
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
+		var castle_owners := {}
 		var unclaimed_homes := 0
 		for entry: Dictionary in map.placed_structures().values():
-			if entry.get("start_castle", false) and entry["owner"] == 0:
+			if not entry.get("start_castle", false):
+				continue
+			var gate: Vector2i = entry.anchor + StartCastle.GATE_FRONT
+			var at := map.map_to_local(gate)
+			castle_owners[str(at)] = str(entry["owner"])
+			if entry["owner"] == 0:
 				unclaimed_homes += 1
 			var owner := str(entry.get("home_owner", 0))
 			if players.has(owner):
-				var gate: Vector2i = entry.anchor + StartCastle.GATE_FRONT
-				var at := map.map_to_local(gate)
 				homes[owner] = [at.x, at.y]
 		state["homes"] = homes
+		state["castle_owners"] = castle_owners
 		state["unclaimed_homes"] = unclaimed_homes
 	if has_option("--profile"):
 		var own := world.get_node_or_null(str(_id)) as CharacterBody2D
@@ -246,8 +251,11 @@ func _write(main: Node, world: Node) -> void:
 			var file := FileAccess.open(path, FileAccess.READ)
 			if file and file.get_length() > 0:
 				var cell: Variant = file.get_var()
-				if cell is Vector2i and world.get_node("worldMap").has_wall(cell):
-					state["built_wall"] = [cell.x, cell.y]
+				var map := world.get_node("worldMap") as TileMap
+				for row: Array in map.free_wall_cells(true):
+					if row[0] == cell:
+						state["built_wall"] = [cell.x, cell.y, str(row[1])]
+						break
 	if has_option("--populated-map"):
 		var map: TileMap = world.get_node("worldMap")
 		var walls: Array = map.free_wall_cells(true)

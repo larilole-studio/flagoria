@@ -13,6 +13,7 @@ The server reserves castles and their gate fronts before placing ruins. Each pla
 - `-- test_island_spawn_matrix` checks repeated plans for seeds 11, 42, and 99 with 2, 4, 6, and 8 slots, including distinct components, distances, clear gate fronts, and land footprints.
 - `-- test_island_spawn_small_world` checks deterministic coastal fallback spacing.
 - `-- test_island_spawn_reload` checks that the saved slot order and castle placements survive reloading.
-- `-- test_dedicated_session_smoke` checks that two real clients and the server agree on the homes, movement, and rejoin position.
+- `-- test_dedicated_session_smoke` checks castle ownership on the dedicated server and two clients across joins and reconnects. Its WebSocket round checks that the builder still owns a placed wall after reconnecting.
+- `-- test_restart_owner_rebind` checks that recycling a home seat preserves a castle captured by another player.
 
-The drive checks map generation from Singleplayer. It sets two starting players through Map Settings and checks that the new world begins with two homes.
+The drive sets two starting players through Map Settings and captures the resulting spawn. The new world starts with one castle owned by the local player and one unclaimed castle.
