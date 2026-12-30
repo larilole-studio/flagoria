@@ -18,6 +18,7 @@ var closing := false
 var _using_websocket := false
 var _websocket_url := ""
 var _try_udp := false
+var _username := ""
 var _appearance: Dictionary
 
 
@@ -28,7 +29,10 @@ func prepare(main: Node, parsed: Dictionary, appearance: Variant) -> void:
 		_websocket_url = ""
 		_try_udp = false
 	var menu := main.get_node("CanvasLayer2/MainMenu")
-	_appearance = appearance if appearance is Dictionary else menu.join_appearance()
+	var profile = menu.player_profile
+	profile.set_username(menu.join_name_entry.text)
+	_username = profile.username
+	_appearance = appearance if appearance is Dictionary else profile.appearance
 
 
 func resolved_address(main: Node) -> String:
@@ -59,7 +63,7 @@ func _start_transport(main: Node, websocket: bool) -> void:
 	main.get_node("PlayerSessions").configure_client(
 		identity_endpoint,
 		identity_port,
-		main.get_node("%JoinName").text,
+		_username,
 		_appearance,
 		func() -> String: return menu.password_entry.text
 	)
