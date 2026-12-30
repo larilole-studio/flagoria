@@ -150,7 +150,7 @@ func _test_client_production_chains_late_join() -> int:
 	var port := _free_udp_port()
 	var ok: bool = (
 		port != 0
-		and host.setup_server(_spawn_params(11, 0.003), port, false) == OK
+		and host.setup_server(_spawn_params(11, 0.003), port) == OK
 		and await _join_production_world(host, client, port)
 		and await _check_production_chains(host, client, late, port)
 	)

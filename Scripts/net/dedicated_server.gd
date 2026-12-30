@@ -24,7 +24,6 @@ func boot(
 	var err: Error = game.setup_server(
 		params if params != null else MapGen.params,
 		port,
-		false,
 		saved_world,
 		fresh_world,
 		websocket,

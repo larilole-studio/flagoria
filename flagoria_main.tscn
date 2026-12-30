@@ -470,9 +470,9 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = -60.0
+offset_top = -45.0
 offset_right = 82.0
-offset_bottom = -30.0
+offset_bottom = -15.0
 focus_neighbor_bottom = NodePath("../MultiplayerButton")
 theme_type_variation = &"StartPrimary"
 text = "Singleplayer"
@@ -484,27 +484,13 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = -24.0
+offset_top = -9.0
 offset_right = 82.0
+offset_bottom = 15.0
 focus_neighbor_top = NodePath("../WorldsButton")
-focus_neighbor_bottom = NodePath("../SelfHostButton")
-theme_type_variation = &"StartSecondary"
-text = "Join Server"
-
-[node name="SelfHostButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
-layout_mode = 1
-anchor_left = 0.5
-anchor_top = 0.56
-anchor_right = 0.5
-anchor_bottom = 0.56
-offset_left = -82.0
-offset_top = 6.0
-offset_right = 82.0
-offset_bottom = 30.0
-focus_neighbor_top = NodePath("../MultiplayerButton")
 focus_neighbor_bottom = NodePath("../SettingsButton")
 theme_type_variation = &"StartSecondary"
-text = "Self-Host"
+text = "Multiplayer"
 
 [node name="SettingsButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
 layout_mode = 1
@@ -513,10 +499,10 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = 36.0
+offset_top = 21.0
 offset_right = 82.0
-offset_bottom = 60.0
-focus_neighbor_top = NodePath("../SelfHostButton")
+offset_bottom = 45.0
+focus_neighbor_top = NodePath("../MultiplayerButton")
 theme_type_variation = &"StartSecondary"
 text = "Settings"
 
@@ -795,7 +781,6 @@ layer = 10
 [node name="AndroidUpdatePrompt" parent="." instance=ExtResource("10_update_prompt")]
 
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed"]
-[connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/SelfHostButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed" binds=[NodePath("SelfHostButton")]]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/JoinButton" to="CanvasLayer2/MainMenu" method="_on_join_button_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/SettingsButton" to="CanvasLayer2/MainMenu" method="_on_settings_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/BackButton" to="CanvasLayer2/MainMenu" method="_on_settings_back_pressed"]

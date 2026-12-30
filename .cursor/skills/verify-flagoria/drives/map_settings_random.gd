@@ -1,6 +1,6 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 42
-## Check the common and Advanced views, then host with the displayed settings.
+## Check the common and Advanced views, then start a world with the displayed settings.
 
 const PANEL := "CanvasLayer2/MapAdminPanel"
 const ADVANCED := PANEL + "/Margin/VBox/Advanced"
@@ -8,14 +8,12 @@ const COMMON := PANEL + "/Margin/VBox/Simple"
 const RAW := PANEL + "/Margin/VBox/Scroll"
 const FORM := RAW + "/Form"
 const BACK := PANEL + "/Margin/VBox/ButtonsDefaults/Back"
-const START := PANEL + "/Margin/VBox/Buttons2/Start"
-## The five action buttons, in row order.
+## The four action buttons, in row order.
 const ACTION_BUTTONS := [
 	"CanvasLayer2/MapAdminPanel/Margin/VBox/Buttons/RandomSeed",
 	"CanvasLayer2/MapAdminPanel/Margin/VBox/Buttons/RandomSpecs",
 	"CanvasLayer2/MapAdminPanel/Margin/VBox/ButtonsDefaults/Reset",
 	"CanvasLayer2/MapAdminPanel/Margin/VBox/ButtonsDefaults/Back",
-	"CanvasLayer2/MapAdminPanel/Margin/VBox/Buttons2/Start",
 ]
 
 
@@ -36,7 +34,7 @@ func run() -> void:
 	var layout_ok := DisplayServer.get_name() == "headless" or actual == landscape
 	await snapshot("main-menu")
 	step("open-worlds")
-	await click(SELF_HOST_BUTTON)
+	await click(WORLDS_BUTTON)
 	await snapshot("worlds")
 	step("open-map-settings")
 	await click(MAP_SETTINGS_BUTTON)
@@ -117,11 +115,11 @@ func run() -> void:
 	await click(str(pad.find_child("Digit2", true, false).get_path()))
 	await click(str(pad.find_child("OK", true, false).get_path()))
 	await snapshot("two-starting-players")
-	step("host-with-these")
-	await click(START)
-	await click(HOSTING_CONTINUE)
+	step("start-world-with-settings")
+	await click(BACK)
+	await click(NEW_WORLD_BUTTON)
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
-		_fail("Host with these did not start the world")
+		_fail("New world did not start the world")
 		return
 	await snapshot("spawn")
 	var map: TileMap = current_scene.get_node("World/worldMap")

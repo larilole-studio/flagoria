@@ -19,4 +19,4 @@ Small hand-drawn structures (castle, barracks, wall piece) are stored as plain t
 Time cost: under 0.2 s in `tools/verify.sh` (~1.3 s alone with `--only=`).
 
 - **Proof.** Headers `-- test_structure_round_trip`, `-- test_structure_lenient_paste`, `-- test_structure_rejects`, `-- test_structure_export_filter` with no `FAIL` after them.
-- **Drive (live).** Host from the main menu and see the starting castle.
+- **Drive (live).** Start a Singleplayer world and see the starting castle.

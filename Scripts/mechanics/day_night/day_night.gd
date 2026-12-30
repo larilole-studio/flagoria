@@ -185,7 +185,6 @@ func _process(delta: float) -> void:
 		return
 	if multiplayer.is_server() and not _following:
 		match_seconds += delta
-	if _hosting():
 		tick(delta)
 		_flush_pending()
 		_sync_wait += delta
@@ -199,7 +198,7 @@ func _process(delta: float) -> void:
 
 
 func set_match_enabled(on: bool, world: MapGenParams) -> void:
-	if world == null or not _running or not _hosting() or on == enabled:
+	if world == null or not _running or not multiplayer.is_server() or on == enabled:
 		return
 	enabled = on
 	world.day_night_cycle = on
@@ -211,12 +210,12 @@ func _on_peer_connected(id: int) -> void:
 	## Do not rpc from inside this signal. The host still has to spawn the
 	## peer and send the map on the same callback; a clock message here can
 	## stall that join on a slow host.
-	if _running and _hosting():
+	if _running and multiplayer.is_server():
 		_pending_peers.append(id)
 
 
 func _flush_pending() -> void:
-	if _pending_peers.is_empty() or not _hosting():
+	if _pending_peers.is_empty() or not multiplayer.is_server():
 		return
 	var ids: Array[int] = []
 	ids.assign(_pending_peers)
@@ -228,17 +227,9 @@ func _flush_pending() -> void:
 
 
 func _broadcast() -> void:
-	if not _hosting() or multiplayer.get_peers().is_empty():
+	if not multiplayer.is_server() or multiplayer.get_peers().is_empty():
 		return
 	rpc("receive_clock", elapsed, enabled)
-
-
-func _hosting() -> bool:
-	var peer := multiplayer.multiplayer_peer
-	return (
-		(peer is ENetMultiplayerPeer or peer is WebSocketMultiplayerPeer)
-		and multiplayer.is_server()
-	)
 
 
 @rpc("authority", "reliable", "call_remote")

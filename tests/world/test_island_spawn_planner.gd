@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
+
 const Planner = preload("res://Scripts/world/island_spawn_planner.gd")
 const CellQueries = preload("res://Scripts/world/world_cell_queries.gd")
 
@@ -109,7 +111,7 @@ func _test_island_spawn_reload() -> int:
 	var scene := mount_main_scene()
 	var params := _seeded_world(42)
 	params.starting_players = 2
-	if scene.setup_server(params, _free_udp_port()) != OK:
+	if PeerWorldFixture.open(scene, params, _free_udp_port()) != OK:
 		scene.queue_free()
 		return 1
 	var map: TileMap = scene.get_node("World/worldMap")
@@ -123,7 +125,7 @@ func _test_island_spawn_reload() -> int:
 		printerr("FAIL island spawns: the save did not preserve the home slots")
 		return 1
 	var restored := mount_main_scene()
-	var error: Error = restored.setup_server(saved.params, _free_udp_port(), true, saved)
+	var error: Error = PeerWorldFixture.open(restored, saved.params, _free_udp_port(), saved)
 	var restored_map: TileMap = restored.get_node("World/worldMap")
 	var remote_home: Dictionary = restored_map.structure_placement_at(saved.island_homes[1])
 	var ok: bool = (

@@ -19,7 +19,7 @@ Customize HUD opens the same editor from [main-menu Settings](./settings-client.
 ## How to get to it (user POV)
 
 - Open Settings from the main menu and tap Customize HUD. Drag or resize a control, then select Save to keep the layout. Done or Back returns to Settings.
-- Host a world. Open the in-game menu (top-right or Esc). Tap Customize HUD. Drag a control and adjust size. Save layout, then Done. Open the menu again and Reset to restore defaults.
+- Start a world. Open the in-game menu (top-right or Esc). Tap Customize HUD. Drag a control and adjust size. Save layout, then Done. Open the menu again and Reset to restore defaults.
 
 ## Driving it with verify-flagoria helpers
 

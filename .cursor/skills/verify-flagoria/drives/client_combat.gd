@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/drives/dedicated_play/play_common.gd"
 ## launch: --seed 49
 
@@ -13,9 +14,9 @@ var _map: TileMap
 func host_from_menu() -> void:
 	var params: MapGenParams = root.get_node("MapGen").params
 	params.set_island_size(MapGenParams.MEDIUM)
-	if _port > 0:
-		current_scene.host_port = _port
 	await super.host_from_menu()
+	if _role == "observer":
+		listen_for_fixture_players(_port)
 
 
 func run() -> void:

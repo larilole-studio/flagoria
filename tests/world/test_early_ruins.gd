@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
+
 const Fixture := preload("res://tests/helpers/ruin_fixture.gd")
 
 
@@ -135,7 +137,7 @@ func _host(params: MapGenParams, world: WorldSave) -> Node:
 	var port := udp.get_local_port()
 	udp.close()
 	var scene := mount_main_scene()
-	if scene.setup_server(params, port, true, world, true) != OK:
+	if PeerWorldFixture.open(scene, params, port, world, true) != OK:
 		printerr("FAIL early ruins: setup_server failed")
 		scene.queue_free()
 		return null

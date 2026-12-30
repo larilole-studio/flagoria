@@ -96,7 +96,6 @@ func _test_ui_sfx_presses() -> int:
 			fail += 1
 	for n in [
 		"MapSettingsButton",
-		"SelfHostButton",
 		"NewWorld",
 		"Continue",
 		"JoinButton",

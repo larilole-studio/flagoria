@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/drives/tuning_panel.gd"
 ## launch: --seed 101
 
@@ -6,8 +7,8 @@ const DRIVE_PORT := 19786
 
 func host_from_menu() -> void:
 	# Keep the evidence session off the default port used by other drives.
-	current_scene.host_port = DRIVE_PORT
 	await super.host_from_menu()
+	listen_for_fixture_players(DRIVE_PORT)
 
 
 func run() -> void:

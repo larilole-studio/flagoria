@@ -1,3 +1,4 @@
+## fixture
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Launch the host first, then the client on the same port.
@@ -13,8 +14,8 @@ var _port := int(OS.get_environment("FLAGORIA_CONSTRUCTION_PORT"))
 
 
 func host_from_menu() -> void:
-	current_scene.host_port = _port
 	await super.host_from_menu()
+	listen_for_fixture_players(_port)
 
 
 func run() -> void:

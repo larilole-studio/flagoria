@@ -12,13 +12,6 @@ const LOAD := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/Load"
 var _cut := Vector2i.ZERO
 
 
-func host_from_menu() -> void:
-	await click(SELF_HOST_BUTTON)
-	await _enter_text(WORLDS_VIEW + "/Header/HostName", "Grove")
-	await click(NEW_WORLD_BUTTON)
-	await click(HOSTING_CONTINUE)
-
-
 func run() -> void:
 	step("start")
 	if not await start_game() or not await _save_and_leave():
@@ -103,10 +96,6 @@ func _load_row(index: int, shot: String, plant_stands: bool) -> bool:
 	await click(LOAD)
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
 		printerr("saved worlds: %s did not start" % shot)
-		return false
-	var expected_name := "Grove" if plant_stands else ""
-	if current_scene.get_node("PlayerSessions").name_for(1) != expected_name:
-		printerr("saved worlds: %s restored the wrong host name" % shot)
 		return false
 	await snapshot(shot)
 	var map: TileMap = current_scene.get_node(WORLD_MAP)

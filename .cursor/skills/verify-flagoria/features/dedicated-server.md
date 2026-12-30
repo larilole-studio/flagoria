@@ -11,26 +11,26 @@ Drive: not player-facing
 - `ds-params` `--params <file>` hosts the map in that save (#193); a joining client gets exactly its params, and a missing file stops the server with exit 1 before it listens. A byte copy of a current gzip save loads the same way, and version 1 and 2 files still load (`test_params_mount_copy`). Without a configured save path, `--params` restores the full world.
 - `ds-persistence` `--save-file=<path>` restores the world before considering `--params`. A joining client sees the saved wall even with a leftover temp file. A corrupt save stops startup (`test_dedicated_server_save_path`). The server autosaves there every 60 seconds and saves again on SIGTERM.
 - `ds-world-restart` `test_dedicated_world_restart` starts with an empty save location, has a client cut trees and place a wall, observes the autosave, then checks the cuts and wall from a new server process after SIGTERM.
-- `ds-two-move` `test_dedicated_session_smoke`: one dedicated server and two headless clients. Client A holds an input action until it moves at least 4 px. The server and client B see that position and the returning profile under a new peer ID. The test does not click Main Menu Host or Join.
+- `ds-two-move` `test_dedicated_session_smoke`: one dedicated server and two headless clients. Client A holds an input action until it moves at least 4 px. The server and client B see that position and the returning profile under a new peer ID.
 - `ds-session-handoff` `test_dedicated_session_smoke`: two headless clients join a seeded dedicated server. One sends movement input, leaves, and returns with the same profile. The server and observer see the moved player under its new peer ID.
 - `ds-websocket` the same smoke runs over TCP. It verifies movement and rejoin and checks that a wall built by one client is visible on the server and its observer. Allow an extra ~10 s for the WebSocket round. See [Join Server](./join-port.md) for the player drive.
-- `ds-quit` SIGTERM closes the multiplayer listener, prints `Dedicated server stopped.` once, and exits 0 (`test_server_quit`). A client that joined with `add_player_joined` is back on the main menu within 6 s of SIGTERM. The dedicated path does not call UPnP.
+- `ds-quit` SIGTERM closes the multiplayer listener, prints `Dedicated server stopped.` once, and exits 0 (`test_server_quit`). A client that joined with `add_player_joined` is back on the main menu within 6 s of SIGTERM.
 - `ds-docker` the same process in a non-root image (`docs/docker-dedicated-server.md`). Generation params are a read-only mount. Docker restarts the server after a crash unless an operator stops it. Not a player drive.
 - `ds-vpn` private VPN access is a manual runbook (`docs/private-server.md`). It is not a player drive and not a CI gate.
 
 ## How to get to it (user POV)
 
-- `godot --headless --path . -- --server --port 9799`, then Main Menu → Join Server → Join `127.0.0.1:9799` (see [Join an address with an optional port](./join-port.md); details in `docs/dedicated-server.md`).
+- `godot --headless --path . -- --server --port 9799`, then Main Menu → Multiplayer → Join `127.0.0.1:9799` (see [Join an address with an optional port](./join-port.md); details in `docs/dedicated-server.md`).
 
 ## Driving it with verify-flagoria helpers
 
-- **Proof.** Each header `-- test_server_port_from_args`, `-- test_dedicated_server_join`, `-- test_server_params_from_args`, `-- test_dedicated_server_params_file`, `-- test_params_mount_copy`, `-- test_server_quit`, `-- test_dedicated_session_smoke` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.` `test_dedicated_session_smoke` is the CI move proof. It does not click Host or Join. The menu pair in [Two-player Host/Join](./two-player-host-join.md) is a different drive and is not this check. [Join an address with an optional port](./join-port.md) clicks Join for one client and checks server seeds plus rendered ground; it is not two humans and not `test_dedicated_session_smoke`. Time cost: `server_quit` ~4–8 s in verify, and about that for each netcode-stress run. `params_mount_copy` is file copies, under 0.2 s in verify.
+- **Proof.** Each header `-- test_server_port_from_args`, `-- test_dedicated_server_join`, `-- test_server_params_from_args`, `-- test_dedicated_server_params_file`, `-- test_params_mount_copy`, `-- test_server_quit`, `-- test_dedicated_session_smoke` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.` `test_dedicated_session_smoke` is the CI move proof. [Join an address with an optional port](./join-port.md) clicks Join for one client and checks server seeds and rendered ground. [Dedicated cut-and-hit round](./dedicated-play-round.md) checks actions across two clients. Time cost: `server_quit` ~4–8 s in verify, and about that for each netcode-stress run. `params_mount_copy` is file copies, under 0.2 s in verify.
 
 ## Gotchas
 
 - The join test picks a free UDP port and kills only the server it started.
 - Dedicated boot passes `with_castle` false, so it places no starting castle. That is intentional.
-- Chunk refresh follows `World/<local unique id>`. The dedicated server is peer 1 with no player node, so it does not follow joiners. A listen host refreshes around peer 1 only.
+- Chunk refresh follows `World/<local unique id>`. The dedicated server is peer 1 with no player node, so it does not follow joiners.
 - Cities do nothing while a peer is connected. Tower capture and flags-held points run on the host and replicate ([Conquest sync](./conquest-sync.md), #497).
 
 `test_dedicated_server_params_file` also verifies restored wall health and the returning profile’s resource balance after booting from a mounted save.

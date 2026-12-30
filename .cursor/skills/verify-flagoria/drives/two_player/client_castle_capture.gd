@@ -1,3 +1,4 @@
+## fixture
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/drives/points_scoreboard.gd"
 ## Host and Join halves of the client siege and scoreboard drive. Launch them
@@ -15,8 +16,8 @@ var _id: int
 
 
 func host_from_menu() -> void:
-	current_scene.host_port = PORT
 	await super.host_from_menu()
+	listen_for_fixture_players(PORT)
 
 
 func run() -> void:

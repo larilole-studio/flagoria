@@ -21,7 +21,7 @@ Slimes, crabs, piglets and [spitters](./mob-spitter.md) are placed from the worl
 
 ## How to get to it (user POV)
 
-- Host a world and walk around the spawn island; mobs are within a few screens.
+- Start a world and walk around the spawn island; mobs are within a few screens.
 
 ## Driving it with verify-flagoria helpers
 

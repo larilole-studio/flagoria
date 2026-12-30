@@ -2,7 +2,6 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const JOIN_PICKER := MULTIPLAYER_VIEW + "/AppearancePicker"
-const HOST_PICKER := WORLDS_VIEW + "/Header/AppearancePicker"
 
 
 func run() -> void:
@@ -22,23 +21,15 @@ func run() -> void:
 		return
 	await snapshot("join-appearance")
 	await _click_editor(join_editor, "Done")
-	await click(MULTIPLAYER_VIEW + "/Actions/BackButton")
-	step("draw a custom emblem in Worlds and host")
-	await click(SELF_HOST_BUTTON)
-	await click(HOST_PICKER + "/Appearance")
-	var host_editor := current_scene.get_node("CanvasLayer2/WorldAppearanceEditor")
-	await _click_editor(host_editor, "ColorGold")
-	await _click_editor(host_editor, "EmblemCustom")
+	step("draw a custom emblem")
+	await click(JOIN_PICKER + "/Appearance")
+	await _click_editor(join_editor, "ColorGold")
+	await _click_editor(join_editor, "EmblemCustom")
 	for index in [3, 10, 16, 17, 18, 24, 31]:
-		await _click_editor(host_editor, "Pixel%d" % index)
-	await snapshot("host-custom-emblem")
-	await _click_editor(host_editor, "Done")
-	await click(NEW_WORLD_BUTTON)
-	await click(HOSTING_CONTINUE)
-	var sessions := current_scene.get_node("PlayerSessions")
-	var expected := {"color": "gold", "emblem": "custom:0000081070408"}
-	var ready := func() -> bool: return hero() != null and sessions.appearance_for(1) == expected
-	done(await wait_until(ready, 10.0))
+		await _click_editor(join_editor, "Pixel%d" % index)
+	await snapshot("join-custom-emblem")
+	await _click_editor(join_editor, "Done")
+	done(join_picker.choice() == {"color": "gold", "emblem": "custom:0000081070408"})
 
 
 func _click_editor(editor: Control, name: String) -> void:

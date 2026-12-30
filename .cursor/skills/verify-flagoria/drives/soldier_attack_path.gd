@@ -13,8 +13,8 @@ var _port := 0
 
 
 func host_from_menu() -> void:
-	current_scene.host_port = _port
 	await super.host_from_menu()
+	listen_for_fixture_players(_port)
 
 
 func run() -> void:

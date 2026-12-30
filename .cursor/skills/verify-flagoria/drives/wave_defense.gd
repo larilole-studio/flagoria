@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/production_pair.gd"
 ## launch: --seed 11
 ## The drive creates a repeatable mob roster and assigns it a raid target.
@@ -74,11 +75,11 @@ func run() -> void:
 func host_from_menu() -> void:
 	var params: MapGenParams = root.get_node("MapGen").params
 	params.set_island_size(MapGenParams.MEDIUM)
-	current_scene.host_port = _port
 	var settings := root.get_node("GameSettings")
 	settings.set_tower_range(48, false)
 	settings.set_mob_rate(0.5, false)
 	await super.host_from_menu()
+	listen_for_fixture_players(_port)
 
 
 func _bind_scene() -> void:

@@ -64,7 +64,6 @@ func _run() -> void:
 	var world := game.get_node("World/worldMap") as TileMap
 	var map_gen := root.get_node("MapGen")
 	map_gen.params = params
-	game.host_port = 0  # Let the OS choose an unused UDP port.
 	start = Time.get_ticks_usec()
 	game.get_node("CanvasLayer2/MainMenu")._begin_host()
 	var host_us := Time.get_ticks_usec() - start

@@ -1,5 +1,7 @@
 extends "res://tests/helpers/probe_base.gd"
 
+const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
+
 const Fixture := preload("res://tests/helpers/ruin_fixture.gd")
 const Sites := preload("res://Scripts/world/ruined_sites.gd")
 const FINISH_FUNDS := Vector2i(80, 60)
@@ -23,7 +25,7 @@ func _host(main: Node) -> void:
 	var group := has_option("--citadel")
 	var seed_value := Fixture.OCCUPIED_SEED if group else (44 if foundation else 43)
 	var params := Fixture.params(seed_value)
-	if main.setup_server(params, probe_port, true, null, true) != OK:
+	if PeerWorldFixture.open(main, params, probe_port, null, true) != OK:
 		write_result({"error": "fresh host failed"}, true)
 		return
 	var map: TileMap = main.get_node("World/worldMap")

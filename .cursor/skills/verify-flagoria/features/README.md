@@ -24,9 +24,8 @@
 - [Main menu](./main-menu.md) — startup actions
 - [Client settings](./settings-client.md) — local preferences
 - [Main menu navigation](./menu-worlds-root.md) — world selection
-- [Self-Host](./self-host.md) — hosting and sharing connection details
 - [Saved servers](./saved-servers.md) — saved addresses
-- [Saved worlds](./saved-worlds.md) — host and restore
+- [Saved worlds](./saved-worlds.md) — save and restore
 - [In-game menu and quit prompt](./ingame-menu.md) — pause and quit
 - [Admin resource grants](./admin-grant-resources.md) — resource controls
 - [App icon](./app-icon.md) — launcher asset
@@ -34,7 +33,6 @@
 ### Multiplayer and sync
 
 - [Multiplayer island homes](./multiplayer-island-homes.md) — reserved starting islands
-- [Two-player Host/Join](./two-player-host-join.md) — listen server
 - [Player names](./player-names.md) — world and peer identity
 - [Late-join world state](./late-join-state.md) — world state restore
 - [Joining an unreachable server](./join-fail.md) — connection feedback and recovery

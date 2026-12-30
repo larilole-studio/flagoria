@@ -27,8 +27,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var main = current_scene
-	main.host_port = port
-	main.address_entry.text = "localhost"
+	main.address_entry.text = "127.0.0.1:%d" % port
 	var join := main.get_node(
 		"CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/JoinButton"
 	)

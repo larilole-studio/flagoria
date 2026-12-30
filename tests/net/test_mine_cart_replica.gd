@@ -21,7 +21,7 @@ func _test_mine_cart_late_join() -> int:
 
 	var client_peer := ENetMultiplayerPeer.new()
 	var ok: bool = (
-		host.setup_server(_spawn_params(11, 0.003), port, false) == OK
+		host.setup_server(_spawn_params(11, 0.003), port) == OK
 		and await _check_late_join(host, joiner, server, client, client_peer, port)
 	)
 	var joiner_path := joiner.get_path()

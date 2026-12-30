@@ -1,10 +1,11 @@
+## fixture
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 
 func host_from_menu() -> void:
-	current_scene.host_port = int(OS.get_environment("FLAGORIA_DEMOLISH_PORT"))
 	await super.host_from_menu()
+	listen_for_fixture_players(int(OS.get_environment("FLAGORIA_DEMOLISH_PORT")))
 
 
 func run() -> void:

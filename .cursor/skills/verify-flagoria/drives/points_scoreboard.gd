@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --display
 ## Four players, discovery points on the host, open scoreboard, phone snapshot (#509).
@@ -10,7 +11,7 @@ const MIN_PLAYERS := 4
 
 func run() -> void:
 	step("start")
-	if not await start_game():
+	if not await start_game() or not listen_for_fixture_players(9786):
 		return
 	var evidence := OS.get_environment("VERIFY_EVIDENCE_DIR")
 	if evidence == "":

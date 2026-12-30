@@ -8,7 +8,7 @@ Time-boxed findings for a headless dedicated server, plus the dedicated-server b
 
 **Conditional go** on the engine. **No-go** on shipping a dedicated server from product code alone.
 
-Godot 4.7.2 can run headless, bind ENet on UDP, and accept peers. At spike time Flagoria was a listen-server only: Main Menu → Worlds → Host always spawns a local player. The `-- --server` boot path now hosts headless without a local player. There is still no dedicated-server export preset. Two GUI clients moving and fighting on a headless host have still not been proven. Headless movement of two joiners is a different check: `test_dedicated_session_smoke` (below).
+Godot 4.7.2 can run headless, bind ENet on UDP, and accept peers. Multiplayer clients connect to this dedicated process from the **Multiplayer** menu. The project still uses the editor binary for the server because it has no dedicated export preset.
 
 ## Environment
 
@@ -28,7 +28,7 @@ timeout 15 "$GODOT" --headless --path .
 
 Result: exit `124`. The project does not quit on its own, so `timeout` stops it after 15 seconds and reports 124. Output is the engine banner only. The main scene loads (main menu). No window or GPU (`--headless` uses the headless display driver and dummy audio).
 
-Without `-- --server`, a headless launch does not call `create_server`. GUI hosting goes through Main Menu → Worlds → Host (`setup_server` with ENet), which adds the host as a player.
+Without `-- --server`, a headless launch opens the main menu without binding a server port.
 
 Without a prior import, the first headless open can fail to load `flagoria_main.tscn` until resources are imported. That matches the CI import step.
 
@@ -87,7 +87,7 @@ A minimal throwaway project outside the game repo showed:
 
 Headless ENet listen and peer connect work on 4.7.2 without a GPU. Re-run on a free port when 9786 is already taken by another local server.
 
-Headless movement of two joiners is `test_dedicated_session_smoke` in `tests/net/test_dedicated_session_smoke.gd`, run by `./tools/verify.sh`. It starts one `--dedicated` process and two headless clients (`tests/late_join_probe.gd`). Client A holds an input action (`ui_right`, `ui_left`, `ui_down`, or `ui_up`) until it has moved at least 4 px. The server and client B see A within 1 px of its stopped position. A leaves and rejoins with the same profile. All peers see A at that position under a new peer ID. The test does not click Main Menu → Worlds → Host or Join. Two humans at two GUI windows, a cut seen by the other client, and a sword hit seen by the other client are not this test. The menu Host/Join pair `drives/two_player/` clicks those buttons and is not this CI test. The Join-port drive `drives/join_port.gd` clicks Join only, against a dedicated server, and checks that server's map seeds and nearby ground; it is one client, not two humans.
+The headless `test_dedicated_session_smoke` starts a dedicated server and two clients. Client A walks using an input action. The server and client B see A within 1 px of its stopped position. A leaves and rejoins with the same profile, and all peers see A at that position under a new peer ID. The [Join-port drive](../.cursor/skills/verify-flagoria/features/join-port.md) checks that the Join button connects and loads the map. The [dedicated cut-and-hit round](../.cursor/skills/verify-flagoria/features/dedicated-play-round.md) checks two clients cutting and fighting.
 
 ## Dedicated server boot
 
@@ -113,13 +113,13 @@ Dedicated server listening on UDP port 9786
 What the boot does (`start_dedicated_server` in `flagoria_main.gd`):
 
 - Hides the main menu and spawns no local player (no node `1` under `World`).
-- Calls `setup_server` with the selected world or generation inputs. This is the same setup path as Main Menu → Worlds → Host. Seeds left at 0 are randomized.
+- Prepares the selected world or generation inputs. Seeds left at 0 are randomized.
 - Generates the origin chunk. `with_castle` is false, so this boot does not place a starting castle. That is intentional: a dedicated host has no local player.
 - Joining clients get a player and the full map params through the existing Join path (`receive_map_params`).
 
 A port outside 1 to 65535, a port that cannot be bound, or an invalid file selected for startup logs an error and exits `1`. A launch without `--server` behaves as before.
 
-The server runs until it is stopped. `kill -TERM <pid>` closes ENet, prints one line `Dedicated server stopped.`, and exits 0. A joined client returns to the main menu. The dedicated path does not call UPnP. A laptop LAN runbook is [Laptop dedicated server](laptop-dedicated-server.md): default UDP `9786`, optional `--port`, and the machine's LAN IPv4. That LAN join is manual, not a CI gate. Friends off that LAN use [Private VPN access](private-server.md). The process still has no bind flag; the VPN address and the host firewall are a manual step.
+The server runs until it is stopped. `kill -TERM <pid>` closes ENet, prints one line `Dedicated server stopped.`, and exits 0. A joined client returns to the main menu. A laptop LAN runbook is [Laptop dedicated server](laptop-dedicated-server.md): default UDP `9786`, optional `--port`, and the machine's LAN IPv4. That LAN join is manual, not a CI gate. Friends off that LAN use [Private VPN access](private-server.md). The process still has no bind flag; the VPN address and the host firewall are a manual step.
 
 For a persistent world, set `--save-file=<path>` to an absolute path or a
 `user://` file.
@@ -141,13 +141,13 @@ when no explicit save path is configured.
 
 Current limits of this boot, not open bugs to fix in this note:
 
-- No starting castle, as above (`setup_server(..., with_castle)` is false).
-- Chunk refresh on a peer follows `World/<that peer's unique id>` (`TileMap._process`). The dedicated server is peer 1 and has no player node, so it does not move its chunk center after someone joins. A listen host refreshes around peer 1 only, not around remote players.
+- The server has no local player and places no castle for it.
+- Chunk refresh on a peer follows `World/<that peer's unique id>` (`TileMap._process`). The dedicated server is peer 1 and has no player node, so it does not move its chunk center after someone joins.
 - Cities do nothing while `Interaction.multiplayer_on` is true. Tower capture and flags-held points run on the host and replicate to peers (#497). A client does not advance either.
 
-Clients join from Join Server in the main menu. Enter `localhost` to join a server on the same machine on UDP `9786`. A blank address shows `Enter the host's IP address` and keeps Join Server open. A hostname or an IPv4 address may include `:port` (`127.0.0.1:9799`, `localhost:9799`); a bare host keeps port `9786`. The typed text stays in the address field and in `Could not join …`. A missing host, a non-numeric port, or a port outside 1 to 65535 is rejected on the menu before any connection attempt. An address with more than one colon (such as `::1`) is rejected instead of being read as a host and a port.
+Clients select Multiplayer in the main menu to open Join Server. Enter `localhost` to join a server on the same machine on UDP `9786`. A blank address shows `Enter the host's IP address` and keeps Join Server open. A hostname or an IPv4 address may include `:port` (`127.0.0.1:9799`, `localhost:9799`); a bare host keeps port `9786`. The typed text stays in the address field and in `Could not join …`. A missing host, a non-numeric port, or a port outside 1 to 65535 is rejected on the menu before any connection attempt. An address with more than one colon (such as `::1`) is rejected instead of being read as a host and a port.
 
-`drives/join_port.gd` clicks that Join button. After entering `localhost` it waits until `world_params` are the dedicated server's seeds (not the client's local map fixture) and 81 of 81 nearby layer-0 cells are drawn (`ground=81/81`). It then returns to the menu and does the same for `127.0.0.1:9799` against a server on 9799. That drive is one client. It does not press Host, and it does not show a second human, a synced cut, or a synced sword hit.
+`drives/join_port.gd` clicks that Join button. After entering `localhost` it waits until `world_params` are the dedicated server's seeds (not the client's local map fixture) and 81 of 81 nearby layer-0 cells are drawn (`ground=81/81`). It then returns to the menu and does the same for `127.0.0.1:9799` against a server on 9799. The dedicated cut-and-hit round covers action sync across two clients.
 
 `test_dedicated_server_join` in `tests/net/test_dedicated_server.gd` starts a `-- --server` process, joins it through the main scene's Join path, and checks that the client gets map params and its own player and that the host has no node `1`. Waits are bounded at 30 seconds, and the server process is killed at the end. `test_dedicated_server_params_file` starts one with `--params` on a byte copy of the save and checks that the joining client gets exactly the saved params, and that a missing file exits `1`. `test_params_mount_copy` checks that byte copy, and that version 1 and 2 files still load, without starting a server.
 
@@ -214,7 +214,6 @@ Blockers are product and process, not engine version:
 1. No dedicated-server export preset for a slim dedicated binary.
 2. No GUI proof of two humans moving, cutting, or landing a sword hit on a headless host. The headless smoke is `test_dedicated_session_smoke`.
 
-The listen-server-only flow and the missing server-mode flag were blockers at spike time. `-- --server` addresses both.
 
 ## Verification
 
@@ -234,5 +233,5 @@ The listen-server-only flow and the missing server-mode flag were blockers at sp
 | Commands and logs for headless and ENet | Documented above |
 | Headless process boots as a server without a local player | Yes (`-- --server`, automated test) |
 | Headless process accepts a game client that gets map params | Yes (automated test, one client) |
-| Headless process accepts two headless clients; one walks with an input action and the server and the other client see that position | Yes (`test_dedicated_session_smoke`). Not a GUI Host/Join click, and not a cut or a sword hit. |
-| In-game Host unchanged; Join accepts an optional port | Yes. Host still listens on `9786`. `drives/join_port.gd` clicks Join for `localhost` on port `9786` and for `127.0.0.1:9799`, and checks that server's seeds plus `ground=81/81`. One client. Two GUI humans are not that drive. |
+| Headless process accepts two headless clients; one walks with an input action and the server and the other client see that position | Yes (`test_dedicated_session_smoke`). |
+| Multiplayer opens the Join screen and Join accepts an optional port | The menu navigation drive checks the route. The Join-port drive connects on `9786` and `9799` and checks the server's seeds and rendered ground. |

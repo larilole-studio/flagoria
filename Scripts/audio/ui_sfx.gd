@@ -9,11 +9,6 @@ extends Node
 ##   menu_open  - a Control in the "ui_menu" group becomes visible.
 ##   menu_close - a "ui_menu" Control stops being visible.
 ##   saved      - MapGen.map_saved, emitted when a map save succeeds.
-##
-## The press sound is connected ahead of the button's own handlers, so it
-## starts before a handler that blocks (hosting builds the world) or changes
-## the scene. This node is an autoload and outlives scene changes, so the
-## sound keeps playing after the button is gone.
 
 const BACK_GROUP := &"ui_back"
 const MENU_GROUP := &"ui_menu"

@@ -22,7 +22,7 @@ func run() -> void:
 	for child in current_scene.get_node(MENU_ROOT).get_children():
 		if child is Button:
 			labels.append(child.text)
-	if labels != ["Singleplayer", "Join Server", "Self-Host", "Settings"]:
+	if labels != ["Singleplayer", "Multiplayer", "Settings"]:
 		_fail("unexpected root menu buttons: %s" % [labels])
 		return
 	step("main-menu")
@@ -34,8 +34,6 @@ func run() -> void:
 		[GAMEPLAY_SETTINGS + "/Back", WORLDS_VIEW, ""],
 		[MAP_SETTINGS_BUTTON, MAP_PANEL, "map-settings"],
 		[MAP_PANEL + "/Margin/VBox/ButtonsDefaults/Back", WORLDS_VIEW, ""],
-		[WORLDS_VIEW + "/Body/Actions/Back", MENU_ROOT, ""],
-		[MENU_ROOT + "/SelfHostButton", WORLDS_VIEW, ""],
 		[WORLDS_VIEW + "/Body/Actions/Back", MENU_ROOT, ""],
 		[MULTIPLAYER_BUTTON, MULTIPLAYER_VIEW, "join-server"],
 		[MULTIPLAYER_VIEW + "/Actions/BackButton", MENU_ROOT, ""],
