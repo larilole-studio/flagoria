@@ -294,3 +294,35 @@ func _send_wall_tap(viewport: Viewport, at: Vector2, double_tap: bool) -> void:
 		touch.pressed = pressed
 		touch.double_tap = double_tap and pressed
 		viewport.push_input(touch, true)
+
+
+func _test_wall_upgrade_contiguous_run() -> int:
+	var setup := await _boot_wall_scene()
+	var scene: Node = setup.scene
+	var map: TileMap = setup.world
+	var run: Array[Vector2i] = setup.run
+	var requests := scene.get_node("World/StructureRequests") as StructureRequests
+	var inventory := scene.get_node("Inventory") as Inventory
+	inventory.restore_balance(Vector2i(40, 40))
+	var ok: bool = (
+		run.size() == 4
+		and map.place_wall_cells(run, 1)
+		and requests.host_place(BuildCosts.WALL_UPGRADE, [run[0]], 1)
+		and BuildCosts.balance(inventory) == Vector2i(32, 28)
+		and run.all(func(cell: Vector2i) -> bool: return map.wall_state(cell).get("level") == 2)
+	)
+	if ok:
+		ok = (
+			requests.host_damage_wall(run[2], 100)
+			and not map.has_wall(run[2])
+			and requests.host_place(BuildCosts.WALL_UPGRADE, [run[0]], 1)
+			and BuildCosts.balance(inventory) == Vector2i(26, 20)
+			and map.wall_state(run[0]).get("level") == 3
+			and map.wall_state(run[1]).get("level") == 3
+			and map.wall_state(run[3]).get("level") == 2
+		)
+	scene.queue_free()
+	await process_frame
+	if not ok:
+		printerr("FAIL wall upgrade: connected run, purchase total, or split at breach")
+	return 0 if ok else 1

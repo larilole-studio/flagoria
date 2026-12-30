@@ -151,6 +151,17 @@ Clients join from Join Server in the main menu. Enter `localhost` to join a serv
 
 `test_dedicated_server_join` in `tests/net/test_dedicated_server.gd` starts a `-- --server` process, joins it through the main scene's Join path, and checks that the client gets map params and its own player and that the host has no node `1`. Waits are bounded at 30 seconds, and the server process is killed at the end. `test_dedicated_server_params_file` starts one with `--params` on a byte copy of the save and checks that the joining client gets exactly the saved params, and that a missing file exits `1`. `test_params_mount_copy` checks that byte copy, and that version 1 and 2 files still load, without starting a server.
 
+### Optional join password
+
+Set `FLAGORIA_SERVER_PASSWORD` in the server process environment to require a
+shared password over UDP or WebSocket. Use a long, randomly generated password
+and share it privately with invited players. An unset or empty value allows open
+joins. In Join Server, enter the address and the shared password. A wrong or
+missing password returns the player to Join Server before they take a seat.
+
+The password gate requires an updated client and uses a fresh challenge for each
+join attempt.
+
 ## 5. CPU and memory (rough)
 
 Single samples on the verification host (not a full bench):

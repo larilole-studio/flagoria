@@ -25,7 +25,8 @@ func boot(
 		false,
 		saved_world,
 		fresh_world,
-		websocket
+		websocket,
+		OS.get_environment("FLAGORIA_SERVER_PASSWORD")
 	)
 	if err != OK:
 		push_error(

@@ -11,6 +11,80 @@ func _test_dedicated_session_smoke() -> int:
 	return await _run_session(false) + await _run_session(true)
 
 
+func _test_dedicated_join_password() -> int:
+	print("-- test_dedicated_join_password")
+	return await _check_password_join(false) + await _check_password_join(true)
+
+
+func _check_password_join(websocket: bool) -> int:
+	var port := _free_tcp_port() if websocket else _free_udp_port()
+	if port == 0:
+		printerr("FAIL dedicated password: no free port")
+		return 1
+	var dir := make_probe_dir("join_password_%d_%d" % [OS.get_process_id(), port])
+	var args := ["--port=%d" % port, "--dedicated", "--island-homes"]
+	if websocket:
+		args.append("--websocket")
+	var env := "FLAGORIA_SERVER_PASSWORD"
+	var previous := OS.get_environment(env)
+	var password := "fixture passphrase"
+	OS.set_environment(env, password)
+	var host := spawn_probe(PROBE, dir.path_join("server.json"), args)
+	var probes: Array[Dictionary] = [host]
+	OS.set_environment(env, previous)
+	var ok := await wait_until(
+		func() -> bool: return read_probe_at(0, probes).get("id") == "1", STARTUP_MS
+	)
+	if ok:
+		var scene = load("res://flagoria_main.tscn").instantiate()
+		root.add_child(scene)
+		var menu := scene.get_node("CanvasLayer2/MainMenu") as Control
+		var field := scene.get_node("%JoinPassword") as LineEdit
+		var status := menu.get_node("MultiplayerPanel/VBoxContainer/JoinStatus") as Label
+		var endpoint := ("ws://" if websocket else "") + ("127.0.0.1:%d" % port)
+		scene.address_entry.text = endpoint
+		for attempt in ["wrong", ""]:
+			field.text = attempt
+			scene.add_player_joined(port)
+			var rejected := await wait_until(
+				func() -> bool:
+					return (
+						status.is_visible_in_tree() and status.text.begins_with("Wrong password.")
+					),
+				SYNC_MS
+			)
+			ok = ok and rejected and field.text.is_empty() and scene.address_entry.text == endpoint
+		field.text = password
+		scene.add_player_joined(port)
+		var admitted := await wait_until(
+			func() -> bool:
+				var peer_id: int = scene.multiplayer.get_unique_id()
+				var spawned: Dictionary = read_probe_at(0, probes).get("picked", {})
+				return (
+					peer_id > 1
+					and spawned.has(str(peer_id))
+					and scene.has_node("World/%d" % peer_id)
+				),
+			SYNC_MS
+		)
+		var state := read_probe_at(0, probes)
+		var spawned: Dictionary = state.get("picked", {})
+		ok = ok and admitted and spawned.size() == 1 and state.get("errors", []).is_empty()
+		scene.session_peer.close()
+		scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+		scene.queue_free()
+		await process_frame
+	await stop_probes(probes, 5000)
+	_remove_dir(dir)
+	print(
+		(
+			"%s dedicated password (%s)"
+			% ["PASS" if ok else "FAIL", "WebSocket" if websocket else "UDP"]
+		)
+	)
+	return int(not ok)
+
+
 func _run_session(websocket: bool) -> int:
 	var port := _free_tcp_port() if websocket else _free_udp_port()
 	if port == 0:

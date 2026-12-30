@@ -9,6 +9,8 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## nearby ground cells drawn after that apply.
 
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
+const PASSWORD := MULTIPLAYER_VIEW + "/JoinPassword"
+const PASSWORD_FIXTURE := "invite only"
 const STATUS := MULTIPLAYER_VIEW + "/JoinStatus"
 const MENU := "CanvasLayer2/MainMenu"
 const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
@@ -121,7 +123,28 @@ func run() -> void:
 	if not await _type_address("ws://127.0.0.1:9800"):
 		_end(false, "could not enter the WebSocket URL")
 		return
-	await snapshot("websocket-address")
+	if not await _type_address("wrong", PASSWORD):
+		_end(false, "could not enter the password")
+		return
+	var password := current_scene.get_node(PASSWORD) as LineEdit
+	if not password.secret:
+		_end(false, "the password field is visible in plain text")
+		return
+	await snapshot("masked-password")
+	step("reject-password")
+	await click(JOIN_BUTTON)
+	if not await wait_until(
+		func() -> bool:
+			return _status().is_visible_in_tree() and _status().text.begins_with("Wrong password."),
+		8.0
+	):
+		_end(false, "wrong password did not return to Join Server")
+		return
+	await snapshot("wrong-password")
+	step("correct-password")
+	if not await _type_address(PASSWORD_FIXTURE, PASSWORD):
+		_end(false, "could not enter the replacement password")
+		return
 	local_altitude = _local_altitude()
 	await click(JOIN_BUTTON)
 	if not await wait_until(func() -> bool: return hero() != null, 20.0):
@@ -134,8 +157,8 @@ func run() -> void:
 	_end(default_ok and invalid_ok and explicit_ok and websocket_ok)
 
 
-func _type_address(text: String) -> bool:
-	await click(ADDRESS)
+func _type_address(text: String, path := ADDRESS) -> bool:
+	await click(path)
 	var kb: Node = current_scene.get_node_or_null("CanvasLayer2/MainMenu/LetterKeyboard")
 	if kb == null or not await wait_until(func() -> bool: return kb.visible, 2.0):
 		return false
@@ -157,7 +180,7 @@ func _type_address(text: String) -> bool:
 	if ok_key == null:
 		return false
 	await click(str(current_scene.get_path_to(ok_key)))
-	return _field().text == text
+	return current_scene.get_node(path).text == text
 
 
 func _back_to_menu() -> bool:
@@ -357,6 +380,8 @@ func _start_server(port: int, websocket := false) -> bool:
 	if params_path == "":
 		return false
 	var previous := OS.get_environment("FLAGORIA_SERVER_TRANSPORT")
+	var previous_password := OS.get_environment("FLAGORIA_SERVER_PASSWORD")
+	OS.set_environment("FLAGORIA_SERVER_PASSWORD", PASSWORD_FIXTURE if websocket else "")
 	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
 	var pid := (
 		OS
@@ -374,6 +399,7 @@ func _start_server(port: int, websocket := false) -> bool:
 		)
 	)
 	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", previous)
+	OS.set_environment("FLAGORIA_SERVER_PASSWORD", previous_password)
 	if pid <= 0:
 		printerr("join_port: could not start the server on %d" % port)
 		return false

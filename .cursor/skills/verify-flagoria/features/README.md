@@ -40,6 +40,7 @@
 - [Join requires a host address](./join-no-ip.md) — required address
 - [Join an address with an optional port](./join-port.md) — explicit port
 - [Dedicated server](./dedicated-server.md) — headless host
+- [Dedicated join password](./join-password.md) — optional shared access
 - [Dedicated cut-and-hit round](./dedicated-play-round.md) — headless actions
 - [Multiplayer tuning](./tuning-sync.md) — shared values
 
@@ -110,6 +111,7 @@
 - [Place a mine](./place-mine.md) — mine placement
 - [Place a sawmill](./place-sawmill.md) — sawmill placement
 - [Production building cap](./producer-cap.md) — building limit
+- [Territory slots for producers](./producer-slots.md) — expansion and extra-producer rates
 - [Produce wood at placed sawmills](./sawmill-production.md) — wood output
 - [Kingdom production stockpile](./production-stockpile.md) — capped passive output
 - [Sawmill animation and sound](./sawmill-animation.md) — motion and sound
@@ -142,6 +144,7 @@
 - [Structure ground casts through the day/night cycle](./structure-ground-cast-fade.md) — day and night shadows
 - [Structure placement](./structure-placement.md) — apply structure data
 - [Defense towers](./defense-towers.md) — attack behavior
+- [Tower roles and wall damage](./tower-roles.md) — siege shots and bomb balance
 - [Tower and ballista ground casts](./defense-ground-cast.md) — tower and ballista shadows
 - [Stone Survey defense overlays](./stone-survey-defense.md) — range and bolt styling
 - [Defend a base against a raid wave](./wave-defense.md) — host and peer raid proof
@@ -172,6 +175,7 @@
 - [Wall health](./wall-health.md) — segment damage
 - [Wall and gate upgrades](./wall-upgrade.md) — 15 upgrade levels
 - [Castle siege](./castle-siege.md) — castle attacks
+- [Offline home siege windows](./offline-siege.md) — offline protection and raid budget
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — gatehouse shadows
 - [Wall and tower junctions](./wall-junctions.md) — tower and wall joins
 - [Castle wall connections](./castle-wall-connections.md) — castle joins

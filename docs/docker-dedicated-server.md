@@ -25,6 +25,10 @@ FLAGORIA_SERVER_PORT=9799 FLAGORIA_PUBLISH=9799:9799 docker compose up
 
 Join `that-ipv4:9799`.
 
+To restrict joins, set `FLAGORIA_SERVER_PASSWORD` in the Compose environment
+before starting the service. This setting also applies with the WebSocket
+override. See [Optional join password](dedicated-server.md#optional-join-password).
+
 Compose mounts a named `saves` volume at `/data`. `FLAGORIA_SAVE_FILE` defaults
 to `/data/world.json`. Keep the file under `/data` so `docker compose down`
 followed by `docker compose up -d` resumes the same world. Keep the volume when

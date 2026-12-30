@@ -41,6 +41,7 @@ var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new(2)
 
 @onready var address_entry: LineEdit = %AddressEntry
+@onready var password_entry: LineEdit = %JoinPassword
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
 @onready var ux_layer = $/root/Flagoria/CanvasLayer1
 @onready var play_panel: Control = $RootLayout
@@ -81,6 +82,7 @@ func _ready() -> void:
 	if not OS.has_feature("android"):
 		# The join address is typed on the in-game letter keyboard, not the OS one.
 		letter_keyboard.attach_text(address_entry)
+		letter_keyboard.attach_text(password_entry)
 	address_entry.visibility_changed.connect(func() -> void: _address_touch = -1)
 	%PasteButton.pressed.connect(_paste_address)
 	visibility_changed.connect(letter_keyboard.close)
@@ -318,6 +320,7 @@ func show_multiplayer() -> void:
 
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
+	password_entry.clear()
 	_show_page(Page.ROOT)
 	start_controls.get_node("MultiplayerButton").grab_focus()
 
@@ -426,7 +429,13 @@ func show_join_failed(address: String, timed_out: bool) -> void:
 
 func _cancel_join() -> void:
 	join_cancelled.emit()
+	password_entry.clear()
 	show_multiplayer()
+
+
+func show_password_rejected() -> void:
+	password_entry.clear()
+	show_address_error("Wrong password. Try again.")
 
 
 func show_address_error(message: String) -> void:

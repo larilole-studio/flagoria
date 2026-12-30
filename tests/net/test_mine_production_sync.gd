@@ -372,6 +372,12 @@ func _chain_phase(peers: Array, sites: Array[Vector2i], elapsed: float) -> bool:
 		var mill := map.structure_placement_at(sites[1])
 		if mine.is_empty() or mill.is_empty():
 			return false
+		var owner: int = mine["owner"]
+		if (
+			ProducerSlots.status(map, BuildCosts.MINE, owner) != Vector2i(1, 1)
+			or ProducerSlots.status(map, BuildCosts.SAWMILL, owner) != Vector2i(1, 1)
+		):
+			return false
 		var cart := map.get_node_or_null("MineCart_%d" % mine["id"]) as AnimatedSprite2D
 		var saw := map.get_node_or_null("SawmillAnim_%d" % mill["id"]) as AnimatedSprite2D
 		if (

@@ -1,4 +1,4 @@
-[gd_scene load_steps=57 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=58 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://Scripts/ui/production_upgrade_popup.gd" id="730_production_popup"]
 [ext_resource type="Script" path="res://Scripts/ui/foundation_finish_popup.gd" id="1220_foundation_popup"]
@@ -27,6 +27,7 @@
 [ext_resource type="Script" path="res://Scripts/ui/resource_hud.gd" id="14_resource_hud"]
 [ext_resource type="Script" path="res://Scripts/mechanics/interact/interaction.gd" id="15_interaction"]
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/tower_capture.gd" id="16_tower_capture"]
+[ext_resource type="Script" path="res://Scripts/mechanics/conquest/siege_windows.gd" id="siege_windows"]
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/cities.gd" id="17_cities"]
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/flags_held_points.gd" id="18_flags_held"]
 [ext_resource type="Script" path="res://Scripts/ui/map_chart.gd" id="16_chart"]
@@ -316,6 +317,9 @@ script = ExtResource("foundation_requests")
 [node name="TowerCapture" type="Node2D" parent="World"]
 script = ExtResource("16_tower_capture")
 
+[node name="SiegeWindows" type="Node" parent="World"]
+script = ExtResource("siege_windows")
+
 [node name="TowerGuns" type="Node2D" parent="World"]
 script = ExtResource("23_tower_guns")
 
@@ -558,11 +562,6 @@ theme_override_font_sizes/font_size = 24
 text = "Join Server"
 horizontal_alignment = 1
 
-[node name="HostedServerSpace" type="Control" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 24)
-layout_mode = 2
-mouse_filter = 2
-
 [node name="SavedTitle" type="Label" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
@@ -611,6 +610,14 @@ max_length = 24
 theme_override_font_sizes/font_size = 14
 placeholder_text = "Username"
 virtual_keyboard_type = 0
+
+[node name="JoinPassword" type="LineEdit" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+placeholder_text = "Server password (optional)"
+secret = true
+virtual_keyboard_type = 6
 
 [node name="Actions" type="HBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
 layout_mode = 2

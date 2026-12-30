@@ -9,20 +9,11 @@ var tough_share: float
 var routine_hp: int
 
 
-static func at(seconds: float) -> MobPressure:
-	var t := clampf(seconds / Tuning.value(&"mobs.progression_seconds"), 0.0, 1.0)
+static func at(_seconds: float) -> MobPressure:
 	var pressure := MobPressure.new()
-	pressure.damage = roundi(_blend("damage", t))
-	pressure.chase_radius = _blend("chase_radius", t)
-	pressure.pack_size = roundi(_blend("pack_size", t))
-	pressure.tough_share = _blend("tough_share", t)
-	pressure.routine_hp = roundi(_blend("routine_hp", t))
+	pressure.damage = int(Tuning.value(&"mobs.early_damage"))
+	pressure.chase_radius = Tuning.value(&"mobs.early_chase_radius")
+	pressure.pack_size = int(Tuning.value(&"mobs.early_pack_size"))
+	pressure.tough_share = Tuning.value(&"mobs.early_tough_share")
+	pressure.routine_hp = int(Tuning.value(&"mobs.early_routine_hp"))
 	return pressure
-
-
-static func _blend(field: String, t: float) -> float:
-	return lerpf(
-		Tuning.value(StringName("mobs.early_" + field)),
-		Tuning.value(StringName("mobs.late_" + field)),
-		t
-	)

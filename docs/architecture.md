@@ -86,6 +86,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/conquest/flags_held_points.gd`
 - `Scripts/mechanics/conquest/land_score.gd`
 - `Scripts/mechanics/conquest/points.gd`
+- `Scripts/mechanics/conquest/siege_windows.gd`
 - `Scripts/mechanics/conquest/tower_capture.gd`
 
 #### `day_night/`
@@ -157,6 +158,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/structures/mine_cart.gd`
 - `Scripts/mechanics/structures/mine_production.gd`
 - `Scripts/mechanics/structures/placement_production.gd`
+- `Scripts/mechanics/structures/producer_slots.gd`
 - `Scripts/mechanics/structures/production_upgrades.gd`
 - `Scripts/mechanics/structures/sawmill_anim.gd`
 - `Scripts/mechanics/structures/sawmill_production.gd`
@@ -192,6 +194,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/net/dedicated_server.gd`
 - `Scripts/net/join_address.gd`
 - `Scripts/net/join_appearance.gd`
+- `Scripts/net/join_authentication.gd`
 - `Scripts/net/join_dial.gd`
 - `Scripts/net/join_enet_timeout.gd`
 - `Scripts/net/owned_state.gd`

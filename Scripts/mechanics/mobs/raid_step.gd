@@ -161,11 +161,9 @@ static func _kind(mob: Mob, cell: Vector2i) -> String:
 static func _strike_wall(mob: Mob, cell: Vector2i) -> void:
 	if mob._world == null or not mob._world.has_wall(cell):
 		return
-	var requests := mob.get_node_or_null("../../StructureRequests") as StructureRequests
-	if requests == null:
-		return
-	mob._raid_strikes.append(cell)
-	requests.host_damage_wall(cell)
+	var health := mob.get_node_or_null("../../BuildingHealth") as BuildingHealth
+	if health != null and health.host_raid_wall_damage(cell):
+		mob._raid_strikes.append(cell)
 
 
 static func _cell_centre(mob: Mob, cell: Vector2i) -> Vector2:

@@ -63,7 +63,11 @@ func _process(_delta: float) -> void:
 		_select(Vector2i.MAX)
 		return
 	var level: int = state["level"]
-	var can_upgrade := level < WallProgression.MAX_LEVEL
+	var quote := BuildCosts.wall_run_quote(
+		_interaction.world_map, _selected, multiplayer.get_unique_id()
+	)
+	var cells: Array[Vector2i] = quote["cells"]
+	var can_upgrade := not cells.is_empty()
 	_level_label.text = "%s Lv %d" % ["Gate" if state["gate"] else "Wall", level]
 	if not can_upgrade:
 		_level_label.text += " (max)"
@@ -71,9 +75,13 @@ func _process(_delta: float) -> void:
 	_cost.visible = can_upgrade
 	_shortage.hide()
 	if can_upgrade:
-		var price := BuildCosts.wall_upgrade_price(level)
+		var price: Vector2i = quote["price"]
 		var missing := (price - BuildCosts.balance(_inventory)).max(Vector2i.ZERO)
-		_upgrade.text = "Upgrade to Lv %d" % (level + 1)
+		_upgrade.text = (
+			"Upgrade to Lv %d" % (level + 1)
+			if cells.size() == 1 and cells[0] == _selected
+			else "Upgrade %d %s" % [cells.size(), "segment" if cells.size() == 1 else "segments"]
+		)
 		_upgrade.disabled = missing != Vector2i.ZERO
 		ResourceAmounts.set_resource_line(_cost, ResourceAmounts.resource_price(price))
 		if _upgrade.disabled:
