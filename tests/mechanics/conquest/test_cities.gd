@@ -417,7 +417,14 @@ func _test_ruin_campaign_three_days() -> int:
 	scene.queue_free()
 	await process_frame
 	if not ok:
-		printerr("FAIL ruin campaign: claim, distinct city, dawn checkpoints or restore")
+		printerr(
+			"FAIL ruin campaign: anchor ",
+			anchor,
+			" cities ",
+			cities.cities.keys(),
+			" campaign ",
+			campaign.save_state()
+		)
 	return 0 if ok else 1
 
 
