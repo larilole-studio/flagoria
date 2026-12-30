@@ -36,6 +36,7 @@ var owner_appearances: Dictionary[int, Dictionary] = {}
 ## Host-owned position and resources keyed by username. Unnamed clients and
 ## older saves use the client public key fingerprint as the key.
 var client_progress: Dictionary = {}
+var username_bindings: Dictionary[String, String] = {}
 var production_stockpiles: Dictionary[int, Vector2i] = {}
 var island_homes: Array[Vector2i] = []
 var admin_profiles: Array[String] = []
@@ -77,6 +78,8 @@ func world_to_dict() -> Dictionary:
 		out["owner_appearances"] = owner_appearances
 	if not client_progress.is_empty():
 		out["client_progress"] = client_progress
+	if not username_bindings.is_empty():
+		out["username_bindings"] = username_bindings
 	if not production_stockpiles.is_empty():
 		var stockpiles := {}
 		for owner in production_stockpiles:
@@ -127,6 +130,21 @@ func world_from_dict(data: Dictionary) -> String:
 				owner_appearances[owner] = choice
 	var progress: Variant = data.get("client_progress", {})
 	client_progress = progress.duplicate(true) if progress is Dictionary else {}
+	username_bindings.clear()
+	var bindings: Variant = data.get("username_bindings")
+	if bindings is Dictionary:
+		for username in bindings:
+			var fingerprint: Variant = bindings[username]
+			if (
+				username is String
+				and not username.is_empty()
+				and username == username.to_lower()
+				and fingerprint is String
+				and fingerprint.length() == 64
+				and fingerprint.is_valid_hex_number()
+				and fingerprint[0] in "0123456789abcdef"
+			):
+				username_bindings[username] = fingerprint.to_lower()
 	production_stockpiles.clear()
 	var stockpiles: Variant = data.get("production_stockpiles")
 	if stockpiles is Dictionary:

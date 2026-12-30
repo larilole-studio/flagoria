@@ -3,15 +3,12 @@ extends Node
 signal names_changed
 signal appearances_changed
 
+const DeviceKey = preload("res://Scripts/net/device_key.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const CHALLENGE_BYTES := 32
-const SIGNATURE_BYTES := 256
-const MAX_PROOF_BYTES := 1024
 const MAX_NAME_LENGTH := 24
 const NAMED_PROOF := 0
-const KEY_DIR := "user://multiplayer-identities"
-const KEY_LOCK_SECONDS := 30
 const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
@@ -23,6 +20,7 @@ var _crypto := Crypto.new()
 var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
 var _identities: Dictionary[int, String] = {}
+var _username_bindings: Dictionary[String, String] = {}
 var _offline := {}
 var _progress_slots: Dictionary[int, String] = {}
 var _names: Dictionary[int, String] = {}
@@ -45,6 +43,8 @@ var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 func _ready() -> void:
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+	if DisplayServer.get_name() != "headless" and "--server" not in OS.get_cmdline_user_args():
+		DeviceKey.prepare.call_deferred()
 
 
 func restore_local_chart(chunks: Dictionary) -> void:
@@ -62,7 +62,9 @@ func configure_client(host: String, port: int, username := "", appearance := {})
 	var api := multiplayer as SceneMultiplayer
 	_join_name = clean_name(username)
 	_join_appearance = appearance.duplicate()
-	_key = _load_key(host if "://" in host else host.to_lower(), port)
+	_key = DeviceKey.load_or_create(
+		host if "://" in host else host.to_lower(), port, key_path_override
+	)
 	api.auth_callback = _respond_to_challenge
 
 
@@ -70,41 +72,6 @@ func _exit_tree() -> void:
 	var api := multiplayer as SceneMultiplayer
 	if api != null and api.auth_callback in [_accept_proof, _respond_to_challenge]:
 		api.auth_callback = Callable()
-
-
-func _load_key(host: String, port: int) -> CryptoKey:
-	var endpoint := "[%s]:%d" % [host, port]
-	var path := KEY_DIR.path_join(endpoint.sha256_text() + ".key")
-	if not key_path_override.is_empty():
-		path = key_path_override
-	var key := CryptoKey.new()
-	if FileAccess.file_exists(path):
-		return key if key.load(path) == OK else null
-	if DirAccess.make_dir_recursive_absolute(path.get_base_dir()) != OK:
-		return null
-	var lock := path + ".lock"
-	var modified := FileAccess.get_modified_time(lock)
-	if modified > 0 and Time.get_unix_time_from_system() - modified > KEY_LOCK_SECONDS:
-		DirAccess.remove_absolute(lock)
-	if DirAccess.make_dir_absolute(lock) != OK:
-		return key if FileAccess.file_exists(path) and key.load(path) == OK else null
-	key = _create_key(path)
-	DirAccess.remove_absolute(lock)
-	return key
-
-
-func _create_key(path: String) -> CryptoKey:
-	var key := CryptoKey.new()
-	if FileAccess.file_exists(path):
-		return key if key.load(path) == OK else null
-	key = _crypto.generate_rsa(2048)
-	if key == null:
-		return null
-	var temporary := "%s.%d.tmp" % [path, OS.get_process_id()]
-	if key.save(temporary) == OK and DirAccess.rename_absolute(temporary, path) == OK:
-		return key
-	DirAccess.remove_absolute(temporary)
-	return null
 
 
 func _send_challenge(peer_id: int) -> void:
@@ -121,11 +88,7 @@ func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 		return
 	var proof := PackedByteArray([0])
 	if _key != null:
-		var signature := _crypto.sign(
-			HashingContext.HASH_SHA256, _digest(challenge, _join_name), _key
-		)
-		proof = _key.save_to_string(true).to_utf8_buffer()
-		proof.append_array(signature)
+		proof = DeviceKey.sign(_key, challenge, _join_name)
 	if not _join_name.is_empty():
 		var name_bytes := _join_name.to_utf8_buffer()
 		var named := PackedByteArray([NAMED_PROOF, name_bytes.size()])
@@ -141,7 +104,7 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	var challenge: PackedByteArray = _challenges.get(peer_id, PackedByteArray())
 	_challenges.erase(peer_id)
 	var message := JoinAppearance.unwrap(proof)
-	if message.is_empty():
+	if challenge.size() != CHALLENGE_BYTES or message.is_empty():
 		api.disconnect_peer(peer_id)
 		return
 	proof = message["proof"]
@@ -152,40 +115,40 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 			api.disconnect_peer(peer_id)
 			return
 		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
+		if username.is_empty():
+			api.disconnect_peer(peer_id)
+			return
 		proof = proof.slice(name_end)
-	if (
-		challenge.is_empty()
-		or (proof != PackedByteArray([0]) and not _identify(peer_id, proof, challenge, username))
-	):
-		api.disconnect_peer(peer_id)
-		return
+	var identity := ""
+	if proof != PackedByteArray([0]):
+		identity = DeviceKey.verified_fingerprint(proof, challenge, username)
+		if identity.is_empty():
+			api.disconnect_peer(peer_id)
+			return
+	var active_profile := not identity.is_empty() and identity in _identities.values()
 	if not username.is_empty():
+		if identity.is_empty() or active_profile or not _can_use_name(username.to_lower(), identity):
+			api.disconnect_peer(peer_id)
+			return
 		_names[peer_id] = username
-	_pending_appearances[peer_id] = message["choice"]
-	api.complete_auth(peer_id)
-
-
-func _identify(
-	peer_id: int, proof: PackedByteArray, challenge: PackedByteArray, username: String
-) -> bool:
-	if proof.size() <= SIGNATURE_BYTES or proof.size() > MAX_PROOF_BYTES:
-		return false
-	var signature_at := proof.size() - SIGNATURE_BYTES
-	var key := CryptoKey.new()
-	if key.load_from_string(proof.slice(0, signature_at).get_string_from_utf8(), true) != OK:
-		return false
-	var signature := proof.slice(signature_at)
-	if not _crypto.verify(HashingContext.HASH_SHA256, _digest(challenge, username), signature, key):
-		return false
-	var identity := key.save_to_string(true).sha256_text()
 	# A second copy of an active profile joins as a fresh guest.
-	if identity not in _identities.values():
+	if not identity.is_empty() and not active_profile:
 		_identities[peer_id] = identity
+	_pending_appearances[peer_id] = message["choice"]
+	if api.complete_auth(peer_id) != OK:
+		_forget_peer(peer_id)
+
+
+func _can_use_name(username: String, identity: String) -> bool:
+	for peer_id in _names:
+		if (peer_id != 1 or has_local_host) and name_for(peer_id).to_lower() == username:
+			return false
+	if _username_bindings.has(username):
+		return _username_bindings[username] == identity
+	var previous: Variant = _offline.get(username)
+	if previous is Dictionary:
+		return previous.get("identity", "") == identity
 	return true
-
-
-static func _digest(challenge: PackedByteArray, username: String) -> PackedByteArray:
-	return ("Flagoria resume 1:" + challenge.hex_encode() + username).sha256_buffer()
 
 
 static func clean_name(value: String) -> String:
@@ -280,8 +243,10 @@ func identity_for(peer_id: int) -> String:
 
 func load_progress(save: WorldSave) -> void:
 	_offline = save.client_progress.duplicate(true) if save != null else {}
+	_username_bindings.clear()
 	_admin_profiles.clear()
 	if save != null:
+		_username_bindings.assign(save.username_bindings)
 		_admin_profiles.assign(save.admin_profiles)
 	_appearances.clear()
 	_owners.clear()
@@ -301,7 +266,10 @@ func load_progress(save: WorldSave) -> void:
 
 func place_starting_castle(peer_id: int) -> Variant:
 	if peer_id > 1:
-		_bind_progress_slot(peer_id)
+		var identity := identity_for(peer_id)
+		var username := name_for(peer_id).to_lower()
+		if not identity.is_empty():
+			_progress_slots[peer_id] = identity if username.is_empty() else username
 		var previous := int(progress_for(peer_id).get("owner", 0))
 		var owner := previous
 		if owner < OwnedState.FIRST_DORMANT_OWNER:
@@ -317,6 +285,8 @@ func place_starting_castle(peer_id: int) -> Variant:
 			_forget_peer(peer_id)
 			return null
 		_owners[peer_id] = owner
+		if not username.is_empty():
+			_bind_username(username, identity)
 		if previous == owner or not island_homes.is_empty():
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
@@ -361,20 +331,11 @@ func _receive_ownership(from: int, to: int) -> void:
 	WallBuilder.rebind_world_owner(_world.get_node("worldMap"), from, to)
 
 
-func _bind_progress_slot(peer_id: int) -> void:
-	var identity := identity_for(peer_id)
-	if identity.is_empty():
-		return
-	var username := name_for(peer_id).to_lower()
-	var record: Variant = _offline.get(username)
-	var claimed: bool = record is Dictionary and record.get("identity", "") != identity
-	if username.is_empty() or claimed or username in _progress_slots.values():
-		_progress_slots[peer_id] = identity
-		return
-	_progress_slots[peer_id] = username
+func _bind_username(username: String, identity: String) -> void:
+	_username_bindings[username] = identity
 	# A profile from an older save takes its existing progress into its first named slot.
 	var legacy: Variant = _offline.get(identity)
-	if record == null and legacy is Dictionary:
+	if _offline.get(username) == null and legacy is Dictionary:
 		legacy["identity"] = identity
 		_offline[username] = legacy
 		_offline.erase(identity)
@@ -382,7 +343,9 @@ func _bind_progress_slot(peer_id: int) -> void:
 
 func progress_for(peer_id: int) -> Dictionary:
 	var slot := str(_progress_slots.get(peer_id, ""))
-	var record: Variant = _offline.get(slot) if not slot.is_empty() else null
+	if slot.is_empty():
+		return {}
+	var record: Variant = _offline.get(slot, _offline.get(identity_for(peer_id)))
 	return record if record is Dictionary else {}
 
 
@@ -471,6 +434,7 @@ func capture_save(save: WorldSave) -> void:
 	save.host_display_name = name_for(1)
 	save.owner_appearances.assign(_appearances)
 	save.admin_profiles.assign(_admin_profiles)
+	save.username_bindings.assign(_username_bindings)
 	var progress := _offline.duplicate(true)
 	for peer_id in _progress_slots:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
