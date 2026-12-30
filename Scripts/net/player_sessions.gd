@@ -41,6 +41,8 @@ var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 
 
 func _ready() -> void:
+	var recorded: Signal = _world.get_node("BuildingHealth").building_damage_recorded
+	recorded.connect(AwaySummary.record_offline_damage.bind(_offline))
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
 
@@ -264,7 +266,7 @@ func identity_for(peer_id: int) -> String:
 
 
 func load_progress(save: WorldSave) -> void:
-	_offline = save.client_progress.duplicate(true) if save != null else {}
+	_offline.assign(save.client_progress.duplicate(true) if save != null else {})
 	_admin_profiles.clear()
 	if save != null:
 		_admin_profiles.assign(save.admin_profiles)
@@ -393,8 +395,14 @@ func sync_to_peer(peer_id: int) -> void:
 	if record.is_empty():
 		return
 	var producers := _world.get_node("ProductionUpgrades") as ProductionUpgrades
-	_inventory.record_peer_credit(peer_id, producers.take_stockpile(peer_id))
+	var collected := producers.take_stockpile(peer_id)
+	_inventory.record_peer_credit(peer_id, collected)
 	_receive_inventory.rpc_id(peer_id, _inventory.peer_balance(peer_id))
+	if record.has("away"):
+		var report := AwaySummary.report_of(
+			record, AwaySummary.holdings_of(_world, peer_id), collected
+		)
+		_receive_away_summary.rpc_id(peer_id, report)
 	PlayerSave.apply_points(get_parent(), peer_id, record)
 	var charted: Variant = record.get("charted")
 	if charted is Dictionary and not charted.is_empty():
@@ -402,6 +410,13 @@ func sync_to_peer(peer_id: int) -> void:
 		chart.replace_chunks(PlayerSave.decode_chart(charted))
 		_peer_charts[peer_id] = chart
 		_send_chart(peer_id, charted)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_away_summary(report: Dictionary) -> void:
+	var panel := AwaySummaryPopup.new()
+	get_node("../CanvasLayer1").add_child(panel)
+	panel.show_report(report)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -500,7 +515,8 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 		"wood": balance.x,
 		"stone": balance.y,
 		"charted": PlayerSave.encode_chart(_peer_charts.get(peer_id)),
-		"owner": _owners[peer_id]
+		"owner": _owners[peer_id],
+		"away": {"holdings": AwaySummary.holdings_of(_world, peer_id)}
 	}
 	record.merge(PlayerSave.capture_position_and_gear(body))
 	return record.merged(PlayerSave.capture_points(get_parent(), peer_id))
