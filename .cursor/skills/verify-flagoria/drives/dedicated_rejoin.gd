@@ -59,7 +59,7 @@ func _open_rejoin() -> bool:
 	if not await wait_until(
 		func() -> bool:
 			return (
-				hero() != null
+				_match_visible()
 				and _peer_id() != first_peer
 				and hero().position.distance_to(position) < 8.0
 				and _balance() == balance
@@ -183,8 +183,12 @@ func _join(password: String) -> bool:
 		await _enter_field(PASSWORD, password)
 	await click(JOIN_BUTTON)
 	return await wait_until(
-		func() -> bool: return hero() != null and _players().has(str(_peer_id())), START_TIMEOUT_S
+		func() -> bool: return _match_visible() and _players().has(str(_peer_id())), START_TIMEOUT_S
 	)
+
+
+func _match_visible() -> bool:
+	return hero() != null and current_scene.get_node(MENU_BUTTON).is_visible_in_tree()
 
 
 func _enter_field(path: String, value: String) -> void:
