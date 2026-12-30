@@ -2,6 +2,15 @@ name: android-apk
 
 on:
   workflow_dispatch:
+    inputs:
+      channel:
+        description: Android release channel
+        type: choice
+        options: [test, stable]
+        default: test
+      version:
+        description: Stable version (for example v2.0.0)
+        type: string
   issues:
     types: [closed]
   milestone:
@@ -62,17 +71,25 @@ jobs:
       github.ref == 'refs/heads/main' && github.ref_protected &&
       (github.event_name == 'workflow_dispatch' || github.event_name == 'milestone' ||
        (github.event_name == 'issues' && needs.close-milestone.outputs.closed == 'true'))
-    name: Sign Android test APK
+    name: Sign Android APK
     environment: android-test-signing
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.build-version.outputs.tag }}
+      channel: ${{ steps.build-version.outputs.channel }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
           fetch-depth: 0
+
+      - name: Set build version
+        id: build-version
+        env:
+          RELEASE_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'test' }}
+          STABLE_VERSION: ${{ inputs.version }}
+        run: ./tools/ci_android_release_version.sh "$RELEASE_CHANNEL" "$STABLE_VERSION"
 
       - uses: ./.github/actions/android-apk-prelude
         with:
@@ -104,20 +121,6 @@ jobs:
           } >> "$GITHUB_ENV"
           ./tools/ci_godot_android_editor_settings.sh
 
-      - name: Set build version
-        id: build-version
-        run: |
-          set -euo pipefail
-          tag="$(git tag -l | ./tools/next_test_tag.sh)"
-          # Android only installs an update over an existing app when the
-          # version code is higher, so every build gets a new one.
-          code=$((GITHUB_RUN_NUMBER + 1))
-          sed -i "s|^version/code=.*|version/code=$code|" export_presets.cfg
-          sed -i "s|^version/name=.*|version/name=\"${tag#v}\"|" export_presets.cfg
-          sed -i "s|^config/version=.*|config/version=\"$tag\"|" project.godot
-          grep -n '^version/code=' export_presets.cfg
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
       - name: Export APK
         run: ./tools/ci_export_android_apk.sh Builds/android/flagoria-debug.apk
 
@@ -143,7 +146,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flagoria-debug-apk
-          path: Builds/android/flagoria-debug.apk
+          path: |
+            Builds/android/flagoria-debug.apk
+            Builds/android/stable-notes.md
           if-no-files-found: error
 
   publish:
@@ -158,10 +163,11 @@ jobs:
           name: flagoria-debug-apk
           path: Builds/android
 
-      - name: Publish pre-release
+      - name: Publish Android release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.apk.outputs.tag }}
+          RELEASE_CHANNEL: ${{ needs.apk.outputs.channel }}
         run: |
           set -euo pipefail
           tag="$RELEASE_TAG"
@@ -169,6 +175,15 @@ jobs:
           short="${commit::7}"
           apk="Builds/android/flagoria-${tag}-${short}.apk"
           cp Builds/android/flagoria-debug.apk "$apk"
+          if [[ "$RELEASE_CHANNEL" == stable ]]; then
+            gh release create "$tag" "$apk" \
+              --latest \
+              --target "$commit" \
+              --title "$tag" \
+              --notes-file Builds/android/stable-notes.md
+            exit 0
+          fi
+
           repo_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/pulls" --jq '.[0].number // empty' || true)
           {
