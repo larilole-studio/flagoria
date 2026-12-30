@@ -9,6 +9,7 @@ const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const SessionAuth = preload("res://Scripts/net/session_auth.gd")
 const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
+const WEBSOCKET_HEARTBEAT_SECONDS := 25.0
 
 var key_path_override := ""
 var kingdom_owner := func(peer_id: int) -> int: return _owners.get(peer_id, peer_id)
@@ -38,11 +39,18 @@ var _claimed_seats: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
+	multiplayer.peer_connected.connect(_enable_websocket_heartbeat)
 	var recorded: Signal = _world.get_node("BuildingHealth").building_damage_recorded
 	recorded.connect(AwaySummary.record_offline_damage.bind(_offline))
 	set_process(false)
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+
+
+func _enable_websocket_heartbeat(peer_id: int) -> void:
+	var websocket := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if websocket != null and (multiplayer.is_server() or peer_id == 1):
+		websocket.get_peer(peer_id).heartbeat_interval = WEBSOCKET_HEARTBEAT_SECONDS
 
 
 func restore_local_chart(chunks: Dictionary) -> void:
