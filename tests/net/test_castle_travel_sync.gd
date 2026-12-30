@@ -2,6 +2,8 @@ extends "res://tests/helpers/test_helpers.gd"
 
 
 func _test_castle_travel_two_players() -> int:
+	var clock: Node = root.get_node("DayNight")
+	var match_seconds: float = clock.match_seconds
 	var host := mount_main_scene()
 	host.name = "Flagoria"
 	var client := mount_main_scene()
@@ -24,6 +26,7 @@ func _test_castle_travel_two_players() -> int:
 		scene.queue_free()
 		await process_frame
 		set_multiplayer(null, path)
+	clock.match_seconds = match_seconds
 	if not ok:
 		printerr("FAIL castle travel: validation, hero-only arrival, late join or saved cooldown")
 	return 0 if ok else 1
