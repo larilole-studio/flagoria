@@ -25,7 +25,7 @@ var island_homes: Array[Vector2i] = []
 var has_local_host := true
 var _crypto := Crypto.new()
 var _server_password_key := PackedByteArray()
-var _join_password_key := PackedByteArray()
+var _read_join_password := Callable()
 var _key: CryptoKey
 var _challenges: Dictionary[int, PackedByteArray] = {}
 var _identities: Dictionary[int, String] = {}
@@ -67,16 +67,15 @@ func configure_host(password := "") -> void:
 	api.peer_authentication_failed.connect(_forget_peer)
 
 
-func configure_client(host: String, port: int, username := "", appearance := {}) -> void:
+func configure_client(
+	host: String, port: int, username := "", appearance := {}, read_password := Callable()
+) -> void:
 	var api := multiplayer as SceneMultiplayer
 	_join_name = clean_name(username)
 	_join_appearance = appearance.duplicate()
+	_read_join_password = read_password
 	_key = _load_key(host if "://" in host else host.to_lower(), port)
 	api.auth_callback = _respond_to_challenge
-
-
-func set_join_password(password: String) -> void:
-	_join_password_key = password.sha256_buffer()
 
 
 func _exit_tree() -> void:
@@ -155,7 +154,8 @@ func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 		proof = named
 	var response := JoinAppearance.wrap(proof, _join_appearance)
 	if protected:
-		var password_proof := _password_proof(_join_password_key, challenge)
+		var password: String = _read_join_password.call() if _read_join_password.is_valid() else ""
+		var password_proof := _password_proof(password.sha256_buffer(), challenge)
 		password_proof.append_array(response)
 		response = password_proof
 	if api.send_auth(peer_id, response) == OK:

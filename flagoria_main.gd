@@ -416,9 +416,7 @@ func add_player_joined(port: int = PORT, appearance: Variant = null):
 
 
 func _start_join_attempt() -> void:
-	var menu = $CanvasLayer2/MainMenu
-	$PlayerSessions.set_join_password(menu.password_entry.text)
-	menu.show_join_connecting(_join_address)
+	$CanvasLayer2/MainMenu.show_join_connecting(_join_address)
 	_join_dial.begin(self)
 
 
@@ -426,7 +424,6 @@ func _on_join_connected() -> void:
 	if not _join_dial.on_connected():
 		return
 	SavedServers.remember(address_entry.text)
-	$PlayerSessions.set_join_password("")
 	$CanvasLayer2/MainMenu.password_entry.clear()
 	$CanvasLayer2/MainMenu.enter_match()
 
@@ -452,7 +449,6 @@ func _on_join_failed(timed_out := false) -> void:
 
 
 func _cancel_join() -> void:
-	$PlayerSessions.set_join_password("")
 	_join_dial.abandon()
 	_join_dial.set_closing(true)
 	_close_join_peer()

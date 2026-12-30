@@ -22,7 +22,11 @@ func configure_client(main: Node, appearance: Variant) -> void:
 	var url: String = main._join_websocket_url
 	var identity_endpoint: String = main._join_host if url.is_empty() else url
 	main.get_node("PlayerSessions").configure_client(
-		identity_endpoint, main._join_port, main.get_node("%JoinName").text, choice
+		identity_endpoint,
+		main._join_port,
+		main.get_node("%JoinName").text,
+		choice,
+		func() -> String: return menu.password_entry.text
 	)
 
 
