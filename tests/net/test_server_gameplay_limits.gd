@@ -43,7 +43,6 @@ func _test_server_request_budgets() -> int:
 		[ServerRequestBudget.Action.BUILD, 8, 250_000],
 		[ServerRequestBudget.Action.GATE, 4, 500_000],
 		[ServerRequestBudget.Action.ORDER, 8, 250_000],
-		[ServerRequestBudget.Action.SWING, 1, 200_000],
 		[ServerRequestBudget.Action.TRADE, 4, 500_000],
 		[ServerRequestBudget.Action.BOMB, 4, 250_000],
 		[ServerRequestBudget.Action.REPLY, 4, 250_000],

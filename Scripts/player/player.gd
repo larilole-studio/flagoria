@@ -18,7 +18,6 @@ const FRICTION = 95
 
 var input = Vector2.ZERO
 var owner_warps := 0
-var request_budget := ServerRequestBudget.new()
 var validate_remote_movement := false
 
 var reported_position: Vector2:
@@ -219,11 +218,12 @@ func attack_toward(direction: String, angle := NAN, bomb_reach: Variant = null):
 
 @rpc("call_local")  # the call local calls in all remotes and the local too
 func attack_animation(direction: String = "", angle: float = NAN):
-	if multiplayer.is_server() and multiplayer.get_remote_sender_id() > 1:
-		if health.is_dead() or isAttacking:
-			return
-		if not request_budget.allow(ServerRequestBudget.Action.SWING, Time.get_ticks_usec()):
-			return
+	if (
+		multiplayer.is_server()
+		and multiplayer.get_remote_sender_id() > 1
+		and (health.is_dead() or isAttacking)
+	):
+		return
 	await PlayerCombat.swing(self, direction, angle)
 
 

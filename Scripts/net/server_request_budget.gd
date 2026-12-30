@@ -1,13 +1,13 @@
 class_name ServerRequestBudget
 extends RefCounted
 
-enum Action { BUILD, GATE, ORDER, SWING, TRADE, BOMB, REPLY }
+enum Action { BUILD, GATE, ORDER, TRADE, BOMB, REPLY }
 
+const META_KEY := &"server_request_budget"
 const LIMITS := {
 	Action.BUILD: [8, 250_000],
 	Action.GATE: [4, 500_000],
 	Action.ORDER: [8, 250_000],
-	Action.SWING: [1, 200_000],
 	Action.TRADE: [4, 500_000],
 	Action.BOMB: [4, 250_000],
 	Action.REPLY: [4, 250_000],
@@ -31,12 +31,13 @@ static func allow_remote(world: Node, action: Action) -> bool:
 	var sender := api.get_remote_sender_id()
 	if not api.is_server() or sender <= 1:
 		return false
-	var body = world.get_node_or_null(str(sender))
-	return (
-		body != null
-		and not body.is_queued_for_deletion()
-		and body.request_budget.allow(action, Time.get_ticks_usec())
-	)
+	var body := world.get_node_or_null(str(sender))
+	if body == null or body.is_queued_for_deletion():
+		return false
+	if not body.has_meta(META_KEY):
+		body.set_meta(META_KEY, ServerRequestBudget.new())
+	var budget: ServerRequestBudget = body.get_meta(META_KEY)
+	return budget.allow(action, Time.get_ticks_usec())
 
 
 static func allow_reply(world: Node, expecting_reply: bool) -> bool:

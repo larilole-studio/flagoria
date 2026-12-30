@@ -94,7 +94,7 @@ func start_dedicated_server(
 func _process(delta: float) -> void:
 	_join_dial.service(self)
 	_dedicated_server.service(self, delta)
-	_snapshots.service(multiplayer, _complete_join)
+	_snapshots.service(multiplayer, _sync_map_params_to_peer)
 
 
 func start_singleplayer(params: MapGenParams, profile, fresh_world := false) -> void:
@@ -115,7 +115,7 @@ func listen_server(port: int, websocket := false, password := "", reserve_second
 	session_peer = listener["peer"]
 	$PlayerSessions.configure_host(password, reserve_seconds)
 	multiplayer.multiplayer_peer = session_peer
-	multiplayer.peer_connected.connect(_queue_join)
+	multiplayer.peer_connected.connect(func(peer_id: int): _snapshots.enqueue(peer_id, multiplayer))
 	multiplayer.peer_disconnected.connect(remove_player)
 	return OK
 
@@ -140,6 +140,7 @@ func prepare_world(
 	)
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
+
 
 func spawn_mobs() -> int:
 	## Server only: place mobs and the trader near the starting area.
@@ -245,24 +246,15 @@ func _on_world_child_entered(node: Node) -> void:
 		_place_own_player.call_deferred()
 
 
-func _queue_join(peer_id: int) -> void:
-	_snapshots.enqueue(peer_id, multiplayer)
-
-
-func _complete_join(peer_id: int) -> void:
+func _sync_map_params_to_peer(peer_id: int) -> void:
 	$TuningSync.sync_to_peer(peer_id)
 	add_player(peer_id)
-	if has_node("World/" + str(peer_id)):
-		_sync_map_params_to_peer(peer_id)
-
-
-func _sync_map_params_to_peer(peer_id: int) -> void:
 	if world_params == null:
 		return
 	var player = get_node_or_null("World/" + str(peer_id))
-	if player == null and not $PlayerSessions.island_homes.is_empty():
+	if player == null:
 		return
-	var spot: Vector2 = player.position if player else Vector2.INF
+	var spot: Vector2 = player.position
 	var world = get_node("World/worldMap")
 	var parts := WorldSave.split_changes(world.object_changes(), JOIN_CUTS_PER_MESSAGE)
 	rpc_id(
