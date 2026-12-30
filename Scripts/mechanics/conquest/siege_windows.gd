@@ -11,6 +11,7 @@ var _raid_damage: Dictionary[int, int] = {}
 
 @onready var _map: TileMap = $"../worldMap"
 @onready var _upgrades: Node = $"../ProductionUpgrades"
+@onready var _clock: Node = get_node("/root/DayNight")
 
 
 func _ready() -> void:
@@ -177,4 +178,4 @@ func _receive_window(key: String, seconds: float) -> void:
 
 
 func _now() -> float:
-	return DayNight.match_seconds if multiplayer.is_server() else Time.get_ticks_msec() / 1000.0
+	return _clock.match_seconds if multiplayer.is_server() else Time.get_ticks_msec() / 1000.0
