@@ -37,8 +37,7 @@ func _check_password_join(websocket: bool) -> int:
 		func() -> bool: return read_probe_at(0, probes).get("id") == "1", STARTUP_MS
 	)
 	if ok:
-		var scene = load("res://flagoria_main.tscn").instantiate()
-		root.add_child(scene)
+		var scene := mount_main_scene()
 		var menu := scene.get_node("CanvasLayer2/MainMenu") as Control
 		var field := scene.get_node("%JoinPassword") as LineEdit
 		var status := menu.get_node("MultiplayerPanel/VBoxContainer/JoinStatus") as Label
@@ -114,6 +113,8 @@ func _run_session(websocket: bool) -> int:
 			printerr("FAIL dedicated session: clients did not spawn at their replicated homes")
 	if ok:
 		ok = await _move_and_build(read, probes, websocket)
+		if ok and websocket:
+			ok = await _reject_when_homes_reserved(port)
 		if ok:
 			ok = await _rejoin(read, launch, probes, profile, websocket)
 		if ok:
@@ -344,6 +345,29 @@ func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profi
 		printerr("FAIL dedicated session: expired reservation lost profile position")
 		return false
 	return true
+
+
+func _reject_when_homes_reserved(port: int) -> bool:
+	var scene := mount_main_scene()
+	var status := (
+		scene.get_node("CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/JoinStatus") as Label
+	)
+	scene.get_node("%JoinName").text = "First join fixture"
+	scene.address_entry.text = "ws://127.0.0.1:%d" % port
+	scene.add_player_joined(port)
+	var message := "No starting islands are available. Look for another world."
+	var rejected := await wait_until(
+		func() -> bool: return status.is_visible_in_tree() and status.text == message, SYNC_MS
+	)
+	scene.session_peer.close()
+	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	scene.queue_free()
+	await process_frame
+	if not rejected:
+		printerr(
+			"FAIL dedicated WebSocket session: a first join with reserved homes needs a rejection message"
+		)
+	return rejected
 
 
 func _returning_home_agrees(read: Callable, peer: String, home: Array) -> bool:

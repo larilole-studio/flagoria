@@ -2,8 +2,8 @@ extends Node2D
 
 const DedicatedServer = preload("res://Scripts/net/dedicated_server.gd")
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
+const PeerSend = preload("res://Scripts/net/peer_send.gd")
 const JoinDial = preload("res://Scripts/net/join_dial.gd")
-const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
 const WorldOpening = preload("res://Scripts/world/world_opening.gd")
 const PORT = 9786
 ## Most cuts in one join message (#354); see _sync_map_params_to_peer.
@@ -46,7 +46,7 @@ func _ready():
 	menu.new_player_joined.connect(add_player_joined)
 	menu.join_cancelled.connect(_cancel_join)
 	menu.join_retry_requested.connect(_start_join_attempt)
-	$PlayerSessions.join_password_rejected.connect(_on_join_password_rejected, CONNECT_DEFERRED)
+	$PlayerSessions.join_rejected.connect(_join_dial.on_rejected.bind(self), CONNECT_DEFERRED)
 	get_node("World").child_entered_tree.connect(_on_world_child_entered)
 	$QuitLayer/QuitPrompt.quit_confirmed.connect(quit_game)
 	$QuitLayer/QuitPrompt.navigate_back = $CanvasLayer2/MainMenu.navigate_back
@@ -132,10 +132,7 @@ func setup_server(
 		get_node("/root/MapGen").params = world_params.duplicate_params()
 
 	multiplayer.multiplayer_peer = session_peer
-	# Send tuning on the reliable channel before the joining player's spawn.
-	multiplayer.peer_connected.connect($TuningSync.sync_to_peer)
-	multiplayer.peer_connected.connect(add_player)
-	multiplayer.peer_connected.connect(_sync_map_params_to_peer)
+	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(remove_player)
 	spawn_mobs()
 	return OK
@@ -255,13 +252,21 @@ func _on_world_child_entered(node: Node) -> void:
 		_place_own_player.call_deferred()
 
 
+func _on_peer_connected(peer_id: int) -> void:
+	if not PeerSend.is_open(multiplayer, peer_id):
+		return
+	$TuningSync.sync_to_peer(peer_id)
+	add_player(peer_id)
+	_sync_map_params_to_peer(peer_id)
+
+
 func _sync_map_params_to_peer(peer_id: int) -> void:
-	if world_params == null:
+	if world_params == null or not PeerSend.is_open(multiplayer, peer_id):
 		return
-	var player = get_node_or_null("World/" + str(peer_id))
-	if player == null and not $PlayerSessions.island_homes.is_empty():
+	var player := get_node_or_null("World/" + str(peer_id)) as Node2D
+	if player == null:
 		return
-	var spot: Vector2 = player.position if player else Vector2.INF
+	var spot := player.position
 	var world = get_node("World/worldMap")
 	var parts := WorldSave.split_changes(world.object_changes(), JOIN_CUTS_PER_MESSAGE)
 	rpc_id(
@@ -291,6 +296,12 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	for i in range(1, parts.size()):
 		rpc_id(peer_id, "receive_join_cuts", parts[i])
 	$World/TowerGuns.sync_to_peer(peer_id)
+	receive_join_complete.rpc_id(peer_id)
+
+
+@rpc("authority", "reliable", "call_remote")
+func receive_join_complete() -> void:
+	_join_dial.snapshot_received = true
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -408,29 +419,15 @@ func add_player_joined(port: int = PORT, appearance: Variant = null):
 
 
 func _start_join_attempt() -> void:
+	world_params = null
 	$CanvasLayer2/MainMenu.show_join_connecting(_join_address)
 	_join_dial.begin(self)
-
-
-func _on_join_connected() -> void:
-	if not _join_dial.on_connected():
-		return
-	SavedServers.remember(_join_dial.resolved_address(self))
-	$CanvasLayer2/MainMenu.password_entry.clear()
-	$CanvasLayer2/MainMenu.enter_match()
 
 
 func _on_connection_failed() -> void:
 	if _join_dial.defers_failure():
 		return
 	_on_join_failed()
-
-
-func _on_join_password_rejected() -> void:
-	if not _join_dial.defers_failure():
-		return
-	_cancel_join()
-	$CanvasLayer2/MainMenu.show_password_rejected()
 
 
 func _on_join_failed(timed_out := false) -> void:
@@ -459,6 +456,9 @@ func _close_join_peer() -> void:
 
 
 func _on_server_disconnected() -> void:
+	if _join_dial.waiting_for_snapshot:
+		_join_dial.on_rejected("The server disconnected before the world finished loading.", self)
+		return
 	if _join_dial.defers_failure():
 		return
 	## Host left mid-game: same return as the in-game Main menu button (#348).
