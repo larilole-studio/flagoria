@@ -11,7 +11,9 @@ const ACTION := POPUP + "/Rows/DeclareSiege"
 func run() -> void:
 	if not await start_game():
 		return
+	root.size = Vector2i(960, 540)
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var sieges: SiegeWindows = current_scene.get_node("World/SiegeWindows")
 	var castles: Array = map.structures_for_sync(true).filter(
 		func(row: Array) -> bool: return row[0] == "castle" and row[1] == 1 and row[5]
 	)
@@ -27,18 +29,20 @@ func run() -> void:
 	if not await wait_until(func() -> bool: return action.is_visible_in_tree(), 3.0):
 		done(false)
 		return
-	if not await _bounds(popup):
-		done(false)
-		return
 	await snapshot("home-siege-declaration")
 	step("declare the 30-minute siege window through the home castle menu")
 	await click(ACTION)
-	if not await wait_until(func() -> bool: return action.disabled, 3.0):
+	if not await wait_until(
+		func() -> bool: return sieges.is_active(anchor) and action.disabled, 3.0
+	):
+		printerr("offline_siege: castle menu click did not open a window")
 		done(false)
 		return
 	await snapshot("home-siege-window-open")
+	if not await _bounds(popup):
+		done(false)
+		return
 	step("load a dormant-owner fixture with no declared window and approach in Combat mode")
-	var sieges: SiegeWindows = current_scene.get_node("World/SiegeWindows")
 	sieges.restore({})
 	OwnedState.rebind_world(current_scene.get_node("World"), 1, OwnedState.FIRST_DORMANT_OWNER)
 	await tap_key(KEY_1)

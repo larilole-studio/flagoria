@@ -86,8 +86,8 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/conquest/flags_held_points.gd`
 - `Scripts/mechanics/conquest/land_score.gd`
 - `Scripts/mechanics/conquest/points.gd`
+- `Scripts/mechanics/conquest/siege_windows.gd`
 - `Scripts/mechanics/conquest/tower_capture.gd`
-- `Scripts/mechanics/conquest/siege_windows.gd` tracks castle siege deadlines and dormant perimeter raid damage.
 
 #### `day_night/`
 
