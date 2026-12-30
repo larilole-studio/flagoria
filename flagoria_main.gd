@@ -94,7 +94,7 @@ func start_dedicated_server(
 func _process(delta: float) -> void:
 	_join_dial.service(self)
 	_dedicated_server.service(self, delta)
-	_snapshots.service(multiplayer, _sync_map_params_to_peer)
+	_snapshots.service(multiplayer, _complete_join)
 
 
 func start_singleplayer(params: MapGenParams, profile, fresh_world := false) -> void:
@@ -246,44 +246,15 @@ func _on_world_child_entered(node: Node) -> void:
 		_place_own_player.call_deferred()
 
 
-func _sync_map_params_to_peer(peer_id: int) -> void:
+func _complete_join(peer_id: int) -> void:
 	$TuningSync.sync_to_peer(peer_id)
 	add_player(peer_id)
-	if world_params == null:
-		return
-	var player = get_node_or_null("World/" + str(peer_id))
-	if player == null:
-		return
-	var spot: Vector2 = player.position
-	var world = get_node("World/worldMap")
-	var parts := WorldSave.split_changes(world.object_changes(), JOIN_CUTS_PER_MESSAGE)
-	rpc_id(
-		peer_id,
-		"receive_map_params",
-		world_params.to_dict(),
-		spot,
-		parts[0],
-		world.structures_for_sync(true),
-		world.bridges_for_sync(),
-		ServerSnapshots.player_spots($World),
-		world.resolve_player_spawn()
-	)
-	$PlayerSessions.sync_to_peer(peer_id)
-	$PlayerSessions.publish_roster()
-	var requests := get_node_or_null("World/StructureRequests")
-	if requests != null:
-		requests.sync_to_peer(peer_id)
-	var capture := get_node_or_null("World/TowerCapture")
-	if capture != null:
-		capture.sync_ruins_to_peer(peer_id)
-	var cities := get_node_or_null("World/Cities")
-	if cities != null:
-		cities.sync_to_peer(peer_id)
-	if capture != null:
-		capture.sync_to_peer(peer_id)
-	for i in range(1, parts.size()):
-		rpc_id(peer_id, "receive_join_cuts", parts[i])
-	$World/TowerGuns.sync_to_peer(peer_id)
+	if has_node("World/" + str(peer_id)):
+		_sync_map_params_to_peer(peer_id)
+
+
+func _sync_map_params_to_peer(peer_id: int) -> void:
+	ServerSnapshots.send_to_peer(self, peer_id, JOIN_CUTS_PER_MESSAGE)
 
 
 @rpc("authority", "reliable", "call_remote")
