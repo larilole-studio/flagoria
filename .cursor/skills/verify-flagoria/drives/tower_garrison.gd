@@ -3,7 +3,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const LEVELS := [0, 5, 10]
-const DAMAGE := [1, 6, 11]
+const DAMAGE := [1, 3, 3]
 const COOLDOWN := [1.50, 2.13, 1.68]
 const TEAMS := ["blue", "red", "neutral", "mobs"]
 

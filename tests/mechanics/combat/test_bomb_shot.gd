@@ -33,11 +33,12 @@ func _test_bomb_shot() -> int:
 
 	var flight_wall := Vector2i(12, 8)
 	var blast_wall := Vector2i(15, 9)
+	var second_wall := Vector2i(16, 9)
 	var outside_wall := Vector2i(15, 10)
 	var own_tower := Vector2i(13, 8)
 	var enemy_castle := Vector2i(19, 8)
 	map.replace_structures([["tower_wood", 1, own_tower], ["castle", 2, enemy_castle, 0, 2, true]])
-	map.replace_wall_cells_from_host([flight_wall, blast_wall, outside_wall])
+	map.replace_wall_cells_from_host([flight_wall, blast_wall, second_wall, outside_wall])
 	map.set_cell(1, flight_wall, TileCatalog.SOURCE_ID, TileCatalog.PALISADE_H)
 	await physics_frame
 	await physics_frame
@@ -97,15 +98,25 @@ func _test_bomb_shot() -> int:
 		fail += 1
 	if (
 		map.wall_hp(flight_wall) != 14
-		or map.wall_hp(blast_wall) != 6
+		or map.wall_hp(blast_wall) != 8
+		or map.wall_hp(second_wall) != 8
 		or map.wall_hp(outside_wall) != 14
 	):
-		printerr("FAIL bomb_shot: walls did not receive exactly two hits inside the ellipse")
+		printerr("FAIL bomb_shot: expected 6 damage per wall inside the ellipse")
 		fail += 1
 	var ally_tower := map.structure_placement_at(own_tower)
 	var castle := map.structure_placement_at(enemy_castle)
 	if ally_tower.is_empty() or ally_tower.get("hp", 40) != 40 or castle.get("hp") != 58:
 		printerr("FAIL bomb_shot: expected one blast hit on the castle and a full friendly tower")
+		fail += 1
+	thrower.position = origin - AttackAim.ORIGIN
+	if (
+		not await wait_until(bombs.is_ready.bind(1), 1500)
+		or not bombs.resolve(1, origin, Vector2(80, 0))
+		or not await wait_until(func() -> bool: return map.wall_hp(blast_wall) == 2, 2000)
+		or map.wall_hp(second_wall) != 2
+	):
+		printerr("FAIL bomb_shot: two starter bombs must leave both early walls standing")
 		fail += 1
 
 	scene.queue_free()
