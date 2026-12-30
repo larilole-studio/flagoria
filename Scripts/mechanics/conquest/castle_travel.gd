@@ -73,7 +73,10 @@ func observe_walks_and_holdings() -> void:
 		if entry["owner"] > 0 and entry.get("hp", 0) > 0:
 			held[anchor] = true
 			_state.observe(
-				anchor, _sessions.kingdom_owner(entry["owner"]), _under_siege(id, entry), _now()
+				anchor,
+				_sessions.kingdom_owner.call(entry["owner"]),
+				_under_siege(id, entry),
+				_now()
 			)
 	_state.forget_unheld(held)
 	var previous := _last_position
@@ -95,7 +98,7 @@ func observe_walks_and_holdings() -> void:
 		for anchor: Vector2i in gates:
 			var gate: Vector2 = gates[anchor]
 			if old.distance_to(gate) > VISIT_RADIUS and pos.distance_to(gate) <= VISIT_RADIUS:
-				_state.visit(anchor, _sessions.kingdom_owner(peer))
+				_state.visit(anchor, _sessions.kingdom_owner.call(peer))
 
 
 func inspect(origin: int) -> void:
@@ -175,7 +178,7 @@ func advance_channels() -> void:
 			var landing := _landing(_upgrades.placement(channel.to_id))
 			if landing.is_finite():
 				_perform(peer, landing)
-				_state.start_cooldown(_sessions.kingdom_owner(peer), now)
+				_state.start_cooldown(_sessions.kingdom_owner.call(peer), now)
 			else:
 				reason = "Destination gate is blocked"
 		if reason.is_empty():
@@ -193,10 +196,10 @@ func _refusal(peer: int, origin: int, destination: int, body: CharacterBody2D) -
 		return reach_reason
 	if _under_siege(origin, source) or _under_siege(destination, target):
 		return "Warp is unavailable during a siege"
-	var access := _state.refusal(target["anchor"], _sessions.kingdom_owner(peer), _now())
+	var access := _state.refusal(target["anchor"], _sessions.kingdom_owner.call(peer), _now())
 	if not access.is_empty():
 		return access
-	var cooldown := _state.cooldown(_sessions.kingdom_owner(peer), _now())
+	var cooldown := _state.cooldown(_sessions.kingdom_owner.call(peer), _now())
 	if cooldown > 0.0:
 		return "Warp cooldown · %d s" % ceili(cooldown)
 	if _in_combat(body, peer):

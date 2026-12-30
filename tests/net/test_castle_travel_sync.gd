@@ -82,7 +82,7 @@ func _exercise_travel(host: Node, client: Node, late: Node, port: int) -> bool:
 	clock.match_seconds = 700.0
 	var travel: CastleTravel = host.get_node("World/CastleTravel")
 	var both := [WorldSave.cell_key(source), WorldSave.cell_key(destination)]
-	var kingdom: int = host.get_node("PlayerSessions").kingdom_owner(owner)
+	var kingdom: int = host.get_node("PlayerSessions").kingdom_owner.call(owner)
 	travel.restore_state(
 		{
 			"gates": {both[0]: [kingdom, 0.0], both[1]: [kingdom, 0.0]},
