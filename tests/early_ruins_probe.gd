@@ -1,7 +1,5 @@
 extends "res://tests/helpers/probe_base.gd"
 
-const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
-
 const Fixture := preload("res://tests/helpers/ruin_fixture.gd")
 const Sites := preload("res://Scripts/world/ruined_sites.gd")
 const FINISH_FUNDS := Vector2i(80, 60)

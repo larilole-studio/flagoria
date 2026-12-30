@@ -138,7 +138,7 @@ func _host(params: MapGenParams, world: WorldSave) -> Node:
 	udp.close()
 	var scene := mount_main_scene()
 	if PeerWorldFixture.open(scene, params, port, world, true) != OK:
-		printerr("FAIL early ruins: setup_server failed")
+		printerr("FAIL early ruins: could not start the peer fixture")
 		scene.queue_free()
 		return null
 	return scene
