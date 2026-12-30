@@ -4,12 +4,9 @@ signal names_changed
 signal appearances_changed
 
 const DeviceKey = preload("res://Scripts/net/device_key.gd")
+const DeviceJoin = preload("res://Scripts/net/device_join.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
-const CHALLENGE_BYTES := 32
-const AUTH_VERSION := 1
-const MAX_NAME_LENGTH := 24
-const NAMED_PROOF := 0
 const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
@@ -17,9 +14,7 @@ var key_path_override := ""
 var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
-var _crypto := Crypto.new()
-var _key: CryptoKey
-var _challenges: Dictionary[int, PackedByteArray] = {}
+var _device_join := DeviceJoin.new()
 var _identities: Dictionary[int, String] = {}
 var _username_bindings: Dictionary[String, String] = {}
 var _offline := {}
@@ -28,9 +23,8 @@ var _names: Dictionary[int, String] = {}
 var _appearances: Dictionary[int, Dictionary] = {}
 var _admin_profiles: Array[String] = []
 var _admin_peers := PackedInt32Array()
-var _join_name := ""
-var _join_appearance := {}
 var _pending_appearances: Dictionary[int, Dictionary] = {}
+var _pending_invites: Dictionary[int, Dictionary] = {}
 var _owners: Dictionary[int, int] = {}
 var _peer_charts: Dictionary[int, ExploredMap] = {}
 var _joining_chart := {}
@@ -53,111 +47,63 @@ func restore_local_chart(chunks: Dictionary) -> void:
 
 
 func configure_host() -> void:
-	var api := multiplayer as SceneMultiplayer
-	api.auth_callback = _accept_proof
-	api.peer_authenticating.connect(_send_challenge)
-	api.peer_authentication_failed.connect(_forget_peer)
+	_device_join.configure_host(multiplayer as SceneMultiplayer, _accept_join, _forget_peer)
 
 
-func configure_client(host: String, port: int, username := "", appearance := {}) -> void:
-	var api := multiplayer as SceneMultiplayer
-	_join_name = clean_name(username)
-	_join_appearance = appearance.duplicate()
-	_key = DeviceKey.load_or_create(
+func configure_client(
+	host: String, port: int, username := "", appearance := {}, invite_code := ""
+) -> void:
+	var key := DeviceKey.load_or_create(
 		host if "://" in host else host.to_lower(), port, key_path_override
 	)
-	api.auth_callback = _respond_to_challenge
+	_device_join.configure_client(
+		multiplayer as SceneMultiplayer, key, username, appearance, invite_code
+	)
 
 
 func _exit_tree() -> void:
-	var api := multiplayer as SceneMultiplayer
-	if api != null and api.auth_callback in [_accept_proof, _respond_to_challenge]:
-		api.auth_callback = Callable()
+	_device_join.detach()
 
 
-func _send_challenge(peer_id: int) -> void:
-	var api := multiplayer as SceneMultiplayer
-	var challenge := _crypto.generate_random_bytes(CHALLENGE_BYTES)
-	_challenges[peer_id] = challenge
-	api.send_auth(peer_id, challenge + PackedByteArray([AUTH_VERSION]))
+func encrypt_invite_code(peer_id: int, code: String) -> PackedByteArray:
+	return _device_join.encrypt_invite_code(peer_id, code)
 
 
-func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
-	var api := multiplayer as SceneMultiplayer
-	if peer_id == 1 and challenge == PackedByteArray([AUTH_VERSION]):
-		api.complete_auth(peer_id)
-		return
-	var legacy := challenge.size() == CHALLENGE_BYTES
-	var versioned := challenge.size() == CHALLENGE_BYTES + 1 and challenge[-1] == AUTH_VERSION
-	if peer_id != 1 or not (legacy or versioned):
-		api.disconnect_peer(peer_id)
-		return
-	challenge = challenge.slice(0, CHALLENGE_BYTES)
-	var proof := PackedByteArray([0])
-	if _key != null:
-		proof = DeviceKey.sign(_key, challenge, _join_name)
-	if not _join_name.is_empty():
-		var name_bytes := _join_name.to_utf8_buffer()
-		var named := PackedByteArray([NAMED_PROOF, name_bytes.size()])
-		named.append_array(name_bytes)
-		named.append_array(proof)
-		proof = named
-	if api.send_auth(peer_id, JoinAppearance.wrap(proof, _join_appearance)) == OK and legacy:
-		api.complete_auth(peer_id)
+func decrypt_invite_code(encrypted: PackedByteArray) -> String:
+	return _device_join.decrypt_invite_code(encrypted)
 
 
-func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
-	var api := multiplayer as SceneMultiplayer
-	var challenge: PackedByteArray = _challenges.get(peer_id, PackedByteArray())
-	_challenges.erase(peer_id)
-	var message := JoinAppearance.unwrap(proof)
-	if challenge.size() != CHALLENGE_BYTES or message.is_empty():
-		api.disconnect_peer(peer_id)
-		return
-	proof = message["proof"]
-	var username := ""
-	if proof.size() > 1 and proof[0] == NAMED_PROOF:
-		var name_end := 2 + proof[1]
-		if name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
-			api.disconnect_peer(peer_id)
-			return
-		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
-		if username.is_empty():
-			api.disconnect_peer(peer_id)
-			return
-		proof = proof.slice(name_end)
-	var identity := ""
-	if proof != PackedByteArray([0]):
-		identity = DeviceKey.verified_fingerprint(proof, challenge, username)
-		if identity.is_empty():
-			api.disconnect_peer(peer_id)
-			return
+func _accept_join(peer_id: int, join: Dictionary) -> bool:
+	var username: String = join["username"]
+	var normalized := username.to_lower()
+	var identity: String = join["identity"]
+	var invite: Dictionary = join["invite"]
 	var active_profile := not identity.is_empty() and identity in _identities.values()
+	if not username.is_empty() and (identity.is_empty() or active_profile or _name_in_use(normalized)):
+		return false
+	if not _authorize_name(normalized, identity, invite):
+		return false
 	if not username.is_empty():
-		if (
-			identity.is_empty()
-			or active_profile
-			or not _can_use_name(username.to_lower(), identity)
-		):
-			api.disconnect_peer(peer_id)
-			return
 		_names[peer_id] = username
 	# A second copy of an active profile joins as a fresh guest.
 	if not identity.is_empty() and not active_profile:
 		_identities[peer_id] = identity
-	_pending_appearances[peer_id] = message["choice"]
-	if (
-		api.send_auth(peer_id, PackedByteArray([AUTH_VERSION])) != OK
-		or api.complete_auth(peer_id) != OK
-	):
-		_forget_peer(peer_id)
-		api.disconnect_peer(peer_id)
+	_pending_appearances[peer_id] = join["choice"]
+	if not invite.is_empty():
+		_pending_invites[peer_id] = invite
+	return true
 
 
-func _can_use_name(username: String, identity: String) -> bool:
+func _name_in_use(username: String) -> bool:
 	for peer_id in _names:
 		if (peer_id != 1 or has_local_host) and name_for(peer_id).to_lower() == username:
-			return false
+			return true
+	return false
+
+
+func _authorize_name(username: String, identity: String, _invite: Dictionary) -> bool:
+	if username.is_empty():
+		return true
 	if _username_bindings.has(username):
 		return _username_bindings[username] == identity
 	var previous: Variant = _offline.get(username)
@@ -167,7 +113,7 @@ func _can_use_name(username: String, identity: String) -> bool:
 
 
 static func clean_name(value: String) -> String:
-	return value.strip_escapes().strip_edges().left(MAX_NAME_LENGTH)
+	return DeviceJoin.clean_name(value)
 
 
 func set_host_name(value: String) -> void:
@@ -475,8 +421,9 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 
 
 func _forget_peer(peer_id: int) -> void:
-	_challenges.erase(peer_id)
+	_device_join.forget(peer_id)
 	_pending_appearances.erase(peer_id)
+	_pending_invites.erase(peer_id)
 	_names.erase(peer_id)
 	_progress_slots.erase(peer_id)
 	_identities.erase(peer_id)

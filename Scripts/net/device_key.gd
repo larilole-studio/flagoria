@@ -3,7 +3,7 @@ extends RefCounted
 const KEY_DIR := "user://multiplayer-identities"
 const DEVICE_KEY_PATH := KEY_DIR + "/device.key"
 const KEY_LOCK_SECONDS := 30
-const SIGNATURE_BYTES := 256
+const RSA_BYTES := 256
 const MAX_PROOF_BYTES := 1024
 
 
@@ -69,19 +69,23 @@ static func sign(key: CryptoKey, challenge: PackedByteArray, username: String) -
 	return proof
 
 
-static func verified_fingerprint(
+static func verified_public_key(
 	proof: PackedByteArray, challenge: PackedByteArray, username: String
-) -> String:
-	if proof.size() <= SIGNATURE_BYTES or proof.size() > MAX_PROOF_BYTES:
-		return ""
-	var signature_at := proof.size() - SIGNATURE_BYTES
+) -> CryptoKey:
+	if proof.size() <= RSA_BYTES or proof.size() > MAX_PROOF_BYTES:
+		return null
+	var signature_at := proof.size() - RSA_BYTES
 	var key := CryptoKey.new()
 	if key.load_from_string(proof.slice(0, signature_at).get_string_from_utf8(), true) != OK:
-		return ""
+		return null
 	var signature := proof.slice(signature_at)
 	var digest := _digest(challenge, username)
 	if not Crypto.new().verify(HashingContext.HASH_SHA256, digest, signature, key):
-		return ""
+		return null
+	return key
+
+
+static func fingerprint(key: CryptoKey) -> String:
 	return key.save_to_string(true).sha256_text()
 
 
