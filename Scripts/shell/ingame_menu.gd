@@ -12,6 +12,7 @@ extends Control
 enum Page { CLOSED, ROOT, SETTINGS, MAP_SETTINGS, COUNT }
 
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
+const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 
 ## The HUD menu button is an 18 px square (48 screen px at 1280x720): big
 ## enough to tap, small enough to keep the corner clear.
@@ -37,11 +38,13 @@ var _page := Page.CLOSED
 @onready var bomb_aim_slider: HSlider = settings_page.get_node("BombAimRow/Sensitivity")
 @onready var bomb_aim_value: Label = settings_page.get_node("BombAimRow/Value")
 @onready var status_label: Label = $Pause/Panel/Margin/VBox/Status
+@onready var server_version_label: Label = root_page.get_node("ServerVersion")
 @onready var hud_layout_edit: Control = $HudLayoutEdit
 @onready var _game_settings := get_node("/root/GameSettings")
 
 
 func _ready() -> void:
+	root_page.get_node("Version").text = "Build: " + BuildVersion.display()
 	menu_button.icon = null
 	menu_button.text = ""
 	RoundHudStyle.apply_menu(menu_button)
@@ -63,6 +66,11 @@ func _ready() -> void:
 			_game_settings.set_bomb_aim_sensitivity(value)
 			bomb_aim_value.text = MenuVolume.percent(_game_settings.bomb_aim_sensitivity)
 	)
+
+
+func set_server_version(version: String) -> void:
+	server_version_label.text = "Server: " + version
+	server_version_label.visible = not version.is_empty()
 
 
 func is_open() -> bool:

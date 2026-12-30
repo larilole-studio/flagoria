@@ -282,6 +282,7 @@ func receive_map_params(
 		_map_join.reset_client(true)
 	var params = MapGenParams.new()
 	params.from_dict(data)
+	$CanvasLayer1/InGameMenu.set_server_version(str(data.get("server_build", "")).left(80))
 	world_params = params
 	get_node("/root/MapGen").params = params.duplicate_params()
 	_apply_params_to_world(params)
