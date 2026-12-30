@@ -27,7 +27,7 @@ jobs:
         uses: ./.github/actions/install-godot
 
       - name: Dedicated session smoke
-        run: python3 tools/stress_netcode.py -n 1 -j 1 --only=dedicated_session_smoke
+        run: python3 tools/stress_netcode.py -n 1 -j 1 --only=dedicated_session_smoke --timeout 90
 
       - name: Upload smoke failure log
         if: failure()
