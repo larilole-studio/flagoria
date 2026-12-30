@@ -9,11 +9,15 @@ fi
 
 apk="$1"
 mkdir -p "$(dirname "$apk")"
-godot --headless --editor --quit-after 200 --path . || true
 # Debug APKs keep Studio available for phone testing.
 preset_backup="$(mktemp)"
 cp export_presets.cfg "$preset_backup"
-trap 'mv "$preset_backup" export_presets.cfg' EXIT
+project_backup="$(mktemp)"
+cp project.godot "$project_backup"
+trap 'mv "$preset_backup" export_presets.cfg; mv "$project_backup" project.godot' EXIT
+commit="$(git rev-parse --short=8 HEAD)"
+sed -i "s|^config/build_commit=.*|config/build_commit=\"$commit\"|" project.godot
+godot --headless --editor --quit-after 200 --path . || true
 sed -i 's|, dev_tools/[*]"$|"|' export_presets.cfg
 godot --headless --path . --export-debug "Android" "$apk"
 test -s "$apk"

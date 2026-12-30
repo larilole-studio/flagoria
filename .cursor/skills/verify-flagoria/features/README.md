@@ -21,6 +21,7 @@
 - [Object removals save](./object-removals-save.md) — persist removed objects
 - [Player save](./player-save.md) — profile persistence
 - [Return summary](./away-summary.md) — changes while a player was away
+- [Build and server versions](./build-version.md) — compare versions from the menus
 - [Main menu](./main-menu.md) — startup actions
 - [Client settings](./settings-client.md) — local preferences
 - [Main menu navigation](./menu-worlds-root.md) — world selection

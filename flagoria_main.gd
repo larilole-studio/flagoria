@@ -1,5 +1,6 @@
 extends Node2D
 
+const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 const DedicatedServer = preload("res://Scripts/net/dedicated_server.gd")
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
 const JoinDial = preload("res://Scripts/net/join_dial.gd")
@@ -264,10 +265,13 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	var spot: Vector2 = player.position if player else Vector2.INF
 	var world = get_node("World/worldMap")
 	var parts := WorldSave.split_changes(world.object_changes(), JOIN_CUTS_PER_MESSAGE)
+	var map_data := world_params.to_dict()
+	if not $PlayerSessions.has_local_host:
+		map_data["server_build"] = BuildVersion.display()
 	rpc_id(
 		peer_id,
 		"receive_map_params",
-		world_params.to_dict(),
+		map_data,
 		spot,
 		parts[0],
 		world.structures_for_sync(true),
@@ -307,6 +311,7 @@ func receive_map_params(
 		return  # only the host sends the map; the rpc mode already refuses others
 	var params = MapGenParams.new()
 	params.from_dict(data)
+	$CanvasLayer1/InGameMenu.set_server_version(str(data.get("server_build", "")).left(80))
 	world_params = params
 	get_node("/root/MapGen").params = params.duplicate_params()
 	_apply_params_to_world(params)
