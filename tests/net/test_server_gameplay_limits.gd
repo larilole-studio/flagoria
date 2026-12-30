@@ -41,7 +41,7 @@ func _test_server_request_budgets() -> int:
 	var fail := 0
 	for limits in [
 		[ServerRequestBudget.Action.BUILD, 8, 250_000],
-		[ServerRequestBudget.Action.UPGRADE, 16, 250_000],
+		[ServerRequestBudget.Action.UPGRADE, 32, 250_000],
 		[ServerRequestBudget.Action.GATE, 4, 500_000],
 		[ServerRequestBudget.Action.ORDER, 8, 250_000],
 		[ServerRequestBudget.Action.TRADE, 4, 500_000],
