@@ -395,17 +395,13 @@ func _test_ruin_campaign_three_days() -> int:
 	if fixture.is_empty():
 		return 1
 	var scene: Node = fixture["scene"]
-	var world: TileMap = fixture["world"]
+	var world = fixture["world"]
 	var cities: Cities = fixture["cities"]
 	var campaign: RuinCampaign = scene.get_node("World/RuinCampaign")
 	var ruins = preload("res://Scripts/world/ruined_sites.gd").for_map(world)
 	var foundation := StructurePlacer.load_named("castle_foundation")
-	var anchor := Vector2i.MAX
-	for cell: Vector2i in world.get_used_cells(0):
-		if world.can_place_structure(foundation, cell).is_empty():
-			anchor = cell
-			break
-	var ok := anchor != Vector2i.MAX and campaign.report() == [-1, 0]
+	var anchor: Variant = StartCastle.find_anchor(world, foundation, world.resolve_player_spawn())
+	var ok := anchor != null and campaign.report() == [-1, 0]
 	if ok:
 		var id: int = world.place_structure(foundation, anchor, 0)
 		ok = id > 0 and ruins.register("early", anchor, [], [], null)
@@ -414,8 +410,6 @@ func _test_ruin_campaign_three_days() -> int:
 	ok = ok and campaign.report() == [0, 0]
 	if ok:
 		ok = _campaign_checkpoint_round_trip(campaign)
-	scene.queue_free()
-	await process_frame
 	if not ok:
 		printerr(
 			"FAIL ruin campaign: anchor ",
@@ -425,6 +419,8 @@ func _test_ruin_campaign_three_days() -> int:
 			" campaign ",
 			campaign.save_state()
 		)
+	scene.queue_free()
+	await process_frame
 	return 0 if ok else 1
 
 
