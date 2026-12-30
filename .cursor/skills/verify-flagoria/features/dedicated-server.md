@@ -1,6 +1,7 @@
 # Dedicated server
 
 Drive: not player-facing
+Source: Scripts/net/player_invites.gd
 
 `-- --server [--port N] [--params <file>] [--save-file=<path>]` boots a headless host with no local player that clients join through the normal Join path.
 
@@ -14,6 +15,7 @@ Drive: not player-facing
 - `ds-two-move` `test_dedicated_session_smoke`: one dedicated server and two headless clients. Client A holds an input action until it moves at least 4 px. The server and client B see that position and the returning profile under a new peer ID. The test does not click Main Menu Host or Join.
 - `ds-session-handoff` `test_dedicated_session_smoke`: two headless clients join a seeded dedicated server. One sends movement input, leaves, and returns with the same profile. The server and observer see the moved player under its new peer ID.
 - `ds-websocket` the same smoke runs over TCP. It verifies movement and rejoin and checks that a wall built by one client is visible on the server and its observer. Allow an extra ~10 s for the WebSocket round. See [Join Server](./join-port.md) for the player drive.
+- `ds-invites` `test_dedicated_invite_flow` exercises both UDP and WebSocket. The first verified player can issue an invite, a new name requires a valid code, and redemption preserves progress across a device change.
 - `ds-verified-name` the same smoke checkpoints the world and starts a fresh server process. On UDP and WebSocket, a different device key claiming the same name with different capitalization fails authentication. The original key rejoins and restores its saved position. Allow roughly 5 s per transport for the restart and two joins.
 - `ds-quit` SIGTERM closes the multiplayer listener, prints `Dedicated server stopped.` once, and exits 0 (`test_server_quit`). A client that joined with `add_player_joined` is back on the main menu within 6 s of SIGTERM. The dedicated path does not call UPnP.
 - `ds-docker` the same process in a non-root image (`docs/docker-dedicated-server.md`). Generation params are a read-only mount. A crash restarts at most three times. Not a player drive.

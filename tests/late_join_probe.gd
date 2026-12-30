@@ -25,6 +25,7 @@ var _deaths := 0
 var _walking := ""
 var _points_before_map := false
 var _join_result := ""
+var _issued_invite := ""
 
 
 func _run() -> void:
@@ -53,6 +54,8 @@ func _run() -> void:
 		if has_option("--island-homes"):
 			params.starting_players = 2
 		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
+		if has_option("--invite-fixture"):
+			OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "1")
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
 		var saved: WorldSave
@@ -77,6 +80,8 @@ func _run() -> void:
 					if peer == 1 and _join_result.is_empty():
 						_join_result = "refused"
 			)
+		if has_option("--invite"):
+			_enter_invite(main)
 		await join_game(main)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
@@ -89,11 +94,18 @@ func _run() -> void:
 		)
 	if _join_result != "refused":
 		_id = main.multiplayer.get_unique_id()
+	var invites := main.get_node("PlayerSessions/PlayerInvites")
+	if has_option("--invite-fixture"):
+		invites.invite_issued.connect(func(_name: String, code: String) -> void: _issued_invite = code)
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
 	var checkpoint := probe_out + ".checkpoint"
+	var invite_request := probe_out + ".invite"
 	var budget := WaitBudget.new(90000)
 	while game_active(main, budget):
+		if has_option("--invite-fixture") and FileAccess.file_exists(invite_request):
+			invites.request_issue_invite(FileAccess.get_file_as_string(invite_request), 0)
+			DirAccess.remove_absolute(invite_request)
 		if mode == "dedicated" and FileAccess.file_exists(checkpoint):
 			var path := FileAccess.get_file_as_string(checkpoint)
 			var result: Dictionary = main.save_world("", path)
@@ -140,6 +152,17 @@ func _run() -> void:
 			_write(main, world)
 		await process_frame
 	finish(main, func() -> void: _write(main, world))
+
+
+func _enter_invite(main: Node) -> void:
+	var entry := main.get_node_or_null("%JoinInviteCode") as LineEdit
+	if entry == null:
+		entry = LineEdit.new()
+		entry.name = "JoinInviteCode"
+		main.add_child(entry)
+		entry.owner = main
+		entry.unique_name_in_owner = true
+	entry.text = option("--invite")
 
 
 func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
@@ -230,6 +253,9 @@ func _write(main: Node, world: Node) -> void:
 		)
 	if has_option("--username"):
 		state["join_result"] = _join_result
+	if has_option("--invite-fixture"):
+		state["admin"] = _id > 1 and main.get_node("PlayerSessions").is_admin(_id)
+		state["issued_invite"] = _issued_invite
 	if has_option("--websocket"):
 		var path := probe_out.get_base_dir().path_join("wall-target")
 		if FileAccess.file_exists(path):

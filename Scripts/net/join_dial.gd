@@ -21,8 +21,13 @@ func configure_client(main: Node, appearance: Variant) -> void:
 	var choice: Dictionary = appearance if appearance is Dictionary else menu.join_appearance()
 	var url: String = main._join_websocket_url
 	var identity_endpoint: String = main._join_host if url.is_empty() else url
+	var invite := main.get_node_or_null("%JoinInviteCode") as LineEdit
 	main.get_node("PlayerSessions").configure_client(
-		identity_endpoint, main._join_port, main.get_node("%JoinName").text, choice
+		identity_endpoint,
+		main._join_port,
+		main.get_node("%JoinName").text,
+		choice,
+		invite.text if invite != null else ""
 	)
 
 

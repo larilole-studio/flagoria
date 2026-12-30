@@ -261,7 +261,7 @@ func _on_world_child_entered(node: Node) -> void:
 
 
 func _sync_map_params_to_peer(peer_id: int) -> void:
-	if world_params == null:
+	if world_params == null or not $PlayerSessions.has_admitted_player(peer_id):
 		return
 	var player = get_node_or_null("World/" + str(peer_id))
 	if player == null and not $PlayerSessions.island_homes.is_empty():
@@ -356,6 +356,8 @@ func add_player(peer_id):
 		and mobs.opening_roster(world, origin, world_params.altitude_seed, rate)
 	)
 	var anchor: Variant = $PlayerSessions.place_starting_castle(int(peer_id))
+	if not $PlayerSessions.has_admitted_player(int(peer_id)):
+		return
 	if anchor is Vector2i:
 		var requests := get_node_or_null("World/StructureRequests")
 		if requests != null:

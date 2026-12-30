@@ -15,6 +15,11 @@ func boot(
 	if transport not in ["", "enet", "websocket"]:
 		push_error("dedicated server: FLAGORIA_SERVER_TRANSPORT must be enet or websocket")
 		return ERR_INVALID_PARAMETER
+	var invite_setting := OS.get_environment("FLAGORIA_SERVER_REQUIRE_INVITE")
+	if invite_setting not in ["", "0", "1"]:
+		push_error("dedicated server: FLAGORIA_SERVER_REQUIRE_INVITE must be 0 or 1")
+		return ERR_INVALID_PARAMETER
+	game.get_node("PlayerSessions").require_invite = invite_setting == "1"
 	var websocket := transport == "websocket"
 	var protocol := "WebSocket" if websocket else "UDP"
 	game.get_node("CanvasLayer2/MainMenu").hide()

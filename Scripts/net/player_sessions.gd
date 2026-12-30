@@ -7,6 +7,7 @@ const DeviceKey = preload("res://Scripts/net/device_key.gd")
 const DeviceJoin = preload("res://Scripts/net/device_join.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
+const PlayerInvites = preload("res://Scripts/net/player_invites.gd")
 const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
@@ -14,7 +15,9 @@ var key_path_override := ""
 var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
+var require_invite := false
 var _device_join := DeviceJoin.new()
+var _invites := PlayerInvites.new()
 var _identities: Dictionary[int, String] = {}
 var _username_bindings: Dictionary[String, String] = {}
 var _offline := {}
@@ -38,6 +41,9 @@ var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 func _ready() -> void:
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+	_invites.name = "PlayerInvites"
+	add_child(_invites)
+	names_changed.connect(_invites.publish_rows)
 	if DisplayServer.get_name() != "headless" and "--server" not in OS.get_cmdline_user_args():
 		DeviceKey.prepare.call_deferred()
 
@@ -47,17 +53,17 @@ func restore_local_chart(chunks: Dictionary) -> void:
 
 
 func configure_host() -> void:
+	if has_local_host:
+		require_invite = OS.get_environment("FLAGORIA_SERVER_REQUIRE_INVITE") == "1"
 	_device_join.configure_host(multiplayer as SceneMultiplayer, _accept_join, _forget_peer)
 
 
 func configure_client(
 	host: String, port: int, username := "", appearance := {}, invite_code := ""
 ) -> void:
-	var key := DeviceKey.load_or_create(
-		host if "://" in host else host.to_lower(), port, key_path_override
-	)
 	_device_join.configure_client(
-		multiplayer as SceneMultiplayer, key, username, appearance, invite_code
+		multiplayer as SceneMultiplayer,
+		host, port, key_path_override, username, appearance, invite_code
 	)
 
 
@@ -101,15 +107,22 @@ func _name_in_use(username: String) -> bool:
 	return false
 
 
-func _authorize_name(username: String, identity: String, _invite: Dictionary) -> bool:
+func _authorize_name(username: String, identity: String, invite: Dictionary) -> bool:
 	if username.is_empty():
-		return true
+		return not require_invite
+	if not invite.is_empty():
+		return _invites.matches(username, invite["proof"], invite["context"])
 	if _username_bindings.has(username):
 		return _username_bindings[username] == identity
-	var previous: Variant = _offline.get(username)
-	if previous is Dictionary:
-		return previous.get("identity", "") == identity
-	return true
+	if _offline.get(username) is Dictionary:
+		return false
+	return not require_invite or _can_bootstrap(username, identity)
+
+
+func _can_bootstrap(username: String, identity: String) -> bool:
+	if has_local_host or username.is_empty() or identity.is_empty() or not _admin_profiles.is_empty():
+		return false
+	return _username_bindings.is_empty() or _username_bindings.get(username) == identity
 
 
 static func clean_name(value: String) -> String:
@@ -126,6 +139,23 @@ func set_host_name(value: String) -> void:
 
 func name_for(peer_id: int) -> String:
 	return _names.get(peer_id, "")
+
+
+func invitable_username(raw_name: String) -> String:
+	var username := clean_name(raw_name).to_lower()
+	return "" if has_local_host and username == name_for(1).to_lower() else username
+
+
+func invite_player_rows() -> Dictionary:
+	var rows := {}
+	for username in _username_bindings:
+		rows[username] = {"username": username, "online": false, "bound": true}
+	for peer_id in _names:
+		if _owners.has(peer_id):
+			var display_name := name_for(peer_id)
+			var username := display_name.to_lower()
+			rows[username] = {"username": display_name, "online": true, "bound": true}
+	return rows
 
 
 func appearance_for(owner: int) -> Dictionary:
@@ -206,8 +236,9 @@ func load_progress(save: WorldSave) -> void:
 	_offline = save.client_progress.duplicate(true) if save != null else {}
 	_username_bindings.clear()
 	_admin_profiles.clear()
+	_invites.load_entries(save.player_invites if save != null else {})
 	if save != null:
-		_username_bindings.assign(save.username_bindings)
+		_username_bindings.assign(save.known_username_bindings())
 		_admin_profiles.assign(save.admin_profiles)
 	_appearances.clear()
 	_owners.clear()
@@ -229,6 +260,12 @@ func place_starting_castle(peer_id: int) -> Variant:
 	if peer_id > 1:
 		var identity := identity_for(peer_id)
 		var username := name_for(peer_id).to_lower()
+		var invite: Dictionary = _pending_invites.get(peer_id, {})
+		if not _authorize_name(username, identity, invite):
+			multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+			_forget_peer(peer_id)
+			return null
+		var bootstrap_admin := _can_bootstrap(username, identity)
 		if not identity.is_empty():
 			_progress_slots[peer_id] = identity if username.is_empty() else username
 		var previous := int(progress_for(peer_id).get("owner", 0))
@@ -248,6 +285,11 @@ func place_starting_castle(peer_id: int) -> Variant:
 		_owners[peer_id] = owner
 		if not username.is_empty():
 			_bind_username(username, identity)
+			if not invite.is_empty():
+				_invites.revoke(username)
+		if bootstrap_admin:
+			_admin_profiles.append(identity)
+		_pending_invites.erase(peer_id)
 		if previous == owner or not island_homes.is_empty():
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
@@ -266,6 +308,10 @@ func home_spawn(peer_id: int) -> Variant:
 		if slot >= 0 and slot < island_homes.size()
 		else null
 	)
+
+
+func has_admitted_player(peer_id: int) -> bool:
+	return peer_id == 1 or _owners.has(peer_id)
 
 
 func _reserve_owner() -> int:
@@ -293,10 +339,19 @@ func _receive_ownership(from: int, to: int) -> void:
 
 
 func _bind_username(username: String, identity: String) -> void:
+	var previous: String = _username_bindings.get(username, "")
+	if previous != identity and previous in _admin_profiles:
+		_admin_profiles.erase(previous)
+		if identity not in _admin_profiles:
+			_admin_profiles.append(identity)
 	_username_bindings[username] = identity
 	# A profile from an older save takes its existing progress into its first named slot.
+	var record: Variant = _offline.get(username)
+	if record is Dictionary:
+		record["identity"] = identity
+		return
 	var legacy: Variant = _offline.get(identity)
-	if _offline.get(username) == null and legacy is Dictionary:
+	if legacy is Dictionary:
 		legacy["identity"] = identity
 		_offline[username] = legacy
 		_offline.erase(identity)
@@ -396,6 +451,7 @@ func capture_save(save: WorldSave) -> void:
 	save.owner_appearances.assign(_appearances)
 	save.admin_profiles.assign(_admin_profiles)
 	save.username_bindings.assign(_username_bindings)
+	save.player_invites = _invites.save_entries()
 	var progress := _offline.duplicate(true)
 	for peer_id in _progress_slots:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
