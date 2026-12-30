@@ -366,9 +366,12 @@ func _bind_progress_slot(peer_id: int) -> void:
 
 
 func progress_for(peer_id: int) -> Dictionary:
-	var slot := str(_progress_slots.get(peer_id, ""))
-	var record: Variant = _offline.get(slot) if not slot.is_empty() else null
+	var record: Variant = _offline.get(_progress_slots.get(peer_id, ""))
 	return record if record is Dictionary else {}
+
+
+func kingdom_owner(peer_id: int) -> int:
+	return _owners.get(peer_id, peer_id)
 
 
 func initial_position(peer_id: int, fallback: Vector2, host_progress: Dictionary) -> Vector2:

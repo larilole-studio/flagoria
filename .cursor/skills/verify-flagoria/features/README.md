@@ -189,6 +189,7 @@
 
 - [Points](./points.md) — scoring rules
 - [Castle conquest points](./castle-conquest-points.md) — capture rewards
+- [Ruin campaign](./ruin-campaign.md) — three dawns of ruin and city holdings
 - [Points scoreboard](./points-scoreboard.md) — Scores menu
 - [Starting castle](./start-castle.md) — opening stronghold
 - [Early ruins](./early-ruins.md) — early discoveries

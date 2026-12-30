@@ -388,3 +388,55 @@ func _test_cities_client_keeps_list() -> int:
 	set_multiplayer(null, path)
 	t["scene"].queue_free()
 	return fail
+
+
+func _test_ruin_campaign_three_days() -> int:
+	var fixture := _setup_ring_city("ruin_campaign_three_days")
+	if fixture.is_empty():
+		return 1
+	var scene: Node = fixture["scene"]
+	var world: TileMap = fixture["world"]
+	var cities: Cities = fixture["cities"]
+	var campaign: RuinCampaign = scene.get_node("World/RuinCampaign")
+	var ruins = preload("res://Scripts/world/ruined_sites.gd").for_map(world)
+	var foundation := StructurePlacer.load_named("castle_foundation")
+	var anchor := Vector2i.MAX
+	for cell: Vector2i in world.get_used_cells(0):
+		if world.can_place_structure(foundation, cell).is_empty():
+			anchor = cell
+			break
+	var ok := anchor != Vector2i.MAX and campaign.report() == [-1, 0]
+	if ok:
+		var id: int = world.place_structure(foundation, anchor, 0)
+		ok = id > 0 and ruins.register("early", anchor, [], [], null)
+		ok = ok and not ruins.claim(id, 1).is_empty()
+	cities.rebuild()
+	ok = ok and campaign.report() == [0, 0]
+	if ok:
+		ok = _campaign_checkpoint_round_trip(campaign)
+	scene.queue_free()
+	await process_frame
+	if not ok:
+		printerr("FAIL ruin campaign: claim, distinct city, dawn checkpoints or restore")
+	return 0 if ok else 1
+
+
+func _campaign_checkpoint_round_trip(campaign: RuinCampaign) -> bool:
+	var first_dawn: float = campaign.save_state()["next"]
+	campaign.advance(first_dawn - 0.1)
+	var ok := campaign.report() == [0, 0]
+	campaign.advance(first_dawn)
+	ok = ok and campaign.report() == [1, 1]
+	var saved := WorldSave.new()
+	saved.ruin_campaign = campaign.save_state()
+	var loaded := WorldSave.new()
+	var world_data: Dictionary = JSON.parse_string(JSON.stringify(saved.world_to_dict()))
+	ok = ok and loaded.world_from_dict(world_data).is_empty()
+	campaign.restore_state({})
+	campaign.restore_state(loaded.ruin_campaign)
+	ok = ok and campaign.report() == [1, 1]
+	campaign.advance(first_dawn + 600.0)
+	ok = ok and campaign.report() == [2, 2]
+	campaign.advance(first_dawn + 1200.0)
+	campaign.advance(first_dawn + 1800.0)
+	return ok and campaign.report() == [3, 3]

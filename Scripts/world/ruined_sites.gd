@@ -178,7 +178,11 @@ func claim(id: int, owner: int) -> Dictionary:
 	var batch := _claim_batch(_by_piece[id], owner)
 	if batch.is_empty():
 		return {}
+	var anchor: Vector2i = _sites[batch.site_id].anchor
 	_transfer(batch)
+	var campaign := _map.get_node_or_null("../RuinCampaign")
+	if campaign != null:
+		campaign.record_ruin(anchor)
 	return batch
 
 
