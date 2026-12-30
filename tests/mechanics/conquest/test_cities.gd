@@ -414,8 +414,6 @@ func _test_ruin_campaign_three_days() -> int:
 	ok = ok and campaign.report() == [0, 0]
 	if ok:
 		ok = _campaign_checkpoint_round_trip(campaign)
-	scene.queue_free()
-	await process_frame
 	if not ok:
 		printerr(
 			"FAIL ruin campaign: anchor ",
@@ -425,6 +423,8 @@ func _test_ruin_campaign_three_days() -> int:
 			" campaign ",
 			campaign.save_state()
 		)
+	scene.queue_free()
+	await process_frame
 	return 0 if ok else 1
 
 
