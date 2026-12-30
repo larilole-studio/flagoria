@@ -12,7 +12,7 @@ At night a gold pool sits on each player and on castles and towers. The pools fa
 
 ## How to get to it (user POV)
 
-- Host a world. At night the hero and the starting castle each have a warm pool. The ground between those pools is darker than either centre.
+- Start a world. At night the hero and the starting castle each have a warm pool. The ground between those pools is darker than either centre.
 
 ## Driving it with verify-flagoria helpers
 

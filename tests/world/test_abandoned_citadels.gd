@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
+
 const Fixture := preload("res://tests/helpers/ruin_fixture.gd")
 const Sites := preload("res://Scripts/world/ruined_sites.gd")
 
@@ -127,7 +129,7 @@ func _owner(map: TileMap, cell: Vector2i) -> int:
 func _host(world: WorldSave = null, seed_value := 43) -> Node:
 	var scene := mount_main_scene()
 	var params := Fixture.params(seed_value) if world == null else world.params
-	if scene.setup_server(params, _free_udp_port(), true, world, world == null) == OK:
+	if PeerWorldFixture.open(scene, params, _free_udp_port(), world, world == null) == OK:
 		return scene
 	scene.queue_free()
 	printerr("FAIL citadel fixture: could not start the host")

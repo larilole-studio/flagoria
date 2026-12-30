@@ -8,7 +8,7 @@ Source: Scripts/mechanics/building/construction_placer.gd
 Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/mechanics/interact/interaction.gd
 
-The preview drive selects Medium before hosting to reach the western shore used by the plank run.
+The preview drive selects Medium before starting the world to reach the western shore used by the plank run.
 
 The Buildings button opens the shared radial. It lists Plank, Wall, Tower,
 Castle, Barracks, Mine and Sawmill. Demolish is a single-tap

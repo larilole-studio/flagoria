@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Each player starts with one castle (structures/castle.txt, #271).
 
+const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
+
 const CharacterWallDraw := preload("res://Scripts/world/character_wall_draw.gd")
 
 
@@ -76,7 +78,7 @@ func _test_start_castle() -> int:
 		var scene = load("res://flagoria_main.tscn").instantiate()
 		root.add_child(scene)
 		var world = scene.get_node("World/worldMap")
-		if scene.setup_server(_spawn_params(sv, biomes), _free_udp_port()) != OK:
+		if PeerWorldFixture.open(scene, _spawn_params(sv, biomes), _free_udp_port()) != OK:
 			printerr("FAIL start_castle seed %s: cannot host" % sv)
 			fail += 1
 		var me: int = scene.multiplayer.get_unique_id()

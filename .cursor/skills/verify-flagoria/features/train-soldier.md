@@ -8,7 +8,7 @@ Source: Scripts/ui/barracks_train_chip.gd
 Source: Scripts/ui/soldier_controls.gd
 Source: Scripts/ui/world_tooltip.gd
 
-The training drive selects Medium before hosting to use its seeded barracks site.
+The training drive selects Medium before starting the world to use its seeded barracks site.
 
 ## What it does
 

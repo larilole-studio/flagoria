@@ -11,7 +11,7 @@ The host can send a small group of idle mobs at the nearest player city, or at t
 ## How to get to it (user POV)
 
 1. On the main menu, the raid settings show Raids enabled, an interval of 180 s, a group of 3 mobs, and a radius of 48 cells on a fresh profile.
-2. Host a world and close a palisade ring around a wooden tower you own.
+2. Start a world and close a palisade ring around a wooden tower you own.
 3. Idle mobs inside the radius walk to that city and strike the wall. With raids off they keep wandering and the wall stays whole.
 
 ## Driving it with verify-flagoria helpers

@@ -1,3 +1,4 @@
+## fixture
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Launch both roles with FLAGORIA_INPUT_SYNC pointing to the same empty directory.
@@ -20,11 +21,6 @@ var _interaction: Interaction
 var _port := int(OS.get_environment("FLAGORIA_INPUT_PORT"))
 
 
-func host_from_menu() -> void:
-	current_scene.host_port = _port
-	await super.host_from_menu()
-
-
 func run() -> void:
 	var role := OS.get_environment("FLAGORIA_INPUT_ROLE")
 	_sync = OS.get_environment("FLAGORIA_INPUT_SYNC")
@@ -35,7 +31,7 @@ func run() -> void:
 	if not hosting and not await _await_file("ready"):
 		_fail("host did not open the world")
 		return
-	var started := await start_game() if hosting else await _join_from_menu(_port)
+	var started := await start_game(_port) if hosting else await _join_from_menu(_port)
 	if not started:
 		return
 	_map = current_scene.get_node(WORLD_MAP)

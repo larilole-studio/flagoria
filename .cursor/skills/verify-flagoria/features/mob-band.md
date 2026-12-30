@@ -8,7 +8,7 @@ The host keeps spawning and removing mobs around living players. The opening wav
 
 ## How to get to it (user POV)
 
-- Host a world and walk the island. Mobs from the opening wave stand off the spawn. Over time, mobs appear in the ring around the hero and ones left far behind are gone. A second player shares that set, including someone who joins later.
+- Start a world and walk the island. Mobs from the opening wave stand off the spawn. Over time, mobs appear in the ring around the hero and ones left far behind are gone. On a dedicated server, clients see the same mobs near a player, including after joining that player’s area.
 
 ## Driving it with verify-flagoria helpers
 

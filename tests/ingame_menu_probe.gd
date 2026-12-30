@@ -1,9 +1,6 @@
 extends SceneTree
-## Hosts a game through the main menu's Host button, leaves it through the
-## in-game menu's Main menu button, then hosts a second game the same way.
-## Run as a subprocess by test_ingame_menu_leave in tests/ui/test_ingame_menu.gd
-## with `-- --port=N` (a free UDP port). Prints one line per failed check, every
-## engine error it logged, and INGAME_MENU_PROBE_OK when every check passed.
+## Starts a Singleplayer world, leaves through the in-game menu, then
+## starts a second world. Run by tests/ui/test_ingame_menu.gd.
 
 var _errors := _ErrorLog.new()
 var _fail := 0
@@ -52,25 +49,17 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
-func _host(port: int, label: String) -> Node:
-	## Host a new world from the current main menu; the game's main node, or null.
+func _start_world(label: String) -> Node:
+	## Start a world from the Singleplayer picker.
 	var main = current_scene
-	main.host_port = port
-	main.get_node("CanvasLayer2/MainMenu/RootLayout/Controls/SelfHostButton").pressed.emit()
+	main.get_node("CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton").pressed.emit()
 	main.get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/NewWorld").pressed.emit()
-	main.get_node("CanvasLayer2/WorldsPanel/Margin/Hosting/Actions/Continue").pressed.emit()
 	await _frames(5)
 	var me = main.get_node_or_null("World/1")
-	_check(me != null, "%s: no host player after Host" % label)
+	_check(me != null, "%s: Singleplayer did not spawn a player" % label)
 	_check(
-		(
-			main.multiplayer.multiplayer_peer is ENetMultiplayerPeer
-			and (
-				main.multiplayer.multiplayer_peer.get_connection_status()
-				== MultiplayerPeer.CONNECTION_CONNECTED
-			)
-		),
-		"%s: Host did not start a server on port %d" % [label, port]
+		main.multiplayer.multiplayer_peer is OfflineMultiplayerPeer,
+		"%s: Singleplayer opened a network listener" % label
 	)
 	_check(
 		main.get_node("CanvasLayer1/InGameMenu").is_visible_in_tree(),
@@ -80,12 +69,8 @@ func _host(port: int, label: String) -> Node:
 
 
 func _run() -> void:
-	var port := 0
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--port="):
-			port = arg.trim_prefix("--port=").to_int()
-	if port == 0 or change_scene_to_file("res://flagoria_main.tscn") != OK:
-		printerr("ingame_menu_probe: needs --port=N and the main scene")
+	if change_scene_to_file("res://flagoria_main.tscn") != OK:
+		printerr("ingame_menu_probe: could not open the main scene")
 		quit(1)
 		return
 	await _frames(3)
@@ -97,14 +82,14 @@ func _run() -> void:
 	audio.save_path = "user://test_ingame_menu_volume.cfg"
 	var game := root.get_node("GameSettings")
 	game.save_path = "user://test_ingame_menu_aim.cfg"
-	var first: Node = await _host(port, "first game")
+	var first: Node = await _start_world("first game")
 	audio.set_volume("Music", 0.7)
 	var menu = first.get_node("CanvasLayer1/InGameMenu")
 	menu.menu_button.pressed.emit()
 	_check(menu.is_open(), "Menu button did not open the panel")
 	_check(
-		menu.save_button.is_visible_in_tree() and menu.save_button.text == "Save hosted world",
-		"Self-Host should show Save hosted world"
+		menu.save_button.is_visible_in_tree() and menu.save_button.text == "Save",
+		"Singleplayer should show Save"
 	)
 	var slider := menu.find_child("MusicVolume") as HSlider
 	_check(slider != null and not slider.is_visible_in_tree(), "Pause has an inline Music slider")
@@ -169,7 +154,7 @@ func _run() -> void:
 		"menu music not playing after leaving: %s" % music.current_track()
 	)
 
-	var second: Node = await _host(port, "second game")
+	var second: Node = await _start_world("second game")
 	_check(second.get_node("World/Mobs").get_child_count() > 1, "second game spawned no mobs")
 	_check(music.current_track() == music.GAME_TRACK, "game music not playing in the second game")
 

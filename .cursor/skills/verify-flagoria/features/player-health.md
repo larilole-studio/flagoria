@@ -15,7 +15,7 @@ Each player has 3 hearts in half-heart steps. A hit costs half a heart and start
 
 ## How to get to it (user POV)
 
-- Host, take a hit from the other player or a mob, and watch the top-left hearts.
+- Start or join a world, take a hit from a mob or another player, and watch the top-left hearts.
 - Hit a player to zero hearts to see death and respawn.
 - README two-player checklist steps 4-6.
 

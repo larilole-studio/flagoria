@@ -167,7 +167,7 @@ func _test_cut_save_round_trip() -> int:
 
 func _test_cut_save_in_game() -> int:
 	## Save in the in-game menu writes this world's cuts; loading that save
-	## (MapGen.load_map_inputs) and starting it the way setup_server does puts
+	## (MapGen.load_map_inputs) and starting it the way world setup does puts
 	## the stump back before any chunk is drawn. A loaded save whose params
 	## were changed before starting brings no cuts.
 	print("-- test_cut_save_in_game")
@@ -194,7 +194,7 @@ func _test_cut_save_in_game() -> int:
 		scene.queue_free()
 		return 1
 
-	# What setup_server does with the params the main menu passes.
+	# What world setup does with the params the main menu passes.
 	scene.world_params = map_gen.params.duplicate_params()
 	scene._apply_params_to_world(scene.world_params)
 	var drawn_before: int = world.get_used_cells(0).size()

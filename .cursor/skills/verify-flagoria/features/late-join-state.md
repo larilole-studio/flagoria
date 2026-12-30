@@ -2,7 +2,7 @@
 
 Drive: not player-facing
 
-A seeded listen host waits for an initial client, stages shared world changes,
+A seeded peer fixture waits for an initial client, stages shared world changes,
 then admits a third peer. The scenario reads the host after that join and
 reads the late peer after the join clock and a reliable round trip. This
 orders the comparison after the reliable join messages and the player health

@@ -6,7 +6,7 @@ Source: Scripts/world/terrain_shape.gd
 Source: Scripts/world/world_map_params.gd
 Source: Scripts/world/spawn_finder.gd
 
-Worlds → Host on fresh settings starts you beside a castle on Home Island.
+Singleplayer → New world with default settings starts you beside a castle on Home Island.
 The island is about 60 to 80 tiles across. Nearby natural wood or a
 starter grove supplies the first build. The outer islands keep Medium's
 radius and spacing. To expand, pick Plank and join the shore to a nearby

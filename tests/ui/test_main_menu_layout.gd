@@ -73,7 +73,6 @@ func check_root_back(scene: Node, top: Control) -> int:
 	for entry in [
 		["WorldsButton", WORLDS],
 		["MultiplayerButton", MULTIPLAYER],
-		["SelfHostButton", WORLDS],
 		["SettingsButton", SETTINGS],
 	]:
 		var button: Button = top.get_node(entry[0])
@@ -168,9 +167,6 @@ func check_worlds_navigation(scene: Node, top: Control) -> int:
 	if top.is_visible_in_tree() or worlds.is_visible_in_tree() or not admin.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: Map Settings did not replace Worlds")
 		return fail + 1
-	if admin.get_node("Margin/VBox/Buttons2/Start").is_visible_in_tree():
-		printerr("FAIL main_menu_landscape_layout: Singleplayer Map Settings offers hosting")
-		fail += 1
 	await click_menu_button(admin.get_node("Margin/VBox/ButtonsDefaults/Back"))
 	if admin.is_visible_in_tree() or top.is_visible_in_tree() or not worlds.is_visible_in_tree():
 		printerr("FAIL main_menu_landscape_layout: Map Settings Back did not return to Worlds")
@@ -212,7 +208,7 @@ func check_root_layout(top: Control) -> int:
 		if child is Button:
 			buttons.append(child)
 			labels.append(child.text)
-	if labels != ["Singleplayer", "Join Server", "Self-Host", "Settings"]:
+	if labels != ["Singleplayer", "Multiplayer", "Settings"]:
 		printerr("FAIL main menu: unexpected root buttons %s" % [labels])
 		return 1
 

@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const DedicatedWorld := preload("res://Scripts/net/dedicated_server.gd")
+
 
 func _test_castle_travel_two_players() -> int:
 	var clock: Node = root.get_node("DayNight")
@@ -13,7 +15,7 @@ func _test_castle_travel_two_players() -> int:
 	var port := _free_udp_port()
 	var ok: bool = (
 		port != 0
-		and host.setup_server(_spawn_params(11, 0.003), port, false) == OK
+		and DedicatedWorld.open_world(host, _spawn_params(11, 0.003), port) == OK
 		and await _join_travel_world(host, client, port, "Traveler")
 		and await _exercise_travel(host, client, late, port)
 	)

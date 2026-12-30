@@ -15,7 +15,7 @@ A Run button on the HUD, beside the attack button and smaller than it, shows `ic
 
 ## How to get to it (user POV)
 
-- Host or join, then tap **Run** (it stays on) or hold it. Hold Shift for the same faster walk without latching. Tap **Run** again, or let go of a hold, to walk.
+- Start or join a world, then tap **Run** (it stays on) or hold it. Hold Shift for the same faster walk without latching. Tap **Run** again, or let go of a hold, to walk.
 
 ## Driving it with verify-flagoria helpers
 

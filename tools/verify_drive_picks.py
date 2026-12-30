@@ -119,7 +119,7 @@ def self_test() -> int:
     fixtures = {
         "chop": f"Drive: drives/chop_trees.gd\nSource: {chop}\n",
         "combat": f"Drive: drives/combat_hud.gd\nSource: {player}\nSee `{unowned}`.\n",
-        "two-player": f"Drive: drives/two_player/two_player_host.gd\nSource: {two}\n",
+        "two-player": f"Drive: drives/two_player/construction_passage.gd\nSource: {two}\n",
         "nested": f"Drive: drives/dedicated_play/play_server.gd\nSource: {nested}\n",
         "npf": "Drive: not player-facing\n",
         "nodrive": "No drive here\n",

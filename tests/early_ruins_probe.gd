@@ -23,7 +23,7 @@ func _host(main: Node) -> void:
 	var group := has_option("--citadel")
 	var seed_value := Fixture.OCCUPIED_SEED if group else (44 if foundation else 43)
 	var params := Fixture.params(seed_value)
-	if main.setup_server(params, probe_port, true, null, true) != OK:
+	if PeerWorldFixture.open(main, params, probe_port, null, true) != OK:
 		write_result({"error": "fresh host failed"}, true)
 		return
 	var map: TileMap = main.get_node("World/worldMap")

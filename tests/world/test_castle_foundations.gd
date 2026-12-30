@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
+
 const Fixture := preload("res://tests/helpers/ruin_fixture.gd")
 const ANCHOR := Vector2i(12, 12)
 const APPROACH := ANCHOR + Vector2i.LEFT
@@ -31,7 +33,7 @@ func _test_castle_foundation_finish() -> int:
 		return 1
 
 	scene = mount_main_scene()
-	if scene.setup_server(world.params, _free_udp_port(), true, world) != OK:
+	if PeerWorldFixture.open(scene, world.params, _free_udp_port(), world) != OK:
 		scene.queue_free()
 		printerr("FAIL foundation finish: could not host the saved world")
 		return 1

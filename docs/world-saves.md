@@ -269,7 +269,7 @@ An older player section with `wood` and no `stone` loads the saved wood and rese
 
 ## Day and night
 
-The host's day/night clock (#558) is the `clock` object. The in-game menu's Save writes it, and hosting that file restores `elapsed`. The cycle switch is the params field `day_night_cycle` (on when the field is missing).
+The world’s day/night clock (#558) is the `clock` object. Saving writes it, and loading restores `elapsed`. The cycle switch is the params field `day_night_cycle` (on when the field is missing).
 
 ```json
 "clock": {"elapsed": 480.0}
@@ -313,8 +313,8 @@ next save removes a leftover `.tmp`. The worlds list skips `.tmp` files.
 ## Loading
 
 `MapGen.load_map_inputs(path)` makes a save the world the next host starts. It
-sets the params and keeps the change sections. When the host then starts with
-those same params, `Flagoria.setup_server` restores the cuts, plank bridges, structures and
+sets the params and keeps the change sections. When the world starts with those same params,
+`Flagoria.prepare_world` restores the cuts, plank bridges, structures and
 walls after it applies the params and before any chunk is drawn or any player
 spawns, so cut cells are drawn as stumps and a saved bridge is walkable
 straight away. The host body is then placed from `player` (or at the spawn,

@@ -11,7 +11,7 @@ Repeating wall feet use shared, pre-baked strips of two or four cells.
 The same footprint atlas is reused across maps.
 Removing a segment removes its cast and updates the cast at the exposed ends.
 
-Host a world and use the Buildings picker to place a tower, add a palisade
+Start a world and use the Buildings picker to place a tower, add a palisade
 run and turn a corner. Tap the middle wall in interact mode to make an owned
 gate, walk through it and tap it again to restore the wall. Use the sword to
 crack and remove it. Place and enter the barracks from its

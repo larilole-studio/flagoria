@@ -1,5 +1,4 @@
 extends HBoxContainer
-## The same editor is used for Worlds and Multiplayer. The host resolves the final choice.
 
 signal choice_changed(choice: Dictionary)
 
@@ -35,10 +34,10 @@ var _fill := StyleBoxFlat.new()
 var _blank := StyleBoxFlat.new()
 
 
-func _init(owner := 1) -> void:
-	_color = PlayerAppearance.COLORS.find(PlayerAppearance.fallback(owner)["color"])
+func _init() -> void:
+	_color = PlayerAppearance.COLORS.find(PlayerAppearance.fallback(2)["color"])
 	name = "AppearancePicker"
-	_editor.name = "WorldAppearanceEditor" if owner == 1 else "JoinAppearanceEditor"
+	_editor.name = "JoinAppearanceEditor"
 
 
 func _ready() -> void:

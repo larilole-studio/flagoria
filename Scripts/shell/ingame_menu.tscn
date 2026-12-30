@@ -60,12 +60,6 @@ layout_mode = 2
 text = "Menu"
 horizontal_alignment = 1
 
-[node name="HostAddress" type="Label" parent="Pause/Panel/Margin/VBox"]
-visible = false
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="Resume" type="Button" parent="Pause/Panel/Margin/VBox" groups=["ui_back"]]
 layout_mode = 2
 text = "Resume"

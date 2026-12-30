@@ -21,7 +21,7 @@ Flag towers change hands (#274). Every placement with a `team` flag (the castle'
 
 ## How to get to it (user POV)
 
-- Main menu → Worlds → Host. The starting castle needs a breach before another side can capture it. The gate is the centre of the capture radius. See [Castle siege](./castle-siege.md).
+- Main menu → Singleplayer → New world. The starting castle needs a breach before another side can capture it. The gate is the centre of the capture radius. See [Castle siege](./castle-siege.md).
 
 ## Driving it with verify-flagoria helpers
 

@@ -17,7 +17,7 @@ With biomes enabled, sprout selection uses `BirchTrees` (`Scripts/world/birch_tr
 
 ## How to get to it (user POV)
 
-- Host, chop a few trees near the spawn, build a barracks on the stumps, and wait out about one regrow delay (300 s): new trees appear on free cells nearby, on every screen.
+- Start a world, chop a few trees near the spawn, build a barracks on the stumps, and wait out about one regrow delay (300 s): new trees appear on free cells nearby, on every screen.
 
 ## Driving it with verify-flagoria helpers
 
