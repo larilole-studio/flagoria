@@ -7,8 +7,8 @@ name: pr-debug-apk
 # It is signed with a standard Android debug keystore generated in the run:
 # no repository secrets are read, so pull requests from forks build the same
 # way. The APK is only uploaded as a workflow artifact (7 days); no release
-# is created. android-apk.yml and its tag-based release path are unchanged;
-# install/export prelude is shared via .github/actions/android-apk-prelude.
+# is created. The install/export prelude is shared via
+# .github/actions/android-apk-prelude.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]

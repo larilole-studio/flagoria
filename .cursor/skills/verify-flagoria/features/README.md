@@ -175,6 +175,7 @@
 - [Wall health](./wall-health.md) — segment damage
 - [Wall and gate upgrades](./wall-upgrade.md) — 15 upgrade levels
 - [Castle siege](./castle-siege.md) — castle attacks
+- [Offline home siege windows](./offline-siege.md) — offline protection and raid budget
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — gatehouse shadows
 - [Wall and tower junctions](./wall-junctions.md) — tower and wall joins
 - [Castle wall connections](./castle-wall-connections.md) — castle joins
