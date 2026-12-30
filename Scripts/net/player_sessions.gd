@@ -203,14 +203,11 @@ func load_progress(save: WorldSave) -> void:
 	island_homes.assign(save.island_homes)
 	_next_owner = OwnedState.migrate_saved_owners(save)
 	if _reserve_seconds >= 0:
-		for slot: String in _offline:
-			var record: Variant = _offline[slot]
-			if record is Dictionary:
-				var owner := int(record.get("owner", 0))
-				if _is_home_owner(owner):
-					var limit := _seat_deadline()
-					record["seat_until"] = minf(float(record.get("seat_until", limit)), limit)
-					_seat_profiles[owner] = slot
+		_seat_profiles.assign(
+			OwnedState.restore_reservations(
+				_offline, int(has_local_host), island_homes.size(), _seat_deadline()
+			)
+		)
 	_appearances.assign(save.owner_appearances)
 	var found: Variant = save.player.get("discovered")
 	_discovery.restore_found(found if found is Dictionary else {})
@@ -350,24 +347,11 @@ func _receive_ownership(from: int, to: int) -> void:
 
 func _bind_progress_slot(peer_id: int) -> void:
 	var identity := identity_for(peer_id)
-	if identity.is_empty():
-		return
-	var username := name_for(peer_id).to_lower()
-	var record: Variant = _offline.get(username)
-	var claimed: bool = record is Dictionary and record.get("identity", "") != identity
-	if username.is_empty() or claimed or username in _progress_slots.values():
-		_progress_slots[peer_id] = identity
-		return
-	_progress_slots[peer_id] = username
-	# A profile from an older save takes its existing progress into its first named slot.
-	var legacy: Variant = _offline.get(identity)
-	if record == null and legacy is Dictionary:
-		var owner := int(legacy.get("owner", 0))
-		if _seat_profiles.get(owner) == identity:
-			_seat_profiles[owner] = username
-		legacy["identity"] = identity
-		_offline[username] = legacy
-		_offline.erase(identity)
+	if not identity.is_empty():
+		# A profile from an older save takes its existing progress into its first named slot.
+		_progress_slots[peer_id] = OwnedState.progress_slot(
+			_offline, _seat_profiles, _progress_slots.values(), identity, name_for(peer_id).to_lower()
+		)
 
 
 func progress_for(peer_id: int) -> Dictionary:

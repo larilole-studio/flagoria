@@ -29,6 +29,40 @@ static func available_home_owner(
 	return 0
 
 
+static func restore_reservations(
+	offline: Dictionary, first_slot: int, count: int, deadline: float
+) -> Dictionary[int, String]:
+	var reservations: Dictionary[int, String] = {}
+	for slot: String in offline:
+		var record: Variant = offline[slot]
+		if record is Dictionary:
+			var owner := int(record.get("owner", 0))
+			var index := owner - FIRST_DORMANT_OWNER
+			if first_slot <= index and index < count:
+				record["seat_until"] = minf(float(record.get("seat_until", deadline)), deadline)
+				reservations[owner] = slot
+	return reservations
+
+
+static func progress_slot(
+	offline: Dictionary, seat_profiles: Dictionary, active_slots: Array,
+	identity: String, username: String
+) -> String:
+	var record: Variant = offline.get(username)
+	var claimed: bool = record is Dictionary and record.get("identity", "") != identity
+	if username.is_empty() or claimed or username in active_slots:
+		return identity
+	var legacy: Variant = offline.get(identity)
+	if record == null and legacy is Dictionary:
+		var owner := int(legacy.get("owner", 0))
+		if seat_profiles.get(owner) == identity:
+			seat_profiles[owner] = username
+		legacy["identity"] = identity
+		offline[username] = legacy
+		offline.erase(identity)
+	return username
+
+
 static func migrate_saved_owners(save: WorldSave) -> int:
 	var next_owner := FIRST_DORMANT_OWNER
 	var owners := saved_owners(save)
