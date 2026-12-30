@@ -179,6 +179,9 @@ func _test_ingame_menu_save() -> int:
 	var before_saves := MapSave.list_saves().size()
 
 	menu.menu_button.pressed.emit()
+	if not menu.save_button.is_visible_in_tree() or menu.save_button.text != "Save":
+		printerr("FAIL ingame_menu_save: singleplayer should show Save")
+		fail += 1
 	var panel: Control = menu.get_node("Pause/Panel")
 	var empty_height: float = panel.get_combined_minimum_size().y
 
@@ -315,6 +318,49 @@ func _test_ingame_menu_save() -> int:
 	await process_frame
 	if fail == 0:
 		print("PASS test_ingame_menu_save")
+	return fail
+
+
+func _test_ingame_menu_client_has_no_save() -> int:
+	print("-- test_ingame_menu_client_has_no_save")
+	var host := Node.new()
+	root.add_child(host)
+	var host_api := SceneMultiplayer.new()
+	var host_peer := ENetMultiplayerPeer.new()
+	var client_peer := ENetMultiplayerPeer.new()
+	var port := _free_udp_port()
+	var fail := 0
+	var client = load("res://flagoria_main.tscn").instantiate()
+	root.add_child(client)
+	set_multiplayer(host_api, host.get_path())
+	if port == 0 or host_peer.create_server(port) != OK:
+		printerr("FAIL ingame_menu_client_has_no_save: could not start a host")
+		fail = 1
+	elif client_peer.create_client("127.0.0.1", port) != OK:
+		printerr("FAIL ingame_menu_client_has_no_save: could not start a client")
+		fail = 1
+	else:
+		host_api.multiplayer_peer = host_peer
+		client.multiplayer.multiplayer_peer = client_peer
+		if not await _client_connected(host_api, client_peer):
+			printerr("FAIL ingame_menu_client_has_no_save: client did not connect")
+			fail = 1
+		else:
+			client.get_node("CanvasLayer1").show()
+			var menu = client.get_node("CanvasLayer1/InGameMenu")
+			menu.menu_button.pressed.emit()
+			if not menu.resume_button.is_visible_in_tree() or menu.save_button.is_visible_in_tree():
+				printerr("FAIL ingame_menu_client_has_no_save: client menu should omit Save")
+				fail = 1
+	client.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	set_multiplayer(null, host.get_path())
+	client_peer.close()
+	host_peer.close()
+	client.queue_free()
+	host.queue_free()
+	await process_frame
+	if fail == 0:
+		print("PASS test_ingame_menu_client_has_no_save")
 	return fail
 
 
