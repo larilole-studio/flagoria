@@ -51,6 +51,12 @@ static func restore_visible_ground(map: TileMap, position: Vector2) -> void:
 	map._sky.paint_window(map, window.position + window.size / 2, window.size)
 
 
+static func restore_explored_ground(map: TileMap, explored: ExploredMap) -> void:
+	var size := Vector2i.ONE * ExploredMap.CHUNK
+	for chunk: Vector2i in explored.chunks():
+		map._sky.paint_window(map, chunk * size + size / 2, size, explored)
+
+
 static func invalidate_painted_cell(map, cell: Vector2i) -> void:
 	map._predict_cache.erase(cell)
 	map._sky.invalidate_cell(cell)
