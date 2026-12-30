@@ -12,6 +12,126 @@ func _test_dedicated_session_smoke() -> int:
 	return await _run_session(false) + await _run_session(true)
 
 
+func _test_dedicated_websocket_pvp() -> int:
+	print("-- test_dedicated_websocket_pvp")
+	var port := _free_tcp_port()
+	if port == 0:
+		return 1
+	var dir := make_probe_dir("websocket_pvp_%d" % port)
+	var args := ["--port=%d" % port, "--websocket", "--pvp"]
+	var probes: Array[Dictionary] = [
+		spawn_probe(PROBE, dir.path_join("host.json"), args + ["--dedicated"])
+	]
+	var read := read_probe_at.bind(probes)
+	for index in [1, 2]:
+		var profile := dir.path_join("p%d" % index)
+		probes.append(
+			spawn_probe(PROBE, profile + ".json", args + ["--profile=" + profile + ".key"])
+		)
+		if not await wait_until(_roster_agrees.bind(read, range(1, index + 1)), STARTUP_MS):
+			break
+	var ok := _roster_agrees(read, [1, 2]) and await _check_websocket_pvp(read, probes)
+	for index in probes.size():
+		var state: Dictionary = read.call(index)
+		for error: String in state.get("errors", []):
+			ok = ok and index == 0 and error.begins_with('_send: Condition "outbound_buffer_size')
+		if not ok:
+			printerr("WebSocket PvP peer %d: %s" % [index, state])
+	await stop_probes(probes, 5000)
+	_remove_dir(dir)
+	print("%s dedicated WebSocket PvP" % ("PASS" if ok else "FAIL"))
+	return int(not ok)
+
+
+func _check_websocket_pvp(read: Callable, probes: Array[Dictionary]) -> bool:
+	var a: String = read.call(1)["id"]
+	var b: String = read.call(2)["id"]
+	var origin: Array = read.call(0)["origin"]
+	var left := Vector2(origin[0], origin[1])
+	var right := left + Vector2(16, 0)
+	var a_command: String = probes[1]["out"] + ".pvp"
+	var b_command: String = probes[2]["out"] + ".pvp"
+	var b_walk: String = probes[2]["out"] + ".walk"
+	if (
+		not publish_probe_command(a_command, "left")
+		or not publish_probe_command(b_command, "right")
+		or not await wait_until(
+			func() -> bool:
+				return (
+					_positions_agree(read, a, [0, 1, 2], left)
+					and _positions_agree(read, b, [0, 2], right)
+				),
+			SYNC_MS
+		)
+	):
+		printerr("FAIL WebSocket PvP: starting positions did not reach the server")
+		return false
+	var moved := (
+		publish_probe_command(b_walk, "ui_right")
+		and await wait_until(
+			func() -> bool:
+				var position := _position(read, 0, b)
+				return position.is_finite() and position.x > right.x + 48.0,
+			SYNC_MS
+		)
+	)
+	DirAccess.remove_absolute(b_walk)
+	if (
+		not moved
+		or not publish_probe_command(probes[0]["out"] + ".resume", "")
+		or not await wait_until(
+			func() -> bool:
+				var own := _position(read, 2, b)
+				return (
+					read.call(2).get("motion_stopped", false)
+					and _positions_agree(read, b, [0, 1, 2], own)
+				),
+			SYNC_MS
+		)
+	):
+		printerr("FAIL WebSocket PvP: B's new position did not reach the server and A")
+		return false
+	if not await _pvp_swing(read, a, a_command, "swing_far") or not _pvp_health(read, b, 6):
+		printerr("FAIL WebSocket PvP: sword at the vacated position should miss")
+		return false
+	if (
+		not publish_probe_command(b_command, "return")
+		or not await wait_until(_positions_agree.bind(read, b, [0, 1, 2], right), SYNC_MS)
+	):
+		printerr("FAIL WebSocket PvP: B did not return to sword range on all peers")
+		return false
+	if (
+		not await _pvp_swing(read, b, b_command, "swing_left")
+		or not await wait_until(_pvp_health.bind(read, a, 5), SYNC_MS)
+	):
+		printerr("FAIL WebSocket PvP: B's sword should damage A")
+		return false
+	var hit := (
+		await _pvp_swing(read, a, a_command, "swing_right")
+		and await wait_until(_pvp_health.bind(read, b, 5), SYNC_MS)
+	)
+	if not hit:
+		printerr("FAIL WebSocket PvP: A's sword should damage B")
+	return hit
+
+
+func _pvp_swing(read: Callable, actor: String, command: String, action: String) -> bool:
+	var active := func() -> bool:
+		return read.call(0).get("players", {}).get(actor, {}).get("swinging", false)
+	return (
+		publish_probe_command(command, action)
+		and await wait_until(active, SYNC_MS)
+		and await wait_until(func() -> bool: return not active.call(), SYNC_MS)
+	)
+
+
+func _pvp_health(read: Callable, target: String, hp: int) -> bool:
+	for index in [0, 1, 2]:
+		if read.call(index).get("players", {}).get(target, {}).get("hp") != hp:
+			return false
+	return true
+
+
 func _test_dedicated_join_password() -> int:
 	print("-- test_dedicated_join_password")
 	return await _check_password_join(false) + await _check_password_join(true)

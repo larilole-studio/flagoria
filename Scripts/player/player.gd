@@ -15,6 +15,7 @@ const STANDING_BODY_RECT := Rect2(-8, -16, 16, 16)
 
 const ACCEL = 120
 const FRICTION = 95
+const WEBSOCKET_POSE_INTERVAL := 0.05
 
 var input = Vector2.ZERO
 var owner_warps := 0
@@ -22,6 +23,8 @@ var _last_land_position := Vector2.INF
 var _warp_hold := Vector2.INF
 var _warp_hold_until := 0
 var _warp_version := 0
+var _websocket_pose := false
+var _pose_elapsed := WEBSOCKET_POSE_INTERVAL
 
 @onready var camera = $Camera2D
 @onready var joystick = get_node_or_null(^"/root/Flagoria/CanvasLayer1/player_joystick")  # none when the hero runs outside the game scene, as in tests
@@ -92,9 +95,17 @@ func _ready():
 	health.health_changed.connect(_apply_dead_state.unbind(2))
 	health.state_received.connect(_apply_dead_state.unbind(2))
 	animations.mixer_applied.connect(_turn_swing)
-	var sync := get_node_or_null("MultiplayerSynchronizer")
+	_websocket_pose = multiplayer.multiplayer_peer is WebSocketMultiplayerPeer
+	var sync := get_node_or_null("MultiplayerSynchronizer") as MultiplayerSynchronizer
 	if sync:
 		sync.synchronized.connect(_on_synchronized)
+		if _websocket_pose and is_multiplayer_authority():
+			var config := sync.replication_config.duplicate() as SceneReplicationConfig
+			for property in config.get_properties():
+				config.property_set_replication_mode(
+					property, SceneReplicationConfig.REPLICATION_MODE_NEVER
+				)
+			sync.replication_config = config
 	_badge.position.y = STANDING_BODY_RECT.position.y - 11
 	add_child(_badge)
 	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE)
@@ -152,6 +163,11 @@ func _physics_process(delta):
 			_apply_dead_state()
 	if not is_multiplayer_authority():
 		return
+	if _websocket_pose:
+		_pose_elapsed += delta
+		if _pose_elapsed >= WEBSOCKET_POSE_INTERVAL:
+			_pose_elapsed = fmod(_pose_elapsed, WEBSOCKET_POSE_INTERVAL)
+			_receive_websocket_pose.rpc(position, rotation, owner_respawns, owner_warps)
 	if health.is_dead():
 		velocity = Vector2.ZERO
 		return
@@ -314,6 +330,17 @@ func apply_castle_warp(at: Vector2, version: int) -> void:
 		_warp_hold_until = Time.get_ticks_msec() + RESPAWN_HOLD_MS
 	_last_land_position = at
 	_apply_land_position(at)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receive_websocket_pose(at: Vector2, facing: float, respawns: int, warps: int) -> void:
+	if not _websocket_pose or not at.is_finite() or not is_finite(facing):
+		return
+	position = at
+	rotation = facing
+	owner_respawns = respawns
+	owner_warps = warps
+	_on_synchronized()
 
 
 func _on_synchronized():
