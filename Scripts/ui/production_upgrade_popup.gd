@@ -19,6 +19,7 @@ var _forge: Button
 var _slots: Label
 var _pending: RichTextLabel
 var _collect: Button
+var _travel := CastleTravelMenu.new()
 var _siege: Button
 
 @onready var _map: TileMap = $"../../World/worldMap"
@@ -91,6 +92,8 @@ func _ready() -> void:
 	_collect.pressed.connect(func() -> void: _requests.collect_production(_selected))
 	rows.add_child(_collect)
 	_panel.register_action(_collect)
+	rows.add_child(_travel)
+	_travel.build(get_node("../../World/CastleTravel"), _panel)
 	_siege = Button.new()
 	_siege.name = "DeclareSiege"
 	_siege.pressed.connect(func() -> void: _sieges.declare(_selected))
@@ -139,6 +142,7 @@ func shows_barracks_at(anchor: Vector2i) -> bool:
 
 func _process(_delta: float) -> void:
 	if _selected <= 0:
+		_travel.present(0)
 		_panel.hide()
 		return
 	var entry: Dictionary = _requests.placement(_selected)
@@ -146,9 +150,11 @@ func _process(_delta: float) -> void:
 	var peer_id := multiplayer.get_unique_id()
 	if BuildingLevels.has_forge(kind) and _interaction.mode != Interaction.Mode.INTERACT:
 		_selected = 0
+		_travel.present(0)
 		_panel.hide()
 		return
 	if not BuildingLevels.supports(kind) or not _requests.within_reach(entry, peer_id):
+		_travel.present(0)
 		_panel.hide()
 		return
 	var upgrade := int(entry.get("upgrade_level", 0))
@@ -237,6 +243,10 @@ func _process(_delta: float) -> void:
 	_info.visible = not info.is_empty()
 	ResourceAmounts.set_resource_line(_info, info)
 	_panel.visible = not _menu.is_open() and not HudLayoutVisual.blocks_hud_actions()
+	var travel_origin := 0
+	if _panel.visible and kind == "castle":
+		travel_origin = _selected
+	_travel.present(travel_origin, upgrade + 1)
 	if _panel.visible:
 		var target := _map.get_global_transform_with_canvas() * _map.map_to_local(entry["anchor"])
 		_panel.place_at(target)

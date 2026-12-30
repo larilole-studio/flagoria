@@ -81,6 +81,8 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 #### `conquest/`
 
+- `Scripts/mechanics/conquest/castle_travel.gd`
+- `Scripts/mechanics/conquest/castle_travel_state.gd`
 - `Scripts/mechanics/conquest/cities.gd`
 - `Scripts/mechanics/conquest/discovery_points.gd`
 - `Scripts/mechanics/conquest/flags_held_points.gd`
@@ -252,6 +254,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/ui/biome_overlay.gd`
 - `Scripts/ui/building_alerts.gd`
 - `Scripts/ui/building_health_display.gd`
+- `Scripts/ui/castle_travel_menu.gd`
 - `Scripts/ui/foundation_finish_popup.gd`
 - `Scripts/ui/hearts_hud.gd`
 - `Scripts/ui/hud_layout.gd`

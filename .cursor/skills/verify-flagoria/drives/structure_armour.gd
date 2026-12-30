@@ -102,7 +102,7 @@ func _buy_at(
 	var bounds_ok := false
 	if choosing:
 		await snapshot("castle-level-%d-choice" % level)
-		bounds_ok = await _check_castle_bounds(popup, actions + 1)
+		bounds_ok = await _check_castle_bounds(popup, actions + 2)
 	else:
 		bounds_ok = Bounds.check(self, popup, actions)
 	if not bounds_ok:
@@ -118,7 +118,7 @@ func _buy_at(
 	if title == "Barracks" and button.text != "Forge armour":
 		printerr("armour upgrade: level two did not unlock the Barracks forge")
 		return false
-	return Bounds.check(self, popup, actions)
+	return Bounds.check(self, popup, actions + int(choosing))
 
 
 func _check_castle_bounds(popup: WorldTooltip, actions: int) -> bool:
