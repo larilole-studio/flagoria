@@ -23,6 +23,7 @@ class Transfer:
 		play_time = now
 
 
+var client_complete := false
 var _pending: Dictionary[int, Transfer] = {}
 var _incoming := PackedByteArray()
 var _receiving := false
@@ -66,6 +67,7 @@ func sync_to_peer(peer_id: int, game: Node, player_spots: Callable) -> void:
 	for i in range(1, parts.size()):
 		game.rpc_id(peer_id, "receive_join_cuts", parts[i])
 	game.get_node("World/TowerGuns").sync_to_peer(peer_id)
+	game.rpc_id(peer_id, "receive_join_complete")
 
 
 func _edits(game: Node) -> Array:
@@ -87,6 +89,7 @@ func receive(sender: int, message: PackedByteArray, game: Node) -> void:
 	world.replace_structures(edits[1])
 	world.replace_bridges(edits[2])
 	game.get_node("World/StructureRequests").install_wall_snapshot(edits[3])
+	client_complete = true
 
 
 func _sync_after_map(peer_id: int, game: Node, send_walls: bool) -> void:
@@ -114,6 +117,7 @@ func forget(peer_id: int) -> void:
 
 
 func reset_client(receiving := false) -> void:
+	client_complete = false
 	_incoming.clear()
 	_receiving = receiving
 
@@ -150,6 +154,7 @@ func service(game: Node) -> void:
 				forget(peer_id)
 				_sync_after_map(peer_id, game, false)
 				game.get_node("World/TowerGuns").sync_to_peer(peer_id)
+				game.rpc_id(peer_id, "receive_join_complete")
 			continue
 		var kind := Packet.BEGIN if transfer.offset == 0 else Packet.PART
 		var message := PackedByteArray([kind])

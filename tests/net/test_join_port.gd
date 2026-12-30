@@ -294,7 +294,7 @@ func _button_join(
 			var params_ok: bool = (
 				scene.world_params != null and scene.world_params.altitude_seed != 0
 			)
-			if params_ok and client_id != 1 and world.has_node(str(client_id)):
+			if params_ok and client_id != 1 and world.has_node(str(client_id)) and hud.visible:
 				break
 			await process_frame
 		if not OS.is_process_running(pid):

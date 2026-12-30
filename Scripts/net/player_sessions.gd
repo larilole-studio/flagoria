@@ -2,7 +2,7 @@ extends Node
 
 signal names_changed
 signal appearances_changed
-signal join_password_rejected
+signal join_rejected(message: String)
 
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
@@ -40,6 +40,7 @@ var _claimed_seats: Dictionary[int, int] = {}
 func _ready() -> void:
 	var recorded: Signal = _world.get_node("BuildingHealth").building_damage_recorded
 	recorded.connect(AwaySummary.record_offline_damage.bind(_offline))
+	_auth.handshake.join_rejected.connect(join_rejected.emit)
 	set_process(false)
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
@@ -67,8 +68,7 @@ func configure_client(
 		username,
 		appearance,
 		key_path_override,
-		read_password,
-		join_password_rejected
+		read_password
 	)
 
 

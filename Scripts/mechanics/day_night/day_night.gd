@@ -10,6 +10,7 @@ extends Node
 
 signal shadow_opacity_changed(opacity: float)
 
+const PeerSend = preload("res://Scripts/net/peer_send.gd")
 const _NightLights := preload("res://Scripts/mechanics/day_night/night_lights.gd")
 
 const CYCLE_SECONDS := 600.0
@@ -220,16 +221,17 @@ func _flush_pending() -> void:
 	var ids: Array[int] = []
 	ids.assign(_pending_peers)
 	_pending_peers.clear()
-	var connected := multiplayer.get_peers()
 	for id in ids:
-		if connected.has(id):
+		if PeerSend.is_open(multiplayer, id):
 			rpc_id(id, "receive_clock", elapsed, enabled)
 
 
 func _broadcast() -> void:
-	if not multiplayer.is_server() or multiplayer.get_peers().is_empty():
+	if not multiplayer.is_server():
 		return
-	rpc("receive_clock", elapsed, enabled)
+	for id in multiplayer.get_peers():
+		if PeerSend.is_open(multiplayer, id):
+			rpc_id(id, "receive_clock", elapsed, enabled)
 
 
 @rpc("authority", "reliable", "call_remote")

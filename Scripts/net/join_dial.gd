@@ -6,6 +6,7 @@ extends RefCounted
 ## Re-dial every 1 s for 6 s, which still connects through a 4 s stall, and
 ## an unanswered join still returns inside the 8 s menu check.
 
+const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
 const JoinEnetTimeout = preload("res://Scripts/net/join_enet_timeout.gd")
 
@@ -15,6 +16,8 @@ const REDIAL_MS := 1000
 var until := 0
 var redial_at := 0
 var closing := false
+var waiting_for_snapshot := false
+var snapshot_received := false
 var _using_websocket := false
 var _websocket_url := ""
 var _try_udp := false
@@ -106,19 +109,19 @@ func open(main: Node) -> void:
 
 
 func _ensure_signals(main: Node, mp: MultiplayerAPI) -> void:
-	if not mp.connected_to_server.is_connected(main._on_join_connected):
-		mp.connected_to_server.connect(main._on_join_connected)
+	if not mp.connected_to_server.is_connected(on_connected):
+		mp.connected_to_server.connect(on_connected)
 	if not mp.connection_failed.is_connected(main._on_connection_failed):
 		mp.connection_failed.connect(main._on_connection_failed)
 	if not mp.server_disconnected.is_connected(main._on_server_disconnected):
 		mp.server_disconnected.connect(main._on_server_disconnected)
 
 
-func on_connected() -> bool:
+func on_connected() -> void:
 	if closing or until == 0:
-		return false
-	until = 0
-	return true
+		return
+	waiting_for_snapshot = true
+	until = Time.get_ticks_msec() + BUDGET_MS
 
 
 func service(main: Node) -> void:
@@ -127,6 +130,16 @@ func service(main: Node) -> void:
 	var mp := main.multiplayer as MultiplayerAPI
 	var peer := mp.multiplayer_peer
 	var now := Time.get_ticks_msec()
+	if waiting_for_snapshot:
+		if (
+			snapshot_received
+			and main.world_params != null
+			and main.has_node("World/%d" % mp.get_unique_id())
+		):
+			_finish_join(main)
+		elif now >= until:
+			on_rejected("The server took too long to send the world. Try joining again.", main)
+		return
 	if now >= until:
 		_fail_transport(main, true)
 		return
@@ -160,7 +173,26 @@ func defers_failure() -> bool:
 
 func abandon() -> void:
 	until = 0
+	waiting_for_snapshot = false
+	snapshot_received = false
 
 
 func set_closing(value: bool) -> void:
 	closing = value
+
+
+func on_rejected(message: String, main: Node) -> void:
+	if not defers_failure():
+		return
+	main._cancel_join()
+	var menu := main.get_node("CanvasLayer2/MainMenu")
+	menu.password_entry.clear()
+	menu.show_address_error(message)
+
+
+func _finish_join(main: Node) -> void:
+	abandon()
+	SavedServers.remember(resolved_address(main))
+	var menu := main.get_node("CanvasLayer2/MainMenu")
+	menu.password_entry.clear()
+	menu.enter_match()

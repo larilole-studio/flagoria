@@ -25,6 +25,10 @@ FLAGORIA_SERVER_PORT=9799 FLAGORIA_PUBLISH=9799:9799 docker compose up
 
 Join `that-ipv4:9799`.
 
+For a server built from a release tag, set `FLAGORIA_BUILD_VERSION` to that tag
+before starting Compose. The version must match the clients' build version.
+Local source builds use `dev` by default.
+
 To restrict joins, set `FLAGORIA_SERVER_PASSWORD` in the Compose environment
 before starting the service. This setting also applies with the WebSocket
 override. See [Optional join password](dedicated-server.md#optional-join-password).

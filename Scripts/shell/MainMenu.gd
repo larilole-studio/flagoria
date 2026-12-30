@@ -361,10 +361,5 @@ func _cancel_join() -> void:
 	show_multiplayer()
 
 
-func show_password_rejected() -> void:
-	password_entry.clear()
-	show_address_error("Wrong password. Try again.")
-
-
 func show_address_error(message: String) -> void:
 	MenuJoinFlow.show_address_error(self, message)
