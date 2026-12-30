@@ -4,6 +4,7 @@ const PROBE := "res://tests/late_join_probe.gd"
 const STARTUP_MS := 35000
 const SYNC_MS := 8000
 const MOVE_DISTANCE := 4.0
+const RETURNING_NAME := "--name=Returning Player"
 
 
 func _test_dedicated_session_smoke() -> int:
@@ -101,7 +102,7 @@ func _run_session(websocket: bool) -> int:
 			spawn_probe(PROBE, out, ["--port=%d" % port, "--island-homes"] + extras + args)
 		)
 	var read := read_probe_at.bind(probes)
-	launch.call(["--dedicated"])
+	launch.call(["--dedicated", "--seat-hold=7"])
 	launch.call(["--profile=" + profile])
 	var ok := await wait_until(_roster_agrees.bind(read, [1]), STARTUP_MS)
 	if ok:
@@ -115,6 +116,8 @@ func _run_session(websocket: bool) -> int:
 		ok = await _move_and_build(read, probes, websocket)
 		if ok:
 			ok = await _rejoin(read, launch, probes, profile, websocket)
+		if ok:
+			ok = await _reclaim(read, launch, probes, profile)
 	else:
 		printerr("FAIL dedicated session: opening did not sync")
 	for index in probes.size():
@@ -238,22 +241,10 @@ func _rejoin(
 	if websocket and witness.size() != 2:
 		printerr("FAIL dedicated session: no drawn and charted cell beyond the rejoin window")
 		return false
-	if not publish_probe_command(probes[1]["out"] + ".leave", ""):
-		printerr("FAIL dedicated session: could not stop the original client")
-		return false
-	if not await wait_until(
-		func() -> bool:
-			return (
-				not OS.is_process_running(probes[1]["pid"])
-				and not read.call(0).get("players", {}).has(actor)
-				and not read.call(2).get("players", {}).has(actor)
-			),
-		SYNC_MS
-	):
+	if not await _leave(read, probes, 1):
 		printerr("FAIL dedicated session: original client did not leave")
 		return false
-	probes[1]["pid"] = -1
-	var args := ["--profile=" + profile]
+	var args := ["--profile=" + profile, RETURNING_NAME]
 	if websocket:
 		args.append("--fog-witness=%d,%d" % [witness[0], witness[1]])
 	launch.call(args)
@@ -288,6 +279,71 @@ func _rejoin(
 		else:
 			printerr("FAIL dedicated WebSocket session: chart did not restore %s" % [witness])
 	return restored
+
+
+func _leave(read: Callable, probes: Array[Dictionary], index: int) -> bool:
+	var peer: String = read.call(index)["id"]
+	if not publish_probe_command(probes[index]["out"] + ".leave", ""):
+		return false
+	var gone := await wait_until(
+		func() -> bool:
+			return (
+				not OS.is_process_running(probes[index]["pid"])
+				and not read.call(0).get("players", {}).has(peer)
+				and not read.call(2).get("players", {}).has(peer)
+			),
+		SYNC_MS
+	)
+	if gone:
+		probes[index]["pid"] = -1
+	return gone
+
+
+func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profile: String) -> bool:
+	var returning: String = read.call(3)["id"]
+	var saved_position := _position(read, 0, returning)
+	var home: Array = read.call(0)["homes"][returning]
+	var released := func() -> bool:
+		return (
+			read.call(0).get("unclaimed_homes", 0) == 1
+			and read.call(2).get("unclaimed_homes", 0) == 1
+		)
+	if not await _leave(read, probes, 3) or not await wait_until(released, 14000):
+		printerr("FAIL dedicated session: disconnected seat was not released")
+		return false
+	var guest_profile := profile.get_base_dir().path_join("visitor.key")
+	if DirAccess.make_dir_absolute(guest_profile + ".lock") != OK:
+		printerr("FAIL dedicated session: could not reserve the guest key path")
+		return false
+	launch.call(["--profile=" + guest_profile])
+	if not await wait_until(
+		func() -> bool:
+			var visitor: String = read.call(4).get("id", "")
+			return (
+				_roster_agrees(read, [2, 4])
+				and read.call(0).get("homes", {}).get(visitor) == home
+				and read.call(4).get("homes", {}).get(visitor) == home
+			),
+		STARTUP_MS
+	):
+		printerr("FAIL dedicated session: newcomer did not take the reclaimed seat")
+		return false
+	if not await _leave(read, probes, 4) or not await wait_until(released, 2000):
+		printerr("FAIL dedicated session: guest seat was not released on disconnect")
+		return false
+	launch.call(["--profile=" + profile, RETURNING_NAME])
+	if not await wait_until(
+		func() -> bool:
+			var owner: String = read.call(5).get("id", "")
+			return (
+				_roster_agrees(read, [2, 5])
+				and _positions_agree(read, owner, [0, 2, 5], saved_position)
+			),
+		STARTUP_MS
+	):
+		printerr("FAIL dedicated session: expired reservation lost profile position")
+		return false
+	return true
 
 
 func _returning_home_agrees(read: Callable, peer: String, home: Array) -> bool:

@@ -2,6 +2,10 @@ extends RefCounted
 
 const AUTOSAVE_SECONDS := 60.0
 const BenchmarkMetrics := preload("res://Scripts/net/dedicated_benchmark_metrics.gd")
+const MAX_REMOTE_PEERS := 12
+const WEBSOCKET_HANDSHAKE_SECONDS := 3.0
+const DEFAULT_RESERVATION_SECONDS := 300
+const MAX_RESERVATION_SECONDS := 86400
 
 var save_path := ""
 var _until_save := AUTOSAVE_SECONDS
@@ -19,6 +23,22 @@ func boot(
 		return ERR_INVALID_PARAMETER
 	var websocket := transport == "websocket"
 	var protocol := "WebSocket" if websocket else "UDP"
+	var reservation := OS.get_environment("FLAGORIA_SEAT_RESERVATION_SECONDS")
+	var reserve_seconds := DEFAULT_RESERVATION_SECONDS
+	if not reservation.is_empty():
+		reserve_seconds = reservation.to_int()
+		if (
+			not reservation.is_valid_int()
+			or reserve_seconds < 0
+			or reserve_seconds > MAX_RESERVATION_SECONDS
+		):
+			push_error(
+				(
+					"dedicated server: FLAGORIA_SEAT_RESERVATION_SECONDS must be an integer from 0 to %d"
+					% MAX_RESERVATION_SECONDS
+				)
+			)
+			return ERR_INVALID_PARAMETER
 	game.get_node("CanvasLayer2/MainMenu").hide()
 	game.get_node("/root/MusicPlayer").stop(0.0)
 	var err: Error = game.setup_server(
@@ -28,7 +48,8 @@ func boot(
 		saved_world,
 		fresh_world,
 		websocket,
-		OS.get_environment("FLAGORIA_SERVER_PASSWORD")
+		OS.get_environment("FLAGORIA_SERVER_PASSWORD"),
+		reserve_seconds
 	)
 	if err != OK:
 		push_error(
@@ -42,6 +63,19 @@ func boot(
 		game.get_tree().physics_frame.connect(_benchmark_metrics.begin_tick.bind(game))
 	print("Dedicated server listening on %s port %s" % [protocol, port])
 	return OK
+
+
+static func listen(port: int, websocket: bool, limited: bool) -> Dictionary:
+	if websocket:
+		var bind_address := OS.get_environment("FLAGORIA_WEBSOCKET_BIND")
+		var peer := WebSocketMultiplayerPeer.new()
+		if limited:
+			peer.handshake_timeout = WEBSOCKET_HANDSHAKE_SECONDS
+		var error := peer.create_server(port, bind_address if not bind_address.is_empty() else "*")
+		return {"peer": peer, "error": error}
+	var peer := ENetMultiplayerPeer.new()
+	var error := peer.create_server(port, MAX_REMOTE_PEERS if limited else 32)
+	return {"peer": peer, "error": error}
 
 
 func start() -> void:

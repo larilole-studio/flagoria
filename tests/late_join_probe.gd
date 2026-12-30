@@ -52,6 +52,8 @@ func _run() -> void:
 		if has_option("--island-homes"):
 			params.starting_players = 2
 		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
+		if has_option("--seat-hold"):
+			OS.set_environment("FLAGORIA_SEAT_RESERVATION_SECONDS", option("--seat-hold"))
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
 		if host_dedicated(main, params) == OK:
@@ -59,6 +61,8 @@ func _run() -> void:
 	else:
 		if has_option("--profile"):
 			main.get_node("PlayerSessions").key_path_override = option("--profile")
+		if has_option("--name"):
+			main.get_node("%JoinName").text = option("--name")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
 		await join_game(main)
@@ -195,13 +199,17 @@ func _write(main: Node, world: Node) -> void:
 	if has_option("--island-homes"):
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
+		var unclaimed_homes := 0
 		for entry: Dictionary in map.placed_structures().values():
+			if entry.get("start_castle", false) and entry["owner"] == 0:
+				unclaimed_homes += 1
 			var owner := str(entry.get("home_owner", 0))
 			if players.has(owner):
 				var gate: Vector2i = entry.anchor + StartCastle.GATE_FRONT
 				var at := map.map_to_local(gate)
 				homes[owner] = [at.x, at.y]
 		state["homes"] = homes
+		state["unclaimed_homes"] = unclaimed_homes
 	if has_option("--profile"):
 		var own := world.get_node_or_null(str(_id)) as CharacterBody2D
 		state["motion_stopped"] = (
