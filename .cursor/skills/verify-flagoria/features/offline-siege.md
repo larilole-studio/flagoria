@@ -10,7 +10,8 @@ Source: Scripts/ui/production_upgrade_popup.gd
 While beside your home castle, open its Interact menu and choose **Open 30 min
 siege**. The first hostile attack while the owner is connected also opens a
 window. The deadline runs on the world clock and continues after disconnect and
-across saves. Later hits leave the deadline unchanged. Capture closes the window.
+across saves. Later hits leave the deadline unchanged. Capturing or removing
+the castle closes the window.
 
 The host refuses damage and capture at a dormant home outside its siege window.
 During the window, an attacker can breach the home and take the flag using the

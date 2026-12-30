@@ -126,8 +126,6 @@ func host_damage(placement_id: int, amount: int, attacker_side: int) -> bool:
 	_apply_damage(placement_id, remaining, entry["owner"])
 	if remaining == 0 and _map.remove_structure(placement_id):
 		_requests.publish_structure_removed(placement_id)
-		if _sieges != null:
-			_sieges.close(entry["anchor"])
 	return true
 
 

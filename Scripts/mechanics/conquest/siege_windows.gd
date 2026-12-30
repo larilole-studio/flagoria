@@ -13,6 +13,10 @@ var _raid_damage: Dictionary[int, int] = {}
 @onready var _upgrades: Node = $"../ProductionUpgrades"
 
 
+func _ready() -> void:
+	_map._structures.flags_removed.connect(_close_removed_castles)
+
+
 func remaining(anchor: Vector2i) -> float:
 	return maxf(0.0, _deadlines.get(WorldSave.cell_key(anchor), 0.0) - _now())
 
@@ -83,6 +87,15 @@ func close(anchor: Vector2i) -> void:
 	var key := WorldSave.cell_key(anchor)
 	if _deadlines.erase(key) and not multiplayer.get_peers().is_empty():
 		_receive_window.rpc(key, 0.0)
+
+
+func _close_removed_castles() -> void:
+	if not multiplayer.is_server():
+		return
+	for key in _deadlines.keys():
+		var anchor: Vector2i = WorldSave.parse_cell(key)
+		if _map.structure_placement_at(anchor).get("name") != "castle":
+			close(anchor)
 
 
 func resume_owner(dormant_owner: int) -> void:

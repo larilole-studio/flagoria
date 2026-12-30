@@ -493,6 +493,8 @@ func _test_offline_home_siege() -> int:
 	capture.tick(5.0)
 	ok = world.structure_placement_at(anchor).get("owner") == 2 and health.hp(1) == 60 and ok
 	ok = not sieges.is_active(anchor) and ok
+	ok = health.host_damage(2, 1, 1) and sieges.is_active(outpost) and ok
+	ok = world.remove_structure(2) and not sieges.is_active(outpost) and ok
 	DayNight.match_seconds = before
 	scene.queue_free()
 	await process_frame
