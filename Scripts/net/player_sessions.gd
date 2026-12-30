@@ -414,7 +414,7 @@ func _send_chart(peer_id: int, charted: Dictionary) -> void:
 func _receive_chart(part: Dictionary, complete: bool) -> void:
 	_joining_chart.merge(PlayerSave.decode_chart(part))
 	if complete:
-		_chart.restore_chart(_joining_chart, true)
+		_chart.restore_rejoin_chart(_joining_chart)
 		_joining_chart.clear()
 
 

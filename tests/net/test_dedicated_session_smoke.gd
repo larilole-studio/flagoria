@@ -95,7 +95,7 @@ func _run_session(websocket: bool) -> int:
 	var dir := make_probe_dir("session_smoke_%d_%d" % [OS.get_process_id(), port])
 	var profile := dir.path_join("actor.key")
 	var probes: Array[Dictionary] = []
-	var extras := ["--websocket"] if websocket else []
+	var extras := ["--websocket", "--fog-rejoin"] if websocket else []
 	var launch := func(args: Array) -> void:
 		var out := dir.path_join("p%d.json" % probes.size())
 		probes.append(
@@ -104,9 +104,10 @@ func _run_session(websocket: bool) -> int:
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated"])
 	launch.call(["--profile=" + profile, "--username=" + ACTOR_NAME])
-	launch.call(["--profile=" + dir.path_join("observer.key")])
-
-	var ok := await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
+	var ok := await wait_until(_roster_agrees.bind(read, [1]), STARTUP_MS)
+	if ok:
+		launch.call(["--profile=" + dir.path_join("observer.key")])
+		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
 	if ok:
 		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
 		if not ok:
@@ -114,7 +115,7 @@ func _run_session(websocket: bool) -> int:
 	if ok:
 		ok = await _move_and_build(read, probes, websocket)
 		if ok:
-			ok = await _rejoin(read, launch, probes, profile)
+			ok = await _rejoin(read, launch, probes, profile, websocket)
 		if ok:
 			ok = await _restart(read, launch, probes, dir, profile)
 	else:
@@ -166,15 +167,30 @@ func _move_and_build(read: Callable, probes: Array[Dictionary], websocket: bool)
 	var start := _position(read, 1, actor)
 	var command: String = probes[1]["out"] + ".walk"
 	var moved := false
-	for action in ["ui_right", "ui_left", "ui_down", "ui_up"]:
+	if (
+		websocket
+		and not await wait_until(
+			func() -> bool: return read.call(1).get("chart_ready", false), SYNC_MS
+		)
+	):
+		printerr("FAIL dedicated session: starting ground was not charted")
+		return false
+	var actions := ["ui_right", "ui_left", "ui_down", "ui_up"]
+	if websocket:
+		actions = ["ui_down", "ui_right", "ui_left", "ui_up"]
+	for action in actions:
 		if not publish_probe_command(command, action):
 			printerr("FAIL dedicated session: could not send movement input")
 			return false
 		moved = await wait_until(
 			func() -> bool:
 				var own := _position(read, 1, actor)
-				return own.is_finite() and own.distance_to(start) >= MOVE_DISTANCE,
-			1500
+				return (
+					own.is_finite()
+					and own.distance_to(start) >= MOVE_DISTANCE
+					and (not websocket or not read.call(1).get("fog_witness", []).is_empty())
+				),
+			3000 if websocket else 1500
 		)
 		DirAccess.remove_absolute(command)
 		if moved:
@@ -215,10 +231,16 @@ func _move_and_build(read: Callable, probes: Array[Dictionary], websocket: bool)
 	return true
 
 
-func _rejoin(read: Callable, launch: Callable, probes: Array[Dictionary], profile: String) -> bool:
+func _rejoin(
+	read: Callable, launch: Callable, probes: Array[Dictionary], profile: String, websocket: bool
+) -> bool:
 	var actor: String = read.call(1)["id"]
 	var position := _position(read, 0, actor)
 	var home: Array = read.call(0)["homes"][actor]
+	var witness: Array = read.call(1).get("fog_witness", [])
+	if websocket and witness.size() != 2:
+		printerr("FAIL dedicated session: no drawn and charted cell beyond the rejoin window")
+		return false
 	if not publish_probe_command(probes[1]["out"] + ".leave", ""):
 		printerr("FAIL dedicated session: could not stop the original client")
 		return false
@@ -234,7 +256,10 @@ func _rejoin(read: Callable, launch: Callable, probes: Array[Dictionary], profil
 		printerr("FAIL dedicated session: original client did not leave")
 		return false
 	probes[1]["pid"] = -1
-	launch.call(["--profile=" + profile, "--username=" + ACTOR_NAME])
+	var args := ["--profile=" + profile, "--username=" + ACTOR_NAME]
+	if websocket:
+		args.append("--fog-witness=%d,%d" % [witness[0], witness[1]])
+	launch.call(args)
 	if not await wait_until(
 		func() -> bool:
 			var returning: String = read.call(3).get("id", "")
@@ -250,7 +275,22 @@ func _rejoin(read: Callable, launch: Callable, probes: Array[Dictionary], profil
 			"FAIL dedicated session: rejoin did not restore the moved position under a new peer"
 		)
 		return false
-	return true
+	if not websocket:
+		return true
+	var restored := await wait_until(
+		func() -> bool:
+			var state: Dictionary = read.call(3)
+			return state.get("witness_charted", false) and state.get("witness_drawn", false),
+		SYNC_MS
+	)
+	if not restored:
+		if read.call(3).get("witness_charted", false):
+			printerr(
+				"FAIL dedicated WebSocket session: restored chart cell %s is fogged" % [witness]
+			)
+		else:
+			printerr("FAIL dedicated WebSocket session: chart did not restore %s" % [witness])
+	return restored
 
 
 func _restart(
