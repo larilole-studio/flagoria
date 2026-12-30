@@ -3,7 +3,9 @@
 Drive: drives/castle_travel.gd
 Source: Scripts/mechanics/conquest/castle_travel.gd
 Source: Scripts/mechanics/conquest/castle_travel_state.gd
+Source: Scripts/player/player.gd
 Source: Scripts/ui/castle_travel_menu.gd
+Source: Scripts/ui/production_upgrade_popup.gd
 
 Open a castle in Interact mode while standing by its gate or inside. Castle
 Warp unlocks at Lv 6. The destination also needs Lv 6, a visit on foot and a
