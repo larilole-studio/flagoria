@@ -148,9 +148,10 @@ def deploy(commit):
 def rollback(path, previous):
     print(f"Rolling back to {previous.tag} ({previous.commit})", flush=True)
     deploy(previous.commit)
-    restored = replace(previous, last_attempt_at=now().isoformat(), rollback_pending=False)
+    restored_at = now().isoformat()
+    restored = replace(previous, deployed_at=restored_at, last_attempt_at=restored_at, rollback_pending=False)
     write_state(path, restored)
-    print(f"Rollback restored {restored.tag} at {restored.last_attempt_at}", flush=True)
+    print(f"Rollback restored {restored.tag} at {restored_at}", flush=True)
 
 
 def update(path, channel, interval):
