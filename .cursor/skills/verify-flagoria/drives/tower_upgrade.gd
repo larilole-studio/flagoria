@@ -107,10 +107,9 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 	await snapshot("tower-level-2")
 
 	step("tap empty ground after the first upgrade")
-	if not await _tap_ground_outside_popup(map, popup, ground):
-		return false
+	var ground_tapped := await _tap_ground_outside_popup(map, popup, ground)
 	await snapshot("level-2-ground-tap")
-	var ground_closed := _selection_closed(popup)
+	var ground_closed := ground_tapped and _selection_closed(popup)
 	await tap_cell(anchor + Vector2i.UP)
 
 	step("upgrade to Ballista and check its longer range")
@@ -148,8 +147,8 @@ func after_upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vec
 
 func _tap_ground_outside_popup(map: TileMap, popup: WorldTooltip, ground: Vector2i) -> bool:
 	var inverse := popup.get_global_transform_with_canvas().affine_inverse()
-	for y in range(-3, 4):
-		for x in range(-3, 4):
+	for y in range(-8, 9):
+		for x in range(-8, 9):
 			var cell := ground + Vector2i(x, y)
 			var screen := map.get_global_transform_with_canvas() * map.map_to_local(cell)
 			if (
