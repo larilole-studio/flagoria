@@ -28,6 +28,7 @@ var structures: Dictionary[String, Dictionary] = {}
 ## Pending settlement memberships keyed by anchors and cells in the live structures.
 var ruined_sites: Array = []
 var ruin_campaign: Dictionary = {}
+var castle_travel: Dictionary = {}
 ## The player's own progress (#197). PlayerSave reads it. Empty, or absent
 ## in an older file, means the default player (spawn, full health, no wood,
 ## no score, nothing charted).
@@ -73,6 +74,8 @@ func world_to_dict() -> Dictionary:
 		out["ruined_sites"] = {"version": RUIN_SITES_VERSION, "sites": ruined_sites}
 	if not ruin_campaign.is_empty():
 		out["ruin_campaign"] = ruin_campaign
+	if not castle_travel.is_empty():
+		out["castle_travel"] = castle_travel
 	out["soldiers"] = soldiers
 	if not host_display_name.is_empty():
 		out["host_display_name"] = host_display_name
@@ -132,6 +135,8 @@ func world_from_dict(data: Dictionary) -> String:
 	client_progress = progress.duplicate(true) if progress is Dictionary else {}
 	var campaign: Variant = data.get("ruin_campaign", {})
 	ruin_campaign = campaign.duplicate(true) if campaign is Dictionary else {}
+	var travel: Variant = data.get("castle_travel", {})
+	castle_travel = travel.duplicate(true) if travel is Dictionary else {}
 	production_stockpiles.clear()
 	var stockpiles: Variant = data.get("production_stockpiles")
 	if stockpiles is Dictionary:
