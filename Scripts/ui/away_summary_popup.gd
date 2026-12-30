@@ -41,9 +41,16 @@ func show_report(report: Dictionary) -> void:
 	dismiss.text = "Done"
 	dismiss.pressed.connect(queue_free)
 	rows.add_child(dismiss)
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	reset_size()
-	position -= size * 0.5
+	get_viewport().size_changed.connect(_place_report)
+	_place_report.call_deferred()
+
+
+func _place_report() -> void:
+	var viewport := get_viewport_rect().size
+	size = get_combined_minimum_size()
+	var fit := (viewport - Vector2(24, 24)) / size
+	scale = Vector2.ONE * minf(1.0, minf(fit.x, fit.y))
+	position = (viewport - size * scale) * 0.5
 
 
 static func _add_text(rows: VBoxContainer, value: String) -> Label:

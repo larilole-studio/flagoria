@@ -18,6 +18,10 @@ func run() -> void:
 		}
 	)
 	await process_frame
+	await process_frame
+	if not Rect2(Vector2.ZERO, panel.get_viewport_rect().size).encloses(panel.get_global_rect()):
+		done(false)
+		return
 	await snapshot("return-summary")
 	step("dismiss the report")
 	var dismiss := panel.find_child("Dismiss", true, false) as Button
