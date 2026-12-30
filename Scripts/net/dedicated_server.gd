@@ -39,7 +39,7 @@ func boot(
 	start()
 	if OS.get_environment("FLAGORIA_BENCHMARK") == "1":
 		_benchmark_metrics = BenchmarkMetrics.new()
-		game.get_tree().physics_frame.connect(_benchmark_metrics.sample.bind(game))
+		game.get_tree().physics_frame.connect(_benchmark_metrics.begin_tick.bind(game))
 	print("Dedicated server listening on %s port %s" % [protocol, port])
 	return OK
 

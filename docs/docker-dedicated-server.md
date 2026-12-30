@@ -94,11 +94,13 @@ python3 tools/dedicated_benchmark.py compare \
 ```
 
 Omit `--image` for a native Linux run. The report includes join time from dial
-to local player spawn, the Godot physics-process time for p50, p95 and max,
+to local player spawn, scene tick time (p50, p95 and max),
 server process RSS and its high-water mark, CPU consumption as a percentage of
-one core, application bytes forwarded per direction per peer, and the entity
+one core, relayed bytes per direction per peer, and the entity
 mix once per second. It counts players, mobs, traders, soldiers, placed
-structures and free wall cells. Each peer runs a timed sequence of movement,
+structures and free wall cells. Tick time spans the physics-frame signal
+through the end of scene physics callbacks. Engine physics and idle/network
+processing are reflected in the process CPU counters. Each peer runs a timed sequence of movement,
 wall placement and sword swings on a seeded save. The workload checks for
 movement, a replicated build and a replicated hit. The synthetic profiles start
 with wood so resource gathering stays outside the timed sequence.

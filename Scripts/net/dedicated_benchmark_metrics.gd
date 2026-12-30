@@ -4,7 +4,12 @@ var _second := 0
 var _ticks: Array[float] = []
 
 
-func sample(game: Node) -> void:
+func begin_tick(game: Node) -> void:
+	_record_tick.call_deferred(Time.get_ticks_usec(), game)
+
+
+func _record_tick(start_us: int, game: Node) -> void:
+	var elapsed_ms := (Time.get_ticks_usec() - start_us) / 1000.0
 	var second := int(Time.get_unix_time_from_system())
 	if second != _second and not _ticks.is_empty():
 		var world := game.get_node("World")
@@ -24,4 +29,4 @@ func sample(game: Node) -> void:
 		}))
 		_ticks.clear()
 	_second = second
-	_ticks.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+	_ticks.append(elapsed_ms)
