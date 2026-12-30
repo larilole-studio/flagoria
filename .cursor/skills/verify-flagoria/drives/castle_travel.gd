@@ -72,6 +72,8 @@ func _level_and_visit() -> bool:
 	await click(POPUP + "/Rows/Upgrade")
 	if not await _show_routes() or not await _status_contains("on foot"):
 		return false
+	if not await _check_travel_bounds(6):
+		return false
 	await snapshot("warp-unvisited-refusal")
 	step("walk to the other castle and back")
 	return await _approach(_destination) and await _approach(_origin)
@@ -82,7 +84,7 @@ func _channel_and_refusals() -> bool:
 	if not await _show_routes():
 		return false
 	step("start a warp and interrupt it by walking")
-	await click(WARP_MENU + "/Warp")
+	await click(WARP_MENU + "/Actions/Warp")
 	if not await _status_contains("Warping"):
 		return false
 	await snapshot("warp-channel")
@@ -99,9 +101,9 @@ func _complete_channel() -> bool:
 	if not await _approach(_origin):
 		return false
 	await tap_cell(_origin)
-	if not await _show_routes() or not await _await_control(WARP_MENU + "/Warp", false):
+	if not await _show_routes() or not await _await_control(WARP_MENU + "/Actions/Warp", false):
 		return false
-	await click(WARP_MENU + "/Warp")
+	await click(WARP_MENU + "/Actions/Warp")
 	var arrived := await wait_until(
 		func() -> bool: return WalkCells.cell_at(_map, _player) == _destination + Vector2i.DOWN,
 		13.0
@@ -126,10 +128,10 @@ func _check_destination_refusals() -> bool:
 	if not await _status_contains("during a siege"):
 		return false
 	await snapshot("warp-siege-refusal")
-	return await _check_travel_bounds()
+	return await _check_travel_bounds(5)
 
 
-func _check_travel_bounds() -> bool:
+func _check_travel_bounds(actions: int) -> bool:
 	var popup := current_scene.get_node(POPUP) as WorldTooltip
 	var original := root.size
 	var ok := true
@@ -143,7 +145,7 @@ func _check_travel_bounds() -> bool:
 		root.size = viewport
 		await process_frame
 		await process_frame
-		ok = Bounds.check(self, popup, 5) and ok
+		ok = Bounds.check(self, popup, actions) and ok
 	return ok
 
 
@@ -154,7 +156,7 @@ func _approach(anchor: Vector2i) -> bool:
 func _show_routes() -> bool:
 	if not await _await_control(WARP_MENU + "/ShowTravel", false):
 		return false
-	var routes := current_scene.get_node(WARP_MENU + "/Warp") as Button
+	var routes := current_scene.get_node(WARP_MENU + "/Actions/Warp") as Button
 	if not routes.is_visible_in_tree():
 		await click(WARP_MENU + "/ShowTravel")
 	return await wait_until(routes.is_visible_in_tree, 3.0)

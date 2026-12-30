@@ -7,6 +7,7 @@ var _expanded := false
 var _seen: Dictionary[int, bool] = {}
 var _shown_options: Array = []
 var _toggle: Button
+var _actions := HBoxContainer.new()
 var _destination: OptionButton
 var _travel_button: Button
 var _status: Label
@@ -21,15 +22,18 @@ func build(travel: CastleTravel, tooltip: WorldTooltip) -> void:
 	_toggle.pressed.connect(_toggle_travel)
 	add_child(_toggle)
 	tooltip.register_action(_toggle)
+	_actions.name = "Actions"
+	add_child(_actions)
 	_destination = OptionButton.new()
 	_destination.name = "Destination"
-	add_child(_destination)
+	_destination.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions.add_child(_destination)
 	tooltip.register_action(_destination)
 	_travel_button = Button.new()
 	_travel_button.name = "Warp"
 	_travel_button.text = "Warp"
 	_travel_button.pressed.connect(_begin_warp)
-	add_child(_travel_button)
+	_actions.add_child(_travel_button)
 	tooltip.register_action(_travel_button)
 	_status = Label.new()
 	_status.name = "TravelStatus"
@@ -55,9 +59,8 @@ func present(origin: int, level := 0) -> void:
 		_toggle.text = "Warp requires Lv %d" % CastleTravelState.MIN_LEVEL
 	else:
 		_toggle.text = "Warp unlocked" if not _seen.has(origin) else "Castle Warp"
+	_actions.visible = _expanded
 	if not _expanded:
-		_destination.hide()
-		_travel_button.hide()
 		_status.hide()
 		return
 	var report := _travel.offer()
@@ -65,7 +68,6 @@ func present(origin: int, level := 0) -> void:
 	if options != _shown_options:
 		_update_destinations(options)
 	_destination.visible = not options.is_empty()
-	_travel_button.show()
 	var seconds := int(report.get("seconds", 0))
 	var reason := _refusal(report, options)
 	_travel_button.disabled = seconds > 0 or not reason.is_empty()
