@@ -64,5 +64,5 @@ func _bounds(popup: WorldTooltip) -> bool:
 		root.size = size
 		await process_frame
 		await process_frame
-		passed = Bounds.check(self, popup, 2) and passed
+		passed = Bounds.check(self, popup, 3) and passed
 	return passed
