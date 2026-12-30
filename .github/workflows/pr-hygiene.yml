@@ -1,8 +1,8 @@
 name: pr-hygiene
 
 # Privacy and size rules from AGENTS.md. Runs on pull_request only (never
-# pull_request_target), with read-only contents access and no secrets, so a PR
-# from a fork runs it with no write token. Title and body are read from the
+# pull_request_target), with read-only access and no secrets, so a PR from a fork runs it
+# with no write token. Title and body are read from the
 # event file by the script, never interpolated into the shell.
 on:
   pull_request:
@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 concurrency:
   group: pr-hygiene-${{ github.event.pull_request.number }}
@@ -29,12 +31,20 @@ jobs:
       - name: Self-test the check
         run: |
           python3 tools/pr_hygiene_test.py
+          python3 tools/claim_issue_test.py
           python3 tools/agent_budget.py --self-test
           python3 tools/required_checks_test.py
           python3 tools/required_checks.py
 
       - name: Check this pull request
         run: python3 tools/pr_hygiene.py --event "$GITHUB_EVENT_PATH"
+      - name: Check for duplicate issue pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 tools/claim_issue.py --check-pr "$PR_NUMBER"
+
 
   job-times:
     name: Job times

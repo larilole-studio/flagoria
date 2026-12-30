@@ -25,6 +25,7 @@ Follow the merge policy under Human in the loop. The maintainer approves
 releases, tags, deployments, secret and permission changes, and destructive
 Git actions. Keep open PR history intact.
 Open issues and pull requests and comment within the assigned scope.
+From your work branch, run `python3 tools/claim_issue.py N` before starting issue N. Stop if it fails.
 
 ## Working style (pstack)
 
