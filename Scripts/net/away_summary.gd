@@ -52,9 +52,14 @@ static func report_of(record: Dictionary, holdings: Dictionary, collected: Vecto
 		return {}
 	var before: Variant = marker.get("holdings", {})
 	var damage: Variant = marker.get("damage", {})
+	var hits := []
+	if damage is Dictionary:
+		for row: Variant in damage.values():
+			if row is Array and row.size() == 2 and (row[1] is int or row[1] is float):
+				hits.append([str(row[0]), int(row[1])])
 	return {
 		"collected": collected,
-		"damage": damage.values() if damage is Dictionary else [],
+		"damage": hits,
 		"lost": _difference(before, holdings) if before is Dictionary else {},
 		"gained": _difference(holdings, before) if before is Dictionary else {},
 	}

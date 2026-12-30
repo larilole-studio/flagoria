@@ -276,7 +276,7 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	await process_frame
 	set_multiplayer(null, path)
 	if not ok:
-		printerr("mine production: buyer rejoined with the wrong ledger balance")
+		printerr("mine production: buyer rejoined with the wrong ledger balance or report")
 	return ok
 
 
@@ -289,8 +289,8 @@ func _shows_away_report(scene: Node) -> bool:
 	return (
 		production != null
 		and damage != null
-		and "120" in production.text
-		and "80" in production.text
+		and "120" in production.get_parsed_text()
+		and "80" in production.get_parsed_text()
 		and "Sawmill 3 HP" in damage.text
 	)
 
