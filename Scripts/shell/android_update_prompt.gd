@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 const Release := preload("res://Scripts/shell/android_test_release.gd")
-const RELEASES_URL := "https://api.github.com/repos/larilole-studio/flagoria/releases?per_page=100"
+const RELEASES_URL := "https://api.github.com/repos/larilole-studio/flagoria/releases"
 const BUILD_VERSION := "application/config/version"
 
 ## The offline desktop drive supplies a URL handler before loading the main scene.
@@ -34,7 +34,8 @@ func _ready() -> void:
 	):
 		return
 	var current_tag: String = ProjectSettings.get_setting(BUILD_VERSION, "dev")
-	if not Release.is_release_tag(current_tag):
+	var channel := Release.channel(current_tag)
+	if channel.is_empty():
 		return
 	_checked = true
 	var request := HTTPRequest.new()
@@ -45,7 +46,8 @@ func _ready() -> void:
 	request.request_completed.connect(
 		_receive_releases.bind(request, current_tag), CONNECT_ONE_SHOT
 	)
-	if request.request(RELEASES_URL, ["Accept: application/vnd.github+json"]) != OK:
+	var feed := RELEASES_URL + ("/latest" if channel == "stable" else "?per_page=100")
+	if request.request(feed, ["Accept: application/vnd.github+json"]) != OK:
 		request.queue_free()
 
 

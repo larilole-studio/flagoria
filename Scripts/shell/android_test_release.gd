@@ -7,8 +7,11 @@ static var _release_tag := RegEx.create_from_string(
 )
 
 
-static func is_release_tag(tag: String) -> bool:
-	return _release_tag.search(tag) != null
+static func channel(tag: String) -> String:
+	var version := _release_tag.search(tag)
+	if version == null:
+		return ""
+	return "stable" if version.get_string(4).is_empty() else "test"
 
 
 ## Returns {tag, url} for the newest eligible update or an empty dictionary.
@@ -18,10 +21,17 @@ static func pick_update(releases_json: String, current_tag: String) -> Dictionar
 		return {}
 	var allow_tests := not latest.get_string(4).is_empty()
 	var json := JSON.new()
-	if json.parse(releases_json) != OK or not json.data is Array:
+	if json.parse(releases_json) != OK:
+		return {}
+	var releases: Array
+	if json.data is Array:
+		releases = json.data
+	elif json.data is Dictionary and not allow_tests:
+		releases = [json.data]
+	else:
 		return {}
 	var update := {}
-	for release in json.data:
+	for release in releases:
 		if not release is Dictionary or release.get("draft", false) != false:
 			continue
 		var tag: Variant = release.get("tag_name")

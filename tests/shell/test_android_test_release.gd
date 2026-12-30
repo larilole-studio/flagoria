@@ -42,14 +42,16 @@ func _test_android_test_release() -> int:
 			{"tag": "v2.0.0", "url": APK_URL}
 		],
 		[
-			"test is newer than prior stable",
+			"newer test from next minor",
 			"[" + next_test + "]",
 			"v1.4.0-test.47",
 			{"tag": "v2.1.0-test.2", "url": APK_URL}
 		],
 		["stable skips newer test", "[" + next_test + "]", "v2.0.0", {}],
-		["stable skips equal and older", "[" + stable + "]", "v2.0.0", {}],
+		["stable skips equal", "[" + stable + "]", "v2.0.0", {}],
 		["stable to stable", mixed, "v2.0.0", {"tag": "v2.1.0", "url": APK_URL}],
+		["latest stable response", next_stable, "v2.0.0", {"tag": "v2.1.0", "url": APK_URL}],
+		["latest stable cannot offer a test", next_test, "v2.0.0", {}],
 		[
 			"stable sorts above same-version tests",
 			mixed,
