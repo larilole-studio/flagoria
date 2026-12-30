@@ -80,7 +80,10 @@ func _check_restarted_profile() -> bool:
 	await click(MENU_PANEL + "/Panel/Margin/VBox/MainMenu")
 	if not await wait_until(menu_root_visible, 8.0):
 		return false
+	return await _join_dedicated()
 
+
+func _join_dedicated() -> bool:
 	step("join a dedicated server with the profile")
 	var socket := UDPServer.new()
 	if socket.listen(0, "127.0.0.1") != OK:
