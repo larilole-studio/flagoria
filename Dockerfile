@@ -36,6 +36,8 @@ RUN chown flagoria:flagoria /opt/flagoria \
 	&& chmod 755 /opt/flagoria/docker/entrypoint.sh
 
 USER flagoria
+ARG FLAGORIA_BUILD_COMMIT
+ENV FLAGORIA_BUILD_COMMIT=$FLAGORIA_BUILD_COMMIT
 ENV HOME=/var/lib/flagoria \
 	XDG_DATA_HOME=/var/lib/flagoria/.local/share \
 	XDG_CONFIG_HOME=/var/lib/flagoria/.config \

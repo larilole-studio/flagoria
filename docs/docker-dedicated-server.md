@@ -5,7 +5,7 @@ A non-root image runs the current Godot 4.7.2 Linux editor with `--headless -- -
 From the repository root, on a machine that already has Docker:
 
 ```bash
-docker compose up -d
+FLAGORIA_BUILD_COMMIT="$(git rev-parse --short=8 HEAD)" docker compose up -d --build
 docker compose logs -f
 ```
 

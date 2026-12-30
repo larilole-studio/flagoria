@@ -19,6 +19,7 @@ enum Page {
 }
 
 const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
+const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
@@ -61,6 +62,7 @@ var _join_appearance := AppearancePicker.new()
 
 
 func _ready() -> void:
+	$RootLayout/Controls/Version.text = "Build: " + BuildVersion.display()
 	join_cancel.pressed.connect(_cancel_join)
 	join_retry.pressed.connect(join_retry_requested.emit)
 	join_back.pressed.connect(_on_multiplayer_back_pressed)

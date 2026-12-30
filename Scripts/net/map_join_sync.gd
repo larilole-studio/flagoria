@@ -2,6 +2,7 @@ extends RefCounted
 
 enum Packet { BEGIN = 1, PART, FINISH, ACK }
 
+const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 const FRAME_AND_COMMAND_BYTES := 5
 const MAP_PACKET_TYPE_BYTES := 1
 const OVERHEAD_BYTES := FRAME_AND_COMMAND_BYTES + MAP_PACKET_TYPE_BYTES
@@ -32,16 +33,20 @@ var _receiving := false
 func sync_to_peer(peer_id: int, game: Node, player_spots: Callable) -> void:
 	if game.world_params == null:
 		return
+	var sessions := game.get_node("PlayerSessions")
 	var player = game.get_node_or_null("World/" + str(peer_id))
-	if player == null and not game.get_node("PlayerSessions").island_homes.is_empty():
+	if player == null and not sessions.island_homes.is_empty():
 		return
 	var spot: Vector2 = player.position if player else Vector2.INF
 	var world = game.get_node("World/worldMap")
+	var map_data: Dictionary = game.world_params.to_dict()
+	if not sessions.has_local_host:
+		map_data["server_build"] = BuildVersion.display(true)
 	if game.session_peer is WebSocketMultiplayerPeer:
 		game.rpc_id(
 			peer_id,
 			"receive_map_params",
-			game.world_params.to_dict(),
+			map_data,
 			spot,
 			{},
 			[],
@@ -55,7 +60,7 @@ func sync_to_peer(peer_id: int, game: Node, player_spots: Callable) -> void:
 	game.rpc_id(
 		peer_id,
 		"receive_map_params",
-		game.world_params.to_dict(),
+		map_data,
 		spot,
 		parts[0],
 		world.structures_for_sync(true),

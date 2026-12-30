@@ -23,6 +23,12 @@ const GAMEPLAY_ROWS := [
 func _test_main_menu_landscape_layout() -> int:
 	print("-- test_main_menu_landscape_layout")
 	var original_size := root.size
+	var version_key := "application/config/version"
+	var commit_key := "application/config/build_commit"
+	var original_version: String = ProjectSettings.get_setting(version_key)
+	var original_commit: String = ProjectSettings.get_setting(commit_key)
+	ProjectSettings.set_setting(version_key, "v1.4.0-test.49")
+	ProjectSettings.set_setting(commit_key, "0123abcd")
 	var fail := 0
 	for size in [Vector2i(2400, 1080), Vector2i(480, 270)]:
 		var scene := await mount_ui_scene(MAIN, size, 5)
@@ -32,6 +38,8 @@ func _test_main_menu_landscape_layout() -> int:
 	fail += check_root_layout(portrait.get_node(TOP))
 	await free_ui_scene(portrait)
 	root.size = original_size
+	ProjectSettings.set_setting(version_key, original_version)
+	ProjectSettings.set_setting(commit_key, original_commit)
 	if fail == 0:
 		print("PASS test_main_menu_landscape_layout")
 	return fail
@@ -213,7 +221,8 @@ func check_root_layout(top: Control) -> int:
 		return 1
 
 	var frame := top.get_viewport_rect().grow(-8)
-	var chrome := [top.get_node("Banner"), top.get_node("Footer")]
+	var version: Label = top.get_node("Version")
+	var chrome := [top.get_node("Banner"), top.get_node("Footer"), version]
 	for control: Control in chrome + buttons:
 		if not frame.encloses(control.get_global_rect()):
 			printerr("FAIL main menu: %s exceeds screen margins" % control.name)
@@ -236,7 +245,12 @@ func check_root_layout(top: Control) -> int:
 	if previous_bottom > chrome[1].get_global_rect().position.y:
 		printerr("FAIL main menu: the root buttons overlap the footer")
 		return 1
-	return 0
+	var version_ok := (
+		version.is_visible_in_tree() and version.text == "Build: v1.4.0-test.49 (0123abcd)"
+	)
+	if not version_ok:
+		printerr("FAIL main menu: wrong exported build label: ", version.text)
+	return int(not version_ok)
 
 
 func check_menu_bounds(top: Control) -> int:

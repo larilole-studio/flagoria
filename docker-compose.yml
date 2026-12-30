@@ -5,7 +5,10 @@
 # Generation params only: FLAGORIA_PARAMS_FILE=./island.json
 services:
   dedicated:
-    build: .
+    build:
+      context: .
+      args:
+        FLAGORIA_BUILD_COMMIT: ${FLAGORIA_BUILD_COMMIT:-}
     image: flagoria-dedicated
     ports:
       - "${FLAGORIA_PUBLISH:-9786:9786}/udp"
