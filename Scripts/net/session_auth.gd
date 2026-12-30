@@ -13,6 +13,7 @@ const AUTH_BURST := 6.0
 const AUTH_PER_SECOND := 3.0
 const MAX_AUTHENTICATING := 4
 const AUTH_TIMEOUT_SECONDS := 8.0
+const WEBSOCKET_HEARTBEAT_SECONDS := 25.0
 
 var handshake := JoinHandshake.new()
 var _api: SceneMultiplayer
@@ -33,7 +34,7 @@ func configure_host(
 	password: String,
 	limited: bool
 ) -> void:
-	_api = api
+	_attach(api)
 	_join_auth.configure_host(password)
 	_admit_peer = admit_peer
 	_forget_peer = forget_peer
@@ -58,23 +59,40 @@ func configure_client(
 	key_path_override: String,
 	read_password: Callable
 ) -> void:
-	_api = api
+	_attach(api)
 	handshake.configure(false)
 	var key := _load_key(host if "://" in host else host.to_lower(), port, key_path_override)
 	_join_auth.configure_client(key, clean_name(username), appearance, read_password)
 	_api.auth_callback = _respond_to_challenge
 
 
+func _attach(api: SceneMultiplayer) -> void:
+	if _api == api:
+		return
+	detach()
+	_api = api
+	_api.peer_connected.connect(_enable_websocket_heartbeat)
+
+
 func detach() -> void:
-	if _api != null and _api.auth_callback in [_accept_proof, _respond_to_challenge]:
+	if _api == null:
+		return
+	_api.peer_connected.disconnect(_enable_websocket_heartbeat)
+	if _api.auth_callback in [_accept_proof, _respond_to_challenge]:
 		_api.auth_callback = Callable()
-	if _api != null and _api.peer_authenticating.is_connected(_offer_version):
+	if _api.peer_authenticating.is_connected(_offer_version):
 		_api.peer_authenticating.disconnect(_offer_version)
 		_api.peer_authentication_failed.disconnect(_authentication_failed)
-	if _api != null and _api.peer_connected.is_connected(_joined):
+	if _api.peer_connected.is_connected(_joined):
 		_api.peer_connected.disconnect(_joined)
 		_api.peer_disconnected.disconnect(_disconnected)
 	_api = null
+
+
+func _enable_websocket_heartbeat(peer_id: int) -> void:
+	var websocket := _api.multiplayer_peer as WebSocketMultiplayerPeer
+	if websocket != null and (_api.is_server() or peer_id == 1):
+		websocket.get_peer(peer_id).heartbeat_interval = WEBSOCKET_HEARTBEAT_SECONDS
 
 
 func service() -> void:
