@@ -23,7 +23,9 @@ var _points: Points
 var _self_id := 0
 var _list: VBoxContainer
 var _title: Label
+var _campaign_label: Label
 @onready var _sessions := get_node_or_null("/root/Flagoria/PlayerSessions")
+@onready var _campaign := get_node_or_null("../../World/RuinCampaign") as RuinCampaign
 
 
 func _ready() -> void:
@@ -49,6 +51,13 @@ func _ready() -> void:
 	_title.text = "Scores"
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(_title)
+	_campaign_label = Label.new()
+	_campaign_label.name = "RuinCampaign"
+	_campaign_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(_campaign_label)
+	if _campaign != null:
+		_campaign.report_changed.connect(_refresh_campaign)
+	_refresh_campaign()
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 0)
 	_list.mouse_filter = MOUSE_FILTER_IGNORE
@@ -158,7 +167,30 @@ func _refresh() -> void:
 		_list.add_child(_make_row(peer_id, total))
 	var row_count := maxi(sorted_rows().size(), 1)
 	custom_minimum_size = Vector2(PANEL_W, TITLE_H + row_count * ROW_H + 6.0)
+	if _campaign_label.visible:
+		var campaign_size := _campaign_label.get_combined_minimum_size()
+		custom_minimum_size = Vector2(
+			maxf(custom_minimum_size.x, campaign_size.x + 12.0),
+			custom_minimum_size.y + campaign_size.y
+		)
 	follow_hud_row()
+
+
+func _refresh_campaign() -> void:
+	if _campaign == null:
+		_campaign_label.hide()
+		return
+	var state := _campaign.report()
+	_campaign_label.visible = state[0] >= 0
+	if state[0] < 0:
+		_campaign_label.text = ""
+	elif state[0] < RuinCampaign.CHECKPOINTS:
+		var progress := "Campaign · Day %d of 3 · %d points" % [state[0] + 1, state[1]]
+		_campaign_label.text = progress + "\nHold a ruin and a separate city at dawn"
+	else:
+		var result := "Goal met" if state[1] == RuinCampaign.CHECKPOINTS else "Goal missed"
+		_campaign_label.text = "Campaign complete · %d of 3 points\n%s" % [state[1], result]
+	_refresh()
 
 
 func _make_row(peer_id: int, total: int) -> HBoxContainer:
