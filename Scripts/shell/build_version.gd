@@ -6,8 +6,10 @@ const COMMIT_SETTING := "application/config/build_commit"
 static var _checkout_commit := ""
 
 
-static func display() -> String:
+static func display(version_override := "") -> String:
 	var version: String = ProjectSettings.get_setting(VERSION_SETTING, "dev")
+	if not version_override.is_empty():
+		version = version_override
 	var commit: String = ProjectSettings.get_setting(COMMIT_SETTING, "")
 	if commit.is_empty():
 		commit = OS.get_environment("FLAGORIA_BUILD_COMMIT")

@@ -267,7 +267,9 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	var parts := WorldSave.split_changes(world.object_changes(), JOIN_CUTS_PER_MESSAGE)
 	var map_data := world_params.to_dict()
 	if not $PlayerSessions.has_local_host:
-		map_data["server_build"] = BuildVersion.display()
+		map_data["server_build"] = BuildVersion.display(
+			OS.get_environment("FLAGORIA_BUILD_VERSION")
+		)
 	rpc_id(
 		peer_id,
 		"receive_map_params",
