@@ -102,6 +102,10 @@ func _run() -> void:
 	var menu = first.get_node("CanvasLayer1/InGameMenu")
 	menu.menu_button.pressed.emit()
 	_check(menu.is_open(), "Menu button did not open the panel")
+	_check(
+		menu.save_button.is_visible_in_tree() and menu.save_button.text == "Save hosted world",
+		"Self-Host should show Save hosted world"
+	)
 	var slider := menu.find_child("MusicVolume") as HSlider
 	_check(slider != null and not slider.is_visible_in_tree(), "Pause has an inline Music slider")
 	menu.get_node("Pause/Panel/Margin/VBox/Settings").pressed.emit()
