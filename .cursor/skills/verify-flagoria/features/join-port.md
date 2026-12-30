@@ -22,7 +22,7 @@ The `test_websocket_join_version_mismatch` test checks the menu message and the 
 
 ## How to get to it (user POV)
 
-- Open Join Server, enter `localhost` and press Join to connect to a host on the same machine on UDP `9786`.
+- Select Multiplayer, enter `localhost` and press Join to connect to a host on the same machine on UDP `9786`.
 - Or type `127.0.0.1:9799` (the letter keyboard already has `:`) and press Join to reach a dedicated server that was started with `--port 9799`.
 - Enter `ws://127.0.0.1:9800` for a local WebSocket server or the bare domain of a securely tunneled server.
 - A bad address stays on Join Server with the error under the field. The typed text is kept.
@@ -34,11 +34,11 @@ Time cost: `join_port_button` ~7 s in verify (one ~6 s no-listener wait); `join_
 - **Run (headless).** `godot --headless --path . --script res://tests/run_tests.gd -- --only=join_port_button,join_port_dedicated`, or full `tools/verify.sh`. Both tests press the Join button.
 - **Drive (live).** `bin/launch.sh drives/join_port.gd --display` (## launch: --seed 42). The drive starts dedicated servers on loopback `9786` and `9799`, enters `localhost` and clicks Join, returns to the menu, opens Join Server, types `host:abc` and `127.0.0.1:9799`, and clicks Join each time. It then uses the keyboard slash key to enter `ws://127.0.0.1:9800` and joins the TCP listener. Snapshots: `default-address`, `joined-default`, `invalid-address`, `unreachable-domain`, `joined-9799`, `masked-password`, `wrong-password`, `joined-websocket`. The [failed-join drive](./join-fail.md) captures the timeout screen.
 - **TLS fixture.** Forward TLS from a trusted test domain on port 443 to the drive's loopback WebSocket server on TCP 9800. Set `FLAGORIA_VERIFY_WSS_HOST` to that domain to exercise bare-domain join and check the saved `wss://` address. Optionally set `FLAGORIA_VERIFY_UDP_HOST` to a loopback domain with no TLS listener on port 443 to check UDP fallback and its saved `:9786` address.
-- **Proof.** Headers `-- test_join_port_button` and `-- test_join_port_dedicated` with no `FAIL` after them. The drive log has `join_port: ready port=9786 host=localhost field='localhost' players=<peer> seeds=978601,978602,978603,978604,978605 local_altitude=42 ground=81/81` and `join_port: ready port=9799 host=127.0.0.1 field='127.0.0.1:9799' players=<peer> seeds=979901,979902,979903,979904,979905 local_altitude=978601 ground=81/81`, plus `join_port: invalid`. Each of the three joins shows a player under `World`. The WebSocket join also shows the server map for TCP 9800. Each of the 81 nearby cells must have a tile on the ground layer or the sky-island sea layer. The `9786` listen-server pair in [Two-player Host/Join](./two-player-host-join.md) is unchanged.
+- **Proof.** Headers `-- test_join_port_button` and `-- test_join_port_dedicated` with no `FAIL` after them. The drive log has `join_port: ready port=9786 host=localhost field='localhost' players=<peer> seeds=978601,978602,978603,978604,978605 local_altitude=42 ground=81/81` and `join_port: ready port=9799 host=127.0.0.1 field='127.0.0.1:9799' players=<peer> seeds=979901,979902,979903,979904,979905 local_altitude=978601 ground=81/81`, plus `join_port: invalid`. Each of the three joins shows a player under `World`. The WebSocket join also shows the server map for TCP 9800. Each of the 81 nearby cells must have a tile on the ground layer or the sky-island sea layer.
 
 ## Gotchas
 
 - IPv6 is not accepted. `::1` is an unsupported address, not host `:` and port `1`.
 - Each transport gets up to 6 s. The UDP client keeps dialing for 6 s (`set_timeout(8, 800, 3000)` on each attempt, a fresh attempt every 1 s), so the port-1 case fails in about 6 s.
-- The drive uses UDP `9786` and `9799` and TCP `9800`. Run one copy at a time, and not beside the two-player pair.
-- This drive clicks Join for one client and checks server seeds and nearby ground. It is not `test_dedicated_session_smoke` and not the `drives/two_player/` Host/Join pair. It does not prove two humans, a synced cut, or a synced sword hit.
+- The drive uses UDP `9786` and `9799` and TCP `9800`. Run one copy at a time to avoid port conflicts.
+- This drive clicks Join for one client and checks server seeds and nearby ground. It does not prove two humans, a synced cut, or a synced sword hit.

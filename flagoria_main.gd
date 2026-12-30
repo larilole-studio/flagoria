@@ -9,13 +9,11 @@ const PORT = 9786
 ## Most cuts in one join message (#354); see _sync_map_params_to_peer.
 const JOIN_CUTS_PER_MESSAGE := 500
 var session_peer = ENetMultiplayerPeer.new()
-## UDP port the main menu's Host button listens on.
-var host_port := PORT
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
 var _dedicated_server := DedicatedServer.new()
 @onready var address_entry: LineEdit = %AddressEntry
 var world_params: MapGenParams
-## The world save this match writes. Empty until Host or Load chooses one.
+## The world save this match writes.
 var save_name := ""
 ## Client: the spot the server picked for its own player, until it is placed.
 var _own_spot := Vector2.INF
@@ -23,7 +21,7 @@ var _own_spot := Vector2.INF
 ## _apply_player_spots / _on_world_child_entered so a late joiner never draws
 ## another player at (0, 0) while waiting for that owner's sync.
 var _pending_spots: Dictionary = {}
-## Player section of the save this host is starting, until that body is placed.
+## Local player section of the loaded save, until that body is placed.
 var _saved_player: Dictionary = {}
 var _saved_player_ready := false
 ## Called instead of SceneTree.quit() when set (tests).
@@ -42,7 +40,6 @@ func _enter_tree() -> void:
 
 func _ready():
 	var menu = $CanvasLayer2/MainMenu
-	menu.new_player_added.connect(add_player)
 	menu.new_player_joined.connect(add_player_joined)
 	menu.join_cancelled.connect(_cancel_join)
 	menu.join_retry_requested.connect(_start_join_attempt)
@@ -98,27 +95,38 @@ func _process(delta: float) -> void:
 	_dedicated_server.service(self, delta)
 
 
-func setup_server(
-	params: MapGenParams,
-	port: int = PORT,
-	with_castle := true,
-	saved_world: WorldSave = null,
-	fresh_world := false,
-	websocket := false,
-	password := "",
-	reserve_seconds := -1
-) -> Error:
+func start_singleplayer(params: MapGenParams, profile, fresh_world := false) -> void:
+	prepare_world(params, true, null, fresh_world)
+	var sessions := $PlayerSessions
+	if not fresh_world:
+		profile.migrate_world_profile(sessions.name_for(1), sessions.appearance_for(1))
+	sessions.set_host_name(profile.username)
+	sessions.set_appearance(1, profile.appearance["color"], profile.appearance["emblem"])
+	spawn_mobs()
+	add_player(1)
+
+
+func listen_server(port: int, websocket := false, password := "", reserve_seconds := -1) -> Error:
 	var listener := DedicatedServer.listen(port, websocket, reserve_seconds >= 0)
 	if listener["error"] != OK:
 		return listener["error"]
 	session_peer = listener["peer"]
+	$PlayerSessions.configure_host(password, reserve_seconds)
+	multiplayer.multiplayer_peer = session_peer
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(remove_player)
+	return OK
+
+
+func prepare_world(
+	params: MapGenParams, with_castle: bool, saved_world: WorldSave = null, fresh_world := false
+) -> void:
 	fresh_world = fresh_world and saved_world == null and not MapGen.has_loaded_world()
 	world_params = params.duplicate_params()
 	world_params.ensure_seeds()
 	get_node("/root/MapGen").params = world_params.duplicate_params()
 	_apply_params_to_world(world_params)
 	$PlayerSessions.has_local_host = with_castle
-	$PlayerSessions.configure_host(password, reserve_seconds)
 	_restore_loaded_world(saved_world)
 	WorldOpening.prepare(
 		$World/worldMap,
@@ -130,12 +138,6 @@ func setup_server(
 	)
 	if not _saved_player_ready:
 		get_node("/root/MapGen").params = world_params.duplicate_params()
-
-	multiplayer.multiplayer_peer = session_peer
-	multiplayer.peer_connected.connect(_on_peer_connected)
-	multiplayer.peer_disconnected.connect(remove_player)
-	spawn_mobs()
-	return OK
 
 
 func spawn_mobs() -> int:

@@ -9,7 +9,7 @@ Assertion owner for blank-address UI and offline state is `drives/join_no_ip.gd`
 
 ## How to get to it (user POV)
 
-- Launch, open Join Server and press Join with the address field blank. Join Server stays visible, the HUD stays hidden, and the status under the address field reads `Enter the host's IP address`.
+- Launch, select Multiplayer, and press Join with the address field blank. Join Server stays visible, the HUD stays hidden, and the status under the address field reads `Enter the host's IP address`.
 - To join a host running on the same machine, enter `localhost` before pressing Join.
 
 ## Driving it with verify-flagoria helpers

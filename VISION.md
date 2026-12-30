@@ -36,24 +36,11 @@ Multiplayer is essential and non-negotiable. Every change has to keep two-player
 
 There is no public release planned for now, but the multiplayer experience should still be great. The target is an always-running server that friends connect to and play on: the server runs in a Docker container (`docker compose up` on a home machine), and friends join over a VPN.
 
-### Open question: dedicated-server feasibility
+### Dedicated servers
 
-**What works today**
+Multiplayer clients join a dedicated server from **Multiplayer**. Start the server with `godot --headless --path . -- --server` or [Docker Compose](docs/docker-dedicated-server.md). The server uses ENet on UDP port `9786` by default and can use WebSocket for a tunneled connection. See [Dedicated server](docs/dedicated-server.md) for setup and verification.
 
-- Godot 4 supports `--headless` (display/audio drivers stubbed). The project binary starts under `--headless` and loads the main scene.
-- The engine build includes a dedicated-server export path (feature tag / "Export as dedicated server") that can strip visuals on export.
-- Networking today uses `ENetMultiplayerPeer` on UDP port `9786`, with a listen-server model: one player presses Host (`create_server`), others Join (`create_client`). Main Menu Host spawns the host as a player. `-- --server [--port N]` instead starts a headless host with no local player (see `docs/dedicated-server.md`).
-
-**What is missing**
-
-- No dedicated-server export: `export_presets.cfg` has only the Android preset.
-- No Docker Compose setup yet. The `-- --server` host runs the same game code as a player's host. One client joining it is tested. Two headless clients on that host, one walking with an input action while the server and the other client see the move, are `test_dedicated_session_smoke`. Two GUI humans, a cut the other client sees, and a sword hit the other client sees are not that test.
-
-**Likely next steps**
-
-1. ~~Add a headless boot flag or main-scene path that calls `create_server` and skips local player / menus.~~ Done: `-- --server [--port N]`.
-2. Add a Linux dedicated-server export preset (and optionally a `.pck` + headless binary layout suitable for a container).
-3. Document UDP `9786` publishing for compose/VPN join; keep two-player PvP working throughout.
+The headless `test_dedicated_session_smoke` checks movement and reconnection with two clients. The [two-player play-test checklist](README.md#two-player-play-test-checklist) covers movement and combat in two game windows.
 
 ## Inspectable without playing
 

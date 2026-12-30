@@ -7,8 +7,8 @@ Nights are more dangerous. The host's ambient caps follow the shared clock: the 
 
 ## How to get to it (user POV)
 
-- Host with Day and night left on. Walk until dusk. More mobs appear around the island than in the daytime, and the extras are gone from the band again after dawn once they have wandered out of view.
-- Turn Day and night off in Map Settings before Host. The band matches a daytime world.
+- Start a world with Day and night left on. Walk until dusk. More mobs appear around the island than in the daytime, and the extras are gone from the band again after dawn once they have wandered out of view.
+- Turn Day and night off in Map Settings before starting a new world. The band matches a daytime world.
 
 ## Driving it with verify-flagoria helpers
 

@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Player spawn on reachable land (Scripts/world/spawn_finder.gd resolve_player_spawn).
 
+const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
+
 const MAIN_SCENE := preload("res://flagoria_main.tscn")
 
 
@@ -388,7 +390,7 @@ func _test_spawn_presets_and_starter_wood() -> int:
 		var scene = MAIN_SCENE.instantiate()
 		root.add_child(scene)
 		await process_frame
-		if scene.setup_server(params, _free_udp_port()) != OK:
+		if PeerWorldFixture.open(scene, params, _free_udp_port()) != OK:
 			printerr("FAIL spawn_presets_and_starter_wood: could not host")
 			failures += 1
 		else:
@@ -526,7 +528,7 @@ func _test_default_starter_supply() -> int:
 			params = map_gen.params
 		var scene = MAIN_SCENE.instantiate()
 		root.add_child(scene)
-		if scene.setup_server(params, _free_udp_port()) != OK:
+		if PeerWorldFixture.open(scene, params, _free_udp_port()) != OK:
 			printerr("FAIL starter supply: could not host seed %d" % seed_value)
 			failures += 1
 		elif load_existing:

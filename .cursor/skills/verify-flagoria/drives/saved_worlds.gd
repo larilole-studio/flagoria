@@ -12,13 +12,6 @@ const LOAD := "CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/Load"
 var _cut := Vector2i.ZERO
 
 
-func host_from_menu() -> void:
-	await click(SELF_HOST_BUTTON)
-	await _enter_text(WORLDS_VIEW + "/Header/HostName", "Grove")
-	await click(NEW_WORLD_BUTTON)
-	await click(HOSTING_CONTINUE)
-
-
 func run() -> void:
 	step("start")
 	if not await start_game() or not await _save_and_leave():
@@ -33,6 +26,7 @@ func run() -> void:
 		printerr("saved worlds: the second world did not start")
 		done(false)
 		return
+	# Returning to the main menu opens a fresh name field for the second world.
 	_cut = _nearest_plant()
 	if _cut == Vector2i.ZERO:
 		printerr("saved worlds: no plant within chop reach of %s" % hero().global_position)
@@ -102,9 +96,6 @@ func _load_row(index: int, shot: String, plant_stands: bool) -> bool:
 	await click(LOAD)
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
 		printerr("saved worlds: %s did not start" % shot)
-		return false
-	if current_scene.get_node("PlayerSessions").name_for(1) != "Grove":
-		printerr("saved worlds: %s did not use the saved profile name" % shot)
 		return false
 	await snapshot(shot)
 	var map: TileMap = current_scene.get_node(WORLD_MAP)

@@ -6,7 +6,7 @@ Source: Scripts/mechanics/building/structure_requests.gd
 Source: Scripts/player/player_input.gd
 Source: Scripts/mechanics/npcs/soldier.gd
 
-The ring drive selects Medium before hosting to use the seeded land around the starting castle.
+The ring drive selects Medium before starting the world to use the seeded land around the starting castle.
 
 Also driven by: drives/two_player/castle_ring_enemy.gd
 
@@ -27,7 +27,7 @@ exit, and the enemy check.
 
 ## How to get to it (user POV)
 
-1. Host a world and stand by the starting castle.
+1. Start a world and stand by the starting castle.
 2. Open Buildings, choose Wall, and lay a ring that meets the shore.
 3. Tap one palisade to turn it into a gate. Walk out. Enemies stay outside.
 4. Walk back around the castle’s west side, which the ring does not block.

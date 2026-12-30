@@ -123,14 +123,10 @@ func _test_ingame_menu_open_resume() -> int:
 
 func _test_ingame_menu_leave() -> int:
 	## Main menu in the in-game menu returns to the main menu with no network
-	## peer, players or errors left, and a second game hosts on the same port.
+	## peer, players or errors left, and a second Singleplayer world starts.
 	## Runs tests/ingame_menu_probe.gd in its own process: leaving reloads the
 	## current scene, which this test runner does not have.
 	print("-- test_ingame_menu_leave")
-	var port := _free_udp_port()
-	if port == 0:
-		printerr("FAIL ingame_menu_leave found no free UDP port")
-		return 1
 	var output := []
 	var code := (
 		OS
@@ -144,8 +140,6 @@ func _test_ingame_menu_leave() -> int:
 				"3000",
 				"--script",
 				"res://tests/ingame_menu_probe.gd",
-				"--",
-				"--port=%d" % port,
 			],
 			output,
 			true

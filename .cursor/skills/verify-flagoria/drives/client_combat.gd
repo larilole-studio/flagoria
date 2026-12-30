@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/drives/dedicated_play/play_common.gd"
 ## launch: --seed 49
 
@@ -13,8 +14,6 @@ var _map: TileMap
 func host_from_menu() -> void:
 	var params: MapGenParams = root.get_node("MapGen").params
 	params.set_island_size(MapGenParams.MEDIUM)
-	if _port > 0:
-		current_scene.host_port = _port
 	await super.host_from_menu()
 
 
@@ -22,7 +21,11 @@ func run() -> void:
 	if _role != "" and _port <= 0:
 		_fail("set FLAGORIA_COMBAT_PORT for the paired drive")
 		return
-	var ready := await _join_from_menu(_port) if _role == "client" else await start_game()
+	var ready := (
+		await _join_from_menu(_port)
+		if _role == "client"
+		else await start_game(_port if _role == "observer" else -1)
+	)
 	if not ready:
 		return
 	_map = current_scene.get_node(WORLD_MAP)

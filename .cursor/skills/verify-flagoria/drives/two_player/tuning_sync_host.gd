@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/drives/tuning_panel.gd"
 ## launch: --seed 101
 
@@ -6,14 +7,13 @@ const DRIVE_PORT := 19786
 
 func host_from_menu() -> void:
 	# Keep the evidence session off the default port used by other drives.
-	current_scene.host_port = DRIVE_PORT
 	await super.host_from_menu()
 
 
 func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		root.size = WINDOW_SIZE
-	if not await start_game():
+	if not await start_game(DRIVE_PORT):
 		return
 	if not get_multiplayer().multiplayer_peer is ENetMultiplayerPeer:
 		_fail("host did not open a network listener")

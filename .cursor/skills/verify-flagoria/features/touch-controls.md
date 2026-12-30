@@ -17,7 +17,7 @@ On touch screens the hero moves with an on-screen joystick and attacks with a ro
 ## How to get to it (user POV)
 
 - Run on Android, or desktop with touch emulation, host a game and drag the joystick; tap a seed field in Map Settings.
-- Touch play test for #292: open Join Server, tap the join address and type `my-host.local`; in Map Settings tap a value that allows a sign and press `-` first (it negates), then reopen it and press `Del` first (it removes one digit).
+- Touch play test for #292: select Multiplayer, tap the join address and type `my-host.local`; in Map Settings tap a value that allows a sign and press `-` first (it negates), then reopen it and press `Del` first (it removes one digit).
 
 ## Driving it with verify-flagoria helpers
 

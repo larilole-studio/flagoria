@@ -1,3 +1,4 @@
+## fixture
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## Launch the host first, then the client on the same port.
@@ -12,17 +13,12 @@ var _map: TileMap
 var _port := int(OS.get_environment("FLAGORIA_CONSTRUCTION_PORT"))
 
 
-func host_from_menu() -> void:
-	current_scene.host_port = _port
-	await super.host_from_menu()
-
-
 func run() -> void:
 	if _port <= 0:
 		_fail("set FLAGORIA_CONSTRUCTION_PORT to an unused UDP port")
 		return
 	var client := OS.get_environment("FLAGORIA_CONSTRUCTION_ROLE") == "client"
-	var ready := await _join_from_menu(_port) if client else await start_game()
+	var ready := await _join_from_menu(_port) if client else await start_game(_port)
 	if not ready:
 		return
 	_map = current_scene.get_node(WORLD_MAP)

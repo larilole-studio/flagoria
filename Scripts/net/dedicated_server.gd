@@ -41,10 +41,10 @@ func boot(
 			return ERR_INVALID_PARAMETER
 	game.get_node("CanvasLayer2/MainMenu").hide()
 	game.get_node("/root/MusicPlayer").stop(0.0)
-	var err: Error = game.setup_server(
+	var err := open_world(
+		game,
 		params if params != null else MapGen.params,
 		port,
-		false,
 		saved_world,
 		fresh_world,
 		websocket,
@@ -62,6 +62,24 @@ func boot(
 		_benchmark_metrics = BenchmarkMetrics.new()
 		game.get_tree().physics_frame.connect(_benchmark_metrics.begin_tick.bind(game))
 	print("Dedicated server listening on %s port %s" % [protocol, port])
+	return OK
+
+
+static func open_world(
+	game: Node,
+	params: MapGenParams,
+	port: int,
+	saved_world: WorldSave = null,
+	fresh_world := false,
+	websocket := false,
+	password := "",
+	reserve_seconds := -1
+) -> Error:
+	var err: Error = game.listen_server(port, websocket, password, reserve_seconds)
+	if err != OK:
+		return err
+	game.prepare_world(params, false, saved_world, fresh_world)
+	game.spawn_mobs()
 	return OK
 
 

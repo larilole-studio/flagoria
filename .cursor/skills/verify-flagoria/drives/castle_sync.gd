@@ -1,3 +1,4 @@
+## fixture
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 7
 ## A client joins and receives a castle of their own. Snapshots: host-castles.
@@ -9,7 +10,7 @@ const CLIENT_SHOT_S := 25.0
 
 func run() -> void:
 	step("start")
-	if not await start_game():
+	if not await start_game(9786):
 		return
 	var capture: Node = current_scene.get_node("World/TowerCapture")
 	capture.set_physics_process(false)

@@ -6,7 +6,7 @@ Source: Scripts/shell/menu_join_flow.gd
 Source: Scripts/shell/MainMenu.gd
 Source: Scripts/net/join_dial.gd
 
-Open Join Server, enter a server address, and choose Join. The connection screen shows the endpoint and Cancel. Cancel goes back to Join Server with the address still filled in. The client enters the game after the server accepts the connection.
+Select Multiplayer, enter a server address, and choose Join. The connection screen shows the endpoint and Cancel. Cancel goes back to Join Server with the address still filled in. The client enters the game after the server accepts the connection.
 
 An unanswered UDP address times out after about six seconds, including the automatic redials. A bare domain can take up to about twelve seconds across both transports. The failure screen names the attempted transport or transports and lets the player retry the same endpoint or return to the main menu. If the host quits during a match, the client returns to the main menu.
 

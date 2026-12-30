@@ -33,7 +33,7 @@ sum="${ART}/out/e2e-summary.txt"
   fi
   echo
   echo "## Notes"
-  echo "- Headless two-peer joins are proven by verify.sh; the menu Host/Join between two GUI instances is not (see features/two-player-host-join.md)."
+  echo "- Headless two-peer joins are proven by verify.sh. See features/dedicated-play-round.md for the dedicated-server input drives."
   echo "- Issue #45 (menu Host/Join smoke) and #48 (general map renders) are partly covered; see features/README.md."
 } >"${sum}"
 echo "evidence-summarize: wrote ${sum}"

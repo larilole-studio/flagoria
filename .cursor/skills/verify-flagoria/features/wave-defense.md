@@ -10,7 +10,7 @@ Source: Scripts/mechanics/structures/structure_placer.gd
 Source: Scripts/mechanics/mobs/raid_director.gd
 Source: Scripts/mechanics/mobs/raid_step.gd
 
-The wave drive selects Medium before hosting to use its seeded tower sites and firing lane. Both tower sites leave room around existing buildings so the tower bases and castle walls are visibly separate.
+The wave drive selects Medium before starting the world to use its seeded tower sites and firing lane. Both tower sites leave room around existing buildings so the tower bases and castle walls are visibly separate.
 
 Run `./.cursor/skills/verify-flagoria/bin/launch.sh drives/wave_defense.gd --display`. The host starts a seeded world. A client joins through the address and Join controls, then the host builds two wooden towers through the Buildings picker. The host assigns two fixture raiders to the front tower using the same raid order as the raid director. The host simulates the raid and tower combat.
 

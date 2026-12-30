@@ -21,7 +21,7 @@ func run() -> void:
 	if _joining:
 		done(await _join_settlement())
 		return
-	if not await start_game():
+	if not await start_game(-1 if _exchange.is_empty() else PORT):
 		return
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var center := map.local_to_map(map.to_local(hero().global_position))

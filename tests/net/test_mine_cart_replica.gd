@@ -1,5 +1,7 @@
 extends "res://tests/helpers/test_helpers.gd"
 
+const DedicatedWorld := preload("res://Scripts/net/dedicated_server.gd")
+
 const HOST_SITE := Vector2i(24, -50)
 const JOINER_SITE := Vector2i(20, -56)
 
@@ -21,7 +23,7 @@ func _test_mine_cart_late_join() -> int:
 
 	var client_peer := ENetMultiplayerPeer.new()
 	var ok: bool = (
-		host.setup_server(_spawn_params(11, 0.003), port, false) == OK
+		DedicatedWorld.open_world(host, _spawn_params(11, 0.003), port) == OK
 		and await _check_late_join(host, joiner, server, client, client_peer, port)
 	)
 	var joiner_path := joiner.get_path()

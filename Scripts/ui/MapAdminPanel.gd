@@ -2,7 +2,6 @@ extends PanelContainer
 ## In-game admin panel for map generation parameters. Touch-friendly at 480x270.
 
 signal closed
-signal start_host_requested
 
 ## Abbreviations in property names, spelled out in row labels.
 const LABEL_WORDS := {"alt": "altitude"}
@@ -352,9 +351,4 @@ func applied_settings(previous: MapGenParams) -> MapGenParams:
 
 func _on_back_pressed() -> void:
 	closed.emit()
-	hide()
-
-
-func _on_start_pressed() -> void:
-	start_host_requested.emit()
 	hide()

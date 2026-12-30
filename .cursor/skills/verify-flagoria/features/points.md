@@ -21,7 +21,7 @@ Players earn points for discovering ground and for killing mobs. The host owns e
 
 ## How to get to it (user POV)
 
-- Host, watch the top-left score, walk to new ground, kill a mob.
+- Start a world, watch the top-left score, walk to new ground, kill a mob.
 
 ## Driving it with verify-flagoria helpers
 

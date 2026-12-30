@@ -36,7 +36,7 @@ func _bridge_save_scene() -> Array:
 func _test_bridge_save_round_trip() -> int:
 	## A two-plank bridge saved from the in-game menu is written as two
 	## chunk-keyed tile_edits entries and nothing else. Loading the save
-	## and starting it the way setup_server does lays the same pieces back
+	## and starting it the way world setup does lays the same pieces back
 	## before any chunk is drawn, walkable once drawn; the water past the
 	## bridge still regenerates from the seed. Entries that are not plank
 	## pieces, planks on cells that are no longer water and bad keys are

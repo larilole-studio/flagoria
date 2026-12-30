@@ -20,12 +20,10 @@ extends SceneTree
 const MAIN := "res://flagoria_main.tscn"
 const MENU_ROOT := "CanvasLayer2/MainMenu/RootLayout/Controls"
 const WORLDS_BUTTON := MENU_ROOT + "/WorldsButton"
-const SELF_HOST_BUTTON := MENU_ROOT + "/SelfHostButton"
 const WORLDS_VIEW := "CanvasLayer2/WorldsPanel/Margin/VBox"
 const GAMEPLAY_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/GameplaySettingsButton"
 const GAMEPLAY_SETTINGS := "CanvasLayer2/WorldsPanel/Margin/GameplaySettings"
 const NEW_WORLD_BUTTON := WORLDS_VIEW + "/Body/Actions/NewWorld"
-const HOSTING_CONTINUE := "CanvasLayer2/WorldsPanel/Margin/Hosting/Actions/Continue"
 const MAP_SETTINGS_BUTTON := WORLDS_VIEW + "/Body/Actions/MapSettingsButton"
 const MULTIPLAYER_BUTTON := MENU_ROOT + "/MultiplayerButton"
 const MULTIPLAYER_VIEW := "CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"
@@ -75,14 +73,16 @@ func run() -> void:
 ## Loads the main scene, starts a new world, and prints the ready line once the local
 ## hero exists under World. On failure it prints why, calls done(false) and
 ## returns false.
-func start_game() -> bool:
+func start_game(fixture_port := -1) -> bool:
 	if change_scene_to_file(MAIN) != OK:
 		return _fail("cannot load " + MAIN)
 	if not await wait_until(menu_root_visible, START_TIMEOUT_S):
 		return _fail("main menu did not open")
+	if fixture_port >= 0 and not _listen_for_fixture_players(fixture_port):
+		return false
 	await host_from_menu()
 	if not await wait_until(func() -> bool: return hero() != null, START_TIMEOUT_S):
-		return _fail("no local hero under World after clicking Host")
+		return _fail("no local hero under World after clicking New world")
 	print("VERIFY_READY pid=%d scene=%s" % [OS.get_process_id(), MAIN])
 	return true
 
@@ -136,6 +136,14 @@ func _enter_text(path: String, username: String) -> void:
 func host_from_menu() -> void:
 	await click(WORLDS_BUTTON)
 	await click(NEW_WORLD_BUTTON)
+
+
+## Only for drives that explicitly provision additional peers.
+func _listen_for_fixture_players(port: int) -> bool:
+	var error: Error = current_scene.listen_server(port)
+	if error != OK:
+		return _fail("could not listen for fixture players on port %d: %s" % [port, error])
+	return true
 
 
 func _load_world_from_menu(save_path: String) -> bool:

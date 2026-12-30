@@ -382,7 +382,7 @@ func _setting_spin(panel: Node, setting: String) -> SpinBox:
 
 func _test_map_settings_bottom_buttons_visible() -> int:
 	## At 1280x720 (480x270 logical viewport), the button
-	## rows pinned below the scroll area — including Back / Host — sit fully
+	## rows pinned below the scroll area — including Back — sit fully
 	## inside the visible rect (#217). Time cost: ~0.2 s in verify.
 	print("-- test_map_settings_bottom_buttons_visible")
 	var previous_size := root.size
@@ -396,7 +396,7 @@ func _test_map_settings_bottom_buttons_visible() -> int:
 	if not vp.size.is_equal_approx(Vector2(480, 270)):
 		printerr("FAIL map_settings_bottom_buttons_visible: viewport %s want 480x270" % vp.size)
 		fail += 1
-	for row_name in ["Buttons", "ButtonsDefaults", "Buttons2"]:
+	for row_name in ["Buttons", "ButtonsDefaults"]:
 		var row: Control = panel.find_child(row_name, true, false)
 		if row == null:
 			printerr("FAIL map_settings_bottom_buttons_visible: missing %s" % row_name)
@@ -411,7 +411,7 @@ func _test_map_settings_bottom_buttons_visible() -> int:
 				)
 			)
 			fail += 1
-	for button_name in ["RandomSeed", "RandomSpecs", "Reset", "Back", "Start"]:
+	for button_name in ["RandomSeed", "RandomSpecs", "Reset", "Back"]:
 		var b: Control = panel.find_child(button_name, true, false)
 		if b == null:
 			printerr("FAIL map_settings_bottom_buttons_visible: missing %s" % button_name)

@@ -1,6 +1,8 @@
 extends SceneTree
 ## Lifecycle for headless peers that publish live JSON snapshots.
 
+const PeerWorldFixture := preload("res://tests/helpers/peer_world_fixture.gd")
+
 const HostListen = preload("res://tests/helpers/test_helpers.gd")
 const FixtureCredit := preload("res://tests/helpers/fixture_credit.gd")
 const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
@@ -76,7 +78,7 @@ func fund_fixture(main: Node, amount: Vector2i) -> bool:
 
 
 func host_game(main, params: MapGenParams) -> Error:
-	var error: Error = main.setup_server(params, probe_port)
+	var error: Error = PeerWorldFixture.open(main, params, probe_port)
 	if error == OK:
 		main.add_player(1)
 	return error
@@ -93,7 +95,7 @@ func host_saved_game(main, path: String, before_player: Callable = Callable()) -
 			if host_game(main, map_gen.params.duplicate_params()) == OK
 			else "could not start listening"
 		)
-	if main.setup_server(map_gen.params.duplicate_params(), probe_port) != OK:
+	if PeerWorldFixture.open(main, map_gen.params.duplicate_params(), probe_port) != OK:
 		return "could not start listening"
 	error = before_player.call()
 	if error.is_empty():

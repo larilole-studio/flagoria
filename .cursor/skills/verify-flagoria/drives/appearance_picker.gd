@@ -2,11 +2,10 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const JOIN_PICKER := MULTIPLAYER_VIEW + "/AppearancePicker"
-const HOST_PICKER := WORLDS_VIEW + "/Header/AppearancePicker"
+const WORLD_PICKER := WORLDS_VIEW + "/Header/AppearancePicker"
 const JOIN_NAME := MULTIPLAYER_VIEW + "/JoinName"
-const HOST_NAME := WORLDS_VIEW + "/Header/HostName"
+const WORLD_NAME := WORLDS_VIEW + "/Header/PlayerName"
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
-const WORLD_BACK := WORLDS_VIEW + "/Body/Actions/Back"
 const PLAYER_NAME := "Grove"
 const APPEARANCE := {"color": "gold", "emblem": "custom:0000081070408"}
 const RESTART := "--check-restarted-profile"
@@ -56,18 +55,13 @@ func run() -> void:
 
 func _check_restarted_profile() -> bool:
 	step("inspect the prefilled menus after restart")
-	await click(SELF_HOST_BUTTON)
-	if not _prefilled(HOST_NAME, HOST_PICKER):
-		return false
-	await snapshot("self-host-prefilled")
-	await click(WORLD_BACK)
 	await click(MULTIPLAYER_BUTTON)
 	if not _prefilled(JOIN_NAME, JOIN_PICKER):
 		return false
 	await snapshot("join-server-prefilled")
 	await click(MULTIPLAYER_VIEW + "/Actions/BackButton")
 	await click(WORLDS_BUTTON)
-	if not _prefilled(HOST_NAME, HOST_PICKER):
+	if not _prefilled(WORLD_NAME, WORLD_PICKER):
 		return false
 	await snapshot("singleplayer-prefilled")
 
