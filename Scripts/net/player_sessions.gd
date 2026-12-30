@@ -7,6 +7,7 @@ const DeviceKey = preload("res://Scripts/net/device_key.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const CHALLENGE_BYTES := 32
+const AUTH_VERSION := 1
 const MAX_NAME_LENGTH := 24
 const NAMED_PROOF := 0
 const CHART_CHUNKS_PER_MESSAGE := 128
@@ -78,14 +79,20 @@ func _send_challenge(peer_id: int) -> void:
 	var api := multiplayer as SceneMultiplayer
 	var challenge := _crypto.generate_random_bytes(CHALLENGE_BYTES)
 	_challenges[peer_id] = challenge
-	api.send_auth(peer_id, challenge)
+	api.send_auth(peer_id, challenge + PackedByteArray([AUTH_VERSION]))
 
 
 func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 	var api := multiplayer as SceneMultiplayer
-	if peer_id != 1 or challenge.size() != CHALLENGE_BYTES:
+	if peer_id == 1 and challenge == PackedByteArray([AUTH_VERSION]):
+		api.complete_auth(peer_id)
+		return
+	var legacy := challenge.size() == CHALLENGE_BYTES
+	var versioned := challenge.size() == CHALLENGE_BYTES + 1 and challenge[-1] == AUTH_VERSION
+	if peer_id != 1 or not (legacy or versioned):
 		api.disconnect_peer(peer_id)
 		return
+	challenge = challenge.slice(0, CHALLENGE_BYTES)
 	var proof := PackedByteArray([0])
 	if _key != null:
 		proof = DeviceKey.sign(_key, challenge, _join_name)
@@ -95,7 +102,7 @@ func _respond_to_challenge(peer_id: int, challenge: PackedByteArray) -> void:
 		named.append_array(name_bytes)
 		named.append_array(proof)
 		proof = named
-	if api.send_auth(peer_id, JoinAppearance.wrap(proof, _join_appearance)) == OK:
+	if api.send_auth(peer_id, JoinAppearance.wrap(proof, _join_appearance)) == OK and legacy:
 		api.complete_auth(peer_id)
 
 
@@ -127,7 +134,11 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 			return
 	var active_profile := not identity.is_empty() and identity in _identities.values()
 	if not username.is_empty():
-		if identity.is_empty() or active_profile or not _can_use_name(username.to_lower(), identity):
+		if (
+			identity.is_empty()
+			or active_profile
+			or not _can_use_name(username.to_lower(), identity)
+		):
 			api.disconnect_peer(peer_id)
 			return
 		_names[peer_id] = username
@@ -135,8 +146,12 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	if not identity.is_empty() and not active_profile:
 		_identities[peer_id] = identity
 	_pending_appearances[peer_id] = message["choice"]
-	if api.complete_auth(peer_id) != OK:
+	if (
+		api.send_auth(peer_id, PackedByteArray([AUTH_VERSION])) != OK
+		or api.complete_auth(peer_id) != OK
+	):
 		_forget_peer(peer_id)
+		api.disconnect_peer(peer_id)
 
 
 func _can_use_name(username: String, identity: String) -> bool:

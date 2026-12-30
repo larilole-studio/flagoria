@@ -4,6 +4,7 @@ const PROBE := "res://tests/late_join_probe.gd"
 const STARTUP_MS := 35000
 const SYNC_MS := 8000
 const MOVE_DISTANCE := 4.0
+const ACTOR_NAME := "Lookout"
 
 
 func _test_dedicated_session_smoke() -> int:
@@ -28,7 +29,7 @@ func _run_session(websocket: bool) -> int:
 		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated"])
-	launch.call(["--profile=" + profile])
+	launch.call(["--profile=" + profile, "--username=" + ACTOR_NAME])
 	launch.call(["--profile=" + dir.path_join("observer.key")])
 
 	var ok := await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
@@ -40,6 +41,8 @@ func _run_session(websocket: bool) -> int:
 		ok = await _move_and_build(read, probes, websocket)
 		if ok:
 			ok = await _rejoin(read, launch, probes, profile)
+		if ok:
+			ok = await _restart(read, launch, probes, dir, profile)
 	else:
 		printerr("FAIL dedicated session: opening did not sync")
 	for index in probes.size():
@@ -157,7 +160,7 @@ func _rejoin(read: Callable, launch: Callable, probes: Array[Dictionary], profil
 		printerr("FAIL dedicated session: original client did not leave")
 		return false
 	probes[1]["pid"] = -1
-	launch.call(["--profile=" + profile])
+	launch.call(["--profile=" + profile, "--username=" + ACTOR_NAME])
 	if not await wait_until(
 		func() -> bool:
 			var returning: String = read.call(3).get("id", "")
@@ -172,6 +175,55 @@ func _rejoin(read: Callable, launch: Callable, probes: Array[Dictionary], profil
 		printerr(
 			"FAIL dedicated session: rejoin did not restore the moved position under a new peer"
 		)
+		return false
+	return true
+
+
+func _restart(
+	read: Callable, launch: Callable, probes: Array[Dictionary], dir: String, profile: String
+) -> bool:
+	var returning: String = read.call(3)["id"]
+	var position := _position(read, 0, returning)
+	var path := dir.path_join("world.flagoria")
+	var checkpoint: String = probes[0]["out"] + ".checkpoint"
+	if (
+		not publish_probe_command(checkpoint, path)
+		or not await wait_until(
+			func() -> bool:
+				return not FileAccess.file_exists(checkpoint) and FileAccess.file_exists(path),
+			SYNC_MS
+		)
+	):
+		printerr("FAIL dedicated identity: world checkpoint was not saved")
+		return false
+	await stop_probes(probes, 5000)
+	for probe in probes:
+		probe["pid"] = -1
+	DirAccess.remove_absolute(dir.path_join("host_pending"))
+	DirAccess.remove_absolute(dir.path_join("host_listening"))
+	launch.call(["--dedicated", "--load-world=" + path])
+	launch.call(["--profile=" + dir.path_join("other.key"), "--username=" + ACTOR_NAME.to_upper()])
+	if (
+		not await wait_until(
+			func() -> bool: return read.call(5).get("join_result") in ["refused", "connected"],
+			STARTUP_MS
+		)
+		or read.call(5).get("join_result") != "refused"
+	):
+		printerr("FAIL dedicated identity: a different key was not refused after restart")
+		return false
+	launch.call(["--profile=" + profile, "--username=" + ACTOR_NAME])
+	if not await wait_until(
+		func() -> bool:
+			var id: String = read.call(6).get("id", "")
+			return (
+				id.to_int() > 1
+				and read.call(4).get("players", {}).size() == 1
+				and _positions_agree(read, id, [4, 6], position)
+			),
+		STARTUP_MS
+	):
+		printerr("FAIL dedicated identity: the original key did not restore progress after restart")
 		return false
 	return true
 

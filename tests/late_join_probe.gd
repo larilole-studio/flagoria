@@ -24,6 +24,7 @@ var _kill_text = null
 var _deaths := 0
 var _walking := ""
 var _points_before_map := false
+var _join_result := ""
 
 
 func _run() -> void:
@@ -54,13 +55,28 @@ func _run() -> void:
 		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
-		if host_dedicated(main, params) == OK:
+		var saved: WorldSave
+		if has_option("--load-world"):
+			saved = MapSave.load_world(option("--load-world"))["world"]
+			if saved == null:
+				quit(1)
+				return
+		if main.start_dedicated_server(probe_port, params, saved) == OK:
 			host_listening()
 	else:
 		if has_option("--profile"):
 			main.get_node("PlayerSessions").key_path_override = option("--profile")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
+		if has_option("--username"):
+			main.get_node("%JoinName").text = option("--username")
+			var api := main.multiplayer as SceneMultiplayer
+			api.connected_to_server.connect(func() -> void: _join_result = "connected")
+			api.peer_authentication_failed.connect(
+				func(peer: int) -> void:
+					if peer == 1 and _join_result.is_empty():
+						_join_result = "refused"
+			)
 		await join_game(main)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
@@ -71,11 +87,19 @@ func _run() -> void:
 				if main.world_params == null:
 					_points_before_map = true
 		)
-	_id = main.multiplayer.get_unique_id()
+	if _join_result != "refused":
+		_id = main.multiplayer.get_unique_id()
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
+	var checkpoint := probe_out + ".checkpoint"
 	var budget := WaitBudget.new(90000)
 	while game_active(main, budget):
+		if mode == "dedicated" and FileAccess.file_exists(checkpoint):
+			var path := FileAccess.get_file_as_string(checkpoint)
+			var result: Dictionary = main.save_world("", path)
+			if not result["error"].is_empty():
+				push_error(result["error"])
+			DirAccess.remove_absolute(checkpoint)
 		if FileAccess.file_exists(probe_out + ".leave"):
 			_write(main, world)
 			main.quit_game()
@@ -204,6 +228,8 @@ func _write(main: Node, world: Node) -> void:
 		state["motion_stopped"] = (
 			own != null and _walking.is_empty() and own.velocity == Vector2.ZERO
 		)
+	if has_option("--username"):
+		state["join_result"] = _join_result
 	if has_option("--websocket"):
 		var path := probe_out.get_base_dir().path_join("wall-target")
 		if FileAccess.file_exists(path):

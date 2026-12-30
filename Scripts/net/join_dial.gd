@@ -74,6 +74,15 @@ func _ensure_signals(main: Node, mp: MultiplayerAPI) -> void:
 		mp.connection_failed.connect(main._on_connection_failed)
 	if not mp.server_disconnected.is_connected(main._on_server_disconnected):
 		mp.server_disconnected.connect(main._on_server_disconnected)
+	var scene_api := mp as SceneMultiplayer
+	var on_auth_failed := _on_authentication_failed.bind(main)
+	if not scene_api.peer_authentication_failed.is_connected(on_auth_failed):
+		scene_api.peer_authentication_failed.connect(on_auth_failed)
+
+
+func _on_authentication_failed(peer_id: int, main: Node) -> void:
+	if peer_id == 1 and not closing and until != 0:
+		main._on_join_failed.call_deferred()
 
 
 func on_connected() -> bool:
