@@ -37,8 +37,11 @@ func run() -> void:
 	step("restart the app with its saved user data")
 	var args := ["--path", ProjectSettings.globalize_path("res://")]
 	args.append_array(
-		["--headless"] if DisplayServer.get_name() == "headless" else
-		["--rendering-driver", "opengl3"]
+		(
+			["--headless"]
+			if DisplayServer.get_name() == "headless"
+			else ["--rendering-driver", "opengl3"]
+		)
 	)
 	args.append_array(["--script", get_script().resource_path, "--", RESTART])
 	var pid := OS.create_process(OS.get_executable_path(), args)
@@ -85,10 +88,22 @@ func _check_restarted_profile() -> bool:
 	var port := socket.get_local_port()
 	socket.stop()
 	var log := ProjectSettings.globalize_path("user://profile-server.log")
-	var pid := OS.create_process(OS.get_executable_path(), [
-		"--headless", "--path", ProjectSettings.globalize_path("res://"),
-		"--log-file", log, "--", "--server", "--port=%d" % port,
-	])
+	var pid := (
+		OS
+		. create_process(
+			OS.get_executable_path(),
+			[
+				"--headless",
+				"--path",
+				ProjectSettings.globalize_path("res://"),
+				"--log-file",
+				log,
+				"--",
+				"--server",
+				"--port=%d" % port,
+			]
+		)
+	)
 	if pid <= 0:
 		return false
 	var listening := await wait_until(
@@ -102,7 +117,9 @@ func _check_restarted_profile() -> bool:
 			await click(JOIN_BUTTON)
 			joined = await wait_until(
 				func() -> bool:
-					return hero() != null and _has_profile(current_scene.multiplayer.get_unique_id()),
+					return (
+						hero() != null and _has_profile(current_scene.multiplayer.get_unique_id())
+					),
 				20.0
 			)
 	if OS.is_process_running(pid):
@@ -144,7 +161,9 @@ func _prefilled(field_path: String, picker_path: String) -> bool:
 
 func _has_profile(peer_id: int) -> bool:
 	var sessions := current_scene.get_node("PlayerSessions")
-	return sessions.name_for(peer_id) == PLAYER_NAME and sessions.appearance_for(peer_id) == APPEARANCE
+	return (
+		sessions.name_for(peer_id) == PLAYER_NAME and sessions.appearance_for(peer_id) == APPEARANCE
+	)
 
 
 func _click_editor(editor: Control, name: String) -> void:
