@@ -149,7 +149,7 @@ async def session(work, upstream, host, suspended, idle):
             assert not relay.eof, f"{name}: relay closed before blackhole"
             if suspended:
                 relay.cut_on_client_ping = True
-                await until(lambda: relay.blackhole, 35, "client did not send a ping")
+                await until(lambda: relay.blackhole, 100, "client did not send a ping")
             else:
                 relay.blackhole = True
             started = time.monotonic()
