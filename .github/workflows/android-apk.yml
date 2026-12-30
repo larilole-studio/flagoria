@@ -148,6 +148,7 @@ jobs:
 
   publish:
     needs: apk
+    if: ${{ !cancelled() && needs.apk.result == 'success' }}
     environment: android-test-signing
     runs-on: ubuntu-latest
     permissions:
