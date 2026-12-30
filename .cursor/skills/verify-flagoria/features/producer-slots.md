@@ -9,8 +9,8 @@ Source: Scripts/ui/production_upgrade_popup.gd
 
 Each kingdom starts with one mine slot and one sawmill slot. Every held castle
 foundation and tower-centered enclosed city earns one slot of each kind.
-A castle away from the starting keeps earns one pair, plus another pair at
-each of levels 6 and 11. Slot counts follow current holdings and respect the
+A castle away from the starting keeps earns one pair. Choosing Logistics on
+any castle at level 6 or 11 earns one more pair. Slot counts follow holdings and respect the
 20-per-kind upper bound. Existing buildings keep producing after a loss of
 territory or when loaded over the slot count. The producer menu shows used
 and available slots.

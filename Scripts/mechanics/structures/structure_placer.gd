@@ -200,10 +200,8 @@ func clear() -> void:
 	health_display_changed.emit()
 
 
-func set_upgrade_level(id: int, level: int, hp: int) -> bool:
-	if not _placed.has(id):
-		return false
-	var kind: String = _placed[id]["name"]
+func set_upgrade_level(id: int, level: int, hp: int, garrison_tiers := 0) -> bool:
+	var kind: String = _placed.get(id, {}).get("name", "")
 	if not BuildingLevels.valid_upgrade(kind, level):
 		return false
 	if DefenseStats.TYPES.has(kind):
@@ -215,6 +213,8 @@ func set_upgrade_level(id: int, level: int, hp: int) -> bool:
 			id, kind, _production_sprites[id], level, _placed[id].get("upgrade_level", 0)
 		)
 	_placed[id]["upgrade_level"] = level
+	if kind == BuildCosts.CASTLE:
+		_placed[id]["garrison_tiers"] = garrison_tiers & 3
 	set_building_hp(id, hp)
 	return true
 
