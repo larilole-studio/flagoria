@@ -15,7 +15,7 @@
 
 ### Menus and persistence
 
-- [Android test build update prompt](./android-update-prompt.md) — startup APK offer
+- [Android update prompt](./android-update-prompt.md) — startup APK offer
 - [Map Settings panel](./map-settings-panel.md) — world controls
 - [Map save files](./map-save.md) — world files
 - [Object removals save](./object-removals-save.md) — persist removed objects
