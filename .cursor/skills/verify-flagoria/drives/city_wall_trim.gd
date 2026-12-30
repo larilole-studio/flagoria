@@ -59,8 +59,9 @@ func run() -> void:
 			break
 		if not map.has_node("StoneAbutments"):
 			break
+		var stone_gate: Vector2i = TileCatalog.TILES["WALL_BANDED_GATE_H"]["atlas"]
 		for gate in [left, right]:
-			if map.get_cell_atlas_coords(1, gate) != TileCatalog.WALL_GATE_H:
+			if map.get_cell_atlas_coords(1, gate) != stone_gate:
 				printerr("city_wall_trim: lost gate at ", gate)
 				done(false)
 				return
