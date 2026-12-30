@@ -99,12 +99,15 @@ func _buy_at(
 		printerr("armour upgrade: no available upgrade for ", title)
 		return false
 	var choosing := title == "Castle"
-	if not Bounds.check(self, popup, actions + int(choosing)):
-		return false
+	var bounds_ok := false
 	if choosing:
 		await snapshot("castle-level-%d-choice" % level)
-		if not await _check_castle_bounds(popup, actions + 1):
-			return false
+		bounds_ok = await _check_castle_bounds(popup, actions + 1)
+	else:
+		bounds_ok = Bounds.check(self, popup, actions)
+	if not bounds_ok:
+		return false
+	if choosing:
 		var choice := current_scene.get_node(GARRISON if level == 11 else ACTION) as Button
 		await _click_castle_choice(choice)
 	else:
