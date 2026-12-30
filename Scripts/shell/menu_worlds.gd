@@ -88,6 +88,15 @@ func _worlds_panel() -> PanelContainer:
 	title.add_theme_font_size_override("font_size", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	var player_name := LineEdit.new()
+	player_name.name = "PlayerName"
+	player_name.placeholder_text = "Username"
+	player_name.max_length = 24
+	player_name.custom_minimum_size.x = 96.0
+	player_name.add_theme_font_size_override("font_size", 14)
+	header.add_child(player_name)
+	var appearance = menu.AppearancePicker.new()
+	header.add_child(appearance)
 	var body := HBoxContainer.new()
 	body.name = "Body"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -190,6 +199,7 @@ func _worlds_panel() -> PanelContainer:
 	gameplay_page.add_child(gameplay)
 	_world_button(gameplay_page, "Back", back_from_gameplay).add_to_group("ui_back")
 	menu.get_parent().add_child(panel)
+	menu.bind_profile_editor(player_name, appearance)
 	# Balance the Worlds title above the list without changing the shared margins.
 	bottom_inset.custom_minimum_size.y = ceilf(header.get_combined_minimum_size().y)
 	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
@@ -254,7 +264,7 @@ func _on_new_world_pressed() -> void:
 		menu_script.auto_save_name(Time.get_datetime_dict_from_system())
 	)
 	var draft: MapGenParams = MapGen.params
-	game.start_singleplayer(draft, null, true)
+	game.start_singleplayer(draft, menu.player_profile, true)
 	MapGen.params = draft
 	menu.enter_match()
 
@@ -273,7 +283,7 @@ func _on_load_world_pressed() -> void:
 		return
 	var game := menu.get_node("/root/Flagoria")
 	game.save_name = save_name
-	game.start_singleplayer(map_gen.params)
+	game.start_singleplayer(map_gen.params, menu.player_profile)
 	map_gen.params = draft
 	menu.enter_match()
 

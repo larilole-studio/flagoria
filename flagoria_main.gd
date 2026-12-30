@@ -95,11 +95,13 @@ func _process(delta: float) -> void:
 	_dedicated_server.service(self, delta)
 
 
-func start_singleplayer(
-	params: MapGenParams, saved_world: WorldSave = null, fresh_world := false
-) -> void:
-	prepare_world(params, true, saved_world, fresh_world)
-	$PlayerSessions.choose_initial_appearance(1, {})
+func start_singleplayer(params: MapGenParams, profile, fresh_world := false) -> void:
+	prepare_world(params, true, null, fresh_world)
+	var sessions := $PlayerSessions
+	if not fresh_world:
+		profile.migrate_world_profile(sessions.name_for(1), sessions.appearance_for(1))
+	sessions.set_host_name(profile.username)
+	sessions.set_appearance(1, profile.appearance["color"], profile.appearance["emblem"])
 	spawn_mobs()
 	add_player(1)
 
