@@ -2,6 +2,7 @@
 
 Drive: drives/join_port.gd
 Source: Scripts/net/dedicated_server.gd
+Source: Scripts/net/join_authentication.gd
 Source: Scripts/net/join_dial.gd
 Source: Scripts/net/join_enet_timeout.gd
 Source: Scripts/net/player_sessions.gd

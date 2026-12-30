@@ -438,9 +438,7 @@ func _on_join_password_rejected() -> void:
 	if not _join_dial.defers_failure():
 		return
 	_cancel_join()
-	var menu = $CanvasLayer2/MainMenu
-	menu.password_entry.clear()
-	menu.show_address_error("Wrong password. Try again.")
+	$CanvasLayer2/MainMenu.show_password_rejected()
 
 
 func _on_join_failed(timed_out := false) -> void:
