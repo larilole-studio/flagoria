@@ -1,6 +1,5 @@
 extends PanelContainer
 
-signal new_player_added
 signal new_player_joined(port: int)
 signal join_cancelled
 signal join_retry_requested
@@ -11,8 +10,6 @@ enum Page {
 	SETTINGS,
 	HUD,
 	WORLDS,
-	SELF_HOST,
-	HOSTING,
 	GAMEPLAY,
 	MAP_SETTINGS,
 	MATCH_MAP_SETTINGS,
@@ -25,21 +22,22 @@ const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
+const PlayerProfile = preload("res://Scripts/shell/player_profile.gd")
 
 const ADDRESS_HOLD_MS := 500
 const ADDRESS_DRAG_LIMIT := 12.0
 
 var letter_keyboard: NumberPad
 var admin_panel: PanelContainer
-var host_endpoints := ""
+var player_profile := PlayerProfile.new()
 var _address_touch := -1
 var _address_touch_at := Vector2.ZERO
 var _address_touch_started := 0
 var _page := Page.ROOT
-var _map_settings_from := Page.WORLDS
 var _worlds := MenuWorlds.new(self)
-var _join_appearance := AppearancePicker.new(2)
+var _join_appearance := AppearancePicker.new()
 
+@onready var join_name_entry: LineEdit = %JoinName
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var password_entry: LineEdit = %JoinPassword
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
@@ -71,7 +69,8 @@ func _ready() -> void:
 	var join_rows := multiplayer_panel.get_node("VBoxContainer")
 	join_rows.add_child(_join_appearance)
 	_join_appearance.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	join_rows.move_child(_join_appearance, join_rows.get_node("JoinName").get_index() + 1)
+	join_rows.move_child(_join_appearance, join_name_entry.get_index() + 1)
+	bind_profile_editor(join_name_entry, _join_appearance)
 	var music = get_node("/root/MusicPlayer")
 	music.play(music.MENU_TRACK)
 	MenuVolume.bind_controls(self)
@@ -89,7 +88,6 @@ func _ready() -> void:
 	admin_panel = preload("res://Scripts/ui/map_admin_panel.tscn").instantiate()
 	admin_panel.visible = false
 	admin_panel.closed.connect(_on_admin_closed)
-	admin_panel.start_host_requested.connect(_on_admin_host_requested)
 	# Defer so we are not adding children while the parent CanvasLayer is still setting up.
 	get_parent().call_deferred("add_child", admin_panel)
 	start_controls.get_node("WorldsButton").grab_focus()
@@ -115,7 +113,7 @@ static func percent(v: float) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if (
 		event.is_action_pressed("ui_cancel")
-		and (not ux_layer.visible or _page in [Page.HOSTING, Page.MATCH_MAP_SETTINGS])
+		and (not ux_layer.visible or _page == Page.MATCH_MAP_SETTINGS)
 		and navigate_back()
 	):
 		get_viewport().set_input_as_handled()
@@ -126,71 +124,33 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().quit()
 
 
-func is_self_host() -> bool:
-	return (
-		_page == Page.SELF_HOST
-		or (_page == Page.MAP_SETTINGS and _map_settings_from == Page.SELF_HOST)
-	)
-
-
-func host_name_entry() -> LineEdit:
-	return _worlds.host_name_entry()
-
-
-func host_appearance() -> Dictionary:
-	return _worlds.host_appearance()
-
-
-func join_appearance() -> Dictionary:
-	return _join_appearance.choice()
-
-
-func _on_new_world_pressed() -> void:
-	MenuJoinFlow._on_new_world_pressed(self)
-
-
-func _on_host_button_pressed():
-	MenuJoinFlow._on_host_button_pressed(self)
-
-
-func _begin_host() -> void:
-	MenuJoinFlow._begin_host(self)
+func bind_profile_editor(field: LineEdit, picker: AppearancePicker) -> void:
+	var refresh := func() -> void:
+		if field.text != player_profile.username:
+			field.text = player_profile.username
+		picker.apply_choice(player_profile.appearance)
+	player_profile.changed.connect(refresh)
+	field.text_changed.connect(player_profile.set_username)
+	picker.choice_changed.connect(player_profile.set_appearance)
+	refresh.call()
 
 
 func _on_join_button_pressed():
 	MenuJoinFlow._on_join_button_pressed(self)
 
 
-func _on_worlds_pressed(opener: NodePath = ^"WorldsButton") -> void:
-	_worlds.open(opener == ^"SelfHostButton")
+func _on_worlds_pressed() -> void:
+	_worlds.open()
 
 
 func _on_worlds_back_pressed() -> void:
-	var button := "SelfHostButton" if is_self_host() else "WorldsButton"
 	_worlds._on_worlds_back_pressed()
 	_show_page(Page.ROOT)
-	start_controls.get_node(button).grab_focus()
+	start_controls.get_node("WorldsButton").grab_focus()
 
 
-func show_worlds(self_host := false) -> void:
-	_show_page(Page.SELF_HOST if self_host else Page.WORLDS)
-
-
-func show_hosting(port: int) -> void:
-	var endpoints := PackedStringArray()
-	for address in IP.get_local_addresses():
-		if (
-			address.is_valid_ip_address()
-			and not address.contains(":")
-			and not address.begins_with("127.")
-		):
-			endpoints.append("%s:%d" % [address, port])
-	if endpoints.is_empty():
-		endpoints.append("127.0.0.1:%d" % port)
-	endpoints.sort()
-	host_endpoints = ", ".join(endpoints)
-	_show_page(Page.HOSTING)
-	_worlds.show_hosting(host_endpoints)
+func show_worlds() -> void:
+	_show_page(Page.WORLDS)
 
 
 func show_gameplay_settings() -> void:
@@ -202,10 +162,6 @@ func enter_match() -> void:
 	ux_layer.show()
 	var music = get_node("/root/MusicPlayer")
 	music.play(music.GAME_TRACK)
-
-
-func stop_hosting() -> void:
-	get_parent().get_parent().leave_to_main_menu()
 
 
 func _show_page(page: Page) -> void:
@@ -220,17 +176,12 @@ func _show_page(page: Page) -> void:
 	join_retry.visible = page == Page.JOIN_FAILED
 	join_back.visible = page == Page.JOIN_FAILED
 	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD] or join_overlay.visible
-	_worlds.show_pages(
-		page in [Page.WORLDS, Page.SELF_HOST, Page.HOSTING],
-		page == Page.GAMEPLAY,
-		page in [Page.SELF_HOST, Page.HOSTING]
-	)
+	_worlds.show_pages(page == Page.WORLDS, page == Page.GAMEPLAY)
 	if admin_panel != null:
 		admin_panel.visible = page in [Page.MAP_SETTINGS, Page.MATCH_MAP_SETTINGS]
 
 
 func open_settings_over_match() -> bool:
-	## Host, during a match: show the same Map Settings panel with Host disabled.
 	if admin_panel == null or not admin_panel.is_inside_tree():
 		return false
 	var game := get_parent().get_parent()
@@ -238,9 +189,6 @@ func open_settings_over_match() -> bool:
 	if game.world_params != null:
 		draft.day_night_cycle = DayNight.enabled
 	admin_panel.load_from_params(draft)
-	var start := admin_panel.get_node("Margin/VBox/Buttons2/Start") as Button
-	start.show()
-	start.disabled = true
 	_show_page(Page.MATCH_MAP_SETTINGS)
 	_focus_map_back()
 	return true
@@ -341,10 +289,8 @@ func navigate_back() -> bool:
 				admin_panel._on_back_pressed()
 		Page.GAMEPLAY:
 			_worlds.back_from_gameplay()
-		Page.WORLDS, Page.SELF_HOST:
+		Page.WORLDS:
 			_on_worlds_back_pressed()
-		Page.HOSTING:
-			stop_hosting()
 		Page.CONNECTING:
 			_cancel_join()
 		Page.MULTIPLAYER, Page.JOIN_FAILED:
@@ -363,24 +309,13 @@ func _on_map_settings_pressed() -> void:
 	# The panel is deferred-added while its CanvasLayer is setting up.
 	if not admin_panel.is_inside_tree():
 		await admin_panel.ready
-	_map_settings_from = _page
 	admin_panel.load_from_params(get_node("/root/MapGen").params)
-	admin_panel.get_node("Margin/VBox/Buttons2/Start").visible = is_self_host()
 	_show_page(Page.MAP_SETTINGS)
 	_focus_map_back()
 
 
 func _focus_map_back() -> void:
 	admin_panel.get_node("Margin/VBox/ButtonsDefaults/Back").grab_focus()
-
-
-func _on_admin_host_requested() -> void:
-	_store_admin_settings()
-	if is_self_host():
-		show_worlds(true)
-		_on_new_world_pressed()
-	else:
-		_on_host_button_pressed()
 
 
 func _store_admin_settings() -> MapGenParams:
@@ -391,20 +326,13 @@ func _store_admin_settings() -> MapGenParams:
 
 func _on_admin_closed() -> void:
 	var applied := _store_admin_settings()
-	admin_panel.get_node("Margin/VBox/Buttons2/Start").disabled = false
 	if _page == Page.MATCH_MAP_SETTINGS:
 		DayNight.set_match_enabled(applied.day_night_cycle, get_parent().get_parent().world_params)
 		_show_page(Page.MATCH)
 		ux_layer.get_node("InGameMenu").return_from_map_settings()
 	else:
-		show_worlds(_map_settings_from == Page.SELF_HOST)
+		show_worlds()
 		_worlds.focus_action("MapSettingsButton")
-
-
-func show_host_failed(message: String) -> void:
-	if _page == Page.MAP_SETTINGS:
-		show_worlds(_map_settings_from == Page.SELF_HOST)
-	_worlds.show_status(message)
 
 
 func show_join_connecting(address: String) -> void:

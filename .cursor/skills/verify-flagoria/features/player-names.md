@@ -1,10 +1,9 @@
 # Player names
 
-Drive: drives/saved_worlds.gd
+Drive: drives/join_port.gd
 Source: Scripts/net/player_sessions.gd
 Source: Scripts/saves/world_save.gd
 
-Enter a host name before clicking Host in Worlds. Saving that world keeps the name, and Load restores it. A joining player enters a username in Join Server. Scores shows each name and adds “(You)” to the local row.
+Select Multiplayer and enter a username in Join Server. Load restores a name already stored in a Singleplayer save. Scores shows each name and adds “(You)” to the local row.
 
-- The saved-worlds drive checks that one world restores its name and the other retains its own default.
-- The [two-peer Host/Join drive](./two-player-host-join.md) checks both views of Scores.
+- The [dedicated-server join drive](./join-port.md) opens Join Server and connects to a server. The [late-join save and restart scenario](./late-join-state.md) checks that the server restores a returning username’s progress. The [points scoreboard](./points-scoreboard.md) documents the Scores checks.

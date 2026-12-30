@@ -18,7 +18,7 @@ Hearts and counters share the top-left row. Map and Menu sit at the top right. A
 
 ## How to get to it (user POV)
 
-- Host a world. Buildings sits beside the right-thumb cluster. Tap Map to open parchment. Key 3 arms chop and key 1 returns to sword.
+- Start a world. Buildings sits beside the right-thumb cluster. Tap Map to open parchment. Key 3 arms chop and key 1 returns to sword.
 
 ## Driving it with verify-flagoria helpers
 

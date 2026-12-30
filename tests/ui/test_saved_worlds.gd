@@ -35,7 +35,6 @@ func _test_new_world_seeds() -> int:
 func capture_new_world() -> Array:
 	var scene = MAIN_SCENE.instantiate()
 	root.add_child(scene)
-	scene.host_port = 0
 	await process_frame
 	var menu = scene.get_node("CanvasLayer2/MainMenu")
 	menu.get_node(WORLDS_BUTTON).pressed.emit()
@@ -70,7 +69,6 @@ func _test_saved_world_round_trip() -> int:
 		return 1
 	var scene = MAIN_SCENE.instantiate()
 	root.add_child(scene)
-	scene.host_port = _free_udp_port()
 	await process_frame
 	var menu = scene.get_node("CanvasLayer2/MainMenu")
 	menu.get_node(WORLDS_BUTTON).pressed.emit()
@@ -288,7 +286,6 @@ func _load_legacy_fixture(fixture: String) -> int:
 	var before := FileAccess.get_file_as_bytes(path)
 	var scene = MAIN_SCENE.instantiate()
 	root.add_child(scene)
-	scene.host_port = _free_udp_port()
 	await process_frame
 	scene.get_node("CanvasLayer2/MainMenu/" + WORLDS_BUTTON).pressed.emit()
 	var list: ItemList = scene.get_node(WORLD_LIST)
@@ -428,7 +425,6 @@ func _test_world_save_preview() -> int:
 	DirAccess.make_dir_recursive_absolute(MapSave.SAVE_DIR)
 	var legacy_path := MapSave.path_for("preview-legacy")
 	FileAccess.open(legacy_path, FileAccess.WRITE).store_buffer(source)
-	scene.host_port = _free_udp_port()
 	await process_frame
 	var menu = scene.get_node("CanvasLayer2/MainMenu")
 	menu.get_node(WORLDS_BUTTON).pressed.emit()

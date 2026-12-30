@@ -1,14 +1,10 @@
+## fixture
 ## launch: --seed 11
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 
-func host_from_menu() -> void:
-	current_scene.host_port = int(OS.get_environment("FLAGORIA_DEMOLISH_PORT"))
-	await super.host_from_menu()
-
-
 func run() -> void:
-	if not await start_game():
+	if not await start_game(int(OS.get_environment("FLAGORIA_DEMOLISH_PORT"))):
 		return
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	step("wait for the remote builder's tower")

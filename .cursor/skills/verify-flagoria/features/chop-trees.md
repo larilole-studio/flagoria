@@ -20,7 +20,7 @@ Hold the action while walking to [chop nearby trees](./hold-to-chop.md). The mov
 
 ## How to get to it (user POV)
 
-- Host or join a world, select chop on the tool wheel, then press `CanvasLayer1/TouchScreenButton` and drag.
+- Start or join a world, select chop on the tool wheel, then press `CanvasLayer1/TouchScreenButton` and drag.
 
 ## Driving it with verify-flagoria helpers
 

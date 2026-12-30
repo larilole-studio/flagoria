@@ -1,5 +1,6 @@
 extends HBoxContainer
-## The same editor is used for Worlds and Multiplayer. The host resolves the final choice.
+
+signal choice_changed(choice: Dictionary)
 
 
 class ClothPreview:
@@ -33,10 +34,10 @@ var _fill := StyleBoxFlat.new()
 var _blank := StyleBoxFlat.new()
 
 
-func _init(owner := 1) -> void:
-	_color = PlayerAppearance.COLORS.find(PlayerAppearance.fallback(owner)["color"])
+func _init() -> void:
+	_color = PlayerAppearance.COLORS.find(PlayerAppearance.fallback(2)["color"])
 	name = "AppearancePicker"
-	_editor.name = "WorldAppearanceEditor" if owner == 1 else "JoinAppearanceEditor"
+	_editor.name = "JoinAppearanceEditor"
 
 
 func _ready() -> void:
@@ -44,7 +45,7 @@ func _ready() -> void:
 	add_child(_swatch)
 	_open.name = "Appearance"
 	_open.text = "Appearance"
-	_open.tooltip_text = "Returning players keep their appearance for this world."
+	_open.tooltip_text = "Edit your player profile appearance."
 	_open.pressed.connect(_show_editor)
 	add_child(_open)
 	_build_popup()
@@ -58,6 +59,37 @@ func choice() -> Dictionary:
 		else PlayerAppearance.EMBLEMS[_emblem]
 	)
 	return {"color": PlayerAppearance.COLORS[_color], "emblem": emblem}
+
+
+func apply_choice(value: Dictionary) -> void:
+	if value == choice():
+		return
+	_color_button(_color).set_pressed_no_signal(false)
+	_emblem_button(_emblem).set_pressed_no_signal(false)
+	_color = PlayerAppearance.COLORS.find(value["color"])
+	_emblem = PlayerAppearance.EMBLEMS.find(value["emblem"])
+	var custom := _emblem == -1
+	_custom = PlayerAppearance.emblem_mask(value["emblem"]) if custom else 0
+	if custom:
+		_emblem = PlayerAppearance.EMBLEMS.size()
+	_color_button(_color).set_pressed_no_signal(true)
+	_emblem_button(_emblem).set_pressed_no_signal(true)
+	_grid.visible = custom
+	for index in _grid.get_child_count():
+		(_grid.get_child(index) as Button).set_pressed_no_signal((_custom & (1 << index)) != 0)
+	_update_preview()
+
+
+func _color_button(index: int) -> Button:
+	var label: String = PlayerAppearance.COLORS[index]
+	return _editor.find_child("Color" + label.capitalize(), true, false) as Button
+
+
+func _emblem_button(index: int) -> Button:
+	var label: String = (
+		"custom" if index == PlayerAppearance.EMBLEMS.size() else PlayerAppearance.EMBLEMS[index]
+	)
+	return _editor.find_child("Emblem" + label.capitalize(), true, false) as Button
 
 
 func _build_popup() -> void:
@@ -147,12 +179,14 @@ static func _add_choices(
 func _select_color(index: int) -> void:
 	_color = index
 	_update_preview()
+	choice_changed.emit(choice())
 
 
 func _select_emblem(index: int) -> void:
 	_emblem = index
 	_grid.visible = index == PlayerAppearance.EMBLEMS.size()
 	_update_preview()
+	choice_changed.emit(choice())
 
 
 func _show_editor() -> void:
@@ -179,6 +213,7 @@ func _toggle_pixel(enabled: bool, index: int) -> void:
 	var bit := 1 << index
 	_custom = (_custom | bit) if enabled else (_custom & ~bit)
 	_update_preview()
+	choice_changed.emit(choice())
 
 
 func _update_preview() -> void:

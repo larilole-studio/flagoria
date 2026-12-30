@@ -39,7 +39,7 @@ state checkpoints checked on both peers.
 
 ## How to get to it (user POV)
 
-- Host or join a world, select chop on the tool wheel (key 3), then press Space to swing while still in interact mode.
+- Start or join a world, select chop on the tool wheel (key 3), then press Space to swing while still in interact mode.
 
 ## Driving it with verify-flagoria helpers
 

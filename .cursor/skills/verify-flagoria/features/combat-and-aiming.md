@@ -25,8 +25,8 @@ A player swings the sword with space, a tap on the on-screen attack button, or a
 
 ## How to get to it (user POV)
 
-- Host a world, then hold the left mouse button on the map, or drag a finger out from the on-screen attack button, and release. A plain tap or space swings the way the hero faces.
-- PvP: two instances, stand next to the other player and attack (see [Two-player Host/Join](./two-player-host-join.md)).
+- Start a world, then hold the left mouse button on the map, or drag a finger out from the on-screen attack button, and release. A plain tap or space swings the way the hero faces.
+- For PvP, join the same dedicated server with two clients. Stand next to the other player and attack. See [Dedicated server](./dedicated-server.md).
 
 ## Driving it with verify-flagoria helpers
 

@@ -7,7 +7,6 @@ Also driven by: `drives/dedicated_play/play_common.gd` (shared setup for the thr
 
 Two clients join a seeded world through the dedicated `-- --server` entry point used by the Docker image. The manual drive covers joining, a plant cut, and a sword hit visible to both clients. The [dedicated session smoke](./dedicated-server.md) covers movement and rejoin.
 
-This is not the listen Host/Join pair. That pair clicks Host and is [Two-player Host/Join](./two-player-host-join.md). These drives click Join against a dedicated server.
 
 ## Sub-features
 
@@ -38,6 +37,6 @@ Keep UDP 9786 free. The server drive stays up for 110 s.
 
 ## Gotchas
 
-- The dedicated host decides the cut from the generated map, so it does not need a drawn chunk or a starting castle. Do not treat a listen-host smoke as this round.
+- The dedicated host decides the cut from the generated map, so it does not need a drawn chunk or a starting castle.
 - B does not see A's wood count. The yield is A's inventory. The shared observation is the plant leaving the map.
 - A mob outside the spawn chunk is out of scope. Seed 5 keeps the target inside the chunk the clients generate around themselves.

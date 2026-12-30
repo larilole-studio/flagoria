@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Points awards, the score HUD and points sync (Scripts/mechanics/conquest/points.gd).
 
+const DedicatedWorld := preload("res://Scripts/net/dedicated_server.gd")
+
 
 func _test_points_award() -> int:
 	## Points.award adds to one player's total with a reason, ignores
@@ -714,7 +716,7 @@ func _test_points_kill_late_join() -> int:
 	scene.get_node("World/LandScore").set_physics_process(false)
 	# The test owns the kill and respawn sequence, including the exact roster.
 	scene.get_node("World/TowerGuns").set_physics_process(false)
-	if scene.setup_server(root.get_node("MapGen").params, port, false) != OK:
+	if DedicatedWorld.open_world(scene, root.get_node("MapGen").params, port) != OK:
 		printerr("FAIL points_kill_late_join server did not listen")
 		scene.queue_free()
 		return 1

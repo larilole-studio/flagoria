@@ -21,7 +21,7 @@ Open sea is an empty cell, so the clear colour (`#7cc8f2`) is the sky. Land is t
 
 ## How to get to it (user POV)
 
-Host a world. The shore around the start is an island edge over blue sky. Clouds hang over the open sky, not on the grass.
+Start a world. The shore around the start is an island edge over blue sky. Clouds hang over the open sky, not on the grass.
 
 ## Driving it with verify-flagoria helpers
 

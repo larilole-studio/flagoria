@@ -22,7 +22,7 @@ The world is split into biomes (oceanic, temperate, continental, dense archipela
 
 ## How to get to it (user POV)
 
-- Host a new world and explore; Map Settings sets the biome frequency (0 turns biomes off) and the island shape params.
+- Start a new world and explore. Map Settings sets the biome frequency (0 turns biomes off) and the island shape params.
 - Headless: `godot --headless --path . --script res://tools/render_biomes.gd -- --seed=42` writes PNGs under `artifacts/out/`.
 
 ## Driving it with verify-flagoria helpers

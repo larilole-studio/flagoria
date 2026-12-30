@@ -165,7 +165,7 @@ func _clear_structure_site(world, structure: Structure, spawn: Vector2i) -> Vari
 
 
 func _test_castle_sync_join() -> int:
-	## A host (tests/cut_sync_probe.gd) on seed 7 starts through setup_server,
+	## A host (tests/cut_sync_probe.gd) on seed 7 starts through the peer world fixture,
 	## which places its starting castle while alone (#271). A client that
 	## joins then holds the same host castle plus a castle the host placed for
 	## the joiner, and every host-castle footprint cell predicts,

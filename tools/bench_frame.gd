@@ -1,6 +1,6 @@
 extends SceneTree
 ## godot --headless --fixed-fps 45 --path . --script res://tools/bench_frame.gd -- --seed=42
-## Use fresh XDG user directories: the normal Host flow writes map settings.
+## Use fresh XDG user directories: the Singleplayer New world flow writes map settings.
 
 const SCENE := "res://flagoria_main.tscn"
 const WARMUP := 120
@@ -64,16 +64,13 @@ func _run() -> void:
 	var world := game.get_node("World/worldMap") as TileMap
 	var map_gen := root.get_node("MapGen")
 	map_gen.params = params
-	game.host_port = 0  # Let the OS choose an unused UDP port.
 	start = Time.get_ticks_usec()
-	game.get_node("CanvasLayer2/MainMenu")._begin_host()
+	game.get_node("CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton").pressed.emit()
+	game.get_node("CanvasLayer2/WorldsPanel/Margin/VBox/Body/Actions/NewWorld").pressed.emit()
 	var host_us := Time.get_ticks_usec() - start
 	var hero := game.get_node_or_null("World/1") as CharacterBody2D
-	if (
-		hero == null
-		or game.session_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED
-	):
-		_fail("host or local player did not start")
+	if hero == null:
+		_fail("Singleplayer did not spawn a player")
 		return
 	var first_chunk_wall_us := -1
 	start = Time.get_ticks_usec()

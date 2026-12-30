@@ -9,7 +9,7 @@ The host owns a 10 minute clock. The world is tinted through day, dusk, night an
 ## Sub-features
 
 - `clock-phases` holds and the 15 + 30 + 15 eases. Day `#ffffff`, dusk `#eba684`, night `#808cc8`, dawn `#e8b4c8`, smoothstep into `Color.lerp`. The cycle wraps at 600 seconds. Headless: `test_day_night_phases`.
-- `clock-save` the in-game menu writes `clock.elapsed`. Loading that file and hosting restores it. A version 1 save with no clock loads at elapsed 0 with `day_night_cycle` on. Headless: `test_day_night_save`.
+- `clock-save` the in-game menu writes `clock.elapsed`. Loading that file restores it. A version 1 save with no clock loads at elapsed 0 with `day_night_cycle` on. Headless: `test_day_night_save`.
 - `clock-switch` Map Settings shows Day and night, on until turned off. With the switch off the tint stays at day. The `CanvasModulate` is not on the HUD `CanvasLayer`. Headless: `test_day_night_cycle_off`.
 - `clock-sync` a joined peer and a late joiner report the host's night phase. The run waits on that state. Headless: `test_day_night_sync`.
 - `clock-hud` the status plate shows a 16×16 phase icon after the resource counters and hides it with the cycle off. Headless phase and visibility checks: `test_day_night_hud_icon`.
@@ -17,7 +17,7 @@ The host owns a 10 minute clock. The world is tinted through day, dusk, night an
 ## How to get to it (user POV)
 
 - Open Worlds, then Map Settings. Day and night is on. Host. The world starts in daytime.
-- Turn the switch off before Host and the world stays at daytime.
+- Turn the switch off in Map Settings before starting a new world. The world stays at daytime.
 
 ## Driving it with verify-flagoria helpers
 
