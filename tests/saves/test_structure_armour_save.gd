@@ -9,7 +9,7 @@ func _test_structure_armour_save() -> int:
 	var map: TileMap = scene.get_node("World/worldMap")
 	map.apply_map_params(_spawn_params(11, 0.003))
 	var rows := [
-		["castle", 1, CASTLE, 0, 1, true, 0, 1, 1],
+		["castle", 1, CASTLE, 0, 1, true, 0, 10, 1, 2],
 		["barracks", 0, BARRACKS, 1, 2, false, 84, 1],
 	]
 	map.replace_structures(rows)
@@ -20,13 +20,14 @@ func _test_structure_armour_save() -> int:
 	var barracks: Dictionary = map.structure_placement_at(BARRACKS)
 	var ok: bool = (
 		restored == 2
-		and castle.get("upgrade_level") == 1
+		and castle.get("upgrade_level") == 10
+		and CastleProgression.tier_perks(castle) == Vector2i(1, 1)
 		and castle.get("hp") == 0
 		and castle.get("home_owner") == 1
 		and barracks.get("upgrade_level") == 1
 		and barracks.get("rotation") == 1
 		and barracks.get("hp") == 84
-		and _shows(map, "castle_a_blue.png")
+		and _shows(map, "castle_spire_3_blue.png")
 		and _shows(map, "barracks_armour_neutral.png")
 	)
 	if not ok:

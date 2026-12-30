@@ -10,6 +10,41 @@ const SOLDIERS_REQUIRED := "Needs 5 living soldiers"
 const _HOME_TOWER_REACH := 12
 const _CASTLE_SOLDIERS := 5
 const _CARDINAL := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+const GARRISON_SLOTS := 2
+const GARRISON_REACH := 12
+
+
+static func tier_choice_bit(upgrade: int) -> int:
+	match upgrade:
+		5:
+			return 1
+		10:
+			return 2
+	return 0
+
+
+static func tier_perks(entry: Dictionary) -> Vector2i:
+	var earned := BuildingLevels.castle_tier(entry.get("upgrade_level", 0)) - 1
+	var choices := int(entry.get("garrison_tiers", 0)) & ((1 << earned) - 1)
+	var garrison := (choices & 1) + ((choices >> 1) & 1)
+	return Vector2i(earned - garrison, garrison)
+
+
+static func barracks_bonus(map: TileMap, owner: int, anchor: Vector2i) -> int:
+	if map == null:
+		return 0
+	var bonus := 0
+	for entry: Dictionary in map.placed_structures().values():
+		if entry["name"] != BuildCosts.CASTLE or entry["owner"] != owner or entry.get("hp", 0) <= 0:
+			continue
+		var offset: Vector2i = (entry["anchor"] - anchor).abs()
+		if offset.x + offset.y <= GARRISON_REACH:
+			bonus = maxi(bonus, tier_perks(entry).y * GARRISON_SLOTS)
+	return bonus
+
+
+static func barracks_capacity(map: TileMap, owner: int, anchor: Vector2i) -> int:
+	return int(Tuning.value(&"soldiers.cap_per_barracks")) + barracks_bonus(map, owner, anchor)
 
 
 static func refusals(map: WorldMap, owner: int) -> Array[String]:

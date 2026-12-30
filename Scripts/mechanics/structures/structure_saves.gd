@@ -32,6 +32,11 @@ static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
 					row.append(placement["hp"])
 				if placement.has("upgrade_level"):
 					row.append(placement["upgrade_level"])
+			var garrison_tiers := int(placement.get("garrison_tiers", 0))
+			if garrison_tiers > 0:
+				if row.size() == 8:
+					row.append(0)
+				row.append(garrison_tiers)
 		elif turns != 0:
 			row.append(turns)
 		out.append(row)
@@ -56,6 +61,7 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
 		if structure != null:
 			var id := int(entry[4]) if entry.size() >= 5 else 0
 			var placed_id := placer._write(structure, entry[2], entry[1], turns, id)
+			var garrison_tiers := int(entry[9]) if entry.size() >= 10 and entry[9] is int else 0
 			if entry.size() >= 6 and entry[5] == true:
 				placer.mark_start_castle(placed_id, int(entry[8]) if entry.size() >= 9 else 0)
 			if entry.size() >= 7 and (entry[6] is int or entry[6] is float):
@@ -67,7 +73,9 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
 					if (
 						entry.size() < 8
 						or entry[7] == null
-						or not placer.set_upgrade_level(placed_id, int(entry[7]), hp)
+						or not placer.set_upgrade_level(
+							placed_id, int(entry[7]), hp, garrison_tiers
+						)
 					):
 						placer.set_building_hp(placed_id, hp)
 	return placer._placed.size()
@@ -86,7 +94,7 @@ static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
 		var cell_data := {"structure": name, "owner": placement["owner"], "order": order}
 		if int(placement.get("rotation", 0)) != 0:
 			cell_data["rotation"] = int(placement["rotation"])
-		for field in ["hp", "upgrade_level"]:
+		for field in ["hp", "upgrade_level", "garrison_tiers"]:
 			if placement.has(field):
 				cell_data[field] = placement[field]
 		if name == BuildCosts.NAMED_STRUCTURES[BuildCosts.CASTLE]:
@@ -161,6 +169,8 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			var turns := int(rotation) if rotation is int or rotation is float else 0
 			var raw_upgrade: Variant = entry.get("upgrade_level")
 			var upgrade := int(raw_upgrade) if raw_upgrade is int or raw_upgrade is float else 0
+			var raw_garrison: Variant = entry.get("garrison_tiers")
+			var garrison := int(raw_garrison) if raw_garrison is int or raw_garrison is float else 0
 			if structure != null and _on_land(map, structure, cell, turns):
 				placed.append(
 					[
@@ -173,7 +183,8 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 						entry.get("production_elapsed"),
 						entry.get("hp"),
 						upgrade,
-						int(entry.get("home_owner", 0))
+						int(entry.get("home_owner", 0)),
+						garrison
 					]
 				)
 			elif (
@@ -205,7 +216,7 @@ static func restore(changes: Dictionary, map: _WorldMap) -> int:
 			# Older saves recorded the starting castle as the owner's first castle.
 			starting = bool(p[5]) if p[5] != null else not castle_owners.has(p[2])
 			castle_owners[p[2]] = true
-		list.append([p[1], p[2], p[3], p[4], 0, starting, p[7], p[8], p[9]])
+		list.append([p[1], p[2], p[3], p[4], 0, starting, p[7], p[8], p[9], p[10]])
 	var count: int = map.replace_structures(list) if not list.is_empty() else 0
 	for p: Array in placed:
 		if p[1] == MineProduction.STRUCTURE_NAME:
