@@ -27,6 +27,9 @@ var _points_before_map := false
 var _map_packets := 0
 var _map_packet_max := 0
 var _max_buffered := 0
+var _pvp_command := ""
+var _throttled_observer: WebSocketPeer
+var _observer_queue_size := 0
 
 
 func _run() -> void:
@@ -69,6 +72,10 @@ func _run() -> void:
 		else:
 			result = host_dedicated(main, params)
 		if result == OK:
+			if has_option("--pvp"):
+				park_mobs(main)
+				world.get_node("Mobs").set_physics_process(false)
+				main.multiplayer.peer_connected.connect(_limit_pvp_observer.bind(main))
 			host_listening()
 	else:
 		if has_option("--profile"):
@@ -125,6 +132,11 @@ func _run() -> void:
 			if walk != "" and InputMap.has_action(walk):
 				Input.action_press(walk)
 			_walking = walk
+		if me and has_option("--pvp") and _origin.is_finite():
+			_run_pvp_command(me)
+		if _throttled_observer and FileAccess.file_exists(probe_out + ".resume"):
+			_throttled_observer.outbound_buffer_size = _observer_queue_size
+			_throttled_observer = null
 		if (
 			websocket
 			and me
@@ -162,6 +174,33 @@ func _run() -> void:
 	finish(main, func() -> void: _write(main, world))
 
 
+func _limit_pvp_observer(joining: int, main: Node) -> void:
+	for peer: int in main.multiplayer.get_peers():
+		if peer != joining:
+			_throttled_observer = main.session_peer.get_peer(peer)
+			_observer_queue_size = _throttled_observer.outbound_buffer_size
+			_throttled_observer.outbound_buffer_size = 48
+
+
+func _run_pvp_command(player: Node2D) -> void:
+	var path := probe_out + ".pvp"
+	if not FileAccess.file_exists(path):
+		return
+	var command := FileAccess.get_file_as_string(path)
+	if command == _pvp_command:
+		return
+	_pvp_command = command
+	match command:
+		"left":
+			player.position = _origin
+		"right", "return":
+			player.position = _origin + Vector2(16, 0)
+		"swing_far", "swing_right":
+			player.attack_toward("Right")
+		"swing_left":
+			player.attack_toward("Left")
+
+
 func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
 	var map := main.get_node("World/worldMap") as TileMap
 	var origin := map.local_to_map(map.to_local(player.global_position))
@@ -190,6 +229,11 @@ func _session_params() -> MapGenParams:
 	params.temperature_seed = 11
 	params.items_seed = 11
 	params.biome_seed = 11
+	if has_option("--pvp"):
+		params.water_max_alt = -1.0
+		params.tree_min_alt = 1.0
+		params.bush_min_chance = 1.0
+		params.biome_frequency = 0.0
 	if has_option("--fog-rejoin"):
 		params.chunk_width = 16
 		params.chunk_height = 16
@@ -216,6 +260,11 @@ func _write(main: Node, world: Node) -> void:
 				"pos": [child.position.x, child.position.y],
 				"respawns": child.health.respawn_count,
 			}
+			if has_option("--pvp"):
+				players[str(child.name)]["hp"] = child.health.health
+				players[str(child.name)]["swinging"] = child.sword_active()
+				if main.multiplayer.is_server():
+					child.get_node("regen_timer").stop()
 	var mobs: Array = []
 	var mob_root := world.get_node_or_null("Mobs")
 	if mob_root:
