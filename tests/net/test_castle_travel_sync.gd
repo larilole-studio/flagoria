@@ -92,11 +92,11 @@ func _exercise_travel(host: Node, client: Node, late: Node, port: int) -> bool:
 		hero.global_position == land
 		and recruit.global_position == soldier_position
 		and await wait_until(_hero_at.bind(client, owner, land), 5000)
-		and await _join_travel_world(host, late, port, "Late traveler")
-		and await wait_until(_hero_at.bind(late, owner, land), 5000)
 		and await _restore_warp_cooldown(
 			travel, client.get_node("World/CastleTravel"), destination_id
 		)
+		and await _join_travel_world(host, late, port, "Late traveler")
+		and await wait_until(_hero_at.bind(late, owner, land), 5000)
 	)
 
 
