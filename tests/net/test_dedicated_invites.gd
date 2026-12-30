@@ -52,17 +52,16 @@ func _round(websocket: bool) -> bool:
 
 
 func _exercise(launch: Callable, host: Dictionary, admin: Dictionary, dir: String) -> bool:
-	var profile := "--profile=" + dir.path_join("original.key")
-	var replacement := "--profile=" + dir.path_join("replacement.key")
 	var named := ["--username=" + PLAYER_NAME]
-	if not await _refused(launch.call(named + [profile])):
+	var original_args := named + ["--profile=" + dir.path_join("original.key")]
+	if not await _refused(launch.call(original_args)):
 		printerr("FAIL invites: new username entered without an invite")
 		return false
 	var code := await _issue(admin, "")
 	if code.is_empty():
 		printerr("FAIL invites: the first verified player could not issue an invite")
 		return false
-	var original: Dictionary = launch.call(named + [profile, "--invite=" + code])
+	var original: Dictionary = launch.call(original_args + ["--invite=" + code])
 	if not await _admitted(host, original):
 		printerr("FAIL invites: valid invite was not redeemed")
 		return false
@@ -70,21 +69,36 @@ func _exercise(launch: Callable, host: Dictionary, admin: Dictionary, dir: Strin
 	if not saved_position.is_finite() or not await _leave(host, original):
 		printerr("FAIL invites: original player did not move and leave")
 		return false
-	if not await _refused(launch.call(named + [replacement, "--invite=" + code])):
+	var replacement_args := named + ["--profile=" + dir.path_join("replacement.key")]
+	return await _verify_reissue(
+		launch, host, admin, original_args, replacement_args, code, saved_position
+	)
+
+
+func _verify_reissue(
+	launch: Callable,
+	host: Dictionary,
+	admin: Dictionary,
+	original_args: Array,
+	replacement_args: Array,
+	code: String,
+	saved_position: Vector2
+) -> bool:
+	if not await _refused(launch.call(replacement_args + ["--invite=" + code])):
 		printerr("FAIL invites: an invite was redeemed twice")
 		return false
 	var next_code := await _issue(admin, code)
 	if next_code.is_empty():
 		printerr("FAIL invites: admin could not reissue the invite")
 		return false
-	var moved: Dictionary = launch.call(named + [replacement, "--invite=" + next_code])
+	var moved: Dictionary = launch.call(replacement_args + ["--invite=" + next_code])
 	if not await _admitted(host, moved) or _position(host, moved).distance_to(saved_position) > 1.0:
 		printerr("FAIL invites: the new device did not inherit the original position")
 		return false
-	if not await _leave(host, moved) or not await _refused(launch.call(named + [profile])):
+	if not await _leave(host, moved) or not await _refused(launch.call(original_args)):
 		printerr("FAIL invites: the previous device could still use the username")
 		return false
-	if not await _admitted(host, launch.call(named + [replacement])):
+	if not await _admitted(host, launch.call(replacement_args)):
 		printerr("FAIL invites: the replacement device still needed an invite")
 		return false
 	return true

@@ -32,16 +32,13 @@ func configure_host(api: SceneMultiplayer, authorize: Callable, forget_session: 
 
 func configure_client(
 	api: SceneMultiplayer,
-	host: String,
-	port: int,
-	key_path: String,
+	key: CryptoKey,
 	username: String,
 	appearance: Dictionary,
 	invite_code: String
 ) -> void:
 	_api = api
-	var endpoint := host if "://" in host else host.to_lower()
-	_client_key = DeviceKey.load_or_create(endpoint, port, key_path)
+	_client_key = key
 	_join_name = clean_name(username)
 	_join_appearance = appearance.duplicate()
 	invite_code = invite_code.strip_edges().to_upper()

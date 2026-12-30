@@ -12,7 +12,16 @@ const MAX_LIFETIME_SECONDS := 365 * 24 * 60 * 60
 var _crypto := Crypto.new()
 var _entries := {}
 var _remote_rows: Array[Dictionary] = []
+var _device_join: DeviceJoin
+var _invitable_username: Callable
+var _player_rows: Callable
 @onready var _sessions := get_parent()
+
+
+func _init(device_join: DeviceJoin, invitable_username: Callable, player_rows: Callable) -> void:
+	_device_join = device_join
+	_invitable_username = invitable_username
+	_player_rows = player_rows
 
 
 func request_invite_rows() -> void:
@@ -79,7 +88,7 @@ func _receive_rows(rows: Array[Dictionary]) -> void:
 
 @rpc("authority", "reliable", "call_remote")
 func _receive_code(username: String, encrypted: PackedByteArray) -> void:
-	var code: String = _sessions.decrypt_invite_code(encrypted)
+	var code := _device_join.decrypt_invite_code(encrypted)
 	if not code.is_empty():
 		invite_issued.emit(username, code)
 
@@ -90,7 +99,7 @@ func _receive_error(message: String) -> void:
 
 
 func _build_rows() -> Array[Dictionary]:
-	var players: Dictionary = _sessions.invite_player_rows()
+	var players: Dictionary = _player_rows.call()
 	for username in _entries:
 		if not players.has(username):
 			players[username] = {
@@ -109,7 +118,7 @@ func _issue_for(peer_id: int, raw_name: String, expires_in_seconds: int) -> void
 		_error_for(peer_id, "Only admins can issue invites.")
 		return
 	var display_name := DeviceJoin.clean_name(raw_name)
-	var username: String = _sessions.invitable_username(display_name)
+	var username: String = _invitable_username.call(display_name)
 	if username.is_empty():
 		_error_for(peer_id, "Enter a player username.")
 		return
@@ -121,7 +130,7 @@ func _issue_for(peer_id: int, raw_name: String, expires_in_seconds: int) -> void
 	if peer_id == 1:
 		invite_issued.emit(display_name, code)
 	else:
-		var encrypted: PackedByteArray = _sessions.encrypt_invite_code(peer_id, code)
+		var encrypted := _device_join.encrypt_invite_code(peer_id, code)
 		if encrypted.is_empty():
 			if previous.is_empty():
 				revoke(username)
@@ -137,7 +146,7 @@ func _revoke_for(peer_id: int, raw_name: String) -> void:
 	if not _sessions.is_admin(peer_id):
 		_error_for(peer_id, "Only admins can revoke invites.")
 		return
-	var username: String = _sessions.invitable_username(raw_name)
+	var username: String = _invitable_username.call(raw_name)
 	if not username.is_empty():
 		revoke(username)
 		publish_rows()
@@ -209,7 +218,9 @@ func load_entries(entries: Dictionary) -> void:
 			and expiry < (1 << 53)
 		):
 			var raw_name: Variant = entry.get("display_name")
-			var display_name := DeviceJoin.clean_name(raw_name) if raw_name is String else username
+			var display_name: String = (
+				DeviceJoin.clean_name(raw_name) if raw_name is String else username
+			)
 			_entries[username] = {
 				"display_name": display_name if display_name.to_lower() == username else username,
 				"verifier": verifier,

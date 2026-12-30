@@ -94,9 +94,11 @@ func _run() -> void:
 		)
 	if _join_result != "refused":
 		_id = main.multiplayer.get_unique_id()
-	var invites := main.get_node("PlayerSessions/PlayerInvites")
+	var invites: Node = main.get_node("PlayerSessions/PlayerInvites")
 	if has_option("--invite-fixture"):
-		invites.invite_issued.connect(func(_name: String, code: String) -> void: _issued_invite = code)
+		invites.invite_issued.connect(
+			func(_name: String, code: String) -> void: _issued_invite = code
+		)
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
 	var checkpoint := probe_out + ".checkpoint"

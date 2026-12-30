@@ -17,7 +17,7 @@ var island_homes: Array[Vector2i] = []
 var has_local_host := true
 var require_invite := false
 var _device_join := DeviceJoin.new()
-var _invites := PlayerInvites.new()
+var _invites := PlayerInvites.new(_device_join, _invitable_username, _invite_player_rows)
 var _identities: Dictionary[int, String] = {}
 var _username_bindings: Dictionary[String, String] = {}
 var _offline := {}
@@ -61,22 +61,15 @@ func configure_host() -> void:
 func configure_client(
 	host: String, port: int, username := "", appearance := {}, invite_code := ""
 ) -> void:
+	var endpoint := host if "://" in host else host.to_lower()
+	var key := DeviceKey.load_or_create(endpoint, port, key_path_override)
 	_device_join.configure_client(
-		multiplayer as SceneMultiplayer,
-		host, port, key_path_override, username, appearance, invite_code
+		multiplayer as SceneMultiplayer, key, username, appearance, invite_code
 	)
 
 
 func _exit_tree() -> void:
 	_device_join.detach()
-
-
-func encrypt_invite_code(peer_id: int, code: String) -> PackedByteArray:
-	return _device_join.encrypt_invite_code(peer_id, code)
-
-
-func decrypt_invite_code(encrypted: PackedByteArray) -> String:
-	return _device_join.decrypt_invite_code(encrypted)
 
 
 func _accept_join(peer_id: int, join: Dictionary) -> bool:
@@ -85,7 +78,10 @@ func _accept_join(peer_id: int, join: Dictionary) -> bool:
 	var identity: String = join["identity"]
 	var invite: Dictionary = join["invite"]
 	var active_profile := not identity.is_empty() and identity in _identities.values()
-	if not username.is_empty() and (identity.is_empty() or active_profile or _name_in_use(normalized)):
+	if (
+		not username.is_empty()
+		and (identity.is_empty() or active_profile or _name_in_use(normalized))
+	):
 		return false
 	if not _authorize_name(normalized, identity, invite):
 		return false
@@ -112,25 +108,29 @@ func _authorize_name(username: String, identity: String, invite: Dictionary) -> 
 		return not require_invite
 	if not invite.is_empty():
 		return _invites.matches(username, invite["proof"], invite["context"])
-	if _username_bindings.has(username):
-		return _username_bindings[username] == identity
-	if _offline.get(username) is Dictionary:
-		return false
-	return not require_invite or _can_bootstrap(username, identity)
+	if _username_bindings.has(username) or _offline.get(username) is Dictionary:
+		return _username_bindings.get(username) == identity
+	var legacy_admin := identity in _admin_profiles and identity not in _username_bindings.values()
+	return not require_invite or legacy_admin or _can_bootstrap(username, identity)
 
 
 func _can_bootstrap(username: String, identity: String) -> bool:
-	if has_local_host or username.is_empty() or identity.is_empty() or not _admin_profiles.is_empty():
+	if (
+		has_local_host
+		or username.is_empty()
+		or identity.is_empty()
+		or not _admin_profiles.is_empty()
+	):
 		return false
-	return _username_bindings.is_empty() or _username_bindings.get(username) == identity
-
-
-static func clean_name(value: String) -> String:
-	return DeviceJoin.clean_name(value)
+	var legacy_slot := _offline.is_empty() or _offline.get(identity) is Dictionary
+	return (
+		_username_bindings.get(username) == identity
+		or (_username_bindings.is_empty() and legacy_slot)
+	)
 
 
 func set_host_name(value: String) -> void:
-	var host_name := clean_name(value)
+	var host_name := DeviceJoin.clean_name(value)
 	if host_name.is_empty():
 		_names.erase(1)
 	else:
@@ -141,12 +141,12 @@ func name_for(peer_id: int) -> String:
 	return _names.get(peer_id, "")
 
 
-func invitable_username(raw_name: String) -> String:
-	var username := clean_name(raw_name).to_lower()
+func _invitable_username(raw_name: String) -> String:
+	var username := DeviceJoin.clean_name(raw_name).to_lower()
 	return "" if has_local_host and username == name_for(1).to_lower() else username
 
 
-func invite_player_rows() -> Dictionary:
+func _invite_player_rows() -> Dictionary:
 	var rows := {}
 	for username in _username_bindings:
 		rows[username] = {"username": username, "online": false, "bound": true}
@@ -188,14 +188,14 @@ func is_admin(peer_id: int) -> bool:
 	if peer_id == 1:
 		return true
 	if multiplayer.is_server():
-		return identity_for(peer_id) in _admin_profiles
+		return _identity_for(peer_id) in _admin_profiles
 	return peer_id in _admin_peers
 
 
 func set_admin(peer_id: int, enabled: bool) -> bool:
 	if not multiplayer.is_server():
 		return false
-	var profile := identity_for(peer_id)
+	var profile := _identity_for(peer_id)
 	if profile.is_empty():
 		return false
 	if enabled and profile not in _admin_profiles:
@@ -228,7 +228,7 @@ func _receive_roster(names: Dictionary, admins: PackedInt32Array, appearances: D
 	names_changed.emit()
 
 
-func identity_for(peer_id: int) -> String:
+func _identity_for(peer_id: int) -> String:
 	return _identities.get(peer_id, "")
 
 
@@ -258,7 +258,7 @@ func load_progress(save: WorldSave) -> void:
 
 func place_starting_castle(peer_id: int) -> Variant:
 	if peer_id > 1:
-		var identity := identity_for(peer_id)
+		var identity := _identity_for(peer_id)
 		var username := name_for(peer_id).to_lower()
 		var invite: Dictionary = _pending_invites.get(peer_id, {})
 		if not _authorize_name(username, identity, invite):
@@ -361,7 +361,7 @@ func progress_for(peer_id: int) -> Dictionary:
 	var slot := str(_progress_slots.get(peer_id, ""))
 	if slot.is_empty():
 		return {}
-	var record: Variant = _offline.get(slot, _offline.get(identity_for(peer_id)))
+	var record: Variant = _offline.get(slot, _offline.get(_identity_for(peer_id)))
 	return record if record is Dictionary else {}
 
 
@@ -490,7 +490,7 @@ func _forget_peer(peer_id: int) -> void:
 func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 	var balance := _inventory.peer_balance(peer_id)
 	var record := {
-		"identity": identity_for(peer_id),
+		"identity": _identity_for(peer_id),
 		"wood": balance.x,
 		"stone": balance.y,
 		"charted": PlayerSave.encode_chart(_peer_charts.get(peer_id)),
