@@ -37,11 +37,16 @@ func _upgrade_army(map: WorldMap, requests: SoldierRequests, post: Vector2i) -> 
 	await snapshot("armour-requires-barracks-level-two")
 	var anchor: Vector2i = requests.training_offer()["anchor"]
 	step("upgrade the barracks to level two")
+	await tap_key(KEY_3)
 	await tap_cell(anchor)
 	var upgrade: Button = current_scene.get_node("CanvasLayer1/ProductionLevel/Rows/Upgrade")
 	if not await _click_action(upgrade):
 		return false
-	if not await wait_until(func() -> bool: return not armour.disabled, 3.0):
+	await tap_key(KEY_1)
+	await tap_cell(anchor)
+	if not await wait_until(
+		func() -> bool: return armour.is_visible_in_tree() and not armour.disabled, 3.0
+	):
 		return false
 	step("train a recruit while the armour offer is available")
 	await click(TRAIN)
