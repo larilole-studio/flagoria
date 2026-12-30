@@ -13,6 +13,8 @@ const TESTS_DIR := "res://tests"
 
 
 func _initialize() -> void:
+	# Transport and gameplay fixtures admit guests. The invite scenario opts in.
+	OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "0")
 	call_deferred("_run")
 
 

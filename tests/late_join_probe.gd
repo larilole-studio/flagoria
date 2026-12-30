@@ -55,7 +55,7 @@ func _run() -> void:
 			params.starting_players = 2
 		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
 		if has_option("--invite-fixture"):
-			OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "1")
+			OS.unset_environment("FLAGORIA_SERVER_REQUIRE_INVITE")
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
 		var saved: WorldSave
