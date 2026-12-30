@@ -198,10 +198,12 @@ def cleanup_closed(number, cutoff, branch=None):
     timestamp, holder = claim_info(oid)
     if timestamp >= cutoff or (branch is not None and holder != branch):
         return
-    closed, prs = issue_state(number)
-    if closed or (branch is not None and not prs):
-        push_claim(ref, oid, "")
-        print(f"Cleaned up claim {oid} for issue #{number}.")
+    if branch is None:
+        closed, _ = issue_state(number)
+        if not closed:
+            return
+    push_claim(ref, oid, "")
+    print(f"Cleaned up claim {oid} for issue #{number}.")
 
 
 def cleanup_event(path):

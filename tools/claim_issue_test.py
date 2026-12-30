@@ -23,7 +23,9 @@ fields = [v for k, v in zip(args, args[1:]) if k == "-F"]
 assert {"owner={owner}", "name={repo}"} <= set(fields)
 if "number=10" in fields:
     refs = {"nodes": [{"number": 7, "repository": {"nameWithOwner": "example/project"}}]}
-    pr = {"closed": False, "closingIssuesReferences": refs}
+    pr = {"closed": bool(os.getenv("CLOSED_PR")), "closingIssuesReferences": refs,
+          "closedAt": "2100-01-01T00:00:00Z",
+          "headRefName": "main", "headRepository": {"nameWithOwner": "example/project"}}
     print(json.dumps([{"data": {"repository": {"pullRequest": pr}}}]))
     sys.exit(0)
 assert "number=7" in fields
@@ -133,6 +135,18 @@ class ClaimIssueTest(unittest.TestCase):
 
         payload["issue"]["closed_at"] = "2100-01-01T00:00:00Z"
         event.write_text(json.dumps(payload))
+        result = self.cli("--cleanup-event", event)
+        self.assertEqual(result.returncode, 0, result)
+        self.assertEqual(self.refs(), self.initial)
+
+    def test_closed_pr_releases_claim_for_its_branch(self):
+        result = self.cli()
+        self.assertEqual(result.returncode, 0, result)
+        self.env["CLOSED_PR"] = "1"
+        event = self.cwd / "event.json"
+        event.write_text(json.dumps({
+            "action": "closed", "number": 10, "repository": {"full_name": "example/project"},
+        }))
         result = self.cli("--cleanup-event", event)
         self.assertEqual(result.returncode, 0, result)
         self.assertEqual(self.refs(), self.initial)
