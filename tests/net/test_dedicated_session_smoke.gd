@@ -379,3 +379,103 @@ func _positions_agree(read: Callable, id: String, viewers: Array, position: Vect
 		if _position(read, index, id).distance_to(position) >= 1.0:
 			return false
 	return true
+
+
+func _test_websocket_map_join_budget() -> int:
+	print("-- test_websocket_map_join_budget")
+	var port := _free_tcp_port()
+	if port == 0:
+		return 1
+	var dir := make_probe_dir("ws_map_join_%d" % port)
+	var args := ["--port=%d" % port, "--websocket", "--populated-map"]
+	var probes: Array[Dictionary] = [
+		spawn_probe(PROBE, dir.path_join("host.json"), args + ["--dedicated"]),
+		spawn_probe(
+			PROBE,
+			dir.path_join("observer.json"),
+			args + ["--profile=" + dir.path_join("observer.key")]
+		),
+		spawn_probe(
+			PROBE, dir.path_join("actor.json"), args + ["--profile=" + dir.path_join("actor.key")]
+		),
+	]
+	var read := read_probe_at.bind(probes)
+	var ok := await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
+	if ok:
+		probes.append(
+			spawn_probe(
+				PROBE,
+				dir.path_join("joiner.json"),
+				args + ["--slow-reader", "--profile=" + dir.path_join("joiner.key")]
+			)
+		)
+		ok = await wait_until(
+			func() -> bool:
+				var joiner: Dictionary = read.call(3)
+				return joiner.get("map_packets", 0) > 0 and not joiner.get("map_playable", false),
+			STARTUP_MS
+		)
+	if ok:
+		var actor: String = read.call(2)["id"]
+		var start := _position(read, 1, actor)
+		var walk: String = probes[2]["out"] + ".walk"
+		var movement_arrived := func() -> bool:
+			var position := _position(read, 1, actor)
+			return (
+				start.is_finite()
+				and position.is_finite()
+				and position.distance_to(start) >= MOVE_DISTANCE
+				and not read.call(3).get("map_playable", false)
+			)
+		ok = false
+		for action in ["ui_down", "ui_right", "ui_left", "ui_up"]:
+			if publish_probe_command(walk, action) and await wait_until(movement_arrived, 1500):
+				ok = true
+				break
+		DirAccess.remove_absolute(walk)
+		if not ok:
+			printerr("FAIL WebSocket map join: observer did not see movement during the pause")
+	if probes.size() == 4:
+		publish_probe_command(probes[3]["out"] + ".resume", "")
+		var complete := await wait_until(
+			func() -> bool:
+				var host: Dictionary = read.call(0)
+				var joiner: Dictionary = read.call(3)
+				return (
+					joiner.get("map_playable", false)
+					and joiner.get("map_digest") == host.get("map_digest")
+				),
+			SYNC_MS
+		)
+		var host: Dictionary = read.call(0)
+		var joiner: Dictionary = read.call(3)
+		var maximum: int = joiner.get("map_packet_max", 0)
+		var counts: Array = host.get("map_counts", [0, 0, 0, 0]).map(
+			func(count: float) -> int: return int(count)
+		)
+		print(
+			(
+				"WebSocket map join: bytes=%s counts=%s max_message=%d peak_outbound=%s"
+				% [host.get("map_bytes"), host.get("map_counts"), maximum, host.get("max_buffered")]
+			)
+		)
+		ok = (
+			ok
+			and complete
+			and host.get("map_bytes", 0) > 65536
+			and counts.slice(0, 3) == [2200, 80, 40]
+			and counts[3] > 0
+			and maximum > 0
+			and maximum <= 32768
+			and host.get("max_buffered", 65535) < 65535
+			and host.get("errors", []).is_empty()
+			and joiner.get("errors", []).is_empty()
+		)
+	if not ok:
+		for index in probes.size():
+			var state: Dictionary = read.call(index)
+			print("Map join peer %d: %s" % [index, state])
+	await stop_probes(probes, 5000)
+	_remove_dir(dir)
+	print("%s WebSocket map join budget" % ("PASS" if ok else "FAIL"))
+	return int(not ok)

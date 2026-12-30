@@ -4,13 +4,14 @@ const DedicatedServer = preload("res://Scripts/net/dedicated_server.gd")
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
 const JoinDial = preload("res://Scripts/net/join_dial.gd")
 const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
+const MapJoinSync = preload("res://Scripts/net/map_join_sync.gd")
 const WorldOpening = preload("res://Scripts/world/world_opening.gd")
 const PORT = 9786
-## Most cuts in one join message (#354); see _sync_map_params_to_peer.
-const JOIN_CUTS_PER_MESSAGE := 500
+const JOIN_CUTS_PER_MESSAGE := MapJoinSync.UDP_CUT_ROWS
 var session_peer = ENetMultiplayerPeer.new()
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
 var _dedicated_server := DedicatedServer.new()
+var _map_join := MapJoinSync.new()
 @onready var address_entry: LineEdit = %AddressEntry
 var world_params: MapGenParams
 ## The world save this match writes.
@@ -39,6 +40,9 @@ func _enter_tree() -> void:
 
 
 func _ready():
+	var api := multiplayer as SceneMultiplayer
+	if api != null:
+		api.peer_packet.connect(_map_join.receive.bind(self))
 	var menu = $CanvasLayer2/MainMenu
 	menu.new_player_joined.connect(add_player_joined)
 	menu.join_cancelled.connect(_cancel_join)
@@ -93,6 +97,7 @@ func start_dedicated_server(
 func _process(delta: float) -> void:
 	_join_dial.service(self)
 	_dedicated_server.service(self, delta)
+	_map_join.service(self)
 
 
 func start_singleplayer(params: MapGenParams, profile, fresh_world := false) -> void:
@@ -258,41 +263,7 @@ func _on_world_child_entered(node: Node) -> void:
 
 
 func _sync_map_params_to_peer(peer_id: int) -> void:
-	if world_params == null:
-		return
-	var player = get_node_or_null("World/" + str(peer_id))
-	if player == null and not $PlayerSessions.island_homes.is_empty():
-		return
-	var spot: Vector2 = player.position if player else Vector2.INF
-	var world = get_node("World/worldMap")
-	var parts := WorldSave.split_changes(world.object_changes(), JOIN_CUTS_PER_MESSAGE)
-	rpc_id(
-		peer_id,
-		"receive_map_params",
-		world_params.to_dict(),
-		spot,
-		parts[0],
-		world.structures_for_sync(true),
-		world.bridges_for_sync(),
-		_player_spots(),
-		world.resolve_player_spawn()
-	)
-	$PlayerSessions.sync_to_peer(peer_id)
-	$PlayerSessions.publish_roster()
-	var requests := get_node_or_null("World/StructureRequests")
-	if requests != null:
-		requests.sync_to_peer(peer_id)
-	var capture := get_node_or_null("World/TowerCapture")
-	if capture != null:
-		capture.sync_ruins_to_peer(peer_id)
-	var cities := get_node_or_null("World/Cities")
-	if cities != null:
-		cities.sync_to_peer(peer_id)
-	if capture != null:
-		capture.sync_to_peer(peer_id)
-	for i in range(1, parts.size()):
-		rpc_id(peer_id, "receive_join_cuts", parts[i])
-	$World/TowerGuns.sync_to_peer(peer_id)
+	_map_join.sync_to_peer(peer_id, self, _player_spots)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -307,6 +278,8 @@ func receive_map_params(
 ) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return  # only the host sends the map; the rpc mode already refuses others
+	if session_peer is WebSocketMultiplayerPeer:
+		_map_join.reset_client(true)
 	var params = MapGenParams.new()
 	params.from_dict(data)
 	world_params = params
@@ -453,6 +426,7 @@ func _fail_join_address(message: String) -> void:
 
 
 func _close_join_peer() -> void:
+	_map_join.reset_client()
 	session_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	var world = get_node_or_null("World/worldMap")
@@ -488,6 +462,7 @@ func quit_game() -> void:
 
 
 func remove_player(peer_id):
+	_map_join.forget(peer_id)
 	var player := get_node_or_null("/root/Flagoria/World/" + str(peer_id)) as Node2D
 	$PlayerSessions.remember_disconnect(peer_id, player)
 	if player:
