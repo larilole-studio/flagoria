@@ -74,13 +74,20 @@ func _open_rejoin() -> bool:
 
 
 func _leave() -> bool:
-	var report := current_scene.get_node_or_null("CanvasLayer1/AwaySummary")
-	if report != null:
-		await click(str(current_scene.get_path_to(report.find_child("Dismiss", true, false))))
+	var report_path := "CanvasLayer1/AwaySummary"
+	if not await wait_until(func() -> bool: return current_scene.has_node(report_path), 8.0):
+		return _error("the returning player did not receive the away summary")
+	var report := current_scene.get_node(report_path)
+	await click(str(current_scene.get_path_to(report.find_child("Dismiss", true, false))))
+	if not await wait_until(func() -> bool: return not current_scene.has_node(report_path), 4.0):
+		return _error("the away summary did not close")
 	await snapshot("rejoined")
 
 	step("leave through the in-game menu")
 	await click(MENU_BUTTON)
+	var pause := current_scene.get_node(MENU_PANEL) as Control
+	if not await wait_until(pause.is_visible_in_tree, 4.0):
+		return _error("pause menu did not open")
 	await click(MENU_PANEL + "/Panel/Margin/VBox/MainMenu")
 	if not await wait_until(menu_root_visible, 8.0):
 		return _error("voluntary leave did not return to the main menu")
@@ -106,6 +113,7 @@ func _protected_rejoin() -> bool:
 	):
 		return _error("Rejoin did not open blank masked password entry")
 	await snapshot("rejoin-password")
+	step("cancel the password prompt")
 	await click(MULTIPLAYER_VIEW + "/Actions/BackButton")
 	return (
 		await wait_until(menu_root_visible, 4.0) or _error("Cancel did not return to the main menu")
