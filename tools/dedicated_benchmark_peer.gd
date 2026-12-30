@@ -56,7 +56,10 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 			player = game.get_node_or_null("World/%d" % game.multiplayer.get_unique_id())
 	var stats := {
 		"join_ms": (Time.get_ticks_usec() - dial) / 1000.0,
-		"moved_px": 0.0, "walls_built": 0, "swings": 0, "walls_hit": 0,
+		"moved_px": 0.0,
+		"walls_built": 0,
+		"swings": 0,
+		"walls_hit": 0,
 	}
 	_publish(dir.path_join("ready%d" % index), stats)
 	var schedule := dir.path_join("start")

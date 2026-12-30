@@ -22,11 +22,19 @@ func _record_tick(start_us: int, game: Node) -> void:
 			"structures": map.placed_structures().size(),
 			"walls": map.free_wall_cells().size(),
 		}
-		print("BENCH_SAMPLE ", JSON.stringify({
-			"second": _second,
-			"physics_ms": _ticks,
-			"entities": entities,
-		}))
+		print(
+			"BENCH_SAMPLE ",
+			(
+				JSON
+				. stringify(
+					{
+						"second": _second,
+						"physics_ms": _ticks,
+						"entities": entities,
+					}
+				)
+			)
+		)
 		_ticks.clear()
 	_second = second
 	_ticks.append(elapsed_ms)

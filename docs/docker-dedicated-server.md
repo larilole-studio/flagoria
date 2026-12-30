@@ -111,3 +111,23 @@ The raw `memory.peak` includes file cache and starts at container boot. The
 runner reads the cgroup of Docker's server PID, so run it on the Docker host
 with access to that process and its cgroup. The CI artifact covers one player
 for six seconds on each transport. Use the longer matrix for sizing.
+
+Two 12-second runs of each player/transport combination on the same 8-vCPU
+Linux host established the following comparison bands. Values are absolute
+differences between matching runs unless shown as a percentage.
+
+| Metric | Observed maximum difference | Comparison band |
+|---|---:|---:|
+| Tick p50 / p95 | 0.11 / 0.21 ms | 0.15 / 0.25 ms |
+| Slowest tick | 2.13 ms | 2.5 ms |
+| Peak process RSS, container working set or cgroup memory | 1.7 MiB | 2 MiB |
+| Mean CPU (one core = 100%) | 2 percentage points | 3 percentage points |
+| Peak CPU over sampling intervals | 12 percentage points | 15 percentage points |
+| Median join time | 286 ms | 300 ms |
+| Mean relayed bytes per peer, either direction | 6% | 7% |
+| Maximum entity count | 2 | 3 |
+
+The bands describe this host and workload. Use them as a reference when
+comparing matched runs, and build a fresh baseline when hardware, image,
+transport or workload changes. The single slowest tick and join latency were
+more variable than the steady-state metrics.
