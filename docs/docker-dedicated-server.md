@@ -69,3 +69,43 @@ external host interface. For a different port, set both
 before running the same command. Follow the
 [HTTP tunnel setup](dedicated-server.md#play-through-an-http-tunnel) to
 publish the WebSocket URL.
+
+## Benchmark a disposable server
+
+Build an image from the same commit as the headless clients. On a Linux Docker
+host with cgroup v2, import the checkout once with the project's Godot version,
+then run the full matrix twice during a quiet period. The runner starts a fresh
+container and save for every case. The published ports and traffic counters are
+on loopback.
+
+```bash
+docker build -t flagoria-dedicated-bench .
+for run in a b; do
+  for transport in udp websocket; do
+    for players in 1 4 8; do
+      python3 tools/dedicated_benchmark.py run --image flagoria-dedicated-bench \
+        --transport "$transport" --players "$players" --seconds 30 \
+        --output "artifacts/out/benchmark/$run/$transport-$players.json"
+    done
+  done
+done
+python3 tools/dedicated_benchmark.py compare \
+  artifacts/out/benchmark/a/udp-8.json artifacts/out/benchmark/b/udp-8.json
+```
+
+Omit `--image` for a native Linux run. The report includes join time from dial
+to local player spawn, the Godot physics-process time for p50, p95 and max,
+server process RSS and its high-water mark, CPU consumption as a percentage of
+one core, application bytes forwarded per direction per peer, and the entity
+mix once per second. It counts players, mobs, traders, soldiers, placed
+structures and free wall cells. Each peer runs a timed sequence of movement,
+wall placement and sword swings on a seeded save. The workload checks for
+movement, a replicated build and a replicated hit. The synthetic profiles start
+with wood so resource gathering stays outside the timed sequence.
+
+Docker rows use the container's cgroup CPU counters and memory working set
+(`memory.current - inactive_file`, the Docker CLI convention on cgroup v2).
+The raw `memory.peak` includes file cache and starts at container boot. The
+runner reads the cgroup of Docker's server PID, so run it on the Docker host
+with access to that process and its cgroup. The CI artifact covers one player
+for six seconds on each transport. Use the longer matrix for sizing.
