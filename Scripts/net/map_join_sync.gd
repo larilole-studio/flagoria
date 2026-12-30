@@ -1,9 +1,8 @@
 extends RefCounted
 
-const BuildVersion = preload("res://Scripts/shell/build_version.gd")
-
 enum Packet { BEGIN = 1, PART, FINISH, ACK }
 
+const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 const FRAME_AND_COMMAND_BYTES := 5
 const MAP_PACKET_TYPE_BYTES := 1
 const OVERHEAD_BYTES := FRAME_AND_COMMAND_BYTES + MAP_PACKET_TYPE_BYTES
