@@ -172,7 +172,7 @@ func _process(_delta: float) -> void:
 		_upgrade.text = "Upgrade · Logistics"
 	_castle_perks.visible = castle_owned and (choose_perk or upgrade >= 5)
 	if choose_perk:
-		_castle_perks.text = "Logistics: +1 slot per producer\nGarrison: +2 nearby barracks slots"
+		_castle_perks.text = "Logistics +1 slot per producer\nGarrison +2 slots per nearby barracks"
 	elif _castle_perks.visible:
 		var perks := CastleProgression.tier_perks(entry)
 		_castle_perks.text = "Logistics %d · Garrison %d" % [perks.x, perks.y]

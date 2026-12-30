@@ -103,6 +103,8 @@ func _buy_at(
 		return false
 	if choosing:
 		await snapshot("castle-level-%d-choice" % level)
+		if not await _check_castle_bounds(popup, actions + 1):
+			return false
 	await click(GARRISON if level == 11 else ACTION)
 	if map.structure_placement_at(cell).get("upgrade_level") != level - 1:
 		printerr("armour upgrade: ", title, " did not reach level ", level)
@@ -111,3 +113,20 @@ func _buy_at(
 		printerr("armour upgrade: level two did not unlock the Barracks forge")
 		return false
 	return Bounds.check(self, popup, actions)
+
+
+func _check_castle_bounds(popup: WorldTooltip, actions: int) -> bool:
+	var original := root.size
+	var ok := true
+	for viewport in [
+		Vector2i(1920, 1080),
+		Vector2i(2400, 1080),
+		Vector2i(960, 540),
+		Vector2i(1080, 1920),
+		original
+	]:
+		root.size = viewport
+		await process_frame
+		await process_frame
+		ok = Bounds.check(self, popup, actions) and ok
+	return ok
