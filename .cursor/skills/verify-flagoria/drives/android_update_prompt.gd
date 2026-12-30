@@ -6,7 +6,7 @@ const PANEL := DIM + "/Panel"
 const TITLE := PANEL + "/Margin/VBox/Title"
 const BUTTONS := PANEL + "/Margin/VBox/Buttons/"
 const PREVIEW_URL := (
-	"https://github.com/larilole-studio/flagoria/releases/download/" + "v99.0.0-test.10/preview.apk"
+	"https://github.com/larilole-studio/flagoria/releases/download/" + "v99.0.0/preview.apk"
 )
 
 var opened_urls: Array[String] = []
@@ -58,7 +58,7 @@ func load_preview(window_size: Vector2i) -> bool:
 			)
 		)
 		return false
-	if title.text != "New version available (v99.0.0-test.10). Update?":
+	if title.text != "New version available (v99.0.0). Update?":
 		printerr("drive: unexpected prompt text")
 		return false
 	for action in ["Later", "Update"]:

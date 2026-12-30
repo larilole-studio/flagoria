@@ -1,7 +1,7 @@
 extends CanvasLayer
 
-const TestRelease := preload("res://Scripts/shell/android_test_release.gd")
-const RELEASES_URL := "https://api.github.com/repos/larilole-studio/flagoria/releases?per_page=100"
+const Release := preload("res://Scripts/shell/android_test_release.gd")
+const RELEASES_URL := "https://api.github.com/repos/larilole-studio/flagoria/releases"
 const BUILD_VERSION := "application/config/version"
 
 ## The offline desktop drive supplies a URL handler before loading the main scene.
@@ -24,7 +24,7 @@ func _ready() -> void:
 		return
 	if OS.has_feature("editor") and not OS.has_feature("android") and preview_open_url.is_valid():
 		_open_url = preview_open_url
-		_show_update("v99.0.0-test.10", TestRelease.APK_URL_PREFIX + "v99.0.0-test.10/preview.apk")
+		_show_update("v99.0.0", Release.APK_URL_PREFIX + "v99.0.0/preview.apk")
 		return
 	if (
 		_checked
@@ -34,7 +34,8 @@ func _ready() -> void:
 	):
 		return
 	var current_tag: String = ProjectSettings.get_setting(BUILD_VERSION, "dev")
-	if not TestRelease.is_test_tag(current_tag):
+	var channel := Release.channel(current_tag)
+	if channel.is_empty():
 		return
 	_checked = true
 	var request := HTTPRequest.new()
@@ -45,7 +46,8 @@ func _ready() -> void:
 	request.request_completed.connect(
 		_receive_releases.bind(request, current_tag), CONNECT_ONE_SHOT
 	)
-	if request.request(RELEASES_URL, ["Accept: application/vnd.github+json"]) != OK:
+	var feed := RELEASES_URL + ("/latest" if channel == "stable" else "?per_page=100")
+	if request.request(feed, ["Accept: application/vnd.github+json"]) != OK:
 		request.queue_free()
 
 
@@ -60,7 +62,7 @@ func _receive_releases(
 	request.queue_free()
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		return
-	var update := TestRelease.pick_update(body.get_string_from_utf8(), current_tag)
+	var update := Release.pick_update(body.get_string_from_utf8(), current_tag)
 	if not update.is_empty():
 		_show_update(update.tag, update.url)
 

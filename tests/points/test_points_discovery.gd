@@ -1,4 +1,4 @@
-extends "res://tests/helpers/test_helpers.gd"
+extends "res://tests/helpers/dedicated_join_helpers.gd"
 ## Discovery points (Scripts/mechanics/conquest/discovery_points.gd).
 
 
@@ -126,19 +126,8 @@ func _test_points_discovery_two_players() -> int:
 	if port == 0:
 		printerr("FAIL points_discovery_two_players found no free UDP port")
 		return 1
-	var pid := OS.create_process(
-		OS.get_executable_path(),
-		[
-			"--headless",
-			"--path",
-			ProjectSettings.globalize_path("res://"),
-			"--",
-			"--server",
-			"--port=%d" % port
-		]
-	)
-	if pid <= 0:
-		printerr("FAIL points_discovery_two_players could not start the server process")
+	var host := await ready_dedicated_test_host(port, "points_discovery_two_players")
+	if host.is_empty():
 		return 1
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
@@ -156,7 +145,7 @@ func _test_points_discovery_two_players() -> int:
 	var me := 0
 	var covered := 0
 	var budget := WaitBudget.new(30000)
-	while budget.has_time() and OS.is_process_running(pid):
+	while budget.has_time() and OS.is_process_running(host.pid):
 		me = scene.multiplayer.get_unique_id()
 		covered = land.covered_of(me) if me > 1 else 0
 		if me > 1 and covered > 0 and discovery.get(me, 0) >= Points.DISCOVERY_POINTS:
@@ -185,7 +174,7 @@ func _test_points_discovery_two_players() -> int:
 				)
 			)
 			fail += 1
-	OS.kill(pid)
+	stop_dedicated_test_host(host)
 	scene.session_peer.close()
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
