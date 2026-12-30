@@ -3,6 +3,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const WalkCells := preload("res://.cursor/skills/verify-flagoria/bin/walk_cells.gd")
+const Bounds := preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
 const POPUP := "CanvasLayer1/ProductionLevel"
 const WARP_MENU := POPUP + "/Rows/CastleTravel"
 
@@ -116,7 +117,25 @@ func _check_destination_refusals() -> bool:
 	if not await _status_contains("during a siege"):
 		return false
 	await snapshot("warp-siege-refusal")
-	return true
+	return await _check_travel_bounds()
+
+
+func _check_travel_bounds() -> bool:
+	var popup := current_scene.get_node(POPUP) as WorldTooltip
+	var original := root.size
+	var ok := true
+	for viewport in [
+		Vector2i(1920, 1080),
+		Vector2i(2400, 1080),
+		Vector2i(960, 540),
+		Vector2i(1080, 1920),
+		original
+	]:
+		root.size = viewport
+		await process_frame
+		await process_frame
+		ok = Bounds.check(self, popup, 5) and ok
+	return ok
 
 
 func _approach(anchor: Vector2i) -> bool:
