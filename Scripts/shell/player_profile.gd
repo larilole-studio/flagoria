@@ -36,10 +36,11 @@ func set_appearance(value: Dictionary) -> void:
 
 
 func migrate_world_profile(saved_name: String, saved_appearance: Dictionary) -> void:
-	if not _initialized:
-		username = saved_name
-		appearance = saved_appearance
-		_save()
+	if _initialized or (saved_name.is_empty() and saved_appearance == PlayerAppearance.fallback(1)):
+		return
+	username = saved_name
+	appearance = saved_appearance
+	_save()
 
 
 func _save() -> void:
