@@ -78,7 +78,10 @@ func _leave() -> bool:
 	if not await wait_until(func() -> bool: return current_scene.has_node(report_path), 8.0):
 		return _error("the returning player did not receive the away summary")
 	var report := current_scene.get_node(report_path)
-	await click(str(current_scene.get_path_to(report.find_child("Dismiss", true, false))))
+	var dismiss := report.find_child("Dismiss", true, false) as Button
+	await process_frame
+	await process_frame
+	await click(str(current_scene.get_path_to(dismiss)))
 	if not await wait_until(func() -> bool: return not current_scene.has_node(report_path), 4.0):
 		return _error("the away summary did not close")
 	await snapshot("rejoined")
