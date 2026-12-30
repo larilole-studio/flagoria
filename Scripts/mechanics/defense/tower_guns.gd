@@ -22,6 +22,7 @@ class Arrow:
 	var impact_age := -1.0
 	var target_path: NodePath
 	var target: Node2D
+	var wall := Vector2i.MAX
 	var owner := 0
 	var damage := 0
 
@@ -53,6 +54,7 @@ var _host_range := 0.0
 @onready var _mobs: MobSpawner = get_node_or_null("../Mobs")
 @onready var _soldiers: SoldierRequests = get_node_or_null("../Soldiers")
 @onready var _buildings: BuildingHealth = get_node_or_null("../BuildingHealth")
+@onready var _structures: StructureRequests = get_node_or_null("../StructureRequests")
 
 
 func _ready() -> void:
@@ -122,20 +124,31 @@ func tick(delta: float) -> void:
 			continue
 		var centre := _centre(cells[0])
 		var placement := placer.placement_details(id)
-		var stats := DefenseStats.for_kind(placement["name"], placement.get("upgrade_level", 0))
-		var target := _nearest_clear(centre, owner, reach + float(stats["reach"]), targets, space)
-		if target == null:
+		var kind: String = placement["name"]
+		var level := int(placement.get("upgrade_level", 0))
+		var stats := DefenseStats.for_kind(kind, level)
+		var wall_damage := DefenseStats.wall_damage(kind, level)
+		var shot: Variant = _nearest_shot(
+			centre, owner, reach + float(stats["reach"]), targets, space, wall_damage > 0
+		)
+		if shot == null:
 			continue
-		var to := target.global_position
 		_cooldown[id] = wait + float(stats["cooldown"])
-		var arrow := Arrow.new(_next_arrow_id, centre, to, get_path_to(target))
+		var arrow: Arrow
+		if shot is Vector2i:
+			arrow = Arrow.new(_next_arrow_id, centre, _centre(shot))
+			arrow.wall = shot
+			arrow.damage = wall_damage
+		else:
+			var target: Node2D = shot
+			arrow = Arrow.new(_next_arrow_id, centre, target.global_position, get_path_to(target))
+			arrow.target = target
+			arrow.damage = damage + int(stats["damage"])
 		_next_arrow_id += 1
-		arrow.target = target
 		arrow.owner = owner
-		arrow.damage = damage + int(stats["damage"])
 		arrows.append(arrow)
 		if Interaction.multiplayer_on(multiplayer):
-			show_arrow.rpc(arrow.id, centre, to, arrow.target_path)
+			show_arrow.rpc(arrow.id, centre, arrow.to, arrow.target_path)
 		queue_redraw()
 	for id in _cooldown.keys():
 		if not towers.has(id):
@@ -162,15 +175,18 @@ func _living_targets() -> Array[Node2D]:
 	return out
 
 
-func _nearest_clear(
+func _nearest_shot(
 	centre: Vector2,
 	owner: int,
 	reach: float,
 	targets: Array[Node2D],
-	space: PhysicsDirectSpaceState2D
-) -> Node2D:
+	space: PhysicsDirectSpaceState2D,
+	can_breach: bool
+) -> Variant:
 	var best: Node2D = null
 	var best_d := reach
+	var best_wall := Vector2i.MAX
+	var best_wall_d := reach
 	if space == null:
 		return best
 	for node in targets:
@@ -184,10 +200,27 @@ func _nearest_clear(
 			continue
 		var exclude := [node.get_rid()] if node is CollisionObject2D else []
 		var start := centre + offset.normalized() * LOS_LEAD
-		if AttackAim.clear_shot(space, start, node.global_position, exclude):
+		var hit := AttackAim.first_terrain_hit(space, start, node.global_position, exclude)
+		if hit.is_empty():
 			best = node
 			best_d = distance
+		elif (
+			can_breach and hit["collider"] == _map and _map.get_layer_for_body_rid(hit["rid"]) == 1
+		):
+			var contact: Vector2 = hit["position"]
+			var cell := _map.get_coords_for_body_rid(hit["rid"])
+			var wall_distance := centre.distance_to(contact)
+			if wall_distance < best_wall_d and _enemy_wall(cell, owner):
+				best_wall_d = wall_distance
+				best_wall = cell
+	if best == null and best_wall != Vector2i.MAX:
+		return best_wall
 	return best
+
+
+func _enemy_wall(cell: Vector2i, owner: int) -> bool:
+	var wall_owner := int(_map.wall_state(cell).get("owner", 0))
+	return wall_owner > 0 and wall_owner != owner
 
 
 func _can_hit(target: Node2D) -> bool:
@@ -241,6 +274,12 @@ func _advance_arrows(delta: float, serving: bool) -> void:
 				show_impact.rpc(arrow.id, arrow.position)
 			if target_alive:
 				_damage(target, arrow.owner, arrow.damage)
+			elif (
+				arrow.wall != Vector2i.MAX
+				and _structures != null
+				and _enemy_wall(arrow.wall, arrow.owner)
+			):
+				_structures.host_damage_wall(arrow.wall, arrow.damage)
 		elif arrow.elapsed >= TIMING.max_flight_seconds:
 			arrows.remove_at(i)
 	queue_redraw()

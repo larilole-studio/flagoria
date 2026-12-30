@@ -8,6 +8,10 @@ static func rebind_world(world: Node, from: int, to: int) -> bool:
 	var changed := WallBuilder.rebind_world_owner(world.get_node("worldMap"), from, to)
 	world.get_node("ProductionUpgrades").rebind_stockpile(from, to)
 	world.get_node("Soldiers").rebind_owner(from, to)
+	if from >= FIRST_DORMANT_OWNER and to < FIRST_DORMANT_OWNER:
+		var sieges := world.get_node_or_null("SiegeWindows")
+		if sieges != null:
+			sieges.resume_owner(from)
 	return changed
 
 

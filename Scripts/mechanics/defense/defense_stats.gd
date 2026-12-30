@@ -17,6 +17,8 @@ const TYPES := {
 const BALLISTA_REACH := 48.0
 const BALLISTA_HEALTH := 64
 const BALLISTA_COOLDOWN := 0.9
+const SIEGE_UPGRADE := 5
+const HEAVY_SIEGE_UPGRADE := 10
 
 @warning_ignore("integer_division")
 static func tier(upgrade: int) -> int:
@@ -31,6 +33,12 @@ static func health_bonus(kind: String, upgrade: int) -> int:
 	return BALLISTA_HEALTH + (mini(upgrade, MAX_LEVEL - 1) - BALLISTA_LEVEL) * 24
 
 
+static func wall_damage(kind: String, upgrade: int) -> int:
+	if kind != WOOD or upgrade < SIEGE_UPGRADE:
+		return 0
+	return 10 if upgrade >= HEAVY_SIEGE_UPGRADE else 6
+
+
 static func for_kind(kind: String, level := 0) -> Dictionary:
 	var base: Dictionary = TYPES.get(kind, TYPES[WOOD])
 	if level <= 0 or not TYPES.has(kind):
@@ -39,7 +47,7 @@ static func for_kind(kind: String, level := 0) -> Dictionary:
 	var heavy_steps := maxi(0, upgrade - BALLISTA_LEVEL)
 	return {
 		"reach": 16.0 if upgrade == 1 else BALLISTA_REACH + heavy_steps * 8.0,
-		"damage": upgrade,
+		"damage": BALLISTA_LEVEL if upgrade >= SIEGE_UPGRADE else upgrade,
 		"cooldown": 0.0 if upgrade == 1 else BALLISTA_COOLDOWN - heavy_steps * 0.09,
 		"health": int(base["health"]) + health_bonus(kind, upgrade),
 		"cost": base["cost"],

@@ -37,6 +37,7 @@ var owner_appearances: Dictionary[int, Dictionary] = {}
 ## older saves use the client public key fingerprint as the key.
 var client_progress: Dictionary = {}
 var production_stockpiles: Dictionary[int, Vector2i] = {}
+var siege_windows: Dictionary = {}
 var island_homes: Array[Vector2i] = []
 var admin_profiles: Array[String] = []
 ## Game version string of the build that last wrote the file. Empty when the
@@ -83,6 +84,8 @@ func world_to_dict() -> Dictionary:
 			var pending := production_stockpiles[owner]
 			stockpiles[str(owner)] = [pending.x, pending.y]
 		out["production_stockpiles"] = stockpiles
+	if not siege_windows.is_empty():
+		out["siege_windows"] = siege_windows
 	if not island_homes.is_empty():
 		out["island_homes"] = island_homes.map(cell_key)
 	if not admin_profiles.is_empty():
@@ -127,6 +130,8 @@ func world_from_dict(data: Dictionary) -> String:
 				owner_appearances[owner] = choice
 	var progress: Variant = data.get("client_progress", {})
 	client_progress = progress.duplicate(true) if progress is Dictionary else {}
+	var sieges: Variant = data.get("siege_windows")
+	siege_windows = sieges.duplicate(true) if sieges is Dictionary else {}
 	production_stockpiles.clear()
 	var stockpiles: Variant = data.get("production_stockpiles")
 	if stockpiles is Dictionary:
