@@ -7,6 +7,7 @@ extends Node
 ## Clients still cannot write: can_place reports multiplayer on for a raw
 ## structure place.
 signal wall_inspected(cell: Vector2i)
+signal wall_placement_result(request_id: int, refusal: String)
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 @export var map: _WorldMap
@@ -422,7 +423,10 @@ func request_place(kind: String, cells: Array, quarter_turns: int = 0, request_i
 
 @rpc("authority", "reliable", "call_remote")
 func _receive_wall_result(request_id: int, refusal: String) -> void:
-	if multiplayer.get_remote_sender_id() == 1 and interaction != null:
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+	wall_placement_result.emit(request_id, refusal)
+	if interaction != null:
 		interaction.build.wall.receive_wall_result(request_id, refusal)
 
 
