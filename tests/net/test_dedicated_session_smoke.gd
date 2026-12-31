@@ -363,8 +363,8 @@ func _run_session(websocket: bool) -> int:
 		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated", "--seat-hold=7"])
-	var observer := dir.path_join("observer.key")
-	launch.call(["--profile=" + observer, "--name=Scout", "--appearance=teal,cross"])
+	var scout_key := dir.path_join("observer.key")
+	launch.call(["--profile=" + scout_key, "--name=Scout", "--appearance=teal,cross"])
 	var ok := await wait_until(
 		func() -> bool:
 			var observer: String = read.call(1).get("id", "")

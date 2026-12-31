@@ -135,13 +135,9 @@ func _admit_peer(
 
 
 func set_host_name(value: String) -> void:
-	var host_name := SessionAuth.clean_name(value)
-	if host_name == name_for(1):
-		return
-	if host_name.is_empty():
+	_names[1] = SessionAuth.clean_name(value)
+	if _names[1].is_empty():
 		_names.erase(1)
-	else:
-		_names[1] = host_name
 	publish_roster(true)
 
 
