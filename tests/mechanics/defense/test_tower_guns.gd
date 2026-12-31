@@ -245,8 +245,10 @@ func _test_ballista_firing_stats() -> int:
 	t["scene"].queue_free()
 	if not correct:
 		printerr(
-			"FAIL ballista_firing_stats: reach, damage, cooldown or health (Lv 3 range %s, want %s)"
-			% [firing_range, expected_range]
+			(
+				"FAIL ballista_firing_stats: reach, damage, cooldown or health (Lv 3 range %s, want %s)"
+				% [firing_range, expected_range]
+			)
 		)
 	return 0 if correct else 1
 
