@@ -1,6 +1,8 @@
 extends "res://tests/helpers/test_helpers.gd"
 ## Seeded peers converge on the night clock and ambient mob state.
 
+const DayNightClock := preload("res://Scripts/mechanics/day_night/day_night.gd")
+const DedicatedServer := preload("res://Scripts/net/dedicated_server.gd")
 const NIGHT_PROBE := "res://tests/day_night_probe.gd"
 const ROWS := {
 	"test_day_night_sync": {"probe": NIGHT_PROBE, "mode": "clock", "joiners": 2},
@@ -175,7 +177,7 @@ func _test_dedicated_clock_bandwidth() -> int:
 	var port := listener.get_local_port() if error == OK else 0
 	listener.stop()
 	if error == OK:
-		var listening := preload("res://Scripts/net/dedicated_server.gd").listen(port, true, true)
+		var listening := DedicatedServer.listen(port, true, true)
 		error = listening.error
 		socket = listening.peer
 	if error == OK:
@@ -198,9 +200,8 @@ func _test_dedicated_clock_bandwidth() -> int:
 
 
 func _measure_clock_cycle(host: Node, joiner: Node) -> bool:
-	var clock_script := preload("res://Scripts/mechanics/day_night/day_night.gd")
-	var authority := clock_script.new()
-	var follower := clock_script.new()
+	var authority := DayNightClock.new()
+	var follower := DayNightClock.new()
 	authority.name = "Clock"
 	follower.name = "Clock"
 	host.add_child(authority)
