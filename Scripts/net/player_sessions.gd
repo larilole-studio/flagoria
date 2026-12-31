@@ -99,8 +99,17 @@ func _admit_peer(peer_id: int, username: String, identity: String, choice: Dicti
 		_names[peer_id] = username
 	if dedicated_home:
 		_bind_progress_slot(peer_id)
-		if not _claim_seat(peer_id):
+		var owner := OwnedState.claimable_home_owner(
+			_owners.values() + _claimed_seats.values(),
+			_seat_profiles,
+			int(progress_for(peer_id).get("owner", 0)),
+			_progress_slots.get(peer_id, ""),
+			int(has_local_host),
+			island_homes.size()
+		)
+		if owner == 0:
 			return false
+		_claimed_seats[peer_id] = owner
 	_pending_appearances[peer_id] = choice
 	return true
 
@@ -259,24 +268,6 @@ func place_starting_castle(peer_id: int) -> Variant:
 func _is_home_owner(owner: int) -> bool:
 	var index := owner - OwnedState.FIRST_DORMANT_OWNER
 	return index >= int(has_local_host) and index < island_homes.size()
-
-
-func _claim_seat(peer_id: int) -> bool:
-	var previous := int(progress_for(peer_id).get("owner", 0))
-	var taken := _owners.values() + _claimed_seats.values()
-	if (
-		_seat_profiles.has(previous)
-		and _seat_profiles[previous] == _progress_slots.get(peer_id)
-		and previous not in taken
-	):
-		_claimed_seats[peer_id] = previous
-		return true
-	for index in range(int(has_local_host), island_homes.size()):
-		var owner := OwnedState.FIRST_DORMANT_OWNER + index
-		if not _seat_profiles.has(owner) and owner not in taken:
-			_claimed_seats[peer_id] = owner
-			return true
-	return false
 
 
 func _seat_deadline() -> float:

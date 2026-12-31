@@ -22,6 +22,18 @@ static func available_home_owner(
 	for record in offline.values():
 		if record is Dictionary:
 			taken.append(int(record.get("owner", 0)))
+	return _first_available_home(taken, first_slot, count)
+
+
+static func claimable_home_owner(
+	taken: Array, reservations: Dictionary, previous: int, slot: String, first_slot: int, count: int
+) -> int:
+	if reservations.get(previous) == slot and previous not in taken:
+		return previous
+	return _first_available_home(taken + reservations.keys(), first_slot, count)
+
+
+static func _first_available_home(taken: Array, first_slot: int, count: int) -> int:
 	for slot in range(first_slot, count):
 		var owner := FIRST_DORMANT_OWNER + slot
 		if owner not in taken:
