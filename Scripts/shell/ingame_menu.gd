@@ -9,7 +9,7 @@ extends Control
 ## one line high, and the panel stays open. Main menu leaves the match:
 ## Flagoria closes the network session and reloads the main scene.
 
-enum Page { CLOSED, ROOT, SETTINGS, MAP_SETTINGS, COUNT }
+enum Page { CLOSED, ROOT, SETTINGS, PLAYERS, MAP_SETTINGS, COUNT }
 
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
 const BuildVersion = preload("res://Scripts/shell/build_version.gd")
@@ -25,6 +25,8 @@ var _page := Page.CLOSED
 @onready var save_button: Button = $Pause/Panel/Margin/VBox/Save
 @onready var scoreboard: ScoreboardPanel = get_node_or_null("../ScoreboardPanel")
 @onready var scores_button: Button = $Pause/Panel/Margin/VBox/Scores
+@onready var players_button: Button = $Pause/Panel/Margin/VBox/Players
+@onready var players_page: VBoxContainer = $Pause/Panel/Margin/Players
 @onready var customize_hud_button: Button = $Pause/Panel/Margin/VBox/CustomizeHud
 @onready var root_page: Control = $Pause/Panel/Margin/VBox
 @onready var settings_button: Button = root_page.get_node("Settings")
@@ -41,6 +43,7 @@ var _page := Page.CLOSED
 @onready var server_version_label: Label = root_page.get_node("ServerVersion")
 @onready var hud_layout_edit: Control = $HudLayoutEdit
 @onready var _game_settings := get_node("/root/GameSettings")
+@onready var _sessions := get_node_or_null("/root/Flagoria/PlayerSessions")
 
 
 func _ready() -> void:
@@ -52,6 +55,11 @@ func _ready() -> void:
 	resume_button.pressed.connect(close)
 	save_button.pressed.connect(save_world)
 	scores_button.pressed.connect(_on_scores_pressed)
+	players_button.pressed.connect(_open_players)
+	players_page.closed.connect(_return_to_root.bind(players_button))
+	if _sessions != null:
+		_sessions.names_changed.connect(_refresh_player_access)
+		_bind_player_invites.call_deferred()
 	customize_hud_button.pressed.connect(_on_customize_hud_pressed)
 	settings_button.pressed.connect(_open_settings)
 	settings_page.get_node("Back").pressed.connect(_return_to_root.bind(settings_button))
@@ -85,16 +93,41 @@ func open() -> void:
 
 
 func _show_page(page: int) -> void:
+	if _page == Page.PLAYERS and page != Page.PLAYERS:
+		players_page.reset()
 	_page = page
-	panel.visible = page in [Page.ROOT, Page.SETTINGS]
+	panel.visible = page in [Page.ROOT, Page.SETTINGS, Page.PLAYERS]
 	root_page.visible = page == Page.ROOT
 	settings_page.visible = page == Page.SETTINGS
+	players_page.visible = page == Page.PLAYERS
 	menu_button.visible = page == Page.CLOSED
 
 
 func _return_to_root(focus: Button) -> void:
 	_show_page(Page.ROOT)
+	_refresh_player_access()
 	focus.grab_focus()
+
+
+func _refresh_player_access() -> void:
+	players_button.visible = (
+		_sessions != null
+		and multiplayer.has_multiplayer_peer()
+		and _sessions.is_admin(multiplayer.get_unique_id())
+	)
+	if _page == Page.PLAYERS and not players_button.visible:
+		_return_to_root(resume_button)
+
+
+func _bind_player_invites() -> void:
+	players_page.bind_invites(_sessions.get_node("PlayerInvites"))
+
+
+func _open_players() -> void:
+	_refresh_player_access()
+	if players_button.visible:
+		_show_page(Page.PLAYERS)
+		players_page.open()
 
 
 func _open_settings() -> void:
@@ -116,6 +149,9 @@ func navigate_back() -> bool:
 	match _page:
 		Page.SETTINGS:
 			_return_to_root(settings_button)
+		Page.PLAYERS:
+			if not players_page.close_keyboard():
+				_return_to_root(players_button)
 		Page.ROOT:
 			close()
 		_:

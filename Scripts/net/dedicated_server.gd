@@ -26,7 +26,7 @@ func boot(
 	if invite_setting not in ["", "0", "1"]:
 		push_error("dedicated server: FLAGORIA_SERVER_REQUIRE_INVITE must be 0 or 1")
 		return ERR_INVALID_PARAMETER
-	game.get_node("PlayerSessions/PlayerInvites").require_invite = invite_setting == "1"
+	game.get_node("PlayerSessions/PlayerInvites").require_invite = invite_setting != "0"
 	var websocket := transport == "websocket"
 	var protocol := "WebSocket" if websocket else "UDP"
 	var reservation := OS.get_environment("FLAGORIA_SEAT_RESERVATION_SECONDS")

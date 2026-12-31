@@ -169,13 +169,15 @@ def run_server(stack, directory, args, port):
         proc, log = launch(stack, directory, "server", [
             DOCKER, "run", "--name", name, "-p", f"127.0.0.1:{port}:9786/{protocol}",
             "-e", "FLAGORIA_BENCHMARK=1", "-e", "FLAGORIA_SERVER_TRANSPORT=" + transport,
+            "-e", "FLAGORIA_SERVER_REQUIRE_INVITE=0",
             "-v", f'{directory / "world.json"}:/benchmark/world.json:ro',
             "--tmpfs", "/data:rw,uid=10001,gid=10001", "--entrypoint", "/bin/sh",
             args.image, "-ec", "cp /benchmark/world.json /data/world.json; exec ./docker/entrypoint.sh",
         ])
         return proc, log, name
     env = godot_env(directory / "server", FLAGORIA_SERVER_TRANSPORT=transport,
-                    FLAGORIA_BENCHMARK="1", FLAGORIA_SERVER_PASSWORD="", FLAGORIA_WEBSOCKET_BIND="")
+                    FLAGORIA_BENCHMARK="1", FLAGORIA_SERVER_PASSWORD="", FLAGORIA_WEBSOCKET_BIND="",
+                    FLAGORIA_SERVER_REQUIRE_INVITE="0")
     proc, log = launch(stack, directory, "server", [
         GODOT, "--headless", "--path", str(ROOT), "--", "--server", f"--port={port}",
         "--save-file=" + str(directory / "world.json")], env)

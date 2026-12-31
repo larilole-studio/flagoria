@@ -10,7 +10,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
-const PASSWORD := MULTIPLAYER_VIEW + "/JoinPassword"
+const PASSWORD := MULTIPLAYER_VIEW + "/AccessCredentials/JoinPassword"
 const PASSWORD_FIXTURE := "invite only"
 const SERVER_COMMIT_FIXTURE := "abc12345"
 const STATUS := MULTIPLAYER_VIEW + "/JoinStatus"
@@ -436,7 +436,9 @@ func _start_server(port: int, websocket := false) -> bool:
 	var previous_commit := OS.get_environment("FLAGORIA_BUILD_COMMIT")
 	OS.set_environment("FLAGORIA_BUILD_COMMIT", SERVER_COMMIT_FIXTURE)
 	OS.set_environment("FLAGORIA_SERVER_PASSWORD", PASSWORD_FIXTURE if websocket else "")
+	var previous_invite := OS.get_environment("FLAGORIA_SERVER_REQUIRE_INVITE")
 	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
+	OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "0")
 	var pid := (
 		OS
 		. create_process(
@@ -455,6 +457,7 @@ func _start_server(port: int, websocket := false) -> bool:
 	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", previous)
 	OS.set_environment("FLAGORIA_SERVER_PASSWORD", previous_password)
 	OS.set_environment("FLAGORIA_BUILD_COMMIT", previous_commit)
+	OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", previous_invite)
 	if pid <= 0:
 		printerr("join_port: could not start the server on %d" % port)
 		return false

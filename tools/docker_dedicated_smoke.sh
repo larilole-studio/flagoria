@@ -3,6 +3,7 @@
 # SIGTERM and one-shot restart checks, and also joins the published UDP
 # port from host processes dialing 127.0.0.1 (not the compose DNS name).
 set -euo pipefail
+export FLAGORIA_SERVER_REQUIRE_INVITE=0
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"

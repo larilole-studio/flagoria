@@ -63,7 +63,7 @@ func _run() -> void:
 		if has_option("--seat-hold"):
 			OS.set_environment("FLAGORIA_SEAT_RESERVATION_SECONDS", option("--seat-hold"))
 		if has_option("--invite-fixture"):
-			OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "1")
+			OS.unset_environment("FLAGORIA_SERVER_REQUIRE_INVITE")
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
 		var result: int
