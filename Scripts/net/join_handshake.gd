@@ -13,7 +13,9 @@ const VERSION_LIMIT := 64
 var rejected := {}
 var _dedicated := false
 var _build_version := ""
+var _logged_build := ""
 var _server_version := ""
+var _connected_at: Dictionary[int, int] = {}
 
 
 func configure(dedicated: bool) -> void:
@@ -21,11 +23,12 @@ func configure(dedicated: bool) -> void:
 	_build_version = str(ProjectSettings.get_setting(VERSION_SETTING))
 	if dedicated and not OS.get_environment("FLAGORIA_BUILD_VERSION").is_empty():
 		_build_version = OS.get_environment("FLAGORIA_BUILD_VERSION")
+	_logged_build = _version_for_log(_build_version) if dedicated else ""
 	_server_version = ""
+	_connected_at.clear()
 
 
 func offer(api: SceneMultiplayer, peer_id: int) -> void:
-	log_peer(peer_id, "connected")
 	api.send_auth(peer_id, (VERSION_OFFER + _build_version).to_utf8_buffer())
 
 
@@ -56,22 +59,16 @@ func handle_client_message(api: SceneMultiplayer, peer_id: int, data: PackedByte
 func check_version(api: SceneMultiplayer, peer_id: int, data: PackedByteArray) -> bool:
 	if data == _build_version.to_utf8_buffer():
 		return true
-	reject(
-		api,
-		peer_id,
-		"server version %s, client version %s" % [_build_version, _reported_version(data)],
-		VERSION_MISMATCH
-	)
+	reject(api, peer_id, "build version mismatch", VERSION_MISMATCH)
 	return false
 
 
-static func _reported_version(bytes: PackedByteArray) -> String:
-	if bytes.is_empty() or bytes.size() > VERSION_LIMIT:
+static func _version_for_log(version: String) -> String:
+	if version.length() > VERSION_LIMIT:
 		return "unknown"
-	var version := bytes.get_string_from_ascii()
 	if version == "dev":
 		return version
-	var pattern := RegEx.create_from_string("^v?[0-9]+\\.[0-9]+\\.[0-9]+(?:-test\\.[0-9]+)?\\z")
+	var pattern := RegEx.create_from_string("^v[0-9]+\\.[0-9]+\\.[0-9]+(?:-test\\.[0-9]+)?\\z")
 	return version if pattern.search(version) != null else "unknown"
 
 
@@ -83,9 +80,34 @@ func reject(api: SceneMultiplayer, peer_id: int, reason: String, reply := 0) -> 
 
 
 func authentication_failed(peer_id: int) -> void:
-	if not rejected.has(peer_id):
+	var was_rejected := rejected.erase(peer_id)
+	if not was_rejected:
 		log_peer(peer_id, "rejected: authentication did not complete")
-	log_peer(peer_id, "disconnected")
+	disconnected(peer_id, "join_rejected" if was_rejected else "authentication_incomplete")
+
+
+func connected(peer_id: int) -> void:
+	if _dedicated:
+		_connected_at[peer_id] = Time.get_ticks_msec()
+		log_peer(peer_id, "connected")
+
+
+func admitted(peer_id: int, slot: int) -> void:
+	if _connected_at.has(peer_id):
+		log_peer(peer_id, "joined: slot=%d build=%s" % [slot, _logged_build])
+
+
+func disconnected(peer_id: int, reason: String) -> void:
+	if not _connected_at.has(peer_id):
+		return
+	var elapsed_ms := Time.get_ticks_msec() - _connected_at[peer_id]
+	_connected_at.erase(peer_id)
+	log_peer(peer_id, "disconnected: reason=%s session_ms=%d" % [reason, elapsed_ms])
+
+
+func server_stopping() -> void:
+	for peer_id: int in _connected_at.keys():
+		disconnected(peer_id, "server_shutdown")
 
 
 func log_peer(peer_id: int, event: String) -> void:

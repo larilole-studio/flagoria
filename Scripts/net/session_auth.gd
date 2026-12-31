@@ -62,7 +62,6 @@ func configure_host(
 	_api.peer_authenticating.connect(_offer_version)
 	_api.peer_authentication_failed.connect(_authentication_failed)
 	if _limited:
-		_api.peer_connected.connect(_joined)
 		_api.peer_disconnected.connect(_disconnected)
 		_api.auth_timeout = AUTH_TIMEOUT_SECONDS
 		_auth_refilled_at = Time.get_ticks_msec()
@@ -103,9 +102,9 @@ func detach() -> void:
 	if _api.peer_authenticating.is_connected(_offer_version):
 		_api.peer_authenticating.disconnect(_offer_version)
 		_api.peer_authentication_failed.disconnect(_authentication_failed)
-	if _api.peer_connected.is_connected(_joined):
-		_api.peer_connected.disconnect(_joined)
+	if _api.peer_disconnected.is_connected(_disconnected):
 		_api.peer_disconnected.disconnect(_disconnected)
+	handshake.server_stopping()
 	_api = null
 
 
@@ -133,31 +132,33 @@ func _auth_open(newly_pending := 0) -> bool:
 	)
 
 
-func _joined(peer_id: int) -> void:
-	handshake.log_peer(peer_id, "joined")
-
-
 func _disconnected(peer_id: int) -> void:
-	handshake.log_peer(peer_id, "disconnected")
+	handshake.disconnected(peer_id, "peer_connection_closed")
 
 
 func _authentication_failed(peer_id: int) -> void:
 	_challenges.erase(peer_id)
 	handshake.authentication_failed(peer_id)
-	handshake.rejected.erase(peer_id)
 	_forget_peer.call(peer_id)
 
 
 func _offer_version(peer_id: int) -> void:
+	handshake.connected(peer_id)
 	if _limited:
 		if not _auth_open(1):
-			handshake.log_peer(peer_id, "connected")
 			handshake.reject(_api, peer_id, "admission limit reached")
-			_api.disconnect_peer.call_deferred(peer_id)
+			_disconnect_rejected.call_deferred(peer_id)
 			return
 		_auth_tokens -= 1.0
 		_api.refuse_new_connections = not _auth_open()
 	handshake.offer(_api, peer_id)
+
+
+func _disconnect_rejected(peer_id: int) -> void:
+	if _api != null and _api.get_authenticating_peers().has(peer_id):
+		_api.disconnect_peer(peer_id)
+		if handshake.rejected.has(peer_id):
+			_authentication_failed(peer_id)
 
 
 func _respond_to_challenge(peer_id: int, data: PackedByteArray) -> void:
