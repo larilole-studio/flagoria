@@ -318,6 +318,19 @@ fi
 rm -f "${test_log}"
 echo "Tests: ok"
 
+if [[ "${FLAGORIA_CI_VERIFY:-}" == 1 || "${FLAGORIA_VERIFY_JOIN_DOMAIN:-}" == 1 ]]; then
+  echo "== Bare hostname Join (isolated loopback TLS and UDP) =="
+  join_domain_log="${verify_tmp}/join-domain.log"
+  join_domain_status=0
+  GODOT="$GODOT" "$ROOT/tools/verify_join_domain.sh" >"$join_domain_log" 2>&1 || join_domain_status=$?
+  cat "$join_domain_log"
+  if [[ "$join_domain_status" != 0 ]] || log_has_project_error "$join_domain_log" \
+    || ! grep -q '^PASS join_domain ' "$join_domain_log"; then
+    echo "error: bare hostname Join fixture failed" >&2
+    exit 1
+  fi
+fi
+
 echo "== Biome coverage (res://tools/render_biomes.gd) =="
 biome_log="$(mktemp -p "${verify_tmp}")"
 set +e
