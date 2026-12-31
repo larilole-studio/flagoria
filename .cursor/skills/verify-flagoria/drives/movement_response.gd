@@ -41,6 +41,7 @@ func run() -> void:
 	await snapshot("moving-forward")
 
 	step("reverse from full speed and check when movement changes direction")
+	await physics_frame
 	Input.action_release(forward)
 	Input.action_press(reverse)
 	for tick in 6:
