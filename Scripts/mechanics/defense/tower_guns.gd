@@ -10,6 +10,7 @@ const TIMING: BoltTiming = preload("res://data/projectiles/tower_bolt.tres")
 ## A ray that starts on the flag hits the tower ring. Begin this far out,
 ## toward the target, so the shot can leave the ring.
 const LOS_LEAD := 12.0
+const HIT_RADIUS := 5.0
 
 
 class Arrow:
@@ -20,25 +21,22 @@ class Arrow:
 	var heading: Vector2
 	var elapsed := 0.0
 	var impact_age := -1.0
-	var target_path: NodePath
 	var target: Node2D
 	var wall := Vector2i.MAX
 	var owner := 0
 	var damage := 0
 
-	func _init(shot_id: int, start: Vector2, goal: Vector2, path := NodePath()) -> void:
+	func _init(shot_id: int, start: Vector2, goal: Vector2) -> void:
 		id = shot_id
 		from = start
 		to = goal
 		position = start
 		heading = start.direction_to(goal)
-		target_path = path
 
 	func advance(delta: float) -> bool:
-		elapsed += delta
-		if position != to:
-			heading = position.direction_to(to)
-			position = TIMING.step_position(position, to, delta)
+		var flight_delta := minf(delta, TIMING.max_flight_seconds - elapsed)
+		elapsed += flight_delta
+		position = TIMING.step_position(position, to, flight_delta)
 		return position == to
 
 	func in_flight() -> bool:
@@ -141,14 +139,14 @@ func tick(delta: float) -> void:
 			arrow.damage = wall_damage
 		else:
 			var target: Node2D = shot
-			arrow = Arrow.new(_next_arrow_id, centre, target.global_position, get_path_to(target))
+			arrow = Arrow.new(_next_arrow_id, centre, target.global_position)
 			arrow.target = target
 			arrow.damage = damage + int(stats["damage"])
 		_next_arrow_id += 1
 		arrow.owner = owner
 		arrows.append(arrow)
 		if Interaction.multiplayer_on(multiplayer):
-			show_arrow.rpc(arrow.id, centre, arrow.to, arrow.target_path)
+			show_arrow.rpc(arrow.id, centre, arrow.to)
 		queue_redraw()
 	for id in _cooldown.keys():
 		if not towers.has(id):
@@ -261,18 +259,22 @@ func _advance_arrows(delta: float, serving: bool) -> void:
 			if arrow.impact_age >= TIMING.impact_seconds:
 				arrows.remove_at(i)
 			continue
-		var target := arrow.target
-		if not serving and not arrow.target_path.is_empty():
-			target = get_node_or_null(arrow.target_path) as Node2D
-		var target_alive := is_instance_valid(target) and _live_target(target)
-		if target_alive:
-			arrow.to = target.global_position
+		var previous := arrow.position
 		var arrived := arrow.advance(delta)
-		if serving and arrived:
+		var target := arrow.target
+		var target_hit := false
+		if serving and is_instance_valid(target) and _live_target(target):
+			var contact := Geometry2D.get_closest_point_to_segment(
+				target.global_position, previous, arrow.position
+			)
+			target_hit = contact.distance_squared_to(target.global_position) <= HIT_RADIUS * HIT_RADIUS
+			if target_hit:
+				arrow.position = contact
+		if serving and (arrived or target_hit):
 			arrow.impact_age = 0.0
 			if Interaction.multiplayer_on(multiplayer):
 				show_impact.rpc(arrow.id, arrow.position)
-			if target_alive:
+			if target_hit:
 				_damage(target, arrow.owner, arrow.damage)
 			elif (
 				arrow.wall != Vector2i.MAX
@@ -292,9 +294,7 @@ func sync_to_peer(peer_id: int) -> void:
 			arrow.id,
 			arrow.from,
 			arrow.to,
-			arrow.target_path,
 			arrow.position,
-			arrow.heading,
 			arrow.elapsed,
 			arrow.impact_age
 		)
@@ -305,16 +305,13 @@ func show_arrow(
 	id: int,
 	from: Vector2,
 	to: Vector2,
-	target_path: NodePath,
 	at := Vector2.INF,
-	heading := Vector2.ZERO,
 	age := 0.0,
 	impact_age := -1.0
 ) -> void:
-	var arrow := Arrow.new(id, from, to, target_path)
+	var arrow := Arrow.new(id, from, to)
 	if at != Vector2.INF:
 		arrow.position = at
-		arrow.heading = heading
 		arrow.elapsed = age
 		arrow.impact_age = impact_age
 	arrows.append(arrow)
