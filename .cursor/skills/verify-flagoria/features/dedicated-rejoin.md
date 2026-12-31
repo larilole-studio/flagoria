@@ -16,14 +16,17 @@ A dedicated WebSocket connection that closes during play still offers
 **Rejoin**. **Cancel** returns to the main menu. Leaving through the in-game
 menu ends the session and a later resume stays on the main menu.
 
-The displayed drive joins a dedicated WebSocket server through a TCP relay,
-moves, uses the fixture admin resource grant and builds a wall. It sends app
-lifecycle notifications and drops the relay while the server keeps running.
-Review `reconnecting` for the automatic join and `rejoined` for the restored
-match. The drive checks that the new peer has the same name, appearance, wall,
-balance and position, then quits to menu and checks that resume stays there.
-On a protected server it captures `disconnected` and `rejoin-password` for
-manual Rejoin, then captures `resume-rejected` for automatic rejoin's
+The headless `test_dedicated_manual_rejoin` scenario in **Netcode stress** joins
+through Multiplayer, saves a wall edit on the dedicated server, and drops the
+admitted WebSocket relay. Clicking visible **Rejoin** returns with one live
+player under a new peer ID and restores the appearance, wall, and balance.
+The protected-server row checks the blank masked prompt and **Cancel**. The
+voluntary-leave row checks the main menu after the host removes the player.
+
+The displayed drive joins through the relay and sends app lifecycle
+notifications. Review `reconnecting` for the automatic join and `rejoined`
+for the restored match. On a protected server, review `disconnected` and
+`rejoin-password` for manual Rejoin, and `resume-rejected` for the automatic
 Multiplayer fallback with a prefilled address and blank password.
 Time cost: about 20–35 seconds for the displayed drive.
 
