@@ -289,9 +289,7 @@ func show_multiplayer() -> void:
 		rows.get_node(path).visible = not _rejoining
 	address_entry.visible = not _rejoining
 	join_invite_code.visible = not _rejoining
-	password_entry.placeholder_text = (
-		"Server password" if _rejoining else "Server password (optional)"
-	)
+	password_entry.placeholder_text = ("Server password" if _rejoining else "Password (optional)")
 	multiplayer_back.text = "Cancel" if _rejoining else "Back"
 	_show_page(Page.MULTIPLAYER)
 	multiplayer_back.grab_focus()
