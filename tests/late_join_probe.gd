@@ -30,6 +30,7 @@ var _points_before_map := false
 var _map_packets := 0
 var _map_packet_max := 0
 var _max_buffered := 0
+var _min_map_headroom := -1
 var _pvp_command := ""
 var _join_result := ""
 var _issued_invite := ""
@@ -83,6 +84,8 @@ func _run() -> void:
 		else:
 			result = host_dedicated(main, params)
 		if result == OK:
+			if has_option("--populated-map"):
+				main.session_peer.map_join_message_sent.connect(_record_map_headroom)
 			if has_option("--pvp"):
 				park_mobs(main)
 				world.get_node("Mobs").set_physics_process(false)
@@ -459,6 +462,7 @@ func _write(main: Node, world: Node) -> void:
 		state["map_packets"] = _map_packets
 		state["map_packet_max"] = _map_packet_max
 		state["max_buffered"] = _max_buffered
+		state["min_map_headroom"] = _min_map_headroom
 	write_result(state)
 
 
@@ -480,6 +484,10 @@ func _sample_fog(main: Node, map: TileMap, own: Node2D, state: Dictionary) -> vo
 		if map.is_drawn(cell) and chart.explored.is_explored(cell):
 			state["fog_witness"] = [cell.x, cell.y]
 			return
+
+
+func _record_map_headroom(headroom: int) -> void:
+	_min_map_headroom = headroom if _min_map_headroom == -1 else mini(_min_map_headroom, headroom)
 
 
 func _record_map_packet(peer_id: int, packet: PackedByteArray) -> void:
