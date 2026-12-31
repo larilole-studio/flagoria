@@ -42,11 +42,8 @@ func _enter_tree() -> void:
 
 func _ready():
 	var args := OS.get_cmdline_user_args()
-	for arg in args:
-		if arg.begins_with("--check-params="):
-			get_tree().quit(DedicatedServer.check_params(arg.trim_prefix("--check-params=")))
-			return
-
+	if DedicatedServer.run_params_preflight(args, get_tree()):
+		return
 	var api := multiplayer as SceneMultiplayer
 	if api != null:
 		api.peer_packet.connect(_map_join.receive.bind(self))

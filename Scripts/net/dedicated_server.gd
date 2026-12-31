@@ -71,7 +71,15 @@ func boot(
 	return OK
 
 
-static func check_params(path: String) -> int:
+static func run_params_preflight(args: PackedStringArray, tree: SceneTree) -> bool:
+	for arg in args:
+		if arg.begins_with("--check-params="):
+			tree.quit(_check_params(arg.trim_prefix("--check-params=")))
+			return true
+	return false
+
+
+static func _check_params(path: String) -> int:
 	var loaded := WorldPersistence.load_server_input(PackedStringArray(["--params=" + path]))
 	var error: String = loaded["error"]
 	var params: MapGenParams = loaded["params"]
