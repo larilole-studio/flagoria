@@ -39,6 +39,7 @@ var _page := Page.CLOSED
 @onready var sfx_value: Label = settings_page.get_node("SFXVolumeRow/SFXValue")
 @onready var bomb_aim_slider: HSlider = settings_page.get_node("BombAimRow/Sensitivity")
 @onready var bomb_aim_value: Label = settings_page.get_node("BombAimRow/Value")
+@onready var show_coordinates: CheckButton = settings_page.get_node("ShowCoordinates")
 @onready var status_label: Label = $Pause/Panel/Margin/VBox/Status
 @onready var server_version_label: Label = root_page.get_node("ServerVersion")
 @onready var hud_layout_edit: Control = $HudLayoutEdit
@@ -66,6 +67,7 @@ func _ready() -> void:
 	match_map_settings_button.pressed.connect(_on_map_settings_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
 	MenuVolume.bind_controls(self)
+	show_coordinates.toggled.connect(_game_settings.set_show_coordinates)
 	bomb_aim_slider.min_value = _game_settings.BOMB_AIM_MIN
 	bomb_aim_slider.max_value = _game_settings.BOMB_AIM_MAX
 	bomb_aim_slider.step = _game_settings.BOMB_AIM_STEP
@@ -132,6 +134,7 @@ func _open_players() -> void:
 
 func _open_settings() -> void:
 	MenuVolume.refresh_controls(self)
+	show_coordinates.set_pressed_no_signal(_game_settings.show_coordinates)
 	bomb_aim_slider.set_value_no_signal(_game_settings.bomb_aim_sensitivity)
 	bomb_aim_value.text = MenuVolume.percent(bomb_aim_slider.value)
 	match_map_settings_button.visible = multiplayer.is_server()

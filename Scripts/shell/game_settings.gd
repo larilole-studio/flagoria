@@ -7,6 +7,8 @@ extends Node
 ## Only the host spawns mobs, runs raids, and ticks tower guns, so only the
 ## host's saved values matter in a match. A client's file is never the match.
 
+signal show_coordinates_changed(enabled: bool)
+
 const BOMB_AIM_MIN := 0.5
 const BOMB_AIM_MAX := 2.0
 const BOMB_AIM_STEP := 0.05
@@ -44,6 +46,7 @@ const RAID_RADIUS_MAX := 96
 
 ## Tests point this at a scratch file.
 var save_path := "user://game_settings.cfg"
+var show_coordinates := false
 var bomb_aim_sensitivity := 1.0
 var mob_rate := MOB_RATE_DEFAULT
 var tower_range := TOWER_RANGE_DEFAULT
@@ -57,6 +60,15 @@ var raid_radius_cells := RAID_RADIUS_DEFAULT
 
 func _ready() -> void:
 	load_from_disk()
+
+
+func set_show_coordinates(enabled: bool, save := true) -> void:
+	if show_coordinates == enabled:
+		return
+	show_coordinates = enabled
+	if save:
+		save_to_disk()
+	show_coordinates_changed.emit(enabled)
 
 
 func set_bomb_aim_sensitivity(value: float, save := true) -> void:
@@ -119,6 +131,7 @@ func set_raid_radius_cells(value: int, save := true) -> void:
 
 func save_to_disk() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("display", "show_coordinates", show_coordinates)
 	cfg.set_value("controls", "bomb_aim_sensitivity", bomb_aim_sensitivity)
 	cfg.set_value(SECTION, "mob_rate", mob_rate)
 	cfg.set_value(SECTION, "tower_range", tower_range)
@@ -144,7 +157,10 @@ func load_from_disk() -> void:
 	raid_radius_cells = RAID_RADIUS_DEFAULT
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path) != OK:
+		set_show_coordinates(false, false)
 		return
+	var coordinates: Variant = cfg.get_value("display", "show_coordinates", false)
+	set_show_coordinates(coordinates is bool and coordinates, false)
 	var aim: Variant = cfg.get_value("controls", "bomb_aim_sensitivity", 1.0)
 	if (aim is int or aim is float) and is_finite(float(aim)):
 		set_bomb_aim_sensitivity(float(aim), false)
