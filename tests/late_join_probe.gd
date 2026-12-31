@@ -212,20 +212,19 @@ func _run() -> void:
 			_write(main, world)
 		await process_frame
 	if heartbeat and mode == "join" and (not is_instance_valid(main) or not main.is_inside_tree()):
-		var menu_ready := await wait_for_state(
+		var rejoin_offered := await wait_for_state(
 			func() -> bool:
-				return (
-					current_scene != null
-					and (
-						current_scene
-						. get_node("CanvasLayer2/MainMenu/RootLayout")
-						. is_visible_in_tree()
-					)
-				),
+				if current_scene == null:
+					return false
+				var retry := (
+					current_scene.get_node("CanvasLayer2/MainMenu/JoinOverlay/Rows/Actions/Retry")
+					as Button
+				)
+				return retry.is_visible_in_tree() and retry.text == "Rejoin",
 			3000
 		)
-		write_result({"main_menu": menu_ready}, true)
-		quit(int(not menu_ready))
+		write_result({"rejoin_offered": rejoin_offered}, true)
+		quit(int(not rejoin_offered))
 		return
 	finish(main, func() -> void: _write(main, world))
 
