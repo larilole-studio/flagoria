@@ -98,11 +98,11 @@ func _test_bomb_shot() -> int:
 		fail += 1
 	if (
 		map.wall_hp(flight_wall) != 14
-		or map.wall_hp(blast_wall) != 8
-		or map.wall_hp(second_wall) != 8
+		or map.wall_hp(blast_wall) != 10
+		or map.wall_hp(second_wall) != 10
 		or map.wall_hp(outside_wall) != 14
 	):
-		printerr("FAIL bomb_shot: expected 6 damage per wall inside the ellipse")
+		printerr("FAIL bomb_shot: expected 4 damage per wall inside the ellipse")
 		fail += 1
 	var ally_tower := map.structure_placement_at(own_tower)
 	var castle := map.structure_placement_at(enemy_castle)
@@ -111,10 +111,10 @@ func _test_bomb_shot() -> int:
 		fail += 1
 	thrower.position = origin - AttackAim.ORIGIN
 	if (
-		not await wait_until(bombs.is_ready.bind(1), 1500)
+		not await wait_until(bombs.is_ready.bind(1), 3000)
 		or not bombs.resolve(1, origin, Vector2(80, 0))
-		or not await wait_until(func() -> bool: return map.wall_hp(blast_wall) == 2, 2000)
-		or map.wall_hp(second_wall) != 2
+		or not await wait_until(func() -> bool: return map.wall_hp(blast_wall) == 6, 2000)
+		or map.wall_hp(second_wall) != 6
 	):
 		printerr("FAIL bomb_shot: two starter bombs must leave both early walls standing")
 		fail += 1
@@ -124,6 +124,53 @@ func _test_bomb_shot() -> int:
 	if fail == 0:
 		print("PASS test_bomb_shot")
 	return fail
+
+
+func _test_bomber_under_tower_fire() -> int:
+	print("-- test_bomber_under_tower_fire")
+	var scene := mount_main_scene()
+	var world := scene.get_node("World")
+	var map := world.get_node("worldMap") as WorldMap
+	map.set_process(false)
+	var buildings := world.get_node("BuildingHealth") as BuildingHealth
+	var bombs := world.get_node("BombThrows") as BombThrows
+	var anchor := Vector2i(16, 8)
+	var flag := anchor + Vector2i.UP
+	# An exposed lane with the near edge of the tower on the edge of the blast.
+	for x in range(flag.x - 10, flag.x + 2):
+		var cell := Vector2i(x, flag.y)
+		map.claim_ground(cell, TileCatalog.GRASS_A)
+		map.erase_cell(1, cell)
+	map.replace_structures([[DefenseStats.WOOD, 2, anchor]])
+	var tower := map.to_global(map.map_to_local(flag))
+	var id := buildings.placement_at(tower)
+	var origin := tower - Vector2(144, 0)
+	var bomber := _spawn(PLAYER, world, origin - AttackAim.ORIGIN, "1")
+	await physics_frame
+	var health := bomber.get_node("Health") as PlayerHealth
+	var ok := buildings.hp(id) == 40
+	for remaining in [38, 36, 34]:
+		if (
+			not ok
+			or not await wait_until(bombs.is_ready.bind(1), 3000)
+			or not bombs.resolve(1, origin, Vector2(240, 0))
+			or not await wait_until(func() -> bool: return buildings.hp(id) == remaining, 2500)
+			or not await wait_until(func() -> bool: return health.health < 6, 1000)
+		):
+			ok = false
+			break
+	if ok:
+		print("PASS test_bomber_under_tower_fire")
+	else:
+		printerr(
+			(
+				"FAIL bomber_under_tower_fire: tower HP %d, bomber HP %d"
+				% [buildings.hp(id), health.health]
+			)
+		)
+	scene.queue_free()
+	await process_frame
+	return 0 if ok else 1
 
 
 func _test_bomb_trees() -> int:
@@ -205,7 +252,7 @@ func _test_bomb_auto_target() -> int:
 	if bombs.auto_reach(thrower, origin, Vector2.UP) != Vector2(-30, 0):
 		printerr("FAIL bomb_auto_target: nearest enemy soldier was not picked")
 		fail += 1
-	enemy.global_position = origin + Vector2(-161, 0)
+	enemy.global_position = origin + Vector2(-89, 0)
 	if bombs.auto_reach(thrower, origin, Vector2.UP) != Vector2(40, 0):
 		printerr("FAIL bomb_auto_target: nearest enemy player was not picked")
 		fail += 1
@@ -213,9 +260,9 @@ func _test_bomb_auto_target() -> int:
 	if bombs.auto_reach(thrower, origin, Vector2.UP) != Vector2(0, 50):
 		printerr("FAIL bomb_auto_target: nearest living mob was not picked")
 		fail += 1
-	mob.global_position = origin + Vector2(0, 161)
-	if bombs.auto_reach(thrower, origin, Vector2.UP) != Vector2(0, -96):
-		printerr("FAIL bomb_auto_target: empty range did not fall back to 96 px along facing")
+	mob.global_position = origin + Vector2(0, 89)
+	if not bombs.auto_reach(thrower, origin, Vector2.UP).is_equal_approx(Vector2(0, -52.8)):
+		printerr("FAIL bomb_auto_target: empty range did not fall back to 52.8 px along facing")
 		fail += 1
 	scene.queue_free()
 	await process_frame

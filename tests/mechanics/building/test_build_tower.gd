@@ -148,13 +148,13 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	correct = not upgrades.upgrade(id, 1) and not upgrades.upgrade(id, 2) and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(10, 12)
 	correct = correct and health.hp(id) == 57 and health.max_hp(id) == 60
-	correct = correct and guns.firing_range(DefenseStats.WOOD, 1) == 96.0
+	correct = correct and guns.firing_range(DefenseStats.WOOD, 1) == 168.0
 	inventory.add(Inventory.WOOD, 10)
 	inventory.add(Inventory.STONE, 4)
 	correct = upgrades.upgrade(id, 2) and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i.ZERO
 	correct = correct and health.hp(id) == 101 and health.max_hp(id) == 104
-	correct = correct and guns.firing_range(DefenseStats.WOOD, 2) == 128.0
+	correct = correct and guns.firing_range(DefenseStats.WOOD, 2) == 200.0
 	inventory.restore_balance(Vector2i(1020, 816))
 	for upgrade in range(3, 15):
 		correct = upgrades.upgrade(id, upgrade) and correct
@@ -163,7 +163,7 @@ func _test_tower_upgrade_purchase_and_save() -> int:
 	correct = not upgrades.upgrade(id, 15) and correct
 	correct = correct and BuildCosts.balance(inventory) == Vector2i(150, 120)
 	correct = correct and health.hp(id) == 389 and health.max_hp(id) == 392
-	correct = correct and guns.firing_range(DefenseStats.WOOD, 14) == 224.0
+	correct = correct and guns.firing_range(DefenseStats.WOOD, 14) == 296.0
 	var params: MapGenParams = ctx["params"]
 	var snapshot := WorldSave.new(params)
 	snapshot.structures = StructureSaves.to_changes(world)

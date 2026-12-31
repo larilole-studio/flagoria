@@ -74,14 +74,17 @@ func _bomb_tower(
 func _place_tower(map: WorldMap) -> Vector2i:
 	var tower := StructurePlacer.load_named("tower_wood")
 	var start := map.local_to_map(map.to_local(hero().global_position))
+	var origin := hero().to_global(AttackAim.ORIGIN)
+	var reach: float = Tuning.value(&"bomb.max_range")
 	var directions := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
-	for distance: int in [6, 7, 5, 8, 4]:
+	for distance: int in [5, 4]:
 		for direction: Vector2i in directions:
 			for slide: int in [0, 1, -1, 2, -2]:
 				var anchor := (
 					start + direction * distance + Vector2i(-direction.y, direction.x) * slide
 				)
-				if not map.is_drawn(anchor):
+				var at := map.to_global(map.map_to_local(anchor))
+				if not map.is_drawn(anchor) or origin.distance_to(at) > reach:
 					continue
 				if map.place_structure(tower, anchor, StructurePlacer.OWNER_MOBS) > 0:
 					return anchor

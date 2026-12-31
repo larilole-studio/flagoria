@@ -7,7 +7,7 @@ const PROBE := "res://tests/bomb_probe.gd"
 func _test_bomb_two_players() -> int:
 	print("-- test_bomb_two_players")
 	var params := _inland_params(11)
-	params.starter_grove = [11, 0, 1, 0]
+	params.starter_grove = [7, 0, 1, 0]
 	var session := saved_probe_session("bomb_two_players", PROBE, params, [])
 	if session.is_empty():
 		return 1
@@ -18,7 +18,7 @@ func _test_bomb_two_players() -> int:
 	var client := func() -> String: return str(read.call(1).get("id", ""))
 	var ready := await wait_until(
 		func() -> bool:
-			var marks := {"1": [8.0, 8.0], client.call(): [168.0, 8.0]}
+			var marks := {"1": [8.0, 8.0], client.call(): [112.0, 8.0]}
 			for peer in [read.call(0), read.call(1)]:
 				if (
 					peer.get("peers") != marks

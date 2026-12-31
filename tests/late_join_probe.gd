@@ -262,7 +262,7 @@ func _trade_at_home(main: Node, player: Node2D, command: String) -> void:
 		if panel.visible and not bombs.disabled:
 			bombs.pressed.emit()
 		return
-	if not await fund_fixture(main, Vector2i(5, 0)):
+	if not await fund_fixture(main, Vector2i(8, 0)):
 		return
 	var merchant: Mob
 	for child in main.get_node("World/Traders").get_children():

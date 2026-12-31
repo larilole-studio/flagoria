@@ -36,10 +36,14 @@ func run() -> void:
 	if not await _cooldown_throw(bombs, center):
 		done(false)
 		return
+	var sender := str(hero().name).to_int()
+	if not await wait_until(bombs.is_ready.bind(sender), 3.0):
+		done(false)
+		return
 
 	var drag_direction := Vector2(-1, -0.65).normalized()
 	_touch_at(center, true)
-	for preview in [["short", 100.0, 20.9], ["medium", 160.0, 74.2], ["long", 225.0, 160.0]]:
+	for preview in [["short", 100.0, 11.5], ["medium", 160.0, 40.8], ["long", 225.0, 88.0]]:
 		step("%s drag" % preview[0])
 		_drag_to(center + drag_direction * preview[1])
 		await process_frame

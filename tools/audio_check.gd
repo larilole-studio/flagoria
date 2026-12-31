@@ -530,6 +530,8 @@ func _sword_hit() -> void:
 
 
 func _capture_tower() -> void:
+	# Isolate the capture sound from the newly owned tower's attacks.
+	_scene.get_node("World/TowerGuns").set_physics_process(false)
 	var capture: TowerCapture = _scene.get_node("World/TowerCapture")
 	capture.child_entered_tree.connect(_add_probe)
 	var cell := _world.local_to_map(_world.to_local(_walker.global_position)) + Vector2i(8, 0)

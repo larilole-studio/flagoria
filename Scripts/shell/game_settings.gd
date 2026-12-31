@@ -18,7 +18,7 @@ const MOB_RATE_MIN := 0.5
 const MOB_RATE_MAX := 3.0
 const MOB_RATE_STEP := 0.25
 ## TowerGuns. Pixels, half-hearts, and seconds. The steps hit the defaults.
-const TOWER_RANGE_DEFAULT := 80.0
+const TOWER_RANGE_DEFAULT := 152.0
 const TOWER_RANGE_MIN := 32.0
 const TOWER_RANGE_MAX := 160.0
 const TOWER_RANGE_STEP := 8.0

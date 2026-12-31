@@ -168,11 +168,11 @@ func _test_tower_guns_enemy_soldiers() -> int:
 
 func _test_upgraded_tower_fire() -> int:
 	print("-- test_upgraded_tower_fire")
-	var t := _guns("upgraded_tower_fire", DefenseStats.WOOD, 7)
+	var t := _guns("upgraded_tower_fire", DefenseStats.WOOD, 11)
 	if t.is_empty():
 		return 1
 	var dir: Vector2 = t["dir"]
-	var enemy := _body(t, 2, dir * 88.0)
+	var enemy := _body(t, 2, dir * 160.0)
 	var guns: TowerGuns = t["guns"]
 	var upgrades: DefenseUpgrades = t["scene"].get_node("World/DefenseUpgrades")
 	var inventory: Inventory = t["scene"].get_node("Inventory")
@@ -183,16 +183,16 @@ func _test_upgraded_tower_fire() -> int:
 	var correct := _health(enemy) == 6 and upgrades.upgrade(t["id"], 1)
 	guns.tick(0.05)
 	correct = correct and _health(enemy) == 6
-	guns.tick(0.60)
+	guns.tick(1.10)
 	correct = correct and _health(enemy) == 4
 	var centre: Vector2 = t["centre"]
-	enemy.global_position = centre + dir * 104.0
+	enemy.global_position = centre + dir * 176.0
 	await physics_frame
 	guns.tick(3.0)
 	correct = correct and guns.cooldown_remaining(t["id"]) == 0.0
 	correct = upgrades.upgrade(t["id"], 2) and correct
 	guns.tick(0.05)
-	guns.tick(0.70)
+	guns.tick(1.20)
 	correct = correct and _health(enemy) == 1
 	t["scene"].queue_free()
 	if not correct:
@@ -219,8 +219,8 @@ func _test_ballista_firing_stats() -> int:
 	await physics_frame
 	guns.tick(0.05)
 	var correct := (
-		guns.firing_range() == 80.0
-		and guns.firing_range(DefenseStats.WOOD, 2) == 128.0
+		guns.firing_range() == 152.0
+		and guns.firing_range(DefenseStats.WOOD, 2) == 200.0
 		and health.hp(t["id"]) == 104
 		and _health(enemy) == 6
 		and is_equal_approx(guns.cooldown_remaining(t["id"]), 2.4)
@@ -433,7 +433,7 @@ func _test_tower_guns() -> int:
 	if _health(enemy) != 5 or not guns.arrows.is_empty():
 		printerr("FAIL tower_guns: impact did not clear or damage repeated inside cooldown")
 		fail += 1
-	enemy.global_position = t["centre"] + dir * 100.0
+	enemy.global_position = t["centre"] + dir * 160.0
 	guns.tick(2.0)
 	if _health(enemy) != 5:
 		printerr("FAIL tower_guns: outside range health %s, want 5" % _health(enemy))

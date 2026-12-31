@@ -14,10 +14,11 @@ free-form wall screening a hostile in range. Lv 6–10 deals 6 wall damage per
 shot. Lv 11–15 deals 10. Towers leave friendly and neutral walls alone. The
 upgrade menu shows the tradeoff before purchase and the active role afterwards.
 
-Each default bomb deals 6 damage per wall cell in the blast. Two bombs leave
-full-health wooden walls at 2 HP. The blast still deals 2 damage to enemy units
-and named buildings. Custom bomb damage uses three times the configured damage
-against free-form walls.
+A default throw reaches 88 px, with another 40 px of horizontal splash. A
+level-one tower fires at 152 px, so an exposed bomber within splash reach can
+take return fire. A full-health level-one tower has 40 HP and takes 2 damage per
+bomb, or 20 direct blasts. Free-form wall cells take twice the configured bomb
+damage, 4 by default. Two bombs leave a full-health wooden wall at 6 HP.
 
 ## Proof
 
@@ -25,9 +26,12 @@ against free-form walls.
   host tower tick. Existing upgrade save and late-join tests cover the stored
   levels that determine each role.
 - `test_bomb_shot` uses the host throw to check two blast impacts on two walls.
+- `test_bomber_under_tower_fire` checks that an exposed bomber at maximum splash
+  reach takes return fire and that the tower survives all three starter bombs.
 - `tower_roles.gd` stages the firing lane and Lv 5 tower. It throws two bombs and
   captures the surviving walls, then buys Lv 6 and captures the role change and
   wall breach. The existing upgrade drive checks tooltip bounds.
 
-Time cost is under a second for tower assertions, about 2 seconds for the second
-bomb, and about 10 seconds for the display fixture.
+Time cost is under a second for tower assertions, about 2.5 seconds for the
+second wall blast, about 6.5 seconds for the bomber scenario, and about 10 seconds
+for the display fixture.

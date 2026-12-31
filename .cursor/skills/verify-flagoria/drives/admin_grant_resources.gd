@@ -88,7 +88,7 @@ func run() -> void:
 		origin,
 		anchor,
 		func() -> void:
-			showed_range[0] = BuildPreview.firing_range(interaction) == 80.0
+			showed_range[0] = BuildPreview.firing_range(interaction) == 152.0
 			await snapshot("tower-preview")
 	)
 	var placed: bool = (

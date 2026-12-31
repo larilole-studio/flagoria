@@ -60,7 +60,7 @@ func _test_trader_authority() -> int:
 	var unaffordable := post.host_buy_bombs(1, merchant.name)
 	ok = ok and not unaffordable.is_empty() and hp.bombs == 3
 	hp.set_bombs(45)
-	inventory.add(Inventory.WOOD, 15)
+	inventory.add(Inventory.WOOD, 21)
 	var bundle := post.host_buy_bombs(1, merchant.name)
 	ok = ok and bundle.is_empty() and hp.bombs == 48
 	var partial := post.host_buy_bombs(1, merchant.name)
