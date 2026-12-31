@@ -86,8 +86,7 @@ func _run() -> void:
 	else:
 		if has_option("--profile"):
 			main.get_node("PlayerSessions").key_path_override = option("--profile")
-		if has_option("--name"):
-			main.get_node("%JoinName").text = option("--name")
+		main.get_node("%JoinName").text = option("--name")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
 		if has_option("--slow-reader"):
@@ -98,7 +97,7 @@ func _run() -> void:
 			var api := main.multiplayer as SceneMultiplayer
 			api.connected_to_server.connect(func() -> void: _join_result = "connected")
 			main.get_node("PlayerSessions").join_rejected.connect(
-				func(_message: String) -> void: _join_result = "refused"
+				func(message: String) -> void: _join_result = message
 			)
 			api.peer_authentication_failed.connect(
 				func(peer: int) -> void:

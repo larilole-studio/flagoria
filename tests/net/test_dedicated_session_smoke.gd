@@ -251,7 +251,7 @@ func _run_session(websocket: bool) -> int:
 	)
 	var traders: Dictionary = read.call(0).get("traders", {})
 	if ok:
-		launch.call(["--profile=" + profile, RETURNING_NAME])
+		launch.call(["--profile=" + profile])
 		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
 	if ok:
 		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
@@ -601,10 +601,13 @@ func _restart(
 	)
 	if (
 		not await wait_until(
-			func() -> bool: return read.call(wrong).get("join_result") in ["refused", "connected"],
+			func() -> bool: return not str(read.call(wrong).get("join_result", "")).is_empty(),
 			STARTUP_MS
 		)
-		or read.call(wrong).get("join_result") != "refused"
+		or (
+			read.call(wrong).get("join_result")
+			!= "This player name is in use or belongs to another device."
+		)
 	):
 		printerr("FAIL dedicated identity: a different key was not refused after restart")
 		return false
