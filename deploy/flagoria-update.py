@@ -50,10 +50,10 @@ def timestamp(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def run(*args, capture=True, timeout=30):
+def run(*args, capture=True, timeout=30, env=None):
     return subprocess.run(
         args, check=True, text=True, stdout=subprocess.PIPE if capture else None,
-        timeout=timeout,
+        timeout=timeout, env=env,
     ).stdout
 
 
@@ -93,7 +93,17 @@ def write_state(path, deployment):
             scratch.unlink(missing_ok=True)
 
 
-def websocket_upgrades(port):
+def read_binary_frame(stream):
+    header = stream.read(2)
+    if len(header) != 2 or header[0] != 0x82 or header[1] > 125:
+        raise ValueError("expected a short, unmasked binary WebSocket frame")
+    payload = stream.read(header[1])
+    if len(payload) != header[1]:
+        raise ValueError("incomplete WebSocket frame")
+    return payload
+
+
+def websocket_build_version(port):
     key = base64.b64encode(os.urandom(16)).decode("ascii")
     accept = base64.b64encode(hashlib.sha1(key.encode("ascii") + WEBSOCKET_GUID).digest()).decode("ascii")
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
@@ -106,48 +116,63 @@ def websocket_upgrades(port):
         })
         with connection.getresponse() as response:
             connection_tokens = response.getheader("Connection", "").lower().split(",")
-            return (
+            if not (
                 response.status == 101
                 and response.getheader("Upgrade", "").lower() == "websocket"
                 and "upgrade" in (token.strip() for token in connection_tokens)
                 and response.getheader("Sec-WebSocket-Accept") == accept
-            )
+            ):
+                return None
+            # Keep the HTTP parser's buffered stream, which may already hold
+            # the frames after the 101 response. HTTPResponse.read() stops at 101.
+            stream = response.fp
+            # Godot sends the four-byte peer ID, then its SceneMultiplayer auth offer.
+            if len(read_binary_frame(stream)) != 4:
+                return None
+            offer = read_binary_frame(stream)
+            prefix = b"\x07\x00Flagoria build "  # NETWORK_COMMAND_SYS, SYS_COMMAND_AUTH
+            if offer.startswith(prefix):
+                return offer[len(prefix):].decode("utf-8")
     finally:
         connection.close()
 
 
-def wait_until_healthy(port):
+def wait_until_healthy(port, tag, env):
     deadline = time.monotonic() + HEALTH_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
-        container = run(*COMPOSE, "ps", "--quiet", "dedicated", timeout=5).strip()
+        container = run(*COMPOSE, "ps", "--quiet", "dedicated", timeout=5, env=env).strip()
         if container:
             status = json.loads(run("docker", "inspect", "--format", "{{json .State}}", container, timeout=5))
             if status["Status"] == "running" and status.get("Health", {}).get("Status", "healthy") == "healthy":
                 try:
-                    if websocket_upgrades(port):
-                        return
-                except (OSError, http.client.HTTPException):
-                    pass
+                    reported_tag = websocket_build_version(port)
+                except (OSError, ValueError, http.client.HTTPException):
+                    reported_tag = None
+                if reported_tag is not None:
+                    if reported_tag != tag:
+                        raise RuntimeError(f"dedicated server reports {reported_tag!r}, expected {tag!r}")
+                    return
         time.sleep(1)
-    raise RuntimeError(f"dedicated container or loopback WebSocket handshake failed on port {port}")
+    raise RuntimeError(f"dedicated container failed to offer build {tag!r} over WebSocket on port {port}")
 
 
-def deploy(commit):
+def deploy(commit, tag):
     git("checkout", "--detach", "--no-overwrite-ignore", commit)
-    config = json.loads(run(*COMPOSE, "config", "--format", "json"))
+    env = dict(os.environ, FLAGORIA_BUILD_VERSION=tag)
+    config = json.loads(run(*COMPOSE, "config", "--format", "json", env=env))
     ports = config["services"]["dedicated"]["ports"]
     if len(ports) != 1 or ports[0].get("host_ip") != "127.0.0.1" or ports[0].get("protocol") != "tcp":
         raise RuntimeError("dedicated Compose service must publish one TCP port on 127.0.0.1")
     port = int(ports[0]["published"])
     if not 1 <= port <= 65535:
         raise ValueError("dedicated Compose service needs a fixed published port")
-    run(*COMPOSE, "up", "-d", "--build", capture=False, timeout=BUILD_TIMEOUT_SECONDS)
-    wait_until_healthy(port)
+    run(*COMPOSE, "up", "-d", "--build", capture=False, timeout=BUILD_TIMEOUT_SECONDS, env=env)
+    wait_until_healthy(port, tag, env)
 
 
 def rollback(path, previous):
     print(f"Rolling back to {previous.tag} ({previous.commit})", flush=True)
-    deploy(previous.commit)
+    deploy(previous.commit, previous.tag)
     restored_at = now().isoformat()
     restored = replace(previous, deployed_at=restored_at, last_attempt_at=restored_at, rollback_pending=False)
     write_state(path, restored)
@@ -198,7 +223,7 @@ def update(path, channel, interval):
     write_state(path, replace(previous, last_attempt_at=now().isoformat(), rollback_pending=True))
     print(f"Deploying {target.tag} ({commit}) over {previous.tag}", flush=True)
     try:
-        deploy(commit)
+        deploy(commit, target.tag)
         deployed_at = now().isoformat()
         write_state(path, Deployment(target.tag, commit, target.published_at, deployed_at, deployed_at))
     except ERRORS as error:
