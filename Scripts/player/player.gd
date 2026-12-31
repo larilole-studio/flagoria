@@ -151,7 +151,10 @@ func _process(_delta):
 	_armour_trim.visible = health.armour > 0
 	_armour_trim.modulate.a = sprite.modulate.a
 	_badge.modulate.a = 0.0 if health.is_dead() else sprite.modulate.a
-	_badge.scale = Vector2.ONE / get_canvas_transform().get_scale()
+	if _badge.visible:
+		var tag_scale := Vector2.ONE / get_canvas_transform().get_scale()
+		if _badge.scale != tag_scale:
+			_badge.scale = tag_scale
 	var map := get_node_or_null("/root/Flagoria/World/worldMap") as TileMap
 	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
 
