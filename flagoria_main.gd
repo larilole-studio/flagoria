@@ -195,16 +195,41 @@ func _apply_params_to_world(params: MapGenParams) -> void:
 		world.apply_map_params(params)
 
 
-func _land_spawn_position(for_player: Node = null) -> Vector2:
+func _land_spawn_position(for_player: Node = null, respawning := false) -> Vector2:
 	var world = $World/worldMap
 	var cell: Vector2i = world.resolve_player_spawn()
-	var at: Vector2 = world.map_to_local(cell)
 	if for_player != null:
-		var home: Variant = $PlayerSessions.home_spawn(int(str(for_player.name)))
+		var peer_id := int(str(for_player.name))
+		var home: Variant = $PlayerSessions.home_spawn(peer_id)
+		if home == null and respawning:
+			for placement: Dictionary in world.placed_structures().values():
+				if StartCastle.belongs_to(placement, peer_id):
+					home = placement["anchor"] + StartCastle.GATE_FRONT
+					break
 		if home is Vector2i:
-			cell = home
-		at = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
+			cell = _clear_home_spawn(world, home) if respawning else home
+	var at: Vector2 = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
 	return at if WorldCellQueries.position_on_land(world, $World.to_global(at)) else Vector2.INF
+
+
+func _clear_home_spawn(world: TileMap, gate: Vector2i) -> Vector2i:
+	if world.is_clear_ground(gate):
+		return gate
+	for radius in range(1, StartCastle.SEARCH_RADIUS + 1):
+		var closest := gate
+		var distance := INF
+		for y in range(-radius, radius + 1):
+			for x in range(-radius, radius + 1):
+				if maxi(absi(x), absi(y)) != radius:
+					continue
+				var offset := Vector2i(x, y)
+				var steps := offset.length_squared()
+				if steps < distance and world.is_clear_ground(gate + offset):
+					closest = gate + offset
+					distance = steps
+		if closest != gate:
+			return closest
+	return gate
 
 
 func _taken_spawn_spots(except: Node) -> Array[Vector2]:

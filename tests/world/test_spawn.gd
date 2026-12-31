@@ -189,8 +189,8 @@ func _test_spawn_fallback_warns() -> int:
 func _test_spawn_radius_no_overlap() -> int:
 	## Six players joining at once, then all respawning at once (and again
 	## while half stand around the spawn) each get a spot: clear walkable
-	## ground, within SPAWN_RADIUS of the spawn point, and no two collision
-	## boxes overlap.
+	## ground and no overlapping collision boxes. Join spots also stay within
+	## SPAWN_RADIUS of the shared spawn point.
 	print("-- test_spawn_radius_no_overlap")
 	var fail := 0
 	await process_frame
@@ -214,7 +214,7 @@ func _test_spawn_radius_no_overlap() -> int:
 				if not world.is_clear_ground(world.local_to_map(p.position)):
 					printerr("FAIL spawn_radius %s not on clear walkable ground" % label)
 					bad += 1
-				if p.position.distance_to(origin) > radius:
+				if stage == "join" and p.position.distance_to(origin) > radius:
 					printerr(
 						(
 							"FAIL spawn_radius %s is %s px from the spawn, radius %s"
@@ -252,17 +252,6 @@ func _test_spawn_radius_no_overlap() -> int:
 		for p in players:
 			p.health.respawn()
 		fail += check.call("respawn all")
-		var respawned: Array[Vector2] = []
-		for p in players:
-			respawned.append(p.position)
-		if respawned != joined:
-			printerr(
-				(
-					"FAIL spawn_radius seed=%s respawn spots %s differ from join spots %s"
-					% [seed_value, respawned, joined]
-				)
-			)
-			fail += 1
 		# Half die and respawn while the others still stand on the first spots.
 		for i in range(0, players.size(), 2):
 			players[i].health.set_health_now(0)

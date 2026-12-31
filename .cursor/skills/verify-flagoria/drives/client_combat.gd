@@ -190,6 +190,11 @@ func snapshot_state() -> Dictionary:
 			"facing": _fighter.lastAnimDirection,
 			"swing_turn": _fighter.swing_turn,
 		}
+		for entry: Dictionary in _map.placed_structures().values():
+			if StartCastle.belongs_to(entry, int(str(_fighter.name))):
+				var gate := _map.map_to_local(entry.anchor + StartCastle.GATE_FRONT)
+				state["fighter"]["home_gate"] = [gate.x, gate.y]
+				break
 	if is_instance_valid(_target):
 		state["mob"] = {"id": str(_target.name), "hp": _target.hp, "state": _target.state}
 	return state
