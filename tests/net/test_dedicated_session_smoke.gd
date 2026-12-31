@@ -375,10 +375,7 @@ func _run_session(websocket: bool) -> int:
 	if ok:
 		launch.call(["--profile=" + profile, RETURNING_NAME, "--appearance=gold,crown"])
 		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
-	if ok:
-		ok = await wait_until(hero_name_tags_agree.bind(read), SYNC_MS)
-		if not ok:
-			printerr("FAIL dedicated session: both clients must show both player names and colors")
+		ok = ok and await wait_until(hero_name_tags_agree.bind(read), SYNC_MS)
 	if ok:
 		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
 		if not ok:
