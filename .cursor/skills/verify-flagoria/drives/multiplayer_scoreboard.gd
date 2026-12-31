@@ -15,10 +15,12 @@ var _children: Array[int] = []
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() == 2:
+	if args.size() >= 2:
 		_port = int(args[1])
 		if args[0] == "server":
-			done(await _server())
+			var params := MapGenParams.new()
+			params.from_dict(JSON.parse_string(args[2]))
+			done(await _server(params))
 		else:
 			done(await _peer())
 		return
@@ -114,12 +116,12 @@ func _dismiss(panel: ScoreboardPanel, at: Vector2) -> bool:
 	return not panel.is_open()
 
 
-func _server() -> bool:
+func _server(params: MapGenParams) -> bool:
 	if change_scene_to_file(MAIN) != OK:
 		return false
 	await process_frame
 	await process_frame
-	if current_scene.start_dedicated_server(_port) != OK:
+	if current_scene.start_dedicated_server(_port, params) != OK:
 		return false
 	_write("ready")
 	if not await wait_until(func() -> bool: return _exists("award"), JOIN_TIME * 2.0):
@@ -235,6 +237,8 @@ func _launch(role: String) -> bool:
 		role,
 		str(_port)
 	]
+	if role == "server":
+		params.append(JSON.stringify(MapGen.params.to_dict()))
 	var pid := OS.create_process("/usr/bin/env", env + [OS.get_executable_path()] + params)
 	if pid <= 0:
 		return false
