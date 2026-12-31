@@ -51,6 +51,13 @@ bytes because current saves use gzip.
 FLAGORIA_PARAMS_FILE=./island.json docker compose up -d
 ```
 
+Compose runs `params-preflight` once before starting the dedicated service.
+It reads the mounted map save even when a world save already exists. On
+success it reports the seed and the number of starting home islands (1–8).
+If startup fails, run `docker compose logs params-preflight` for the
+`Dedicated params preflight failed:` diagnostic, correct the mount, and
+rerun `docker compose up`. Preflight has no access to the saves volume.
+
 `docker compose stop` sends SIGTERM. The process saves the world, closes its multiplayer listener, prints one `Dedicated server stopped.` line, and exits 0. A joined client returns to the main menu. Docker restarts the server after it exits unless an operator explicitly stopped it (`restart: unless-stopped`). `FLAGORIA_CRASH_ONCE=1` is only for the smoke: the process exits 1 once, then the restart policy starts it. Leave it unset.
 
 The image imports the project during the build. Its home directory is writable and is discarded with the container. The process is not root.

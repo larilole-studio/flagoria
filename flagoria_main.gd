@@ -41,6 +41,12 @@ func _enter_tree() -> void:
 
 
 func _ready():
+	var args := OS.get_cmdline_user_args()
+	for arg in args:
+		if arg.begins_with("--check-params="):
+			_check_server_params(arg.trim_prefix("--check-params="))
+			return
+
 	var api := multiplayer as SceneMultiplayer
 	if api != null:
 		api.peer_packet.connect(_map_join.receive.bind(self))
@@ -61,7 +67,6 @@ func _ready():
 		else:
 			menu.show_disconnected(details)
 
-	var args := OS.get_cmdline_user_args()
 	var server_port := server_port_from_args(args)
 	if server_port == -1:
 		push_error("dedicated server: --port must be a number from 1 to 65535")
@@ -86,6 +91,22 @@ func _ready():
 				!= OK
 			):
 				get_tree().quit(1)
+
+
+func _check_server_params(path: String) -> void:
+	var loaded := server_params_from_args(PackedStringArray(["--params=" + path]))
+	var error: String = loaded["error"]
+	var params: MapGenParams = loaded["params"]
+	if error.is_empty() and (params.starting_players < 1 or params.starting_players > 8):
+		error = "starting_players must be from 1 to 8"
+	if not error.is_empty():
+		printerr("Dedicated params preflight failed: " + error)
+		get_tree().quit(1)
+		return
+	var seed := params.altitude_seed
+	var players := params.starting_players
+	print("Dedicated params OK: seed %s, starting players %s" % [seed, players])
+	get_tree().quit()
 
 
 static func server_port_from_args(args: PackedStringArray) -> int:
