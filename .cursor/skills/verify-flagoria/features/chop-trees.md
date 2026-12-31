@@ -33,7 +33,7 @@ Time cost: headless `-- test_chop_tree_three_hits`, `-- test_chop_tree_sounds` a
 ## Gotchas
 
 - Moving more than 2 px (`MOVE_CANCEL`) or leaving interact mode mid-chop cancels it with no stump and no wood. The hero can still drift after `hold()` releases or settle after spawn; the drive waits 10 still physics frames before each tap and before each one-tree drag. The first chop does not walk. Later steps walk south only when the needed trees are not already in reach.
-- In a two-player game the host decides each cut; a client's fall, pickup, stump and wood wait for the host's answer, one round trip ([Cut sync](./cut-sync.md), #350). The tool button works in every session state (`-- test_interact_in_multiplayer`).
+- In multiplayer the host times one harvest per player and broadcasts its swing. The client's fall, pickup, stump and wood wait for the host's decision ([Cut sync](./cut-sync.md)). The tool button works in every session state (`-- test_interact_in_multiplayer`).
 - The tap chops the nearest choppable in reach, which can be a neighbouring bush (1 wood) when the tapped cell itself is not in reach. Tap the tree's own cell while it is in reach (distance 0 wins) and check the cell in `chop_hit`, not only the wood count.
 - Without `--seed` the map is random, and most spawns have no tree in reach (4 of seeds 1-60 do: 22, 48, 49, 58). The drive then fails with `chop: no tree in reach of the hero at ...; launch with the seed above` instead of walking.
 - A tap that starts no chop, or a chop that ends with no stump, is printed with what the game saw (`hero`, distance, `in_reach`, mode, the tap's window position) and tried again, up to 3 taps. In 25 consecutive seed-49 runs every chop started on the first tap.

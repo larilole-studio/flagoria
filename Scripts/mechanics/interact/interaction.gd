@@ -8,6 +8,18 @@ signal chop_hit(cell: Vector2i, hit: int)
 
 enum Mode { COMBAT, INTERACT }
 
+
+class Harvest:
+	var cell: Vector2i
+	var plant: InteractableType
+	var hits: int
+	var elapsed := 0.0
+	var impacts := 0
+	var next_impact_at := ChopAction.IMPACT_AT
+	var end_at: float
+	var cancelled := false
+
+
 const REACH := 80.0  ## world px for building (planks, towers, walls)
 const CHOP_REACH := 240.0  ## chop cone max; 8× sword reach 30, sword unchanged
 const CHOP_ARC := PI * 0.75  ## same 135° sweep as AttackAim.ARC
@@ -46,6 +58,7 @@ var chop_time: float:
 		return _chop.chop_time
 ## The host's per-peer ceiling on request_cut (#355).
 var cut_limit := CutRateLimit.new()
+var _harvests: Dictionary[int, Harvest] = {}
 var sfx_log: Array[AudioStream]:
 	get:
 		return _chop.sfx_log
@@ -102,6 +115,8 @@ static func multiplayer_on(api: MultiplayerAPI) -> bool:
 
 
 func _process(delta: float) -> void:
+	if not _harvests.is_empty():
+		_step_harvests(delta)
 	step_chop(delta)
 	build.on_multiplayer_changed(multiplayer_on(multiplayer))
 	if mode == Mode.INTERACT:
@@ -311,7 +326,7 @@ func apply_flower_picks(cells: Array[Vector2i]) -> void:
 
 
 func chopping() -> bool:
-	return _chop.chopping()
+	return _chop.busy()
 
 
 func sweep_cells() -> Array[Vector2i]:
@@ -340,15 +355,6 @@ func _cut(cell: Vector2i) -> bool:
 		if cut != null:
 			receive_yields(cell, Tuning.chop_yields(cut))
 		return cut != null
-	if (
-		world_map.choppable(cell) == null
-		or (
-			multiplayer.multiplayer_peer.get_connection_status()
-			!= MultiplayerPeer.CONNECTION_CONNECTED
-		)
-	):
-		return false
-	_chop.ask_host(cell)
 	return false
 
 
@@ -371,17 +377,108 @@ func request_cut(cell: Vector2i) -> void:
 	var peer := multiplayer.get_remote_sender_id()
 	if not cut_limit.allow(peer):
 		return
-	var cutter := get_node_or_null("../" + str(peer)) as Node2D
-	var near := (
-		cutter != null
-		and not player_dead(cutter)
-		and cutter.global_position.distance_to(cell_center(cell)) <= CHOP_REACH + REACH_SLACK
-	)
-	var type: InteractableType = host_cut(cell) if near else null
-	if type == null:
+	var current := _harvests.get(peer) as Harvest
+	if current != null and current.cell == cell:
+		return
+	var cutter := _harvest_actor(peer)
+	if current != null or not _can_harvest(cutter, cell):
 		refuse_cut.rpc_id(peer, cell)
 		return
-	Inventory.issue_yields(self, peer, cell, Tuning.chop_yields(type))
+	var plant: InteractableType = world_map.tree_cuts.grown(cell)
+	if plant == null and not world_map.mineable_rock(cell):
+		refuse_cut.rpc_id(peer, cell)
+		return
+	var action := Harvest.new()
+	action.cell = cell
+	action.plant = plant
+	action.hits = Tuning.chop_hits(plant) if plant else int(Tuning.value(&"hand_mining.rock_hits"))
+	action.end_at = action.hits * ChopAction.CHOP_TIME
+	_harvests[peer] = action
+	_broadcast_harvest(peer, cell, ChopAction.facing(cell_center(cell) - cutter.global_position))
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func cancel_harvest(cell: Vector2i) -> void:
+	if not multiplayer.is_server():
+		return
+	var action := _harvests.get(multiplayer.get_remote_sender_id()) as Harvest
+	if action != null and action.cell == cell:
+		_cancel_harvest(action)
+
+
+func _cancel_harvest(action: Harvest) -> void:
+	action.cancelled = true
+	var end_of_swing := ceilf(action.elapsed / ChopAction.CHOP_TIME) * ChopAction.CHOP_TIME
+	action.end_at = minf(
+		action.end_at, maxf(end_of_swing, action.next_impact_at - ChopAction.IMPACT_AT)
+	)
+
+
+func _step_harvests(delta: float) -> void:
+	for peer: int in _harvests.keys():
+		var action := _harvests[peer]
+		var actor := _harvest_actor(peer)
+		if not action.cancelled:
+			if not _can_harvest(actor, action.cell):
+				_cancel_harvest(action)
+			elif action.plant != null:
+				if (
+					action.impacts < action.hits
+					and world_map.tree_cuts.grown(action.cell) != action.plant
+				):
+					_cancel_harvest(action)
+			elif not world_map.mineable_rock(action.cell):
+				_cancel_harvest(action)
+		action.elapsed += minf(delta, ChopAction.CHOP_TIME)
+		if not action.cancelled and action.impacts < action.hits:
+			if action.plant != null:
+				if action.elapsed >= ChopAction.fell_at(action.hits):
+					action.impacts = action.hits
+					var plant := host_cut(action.cell)
+					if plant != null:
+						Inventory.issue_yields(self, peer, action.cell, Tuning.chop_yields(plant))
+			elif action.elapsed >= action.next_impact_at:
+				action.impacts += 1
+				action.end_at += action.elapsed - action.next_impact_at
+				action.next_impact_at = action.elapsed + ChopAction.CHOP_TIME
+				world_map.resolve_mine_impact(action.cell, self, actor, peer)
+		if action.elapsed >= action.end_at:
+			_harvests.erase(peer)
+			_broadcast_harvest(peer, action.cell, "")
+
+
+func _harvest_actor(peer: int) -> Node2D:
+	return get_node_or_null("../" + str(peer)) as Node2D
+
+
+func _can_harvest(actor: Node2D, cell: Vector2i) -> bool:
+	return (
+		actor != null
+		and not player_dead(actor)
+		and actor.global_position.distance_to(cell_center(cell)) <= CHOP_REACH + REACH_SLACK
+	)
+
+
+func show_host_harvest(cell: Vector2i, direction: String) -> void:
+	if multiplayer.is_server() and multiplayer_on(multiplayer):
+		_broadcast_harvest(1, cell, direction)
+
+
+func _broadcast_harvest(peer: int, cell: Vector2i, direction: String) -> void:
+	apply_harvest_pose(peer, cell, direction)
+	if multiplayer_on(multiplayer):
+		apply_harvest_pose.rpc(peer, cell, direction)
+
+
+@rpc("authority", "reliable", "call_remote")
+func apply_harvest_pose(peer: int, cell: Vector2i, direction: String) -> void:
+	if peer == multiplayer.get_unique_id():
+		if direction.is_empty() and not multiplayer.is_server():
+			_chop.finish_remote_chop(cell)
+		return
+	var actor := _harvest_actor(peer)
+	if actor != null and actor.has_method("set_remote_chop"):
+		actor.set_remote_chop(direction)
 
 
 @rpc("authority", "reliable", "call_remote")
