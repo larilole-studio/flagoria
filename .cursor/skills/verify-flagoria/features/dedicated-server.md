@@ -51,3 +51,9 @@ Source: Scripts/net/player_invites.gd
 `test_dedicated_websocket_proxy_join` runs clients through a loopback HTTP/1.1 WebSocket upgrade proxy with delayed headers and seeded jitter on relayed bytes. A player moves and builds four walls before a fresh profile joins. Both the fresh profile and the returning builder must enter the match and see the walls. The builder also restores its home and position under a new peer ID.
 
 Run `python3 tools/stress_netcode.py -j 1 -n 1 --only=dedicated_websocket_proxy_join`. Failure logs identify the stage and include each peer's last snapshot.
+
+## WebSocket motion budgets
+
+The required Netcode stress job times the short motion row separately from its session smoke. Seed 11 places one player and three continuous transform synchronizers in a loopback WebSocket session. Over 90 physics ticks at 45 Hz it allows up to 41 pose frames and 41 full-sync frames per observer at the approved 20 Hz cadence. The source has a 2,800-byte ceiling and each observer has a 4,500-byte ceiling. The pose encodes its simulation tick in the fixture position. One observer polls every tick and the other polls every six ticks. Their applied poses must stay within 7 and 11 ticks respectively. A faster sender exercises rejection by both the pose-frame cap and the byte cap. Allow about 5 seconds for both cases after import.
+
+The dedicated benchmark runs WebSocket at four and eight players. Its JSON reports per-peer motion frames and bytes, rates and applied remote hero pose age. The motion class includes relayed pose RPCs and full synchronizer frames. It excludes join, control and on-change delta frames. Byte totals include WebSocket framing and remove the benchmark-only pose timestamp. The age starts at the sender timestamp and ends when the observer applies the pose. Use these loopback runs to collect baseline measurements. The impaired-network comparison and tuning target belong to #1382.
