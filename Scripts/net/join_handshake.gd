@@ -7,6 +7,7 @@ const VERSION_OFFER := "Flagoria build "
 const VERSION_MISMATCH := 5
 const NO_HOME := 6
 const NAME_REJECTED := 7
+const INVITE_REQUIRED := 8
 const VERSION_SETTING := "application/config/version"
 const VERSION_LIMIT := 64
 
@@ -47,6 +48,8 @@ func handle_client_message(api: SceneMultiplayer, peer_id: int, data: PackedByte
 		)
 	elif data == PackedByteArray([NO_HOME]):
 		join_rejected.emit("No starting islands are available. Look for another world.")
+	elif data == PackedByteArray([INVITE_REQUIRED]):
+		join_rejected.emit("Enter a valid invite code for this player name.")
 	elif data == PackedByteArray([NAME_REJECTED]):
 		join_rejected.emit("This player name is in use or belongs to another device.")
 	elif data == PackedByteArray([JoinAuthentication.PASSWORD_REJECTED]):

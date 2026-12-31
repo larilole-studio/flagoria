@@ -1,6 +1,7 @@
 # Dedicated server
 
 Drive: not player-facing
+Source: Scripts/net/player_invites.gd
 
 `-- --server [--port N] [--params <file>] [--save-file=<path>]` boots a headless host with no local player that clients join through the normal Join path.
 
@@ -15,6 +16,7 @@ Drive: not player-facing
 - `ds-session-handoff` `test_dedicated_session_smoke`: two headless clients join a seeded dedicated server. One sends movement input, leaves, and returns with the same profile. The server and observer see the moved player under its new peer ID.
 - `ds-seat-release` `test_dedicated_session_smoke`: on each transport, an observer sees an abandoned starter castle return to the unclaimed pool after the reconnect grace period. A guest takes that seat and releases it on disconnect, then the original profile returns at its previous position. Allow about 25 s extra across both transports.
 - `ds-websocket` the same smoke runs over TCP. It verifies movement and rejoin and checks that a wall built by one client is visible on the server and its observer. Allow an extra ~10 s for the WebSocket round. See [Join Server](./join-port.md) for the player drive.
+- `ds-invites` `test_dedicated_invite_flow` exercises both UDP and WebSocket. The first verified player can issue an invite, a new name requires a valid code, and redemption preserves progress across a device change.
 - `ds-verified-name` the same smoke checkpoints the world and starts a fresh server process. On UDP and WebSocket, a different device key claiming the same name with different capitalization fails authentication. The original key rejoins and restores its saved position. Allow roughly 5 s per transport for the restart and two joins.
 - `ds-session-log` the WebSocket smoke also checks the server log for one connection, admission with client build, and departure with reason and duration for each of the original and returning sessions. It checks that a refused join gives the reason. No extra server processes or waits.
 - `ds-websocket-pvp` `test_dedicated_websocket_pvp` checks sword range against current positions and verifies that a saturated WebSocket peer is disconnected while another peer keeps moving. See [Client combat](./client-combat.md).

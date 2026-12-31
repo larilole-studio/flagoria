@@ -1,5 +1,6 @@
 extends RefCounted
 
+const DeviceJoin = preload("res://Scripts/net/device_join.gd")
 const DeviceKey = preload("res://Scripts/net/device_key.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
@@ -14,6 +15,7 @@ const AUTH_TIMEOUT_SECONDS := 8.0
 const WEBSOCKET_HEARTBEAT_SECONDS := 25.0
 
 var handshake := JoinHandshake.new()
+var device_join := DeviceJoin.new()
 var username_bindings: Dictionary[String, String] = {}
 var _api: SceneMultiplayer
 var _crypto := Crypto.new()
@@ -29,20 +31,6 @@ var _forget_peer: Callable
 func prepare_local_key() -> void:
 	if DisplayServer.get_name() != "headless" and "--server" not in OS.get_cmdline_user_args():
 		DeviceKey.prepare.call_deferred()
-
-
-func can_use_name(
-	username: String, identity: String, active_profile: bool, names: Dictionary, offline: Dictionary
-) -> bool:
-	if identity.is_empty() or active_profile:
-		return false
-	for name: String in names.values():
-		if name.to_lower() == username:
-			return false
-	if username_bindings.has(username):
-		return username_bindings[username] == identity
-	var previous: Variant = offline.get(username)
-	return not previous is Dictionary or previous.get("identity", "") == identity
 
 
 func configure_host(
@@ -74,13 +62,15 @@ func configure_client(
 	username: String,
 	appearance: Dictionary,
 	key_path_override: String,
-	read_password: Callable
+	read_password: Callable,
+	invite_code: String
 ) -> void:
 	_attach(api)
 	handshake.configure(false)
 	var key := DeviceKey.load_or_create(
 		host if "://" in host else host.to_lower(), port, key_path_override
 	)
+	device_join.configure_client(key, invite_code)
 	_join_auth.configure_client(key, clean_name(username), appearance, read_password)
 	_api.auth_callback = _respond_to_challenge
 
@@ -154,6 +144,13 @@ func _offer_version(peer_id: int) -> void:
 	handshake.offer(_api, peer_id)
 
 
+func reject_spawn(peer_id: int, no_home: bool) -> void:
+	var reason := "no starting island available" if no_home else "admission permission changed"
+	handshake.log_peer(peer_id, "rejected: " + reason)
+	handshake.disconnected(peer_id, "join_rejected")
+	_api.multiplayer_peer.disconnect_peer(peer_id)
+
+
 func _disconnect_rejected(peer_id: int) -> void:
 	if _api != null and _api.get_authenticating_peers().has(peer_id):
 		_api.disconnect_peer(peer_id)
@@ -163,9 +160,7 @@ func _disconnect_rejected(peer_id: int) -> void:
 
 func _respond_to_challenge(peer_id: int, data: PackedByteArray) -> void:
 	if peer_id == 1 and not handshake.handle_client_message(_api, peer_id, data):
-		_join_auth.respond(
-			_api, peer_id, data, handshake.join_rejected.emit.bind("Wrong password. Try again.")
-		)
+		_join_auth.respond(_api, peer_id, data, device_join.make_invite_proof)
 
 
 func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
@@ -188,17 +183,27 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 		return
 	proof = message["proof"]
 	var username := ""
-	if proof.size() > 1 and proof[0] == JoinAuthentication.NAMED_PROOF:
+	var invite_proof := PackedByteArray()
+	if (
+		proof.size() > 1
+		and proof[0] in [JoinAuthentication.NAMED_PROOF, JoinAuthentication.INVITE_PROOF]
+	):
 		var name_end := 2 + proof[1]
-		if proof[1] == 0 or name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
+		var has_invite := proof[0] == JoinAuthentication.INVITE_PROOF
+		var key_end := proof.size() - (DeviceJoin.INVITE_PROOF_BYTES if has_invite else 0)
+		if proof[1] == 0 or name_end >= key_end or proof[1] > MAX_NAME_LENGTH * 4:
 			handshake.reject(_api, peer_id, "invalid name field")
 			return
 		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
 		if username.is_empty():
 			handshake.reject(_api, peer_id, "empty name field")
 			return
-		proof = proof.slice(name_end)
-	_admit_verified(peer_id, proof, challenge, username, message["choice"])
+		if has_invite:
+			invite_proof = proof.slice(key_end)
+		proof = proof.slice(name_end, key_end)
+	_admit_verified(
+		peer_id, proof, challenge.slice(0, -1), username, message["choice"], invite_proof
+	)
 
 
 func _admit_verified(
@@ -206,15 +211,24 @@ func _admit_verified(
 	proof: PackedByteArray,
 	challenge: PackedByteArray,
 	username: String,
-	choice: Dictionary
+	choice: Dictionary,
+	invite_proof: PackedByteArray
 ) -> void:
 	var identity := ""
+	var key: CryptoKey
 	if proof != PackedByteArray([0]):
-		identity = DeviceKey.verified_fingerprint(proof, challenge.slice(0, -1), username)
-		if identity.is_empty():
+		key = DeviceKey.verified_public_key(proof, challenge, username)
+		if key == null:
 			handshake.reject(_api, peer_id, "invalid identity proof")
 			return
-	var rejection: int = _admit_peer.call(peer_id, username, identity, choice)
+		identity = DeviceKey.fingerprint(key)
+	var invite := {}
+	if not invite_proof.is_empty():
+		invite = {
+			"proof": invite_proof,
+			"context": DeviceJoin.invite_context(challenge, username, identity)
+		}
+	var rejection: int = _admit_peer.call(peer_id, username, identity, choice, invite)
 	if rejection != 0:
 		var reason := (
 			"no starting island available"
@@ -224,6 +238,7 @@ func _admit_verified(
 		handshake.reject(_api, peer_id, reason, rejection)
 		_forget_peer.call(peer_id)
 		return
+	device_join.remember(peer_id, key)
 	_challenges.erase(peer_id)
 	if (
 		_api.send_auth(peer_id, PackedByteArray([JoinAuthentication.AUTH_VERSION])) != OK
