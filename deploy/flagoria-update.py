@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Update a dedicated server checkout from published GitHub releases."""
 
+import argparse
 import base64
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -15,12 +16,14 @@ import sys
 import tempfile
 import time
 from urllib.request import Request, urlopen
+from uuid import uuid4
 
 
 RELEASES_URL = "https://api.github.com/repos/larilole-studio/flagoria/releases"
 COMPOSE = ("docker", "compose", "-f", "docker-compose.yml", "-f", "docker-compose.websocket.yml")
 HEALTH_TIMEOUT_SECONDS = 60
 BUILD_TIMEOUT_SECONDS = 1200
+PROBE = Path(__file__).resolve().with_name("release-join-probe.gd")
 WEBSOCKET_GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError)
 
@@ -156,17 +159,58 @@ def wait_until_healthy(port, tag, env):
     raise RuntimeError(f"dedicated container failed to offer build {tag!r} over WebSocket on port {port}")
 
 
+def release_service(tag, env, allow_dev=False):
+    config = json.loads(run(*COMPOSE, "config", "--format", "json", env=env))
+    service = config["services"]["dedicated"]
+    version = service.get("environment", {}).get("FLAGORIA_BUILD_VERSION")
+    if not tag or tag != tag.strip() or (tag == "dev" and not allow_dev) or version != tag:
+        raise ValueError(f"dedicated Compose build version {version!r} does not match allowed build {tag!r}")
+    return service
+
+
+def release_preflight(service, tag, env):
+    if not PROBE.is_file():
+        raise RuntimeError("install release-join-probe.gd next to the updater")
+    project = f"flagoria-preflight-{uuid4().hex}"
+    compose = (*COMPOSE, "--project-name", project)
+    server = f"{project}-server"
+    port = int(service["ports"][0]["target"])
+    started = False
+    try:
+        run(*compose, "run", "--detach", "--rm", "--no-deps", "--use-aliases", "--name", server,
+            "--env", "FLAGORIA_SERVER_PASSWORD=", "--env", "FLAGORIA_SERVER_REQUIRE_INVITE=0",
+            "--env", "FLAGORIA_SAVE_FILE=/tmp/flagoria-preflight-world.json", "dedicated", env=env)
+        started = True
+        deadline = time.monotonic() + HEALTH_TIMEOUT_SECONDS
+        while time.monotonic() < deadline:
+            if f"Dedicated server listening on WebSocket port {port}" in run("docker", "logs", server, timeout=5):
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError(f"disposable server failed to listen for build {tag!r}")
+        run(*compose, "run", "--rm", "--no-deps", "-T", "--entrypoint", "godot",
+            "--volume", f"{PROBE}:/tmp/release-join-probe.gd:ro", "dedicated",
+            "--headless", "--path", "/opt/flagoria", "--script", "/tmp/release-join-probe.gd",
+            "--", f"ws://dedicated:{port}", tag, capture=False, timeout=HEALTH_TIMEOUT_SECONDS, env=env)
+    finally:
+        if started:
+            subprocess.run(("docker", "stop", "--time", "5", server), stdout=subprocess.DEVNULL, timeout=15)
+        run(*compose, "down", "--volumes", "--remove-orphans", capture=False, env=env)
+
+
 def deploy(commit, tag):
     git("checkout", "--detach", "--no-overwrite-ignore", commit)
     env = dict(os.environ, FLAGORIA_BUILD_VERSION=tag)
-    config = json.loads(run(*COMPOSE, "config", "--format", "json", env=env))
-    ports = config["services"]["dedicated"]["ports"]
+    service = release_service(tag, env)
+    ports = service["ports"]
     if len(ports) != 1 or ports[0].get("host_ip") != "127.0.0.1" or ports[0].get("protocol") != "tcp":
         raise RuntimeError("dedicated Compose service must publish one TCP port on 127.0.0.1")
     port = int(ports[0]["published"])
     if not 1 <= port <= 65535:
         raise ValueError("dedicated Compose service needs a fixed published port")
-    run(*COMPOSE, "up", "-d", "--build", capture=False, timeout=BUILD_TIMEOUT_SECONDS, env=env)
+    run(*COMPOSE, "build", "dedicated", capture=False, timeout=BUILD_TIMEOUT_SECONDS, env=env)
+    release_preflight(service, tag, env)
+    run(*COMPOSE, "up", "-d", "--no-build", capture=False, timeout=BUILD_TIMEOUT_SECONDS, env=env)
     wait_until_healthy(port, tag, env)
 
 
@@ -237,7 +281,18 @@ def update(path, channel, interval):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preflight", metavar="TAG", help="probe an already built dedicated image")
+    parser.add_argument("--allow-dev", action="store_true", help="permit an explicit dev tag in preflight")
+    args = parser.parse_args()
+    if args.allow_dev and args.preflight is None:
+        parser.error("--allow-dev requires --preflight")
     try:
+        if args.preflight is not None:
+            env = dict(os.environ)
+            service = release_service(args.preflight, env, args.allow_dev)
+            release_preflight(service, args.preflight, env)
+            return 0
         channel = os.environ.get("FLAGORIA_UPDATE_CHANNEL", "test")
         if channel not in {"test", "stable"}:
             raise ValueError("FLAGORIA_UPDATE_CHANNEL must be test or stable")
