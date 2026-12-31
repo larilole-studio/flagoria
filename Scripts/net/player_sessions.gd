@@ -122,8 +122,17 @@ func _admit_peer(
 		_identities[peer_id] = identity
 	if dedicated_home:
 		_bind_progress_slot(peer_id)
-		if not _claim_seat(peer_id):
+		var owner := OwnedState.claimable_home(
+			_owners.values() + _claimed_seats.values(),
+			_seat_profiles,
+			_progress_slots.get(peer_id, ""),
+			int(progress_for(peer_id).get("owner", 0)),
+			int(has_local_host),
+			island_homes.size()
+		)
+		if owner == 0:
 			return JoinHandshake.NO_HOME
+		_claimed_seats[peer_id] = owner
 	_pending_appearances[peer_id] = choice
 	return 0
 
@@ -277,21 +286,6 @@ func place_starting_castle(peer_id: int) -> Variant:
 func _is_home_owner(owner: int) -> bool:
 	var index := owner - OwnedState.FIRST_DORMANT_OWNER
 	return index >= int(has_local_host) and index < island_homes.size()
-
-
-func _claim_seat(peer_id: int) -> bool:
-	var owner := OwnedState.claimable_home(
-		_owners.values() + _claimed_seats.values(),
-		_seat_profiles,
-		_progress_slots.get(peer_id, ""),
-		int(progress_for(peer_id).get("owner", 0)),
-		int(has_local_host),
-		island_homes.size()
-	)
-	if owner == 0:
-		return false
-	_claimed_seats[peer_id] = owner
-	return true
 
 
 func _seat_deadline() -> float:
