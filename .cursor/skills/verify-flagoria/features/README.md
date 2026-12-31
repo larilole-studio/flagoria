@@ -135,6 +135,7 @@
 - [Ballista upgrade](./build-ballista.md) — tower conversion
 - [Team cloth badges](./team-cloth-badges.md) — ownership markers
 - [Upgrade a tower in place](./defense-upgrades.md) — in-place upgrades
+- [Tap castle and tower upgrades](./defense-popup-taps.md) — dedicated-client touch targets
 - [Twin-Tier Garrison Watchtowers](./twin-tier-garrison.md) — tower variants
 - [Build castle](./build-castle.md) — castle placement
 - [Castle Warp](./castle-travel.md) — earned travel between owned keeps

@@ -9,9 +9,10 @@ Source: Scripts/mechanics/building/castle_progression.gd
 Source: Scripts/ui/production_upgrade_popup.gd
 Source: Scripts/ui/soldier_controls.gd
 
-In Interact mode, tap an owned Castle or Barracks in reach to buy its next
-level. Level two unlocks the forge. It grants one shield heart for 5 wood until
-the player's armour is full. The Barracks gains an armour rack at level two.
+[Tap an owned Castle](./defense-popup-taps.md) in reach with Sword or Chop
+selected to buy its next level. Tap an owned Barracks in Interact mode. Level
+two unlocks the forge. It grants one shield heart for 5 wood until the player's
+armour is full. The Barracks gains an armour rack at level two.
 
 Castles advance to level 15. Each upgrade raises the price and adds 5 maximum
 HP while preserving damage. Levels 1–5 use the Compact Gatehouse. Level 6 adds
