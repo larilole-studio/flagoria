@@ -5,6 +5,7 @@ const EARLY := "early"
 const ABANDONED := "abandoned"
 const VERSION := 1
 const ANCHOR_LIMIT := 384
+const OVERRIDE_ANCHOR_LIMIT := 2048
 const GRID := 16
 const APRON := 2
 const SPAWN_BUFFER := 72
@@ -64,7 +65,12 @@ static func plan(
 	if castle == null or (tower == null and not shells_only):
 		rejected["blueprint"] = 1
 		return result
-	var remaining := {ABANDONED: 0 if shells_only else target, EARLY: target * 2}
+	var abandoned := target
+	var early := target * 2
+	if params.ruin_site_count > 0:
+		abandoned = 0 if shells_only else int(params.ruin_site_count / 3.0)
+		early = params.ruin_site_count - abandoned
+	var remaining := {ABANDONED: 0 if shells_only else abandoned, EARLY: early}
 	for pool in [preferred, fallback]:
 		for anchor: Vector2i in pool:
 			result["probed"] += 1
@@ -159,9 +165,10 @@ static func _anchors(
 	for i in mini(32, home.size()):
 		out.append(_sample(home, rng))
 	# Sample gentler island centers first and alternate distance bands.
-	_append_bands(out, near_islands, far_islands, rng, 320)
-	_append_bands(out, near, far, rng, ANCHOR_LIMIT)
-	while out.size() < ANCHOR_LIMIT and not home.is_empty():
+	var limit := OVERRIDE_ANCHOR_LIMIT if params.ruin_site_count > 0 else ANCHOR_LIMIT
+	_append_bands(out, near_islands, far_islands, rng, limit - 64)
+	_append_bands(out, near, far, rng, limit)
+	while out.size() < limit and not home.is_empty():
 		out.append(_sample(home, rng))
 	return out
 

@@ -213,6 +213,32 @@ func _test_wall_solver() -> int:
 	):
 		printerr("FAIL wall_solver: tower cell did not close the notch")
 		fail += 1
+	var nested := _walls_from_rows(
+		[
+			"###############",
+			"#.............#",
+			"#.............#",
+			"#.............#",
+			"#.............#",
+			"#.............#",
+			"#.............#",
+			"#.............#",
+			"#.............#",
+			"###############",
+		]
+	)
+	var distant := Vector2i(1800, -1400)
+	for cell: Vector2i in closed:
+		nested[cell + 2 * Vector2i.ONE] = closed[cell]
+		if cell != Vector2i.ZERO:
+			nested[cell + distant] = closed[cell]
+	var sparse_pieces := WallSolver.solve(nested)
+	if (
+		sparse_pieces[Vector2i(8, 4)] != "WALL_CORNER_OUT_SW"
+		or sparse_pieces[distant + Vector2i(6, 2)] != "WALL_CORNER_IN_SW"
+	):
+		printerr("FAIL wall_solver: nested or diagonally closed distant notch")
+		fail += 1
 	if fail == 0:
 		print("PASS test_wall_solver")
 	return fail
