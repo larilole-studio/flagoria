@@ -196,9 +196,8 @@ func suppresses_tree(cell: Vector2i) -> bool:
 	return _blasted.has(cell)
 
 
-func blast_tree(cell: Vector2i) -> bool:
-	var type := grown(cell)
-	if type == null or (type.id != "tree" and type.id != "pine"):
+func blast_plant(cell: Vector2i) -> bool:
+	if grown(cell) == null:
 		return false
 	sprouts.erase(cell)
 	_mark_blasted(cell)

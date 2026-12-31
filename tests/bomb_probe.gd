@@ -3,8 +3,10 @@ extends "res://tests/helpers/probe_base.gd"
 
 const HOST_MARK := Vector2(8, 8)
 const CLIENT_MARK := Vector2(168, 8)
+const BUSH_CELLS := [Vector2i(8, 0), Vector2i(2, 0), Vector2i(5, 0)]
 
 var fired := false
+var save_result := {}
 var seen := {}
 var warning_seen := false
 var warning_radius := 0.0
@@ -42,13 +44,18 @@ func _run() -> void:
 		if me != null and main.world_params != null:
 			me.set_physics_process(false)
 			me.position = mark
-			me.get_node("regen_timer").stop()
+			if host:
+				for player in world.get_children():
+					if player is CharacterBody2D:
+						player.get_node("regen_timer").stop()
 			if not fired and FileAccess.file_exists(probe_out + ".fire"):
 				fired = true
 				var wheel := main.get_node("CanvasLayer1/ToolWheel") as ToolWheel
 				wheel.select(ToolWheel.Tool.BOMB)
 				var reach := Vector2(240, 0) if host else Vector2(-240, 0)
 				me.attack_toward("", NAN, reach)
+			if host and save_result.is_empty() and FileAccess.file_exists(probe_out + ".save"):
+				save_result = main.save_world("", option("--save"))
 			for phase in BombThrows.Phase.values():
 				if bombs.has_phase(phase):
 					seen[phase] = true
@@ -68,8 +75,12 @@ func _run() -> void:
 func write_state(main: Node) -> void:
 	var map: TileMap = main.get_node("World/worldMap")
 	var trees := [false, false]
+	var bushes := []
 	if main.world_params != null:
 		trees = [map.has_tree(Vector2i(11, 0), true), map.has_tree(Vector2i(1, 0), true)]
+		for cell: Vector2i in BUSH_CELLS:
+			var plant: InteractableType = map.choppable(cell)
+			bushes.append(plant != null and plant.id == "bush" if map.is_drawn(cell) else null)
 	var health := {}
 	var ammo := {}
 	for child in main.get_node("World").get_children():
@@ -83,6 +94,8 @@ func write_state(main: Node) -> void:
 			"health": health,
 			"ammo": ammo,
 			"trees": trees,
+			"bushes": bushes,
+			"saved": not save_result.is_empty() and save_result["error"] == "",
 			"peers": peer_positions(main),
 			"phases_seen": seen.size(),
 			"warning_seen": warning_seen,
