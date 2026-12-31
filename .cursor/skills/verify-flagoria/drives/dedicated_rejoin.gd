@@ -6,6 +6,9 @@ const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
 const PASSWORD := MULTIPLAYER_VIEW + "/AccessCredentials/JoinPassword"
 const OVERLAY := "CanvasLayer2/MainMenu/JoinOverlay/Rows"
 const REJOIN := OVERLAY + "/Actions/Retry"
+const JOIN_NAME := MULTIPLAYER_VIEW + "/JoinName"
+const JOIN_STATUS := MULTIPLAYER_VIEW + "/JoinStatus"
+const USERNAME := "Resume Player"
 const SEED_PASSWORD := "rejoin fixture"
 const APPEARANCE := {"color": "gold", "emblem": "diamond"}
 const JOIN_PICKER := MULTIPLAYER_VIEW + "/AppearancePicker"
@@ -51,11 +54,8 @@ func _open_rejoin() -> bool:
 	var balance := _balance()
 	var position := hero().position
 
-	step("drop the relay and choose Rejoin")
-	if not await _disconnect():
-		return _error("client did not offer Rejoin")
-	await snapshot("disconnected")
-	await click(REJOIN)
+	if not await _resume_open_match():
+		return false
 	if not await wait_until(
 		func() -> bool:
 			return (
@@ -64,6 +64,7 @@ func _open_rejoin() -> bool:
 				and hero().position.distance_to(position) < 8.0
 				and _balance() == balance
 				and _appearance() == APPEARANCE
+				and current_scene.get_node("PlayerSessions").name_for(_peer_id()) == USERNAME
 				and current_scene.get_node(WORLD_MAP).has_wall(wall)
 				and _players().keys() == [str(_peer_id())]
 			),
@@ -71,6 +72,32 @@ func _open_rejoin() -> bool:
 	):
 		return _error("rejoined peer did not restore wall, balance, and position")
 	return await _leave()
+
+
+func _resume_open_match() -> bool:
+	step("background the app, drop the relay, then resume")
+	var game := current_scene
+	var peer := get_multiplayer().multiplayer_peer
+	game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_drop_link()
+	if not await wait_until(
+		func() -> bool:
+			return peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED,
+		8.0
+	):
+		return _error("the background connection did not drop")
+	if current_scene != game:
+		return _error("the client left the match before resume")
+	game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	if not await wait_until(
+		func() -> bool:
+			var status := _visible_status(OVERLAY + "/Status")
+			return status == "Reconnecting to %s…" % _endpoint(),
+		8.0
+	):
+		return _error("resume did not start an automatic rejoin")
+	await snapshot("reconnecting")
+	return true
 
 
 func _leave() -> bool:
@@ -94,7 +121,19 @@ func _leave() -> bool:
 	await click(MENU_PANEL + "/Panel/Margin/VBox/MainMenu")
 	if not await wait_until(menu_root_visible, 8.0):
 		return _error("voluntary leave did not return to the main menu")
-	_drop_link()
+	return await _resume_from_menu()
+
+
+func _resume_from_menu() -> bool:
+	step("background and resume from the menu after leaving the match")
+	var menu_scene := current_scene
+	menu_scene.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	menu_scene.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	await process_frame
+	if not await wait_until(func() -> bool: return _players().is_empty(), 8.0):
+		return _error("the server did not see the intentional quit")
+	if current_scene != menu_scene or not menu_root_visible():
+		return _error("resume attempted to rejoin after an intentional quit")
 	OS.kill(_server_pid)
 	return true
 
@@ -105,6 +144,7 @@ func _protected_rejoin() -> bool:
 		return _error("protected server join failed")
 	if not await _disconnect():
 		return _error("protected connection did not offer Rejoin")
+	await snapshot("disconnected")
 	await click(REJOIN)
 	var field := current_scene.get_node(PASSWORD) as LineEdit
 	if (
@@ -118,9 +158,30 @@ func _protected_rejoin() -> bool:
 	await snapshot("rejoin-password")
 	step("cancel the password prompt")
 	await click(MULTIPLAYER_VIEW + "/Actions/BackButton")
-	return (
-		await wait_until(menu_root_visible, 4.0) or _error("Cancel did not return to the main menu")
-	)
+	if not await wait_until(menu_root_visible, 4.0):
+		return _error("Cancel did not return to the main menu")
+	return await _resume_protected_match()
+
+
+func _resume_protected_match() -> bool:
+	if not await _join(SEED_PASSWORD):
+		return _error("second protected join failed")
+
+	step("resume before the client detects the dropped protected connection")
+	current_scene.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_drop_link()
+	current_scene.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	if not await wait_until(
+		func() -> bool: return _visible_status(JOIN_STATUS) == "Wrong password. Try again.",
+		START_TIMEOUT_S
+	):
+		return _error("protected rejoin did not return to Multiplayer with a rejection")
+	var field := current_scene.get_node(PASSWORD) as LineEdit
+	var address := current_scene.get_node(ADDRESS) as LineEdit
+	if not address.is_visible_in_tree() or address.text != _endpoint() or not field.text.is_empty():
+		return _error("rejected rejoin did not prefill the address with a blank password")
+	await snapshot("resume-rejected")
+	return true
 
 
 func _server_sees_wall(wall: Vector2i) -> bool:
@@ -174,7 +235,10 @@ func _build_wall() -> Vector2i:
 
 func _join(password: String) -> bool:
 	await click(MULTIPLAYER_BUTTON)
-	await _enter_field(ADDRESS, _endpoint())
+	if current_scene.get_node(ADDRESS).text != _endpoint():
+		await _enter_field(ADDRESS, _endpoint())
+	if current_scene.get_node(JOIN_NAME).text != USERNAME:
+		await _enter_text(JOIN_NAME, USERNAME)
 	await click(JOIN_PICKER + "/Appearance")
 	var editor := current_scene.get_node("CanvasLayer2/JoinAppearanceEditor")
 	for name: String in ["ColorGold", "EmblemDiamond", "Done"]:
@@ -185,6 +249,11 @@ func _join(password: String) -> bool:
 	return await wait_until(
 		func() -> bool: return _match_visible() and _players().has(str(_peer_id())), START_TIMEOUT_S
 	)
+
+
+func _visible_status(path: String) -> String:
+	var label := current_scene.get_node_or_null(path) as Label if current_scene else null
+	return label.text if label != null and label.is_visible_in_tree() else ""
 
 
 func _match_visible() -> bool:

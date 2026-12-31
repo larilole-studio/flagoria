@@ -7,7 +7,7 @@ const JoinDial = preload("res://Scripts/net/join_dial.gd")
 const MapJoinSync = preload("res://Scripts/net/map_join_sync.gd")
 const WorldOpening = preload("res://Scripts/world/world_opening.gd")
 const PORT = 9786
-const REJOIN_HANDOFF := &"dedicated_websocket_rejoin"
+const REJOIN_HANDOFF := &"server_rejoin"
 const JOIN_CUTS_PER_MESSAGE := MapJoinSync.UDP_CUT_ROWS
 var session_peer = ENetMultiplayerPeer.new()
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
@@ -56,7 +56,10 @@ func _ready():
 	if tree.has_meta(REJOIN_HANDOFF):
 		var details: Dictionary = tree.get_meta(REJOIN_HANDOFF)
 		tree.remove_meta(REJOIN_HANDOFF)
-		menu.show_disconnected(details)
+		if details.get("automatic", false):
+			menu.rejoin_after_resume.call_deferred(details)
+		else:
+			menu.show_disconnected(details)
 
 	var args := OS.get_cmdline_user_args()
 	var server_port := server_port_from_args(args)
@@ -98,6 +101,10 @@ func start_dedicated_server(
 ) -> Error:
 	## Dedicated hosts have no local player and sync via the normal Join path.
 	return _dedicated_server.boot(self, port, params, saved_world, fresh_world)
+
+
+func _notification(what: int) -> void:
+	_join_dial.on_application_notification(what, self)
 
 
 func _process(delta: float) -> void:
@@ -459,10 +466,7 @@ func _close_join_peer() -> void:
 
 
 func _on_server_disconnected() -> void:
-	if _join_dial.waiting_for_snapshot:
-		_join_dial.on_rejected("The server disconnected before the world finished loading.", self)
-	elif not _join_dial.defers_failure():
-		leave_to_main_menu(_join_dial.rejoin_details(self))
+	_join_dial.on_disconnected(self)
 
 
 func leave_to_main_menu(rejoin := {}) -> void:

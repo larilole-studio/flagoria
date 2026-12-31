@@ -12,6 +12,7 @@ const JoinEnetTimeout = preload("res://Scripts/net/join_enet_timeout.gd")
 
 const BUDGET_MS := 6000
 const REDIAL_MS := 1000
+const RESUME_DISCONNECT_GRACE_MS := 60000
 
 var until := 0
 var redial_at := 0
@@ -26,6 +27,9 @@ var _invite_code := ""
 var _appearance: Dictionary
 var _password_required := false
 var _admitted_peer_id := 0
+var _app_paused := false
+var _disconnected_while_paused := false
+var _resume_grace_until := 0
 
 
 func prepare(main: Node, parsed: Dictionary, appearance: Variant) -> void:
@@ -53,8 +57,8 @@ func resolved_address(main: Node) -> String:
 	return endpoint
 
 
-func rejoin_details(main: Node) -> Dictionary:
-	if not _using_websocket or _admitted_peer_id == 0:
+func _rejoin_details(main: Node, allow_udp: bool) -> Dictionary:
+	if _admitted_peer_id == 0 or (not _using_websocket and not allow_udp):
 		return {}
 	return {
 		"address": resolved_address(main),
@@ -71,6 +75,7 @@ func transport_label() -> String:
 
 
 func begin(main: Node) -> void:
+	_resume_grace_until = 0
 	_start_transport(main, not _websocket_url.is_empty())
 
 
@@ -145,6 +150,31 @@ func _ensure_signals(main: Node, mp: MultiplayerAPI) -> void:
 func _on_authentication_failed(peer_id: int, main: Node) -> void:
 	if peer_id == 1 and not closing and until != 0:
 		main._on_join_failed.call_deferred()
+
+
+func on_application_notification(what: int, main: Node) -> void:
+	if what == Node.NOTIFICATION_APPLICATION_PAUSED:
+		_app_paused = _admitted_peer_id != 0
+	elif what == Node.NOTIFICATION_APPLICATION_RESUMED and _app_paused:
+		_app_paused = false
+		_resume_grace_until = Time.get_ticks_msec() + RESUME_DISCONNECT_GRACE_MS
+		if _disconnected_while_paused:
+			_disconnected_while_paused = false
+			on_disconnected.call_deferred(main)
+
+
+func on_disconnected(main: Node) -> void:
+	if waiting_for_snapshot:
+		on_rejected("The server disconnected before the world finished loading.", main)
+	elif not defers_failure():
+		if _app_paused:
+			_disconnected_while_paused = true
+			return
+		var automatic := Time.get_ticks_msec() < _resume_grace_until
+		var details := _rejoin_details(main, automatic)
+		if automatic and not details.is_empty():
+			details["automatic"] = true
+		main.leave_to_main_menu(details)
 
 
 func on_connected() -> void:
