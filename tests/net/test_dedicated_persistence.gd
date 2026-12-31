@@ -13,15 +13,27 @@ func _test_dedicated_world_restart() -> int:
 		return 1
 	var path := MapSave.path_for("test_dedicated_world_restart_%d" % port)
 	var args: Array[String] = ["--save-file=" + path]
+	var params := MapGenParams.make_defaults()
+	params.altitude_seed = ALTITUDE_SEED
+	params.moisture_seed = 2202
+	params.temperature_seed = 2203
+	params.items_seed = 2204
+	params.biome_seed = 2205
+	params.starting_players = 2
+	var input := MapSave.save_map(params, "test_trader_homes_%d" % port)
+	if not input["error"].is_empty():
+		printerr("FAIL dedicated_world_restart could not save world parameters")
+		return 1
 	var host := await ready_dedicated_test_host(
-		port, "dedicated_world_restart initial boot", "", args, ["--time-scale", "8"]
+		port, "dedicated_world_restart initial boot", input["path"], args, ["--time-scale", "8"]
 	)
+	DirAccess.remove_absolute(input["path"])
 	if host.is_empty():
 		return 1
 	var scene = mount_main_scene()
 	var player := await _join(scene, port)
 	var edited := await _edit(scene, player) if player != null else {}
-	var ok := not edited.is_empty()
+	var ok := not edited.is_empty() and await _wait_for_home_traders(scene)
 	if ok:
 		ok = await wait_until(func() -> bool: return _has_autosave(path, edited), 18000)
 		if not ok:
@@ -138,7 +150,7 @@ func _rejoin(port: int, args: Array[String], edited: Dictionary) -> bool:
 		return false
 	var scene = mount_main_scene()
 	var map := scene.get_node("World/worldMap") as TileMap
-	var ok := (await _join(scene, port)) != null
+	var ok := (await _join(scene, port)) != null and await _wait_for_home_traders(scene)
 	if ok:
 		ok = await wait_until(
 			func() -> bool: return map.has_cut(edited["cut"]) and map.has_wall(edited["wall"]), 4000
@@ -161,6 +173,33 @@ func _rejoin(port: int, args: Array[String], edited: Dictionary) -> bool:
 		)
 	await _close_client(scene)
 	stop_dedicated_test_host(host)
+	return ok
+
+
+func _wait_for_home_traders(scene: Node) -> bool:
+	var map := scene.get_node("World/worldMap") as TileMap
+	var post := scene.get_node("World/Traders")
+	var ok := await wait_until(
+		func() -> bool:
+			var merchants := post.get_children().filter(
+				func(child: Node) -> bool: return child is Mob
+			)
+			var homes: Array[Vector2] = []
+			for entry: Dictionary in map.placed_structures().values():
+				if entry.get("start_castle", false):
+					homes.append(map.map_to_local(entry.anchor + StartCastle.GATE_FRONT))
+			if homes.size() != 2 or merchants.size() != 2:
+				return false
+			for gate in homes:
+				if not merchants.any(
+					func(mob: Mob) -> bool: return gate.distance_to(mob.position) <= 128.0
+				):
+					return false
+			return true,
+		4000
+	)
+	if not ok:
+		printerr("FAIL dedicated_world_restart expected a trader at each starting castle")
 	return ok
 
 

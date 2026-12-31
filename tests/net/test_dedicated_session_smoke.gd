@@ -234,7 +234,7 @@ func _run_session(websocket: bool) -> int:
 	var dir := make_probe_dir("session_smoke_%d_%d" % [OS.get_process_id(), port])
 	var profile := dir.path_join("actor.key")
 	var probes: Array[Dictionary] = []
-	var extras := ["--websocket", "--fog-rejoin"] if websocket else []
+	var extras := ["--websocket", "--fog-rejoin", "--trader-purchases"] if websocket else []
 	var launch := func(args: Array) -> void:
 		var out := dir.path_join("p%d.json" % probes.size())
 		probes.append(
@@ -249,6 +249,7 @@ func _run_session(websocket: bool) -> int:
 			return _roster_agrees(read, [1]) and _owns_home(read, observer, [0, 1]),
 		STARTUP_MS
 	)
+	var traders: Dictionary = read.call(0).get("traders", {})
 	if ok:
 		launch.call(["--profile=" + profile])
 		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
@@ -257,11 +258,20 @@ func _run_session(websocket: bool) -> int:
 		if not ok:
 			printerr("FAIL dedicated session: clients did not spawn at their replicated homes")
 	if ok:
+		ok = await wait_until(_traders_agree.bind(read, traders, [1, 2]), SYNC_MS)
+		if not ok:
+			printerr("FAIL dedicated session: each home needs its own replicated trader")
+	if ok and websocket:
+		ok = await _buy_at_both_homes(read, probes)
+	if ok:
 		ok = await _move_and_build(read, probes, websocket)
 		if ok and websocket:
 			ok = await _reject_when_homes_reserved(port)
 		if ok:
 			ok = await _rejoin(read, launch, probes, profile, websocket)
+		if ok and not await wait_until(_traders_agree.bind(read, traders, [1, 3]), SYNC_MS):
+			printerr("FAIL dedicated session: rejoin changed the traders")
+			ok = false
 		if ok:
 			ok = await _reclaim(read, launch, probes, profile)
 	else:
@@ -307,6 +317,43 @@ func _homes_agree(read: Callable) -> bool:
 		for viewer in [0, 1, 2]:
 			if _position(read, viewer, peer).distance_to(gate) > 24.0:
 				return false
+	return true
+
+
+func _buy_at_both_homes(read: Callable, probes: Array[Dictionary]) -> bool:
+	for command: String in ["open", "buy"]:
+		for index in [1, 2]:
+			if not publish_probe_command(probes[index]["out"] + ".trade", command):
+				return false
+		if not await wait_until(
+			func() -> bool:
+				for index in [1, 2]:
+					var state: Dictionary = read.call(index)
+					if not state.get("trade_open", false):
+						return false
+					if command == "buy" and (state.get("bombs") != 6 or state.get("wood") != 0):
+						return false
+				return true,
+			SYNC_MS
+		):
+			printerr("FAIL dedicated session: both home traders could not %s" % command)
+			return false
+	return true
+
+
+func _traders_agree(read: Callable, traders: Dictionary, viewers: Array) -> bool:
+	if traders.size() != 2 or read.call(0).get("traders") != traders:
+		return false
+	for viewer: int in viewers:
+		if read.call(viewer).get("traders") != traders:
+			return false
+	for gate: Array in read.call(0).get("homes", {}).values():
+		var near := false
+		for at: Array in traders.values():
+			if Vector2(at[0], at[1]).distance_to(Vector2(gate[0], gate[1])) <= 128.0:
+				near = true
+		if not near:
+			return false
 	return true
 
 

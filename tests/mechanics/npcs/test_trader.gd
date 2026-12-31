@@ -25,12 +25,12 @@ func _test_trader_authority() -> int:
 	var inventory := scene.get_node("Inventory") as Inventory
 	inventory.add(Inventory.WOOD, 10)
 	player.global_position = merchant.global_position + Vector2(128, 0)
-	var too_far := post.host_trade(1, &"Trader", Vector2i(5, 2))
-	var bombs_out_of_reach := post.host_buy_bombs(1)
-	var armour_out_of_reach := post.host_buy_armour(1, 1)
+	var too_far := post.host_trade(1, merchant.name, Vector2i(5, 2))
+	var bombs_out_of_reach := post.host_buy_bombs(1, merchant.name)
+	var armour_out_of_reach := post.host_buy_armour(1, merchant.name, 1)
 	player.global_position = merchant.global_position
-	var guest := post.host_trade(2, &"Trader", Vector2i(5, 2))
-	var changed := post.host_trade(1, &"Trader", Vector2i(4, 2))
+	var guest := post.host_trade(2, merchant.name, Vector2i(5, 2))
+	var changed := post.host_trade(1, merchant.name, Vector2i(4, 2))
 	# Overlap exposes the same player the mob contact tick would otherwise hit.
 	for frame in 90:
 		merchant.think(1.0 / 60.0)
@@ -45,9 +45,9 @@ func _test_trader_authority() -> int:
 		and hp.health == hp.max_health
 		and merchant.state == Mob.State.IDLE
 	)
-	var invalid := post.host_buy_armour(1, 3)
-	var bought := post.host_buy_armour(1, 2)
-	var full := post.host_buy_armour(1, 1)
+	var invalid := post.host_buy_armour(1, merchant.name, 3)
+	var bought := post.host_buy_armour(1, merchant.name, 2)
+	var full := post.host_buy_armour(1, merchant.name, 1)
 	ok = (
 		ok
 		and not invalid.is_empty()
@@ -57,14 +57,14 @@ func _test_trader_authority() -> int:
 		and inventory.count_of(Inventory.WOOD) == 0
 		and inventory.count_of(Inventory.STONE) == 0
 	)
-	var unaffordable := post.host_buy_bombs(1)
+	var unaffordable := post.host_buy_bombs(1, merchant.name)
 	ok = ok and not unaffordable.is_empty() and hp.bombs == 3
 	hp.set_bombs(45)
 	inventory.add(Inventory.WOOD, 15)
-	var bundle := post.host_buy_bombs(1)
+	var bundle := post.host_buy_bombs(1, merchant.name)
 	ok = ok and bundle.is_empty() and hp.bombs == 48
-	var partial := post.host_buy_bombs(1)
-	var full_bombs := post.host_buy_bombs(1)
+	var partial := post.host_buy_bombs(1, merchant.name)
+	var full_bombs := post.host_buy_bombs(1, merchant.name)
 	ok = (
 		ok
 		and partial.is_empty()

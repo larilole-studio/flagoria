@@ -152,11 +152,18 @@ func prepare_world(
 
 
 func spawn_mobs() -> int:
-	## Server only: place mobs and the trader near the starting area.
 	var world = get_node("World/worldMap")
 	var origin: Vector2i = world.resolve_player_spawn()
 	var rate: float = get_node("/root/GameSettings").mob_rate
-	$World/Traders.spawn_near(origin)
+	var traders := $World/Traders as TraderPost
+	var gates: Array[Vector2i] = []
+	for entry: Dictionary in world.placed_structures().values():
+		if entry.get("start_castle", false):
+			gates.append(entry.anchor + StartCastle.GATE_FRONT)
+	if gates.is_empty() and $PlayerSessions.has_local_host:
+		gates.append(origin)
+	for gate in gates:
+		traders.spawn_near(gate)
 	return get_node("World/Mobs").spawn_for_world(world, origin, world_params.altitude_seed, rate)
 
 
@@ -346,6 +353,7 @@ func add_player(peer_id):
 	)
 	var anchor: Variant = $PlayerSessions.place_starting_castle(int(peer_id))
 	if anchor is Vector2i:
+		$World/Traders.spawn_near(anchor + StartCastle.GATE_FRONT)
 		var requests := get_node_or_null("World/StructureRequests")
 		if requests != null:
 			requests.publish_structure(StartCastle.structure().name, int(peer_id), anchor)
