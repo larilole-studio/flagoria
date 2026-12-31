@@ -41,6 +41,9 @@ func _enter_tree() -> void:
 
 
 func _ready():
+	var args := OS.get_cmdline_user_args()
+	if DedicatedServer.run_params_preflight(args, get_tree()):
+		return
 	var api := multiplayer as SceneMultiplayer
 	if api != null:
 		api.peer_packet.connect(_map_join.receive.bind(self))
@@ -61,7 +64,6 @@ func _ready():
 		else:
 			menu.show_disconnected(details)
 
-	var args := OS.get_cmdline_user_args()
 	var server_port := server_port_from_args(args)
 	if server_port == -1:
 		push_error("dedicated server: --port must be a number from 1 to 65535")
@@ -73,9 +75,7 @@ func _ready():
 			get_tree().quit(1)
 		else:
 			_dedicated_server.save_path = loaded["save_path"]
-			for arg in args:
-				if arg.begins_with("--save-as="):
-					save_name = arg.trim_prefix("--save-as=")
+			save_name = DedicatedServer.save_name_from_args(args, save_name)
 			if (
 				start_dedicated_server(
 					server_port,

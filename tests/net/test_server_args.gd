@@ -71,71 +71,48 @@ func _test_server_params_from_args() -> int:
 
 
 func _test_params_mount_copy() -> int:
-	## A params file is a byte copy of a map save onto another path, which is
-	## what the docker smoke mounts at /params/map.json. A current save is
-	## gzip and loads from that copy. Version 1 and 2 files are plain JSON
-	## and still load from a byte copy.
+	## Exercise the same one-shot CLI as the container, using byte-copied saves.
 	print("-- test_params_mount_copy")
-	var main_script = load("res://flagoria_main.gd")
-	var fail := 0
-	var copies: Array[String] = []
 	var params := MapGenParams.make_defaults()
 	params.altitude_seed = 43701
-	params.moisture_seed = 43702
-	params.temperature_seed = 43703
-	params.items_seed = 43704
-	params.biome_seed = 43705
+	params.starting_players = 8
 	params.ensure_seeds()
 	var saved := MapSave.save_map(params, "test_params_mount")
-	if str(saved["error"]) != "":
+	if saved["error"] != "":
 		printerr("FAIL params_mount_copy save: %s" % saved["error"])
 		return 1
-	var src: String = saved["path"]
-	var raw := FileAccess.get_file_as_bytes(src)
-	if raw.size() < 2 or raw[0] != 0x1f or raw[1] != 0x8b:
-		printerr("FAIL params_mount_copy current save is not gzip")
-		fail += 1
-	else:
-		var mounted := _write_temp_bytes(raw)
-		copies.append(mounted)
-		var got: Dictionary = main_script.server_params_from_args(
-			PackedStringArray(["--server", "--params", mounted])
+	var root := ProjectSettings.globalize_path("res://")
+	var cli := PackedStringArray(["--headless", "--path", root, "--quit-after", "5", "--"])
+	var fail := 0
+	var over_capacity := '{"format_version":1,"params":{"starting_players":9}}'
+	for case in [
+		[saved["path"], 0, "Dedicated params OK: seed 43701, starting players 8"],
+		[
+			"res://tests/fixtures/world_save_v1.json",
+			0,
+			"Dedicated params OK: seed 4242, starting players 1"
+		],
+		[
+			"res://tests/fixtures/world_save_v2.json",
+			0,
+			"Dedicated params OK: seed 4242, starting players 1"
+		],
+		["", 1, "Dedicated params preflight failed: starting_players must be from 1 to 8"],
+	]:
+		var bytes := (
+			over_capacity.to_utf8_buffer()
+			if case[0] == ""
+			else FileAccess.get_file_as_bytes(case[0])
 		)
-		if (
-			got["error"] != ""
-			or got["params"] == null
-			or got["params"].to_dict() != params.to_dict()
-		):
-			printerr("FAIL params_mount_copy byte copy error=%s" % got["error"])
+		var mounted := _write_temp_bytes(bytes)
+		var output: Array = []
+		var args := cli + PackedStringArray(["--check-params=" + mounted])
+		var exit_code := OS.execute(OS.get_executable_path(), args, output, true)
+		DirAccess.remove_absolute(mounted)
+		if exit_code != case[1] or output.is_empty() or not case[2] in output[0]:
+			printerr("FAIL params_mount_copy exit %s, want %s: %s" % [exit_code, case[2], output])
 			fail += 1
-	for version in [1, 2]:
-		var fixture := "res://tests/fixtures/world_save_v%d.json" % version
-		var direct: Dictionary = main_script.server_params_from_args(
-			PackedStringArray(["--params", fixture])
-		)
-		var copied := _write_temp_bytes(FileAccess.get_file_as_bytes(fixture))
-		copies.append(copied)
-		var via: Dictionary = main_script.server_params_from_args(
-			PackedStringArray(["--params", copied])
-		)
-		var same: bool = (
-			direct["error"] == ""
-			and via["error"] == ""
-			and direct["params"] != null
-			and via["params"] != null
-			and direct["params"].to_dict() == via["params"].to_dict()
-		)
-		if not same:
-			printerr(
-				(
-					"FAIL params_mount_copy v%s direct=%s copy=%s"
-					% [version, direct["error"], via["error"]]
-				)
-			)
-			fail += 1
-	DirAccess.remove_absolute(src)
-	for path in copies:
-		DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(saved["path"])
 	if fail == 0:
 		print("PASS test_params_mount_copy")
 	return fail

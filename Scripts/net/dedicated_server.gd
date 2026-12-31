@@ -72,6 +72,38 @@ func boot(
 	return OK
 
 
+static func run_params_preflight(args: PackedStringArray, tree: SceneTree) -> bool:
+	for arg in args:
+		if arg.begins_with("--check-params="):
+			tree.quit(_check_params(arg.trim_prefix("--check-params=")))
+			return true
+	return false
+
+
+static func _check_params(path: String) -> int:
+	var loaded := WorldPersistence.load_server_input(PackedStringArray(["--params=" + path]))
+	var error: String = loaded["error"]
+	var params: MapGenParams = loaded["params"]
+	var max_players := MapGenParams.MAX_STARTING_PLAYERS
+	if error.is_empty() and (params.starting_players < 1 or params.starting_players > max_players):
+		error = "starting_players must be from 1 to %d" % max_players
+	if not error.is_empty():
+		printerr("Dedicated params preflight failed: " + error)
+		return 1
+	var seed := params.altitude_seed
+	var players := params.starting_players
+	print("Dedicated params OK: seed %s, starting players %s" % [seed, players])
+	return 0
+
+
+static func save_name_from_args(args: PackedStringArray, default_name: String) -> String:
+	var name := default_name
+	for arg in args:
+		if arg.begins_with("--save-as="):
+			name = arg.trim_prefix("--save-as=")
+	return name
+
+
 static func open_world(
 	game: Node,
 	params: MapGenParams,

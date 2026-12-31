@@ -3,6 +3,14 @@
 # Linux helper shipped with the project.
 set -eu
 
+params="${FLAGORIA_PARAMS:-}"
+if [ "${1:-}" = preflight ]; then
+	if [ -z "$params" ]; then
+		exit 0
+	fi
+	exec godot --headless --path /opt/flagoria -- "--check-params=$params"
+fi
+
 # Smoke only. The file lives in the container home, so a restart of the
 # same container continues into the server instead of exiting again.
 if [ "${FLAGORIA_CRASH_ONCE:-}" = 1 ] && [ ! -f "${HOME}/crashed-once" ]; then
@@ -24,7 +32,6 @@ if [ "$port" -lt 1 ] || [ "$port" -gt 65535 ]; then
 fi
 
 set -- --server --port "$port" "--save-file=${FLAGORIA_SAVE_FILE:-/data/world.json}"
-params="${FLAGORIA_PARAMS:-}"
 if [ -n "$params" ]; then
 	set -- "$@" --params "$params"
 fi
