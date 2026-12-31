@@ -176,7 +176,7 @@ func _matches_server(panel: ScoreboardPanel) -> bool:
 		return false
 	var sessions := current_scene.get_node("PlayerSessions")
 	for player_name in totals:
-		var self_name := player_name == sessions.name_for(get_multiplayer().get_unique_id())
+		var self_name: bool = player_name == sessions.name_for(get_multiplayer().get_unique_id())
 		var label := "%s%s  %d" % [player_name, " (You)" if self_name else "", totals[player_name]]
 		if not drawn.has(label):
 			return false
