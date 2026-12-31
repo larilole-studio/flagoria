@@ -214,7 +214,7 @@ func _refresh() -> void:
 			)
 		)
 	if networked and _sessions != null:
-		var offline: Array[Dictionary] = _sessions.offline_players
+		var offline: Array[Dictionary] = _sessions.presence.offline_players
 		for i in range(offline.size() - 1, -1, -1):
 			var entry := offline[i]
 			var player_name: String = entry.name if not entry.name.is_empty() else "Guest"
@@ -321,7 +321,7 @@ func _join_index(peer_id: int) -> int:
 
 func _connected_peer_ids() -> Array:
 	if _sessions != null and _is_multiplayer():
-		return Array(_sessions.online_players)
+		return Array(_sessions.presence.online_players)
 	var ids: Array = []
 	if multiplayer.multiplayer_peer == null:
 		ids.append(1)

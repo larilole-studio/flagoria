@@ -3,6 +3,7 @@
 Drive: drives/multiplayer_scoreboard.gd
 Source: Scripts/ui/scoreboard_panel.gd
 Source: Scripts/net/player_sessions.gd
+Source: Scripts/net/player_presence.gd
 Source: Scripts/shell/ingame_menu.gd
 
 Hold **Scores** in the multiplayer HUD to peek at the scores. Release to hide

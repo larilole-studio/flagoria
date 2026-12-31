@@ -127,7 +127,7 @@ func _server() -> bool:
 	var points: Points = current_scene.get_node("Points")
 	var sessions := current_scene.get_node("PlayerSessions")
 	var totals := {}
-	for peer_id: int in sessions.online_players:
+	for peer_id: int in sessions.presence.online_players:
 		var player_name: String = sessions.name_for(peer_id)
 		points.award(peer_id, 23 if player_name == "Alder" else 11, "scoreboard fixture")
 		totals[player_name] = points.total_of(peer_id)
