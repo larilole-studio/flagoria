@@ -267,8 +267,9 @@ func _check_password_join(websocket: bool) -> int:
 	var env := "FLAGORIA_SERVER_PASSWORD"
 	var previous := OS.get_environment(env)
 	var password := "fixture passphrase"
+	var server_log := dir.path_join("server.log")
 	OS.set_environment(env, password)
-	var host := spawn_probe(PROBE, dir.path_join("server.json"), args)
+	var host := spawn_probe(PROBE, dir.path_join("server.json"), args, false, server_log)
 	var probes: Array[Dictionary] = [host]
 	OS.set_environment(env, previous)
 	var ok := await wait_until(
@@ -281,6 +282,7 @@ func _check_password_join(websocket: bool) -> int:
 		var status := menu.get_node("MultiplayerPanel/VBoxContainer/JoinStatus") as Label
 		var endpoint := ("ws://" if websocket else "") + ("127.0.0.1:%d" % port)
 		scene.address_entry.text = endpoint
+		scene.get_node("%JoinName").text = "Password join fixture"
 		for attempt in ["wrong", ""]:
 			field.text = attempt
 			scene.add_player_joined(port)
@@ -308,10 +310,17 @@ func _check_password_join(websocket: bool) -> int:
 		var state := read_probe_at(0, probes)
 		var spawned: Dictionary = state.get("picked", {})
 		ok = ok and admitted and spawned.size() == 1 and state.get("errors", []).is_empty()
+		var peer := str(scene.multiplayer.get_unique_id())
 		scene.session_peer.close()
 		scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		scene.queue_free()
 		await process_frame
+		if ok:
+			ok = await wait_until(
+				func() -> bool: return not read_probe_at(0, probes).get("players", {}).has(peer),
+				SYNC_MS
+			)
+			ok = ok and _session_log_matches(server_log, [peer], 2, "wrong password")
 	await stop_probes(probes, 5000)
 	_remove_dir(dir)
 	print(
@@ -336,7 +345,7 @@ func _run_session(websocket: bool) -> int:
 	var extras := ["--websocket", "--fog-rejoin", "--trader-purchases"] if websocket else []
 	var launch := func(args: Array) -> void:
 		var out := dir.path_join("p%d.json" % probes.size())
-		var log_path := server_log if websocket and probes.is_empty() else ""
+		var log_path := server_log if probes.is_empty() else ""
 		probes.append(
 			spawn_probe(
 				PROBE, out, ["--port=%d" % port, "--island-homes"] + extras + args, false, log_path
@@ -376,10 +385,8 @@ func _run_session(websocket: bool) -> int:
 			ok = false
 		if ok:
 			ok = await _reclaim(read, launch, probes, profile)
-		if ok and websocket:
-			ok = _session_log_matches(server_log, read)
 		if ok:
-			ok = await _restart(read, launch, probes, dir, profile)
+			ok = await _restart(read, launch, probes, dir, profile, websocket)
 	else:
 		printerr("FAIL dedicated session: opening did not sync")
 	for index in probes.size():
@@ -396,34 +403,74 @@ func _run_session(websocket: bool) -> int:
 	return int(not ok)
 
 
-func _session_log_matches(path: String, read: Callable) -> bool:
-	var log := FileAccess.get_file_as_string(path)
-	var expected := [
-		"Dedicated peer [0-9]+ rejected: no starting island available",
-	]
-	for index in [2, 3]:
-		var peer: String = read.call(index)["id"]
-		(
-			expected
-			. append_array(
-				[
-					"Dedicated peer %s connected" % peer,
-					"Dedicated peer %s joined: slot=[0-9]+ build=dev" % peer,
-					(
-						"Dedicated peer %s disconnected: reason=peer_connection_closed session_ms=[0-9]+"
-						% peer
-					),
-				]
-			)
-		)
-	var event := RegEx.new()
-	for pattern: String in expected:
-		if event.compile("(?m)^" + pattern + "\\r?$") != OK or event.search_all(log).size() != 1:
-			printerr(
-				"FAIL dedicated WebSocket session: expected one server log line for %s" % pattern
-			)
+func _session_log_matches(
+	path: String, accepted: Array[String], rejected_count: int, rejection_reason: String
+) -> bool:
+	var started := Time.get_ticks_usec()
+	var sessions := {}
+	var prefix := "Dedicated peer "
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		if not line.begins_with(prefix):
+			continue
+		var fields := line.trim_suffix("\r").trim_prefix(prefix).split(" ", true, 1)
+		var peer := fields[0]
+		if fields.size() != 2 or peer.to_int() <= 1 or str(peer.to_int()) != peer:
+			printerr("FAIL dedicated lifecycle log: invalid peer field")
 			return false
+		if not sessions.has(peer):
+			sessions[peer] = PackedStringArray()
+		sessions[peer].append(fields[1])
+	if sessions.size() != accepted.size() + rejected_count:
+		printerr("FAIL dedicated lifecycle log: unexpected peer set")
+		return false
+
+	var joined := RegEx.create_from_string(
+		(
+			"\\Aconnected\\njoined: slot=[0-9]+ build=dev"
+			+ "\\ndisconnected: reason=peer_connection_closed session_ms=[0-9]+\\z"
+		)
+	)
+	var rejected := RegEx.create_from_string(
+		(
+			"\\Aconnected\\nrejected: %s\\ndisconnected: reason=join_rejected session_ms=[0-9]+\\z"
+			% rejection_reason
+		)
+	)
+	var missing := accepted.duplicate()
+	for peer: String in sessions:
+		var expected := joined if peer in missing else rejected
+		if expected.search("\n".join(sessions[peer])) == null:
+			printerr("FAIL dedicated lifecycle log: unexpected sequence for peer %s" % peer)
+			return false
+		missing.erase(peer)
+	if not missing.is_empty():
+		printerr("FAIL dedicated lifecycle log: missing accepted peer")
+		return false
+	print("PASS dedicated lifecycle log (%d us)" % (Time.get_ticks_usec() - started))
 	return true
+
+
+func _check_lifecycle_before_restart(
+	read: Callable, probes: Array[Dictionary], path: String, websocket: bool
+) -> bool:
+	var accepted: Array[String] = []
+	for index in range(1, probes.size()):
+		accepted.append(read.call(index)["id"])
+	if (
+		not await _leave(read, probes, probes.size() - 1)
+		or not publish_probe_command(probes[1]["out"] + ".leave", "")
+	):
+		printerr("FAIL dedicated lifecycle log: could not close remaining sessions")
+		return false
+	if not await wait_until(
+		func() -> bool:
+			var state: Dictionary = read.call(0)
+			return state.has("players") and state["players"].is_empty(),
+		SYNC_MS
+	):
+		printerr("FAIL dedicated lifecycle log: peers did not disconnect before restart")
+		return false
+	return _session_log_matches(path, accepted, int(websocket), "no starting island available")
 
 
 func _free_tcp_port() -> int:
@@ -715,7 +762,12 @@ func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profi
 
 
 func _restart(
-	read: Callable, launch: Callable, probes: Array[Dictionary], dir: String, profile: String
+	read: Callable,
+	launch: Callable,
+	probes: Array[Dictionary],
+	dir: String,
+	profile: String,
+	websocket: bool
 ) -> bool:
 	var previous: int = probes.size() - 1
 	var returning: String = read.call(previous)["id"]
@@ -731,6 +783,10 @@ func _restart(
 		)
 	):
 		printerr("FAIL dedicated identity: world checkpoint was not saved")
+		return false
+	if not await _check_lifecycle_before_restart(
+		read, probes, dir.path_join("server.log"), websocket
+	):
 		return false
 	await stop_probes(probes, 5000)
 	for probe in probes:
