@@ -162,7 +162,7 @@ def wait_until_healthy(port, tag, env):
 def release_service(tag, env, allow_dev=False):
     config = json.loads(run(*COMPOSE, "config", "--format", "json", env=env))
     service = config["services"]["dedicated"]
-    version = service.get("environment", {}).get("FLAGORIA_BUILD_VERSION")
+    version = (service.get("environment") or {}).get("FLAGORIA_BUILD_VERSION")
     if not tag or tag != tag.strip() or (tag == "dev" and not allow_dev) or version != tag:
         raise ValueError(f"dedicated Compose build version {version!r} does not match allowed build {tag!r}")
     return service
@@ -174,13 +174,12 @@ def release_preflight(service, tag, env):
     project = f"flagoria-preflight-{uuid4().hex}"
     compose = (*COMPOSE, "--project-name", project)
     server = f"{project}-server"
+    client = f"{project}-client"
     port = int(service["ports"][0]["target"])
-    started = False
     try:
         run(*compose, "run", "--detach", "--rm", "--no-deps", "--use-aliases", "--name", server,
             "--env", "FLAGORIA_SERVER_PASSWORD=", "--env", "FLAGORIA_SERVER_REQUIRE_INVITE=0",
             "--env", "FLAGORIA_SAVE_FILE=/tmp/flagoria-preflight-world.json", "dedicated", env=env)
-        started = True
         deadline = time.monotonic() + HEALTH_TIMEOUT_SECONDS
         while time.monotonic() < deadline:
             if f"Dedicated server listening on WebSocket port {port}" in run("docker", "logs", server, timeout=5):
@@ -188,14 +187,16 @@ def release_preflight(service, tag, env):
             time.sleep(0.5)
         else:
             raise RuntimeError(f"disposable server failed to listen for build {tag!r}")
-        run(*compose, "run", "--rm", "--no-deps", "-T", "--entrypoint", "godot",
+        run(*compose, "run", "--rm", "--no-deps", "-T", "--name", client, "--entrypoint", "godot",
             "--volume", f"{PROBE}:/tmp/release-join-probe.gd:ro", "dedicated",
             "--headless", "--path", "/opt/flagoria", "--script", "/tmp/release-join-probe.gd",
             "--", f"ws://dedicated:{port}", tag, capture=False, timeout=HEALTH_TIMEOUT_SECONDS, env=env)
     finally:
-        if started:
-            subprocess.run(("docker", "stop", "--time", "5", server), stdout=subprocess.DEVNULL, timeout=15)
-        run(*compose, "down", "--volumes", "--remove-orphans", capture=False, env=env)
+        try:
+            subprocess.run(("docker", "rm", "-f", client, server), timeout=15,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        finally:
+            run(*compose, "down", "--volumes", "--remove-orphans", capture=False, env=env)
 
 
 def deploy(commit, tag):
