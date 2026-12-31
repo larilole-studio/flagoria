@@ -331,12 +331,16 @@ func _run_session(websocket: bool) -> int:
 
 	var dir := make_probe_dir("session_smoke_%d_%d" % [OS.get_process_id(), port])
 	var profile := dir.path_join("actor.key")
+	var server_log := dir.path_join("server.log")
 	var probes: Array[Dictionary] = []
 	var extras := ["--websocket", "--fog-rejoin", "--trader-purchases"] if websocket else []
 	var launch := func(args: Array) -> void:
 		var out := dir.path_join("p%d.json" % probes.size())
+		var log_path := server_log if websocket and probes.is_empty() else ""
 		probes.append(
-			spawn_probe(PROBE, out, ["--port=%d" % port, "--island-homes"] + extras + args)
+			spawn_probe(
+				PROBE, out, ["--port=%d" % port, "--island-homes"] + extras + args, false, log_path
+			)
 		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated", "--seat-hold=7"])
@@ -372,6 +376,8 @@ func _run_session(websocket: bool) -> int:
 			ok = false
 		if ok:
 			ok = await _reclaim(read, launch, probes, profile)
+		if ok and websocket:
+			ok = _session_log_matches(server_log, read)
 		if ok:
 			ok = await _restart(read, launch, probes, dir, profile)
 	else:
@@ -388,6 +394,36 @@ func _run_session(websocket: bool) -> int:
 	if ok:
 		print("PASS dedicated session (%s)" % ("WebSocket" if websocket else "UDP"))
 	return int(not ok)
+
+
+func _session_log_matches(path: String, read: Callable) -> bool:
+	var log := FileAccess.get_file_as_string(path)
+	var expected := [
+		"Dedicated peer [0-9]+ rejected: no starting island available",
+	]
+	for index in [2, 3]:
+		var peer: String = read.call(index)["id"]
+		(
+			expected
+			. append_array(
+				[
+					"Dedicated peer %s connected" % peer,
+					"Dedicated peer %s joined: slot=[0-9]+ build=dev" % peer,
+					(
+						"Dedicated peer %s disconnected: reason=peer_connection_closed session_ms=[0-9]+"
+						% peer
+					),
+				]
+			)
+		)
+	var event := RegEx.new()
+	for pattern: String in expected:
+		if event.compile("(?m)^" + pattern + "\\r?$") != OK or event.search_all(log).size() != 1:
+			printerr(
+				"FAIL dedicated WebSocket session: expected one server log line for %s" % pattern
+			)
+			return false
+	return true
 
 
 func _free_tcp_port() -> int:

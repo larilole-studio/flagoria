@@ -50,9 +50,13 @@ func _test_websocket_join_version_mismatch() -> int:
 			),
 		8000
 	)
-	var reason := "rejected: server version %s, client version v99.0.0-test.1" % server_version
 	var log_text := dedicated_test_host_log(host)
-	var passed := rejected and not hud.visible and log_text.count(reason) == 1
+	var passed := (
+		rejected
+		and not hud.visible
+		and log_text.count("rejected: build version mismatch") == 1
+		and not log_text.contains("v99.0.0-test.1")
+	)
 	if not passed:
 		printerr(
 			(

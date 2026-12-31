@@ -860,21 +860,17 @@ func make_probe_dir(label: String) -> String:
 	return dir
 
 
-func spawn_probe(script: String, out: String, args: Array, display := false) -> Dictionary:
+func spawn_probe(
+	script: String, out: String, args: Array, display := false, log_path := ""
+) -> Dictionary:
 	# The child inherits FLAGORIA_VERIFY_RUN and the runner's isolated user dirs.
 	var command := ["--headless"]
 	if display:
 		command = ["--rendering-driver", "opengl3", "--resolution", "960x540", "--max-fps", "30"]
-	command.append_array(
-		[
-			"--path",
-			ProjectSettings.globalize_path("res://"),
-			"--script",
-			script,
-			"--",
-			"--out=" + out
-		]
-	)
+	if not log_path.is_empty():
+		command.append_array(["--log-file", log_path])
+	command.append_array(["--path", ProjectSettings.globalize_path("res://"), "--script", script])
+	command.append_array(["--", "--out=" + out])
 	command.append_array(args)
 	return {"pid": OS.create_process(OS.get_executable_path(), command), "out": out}
 

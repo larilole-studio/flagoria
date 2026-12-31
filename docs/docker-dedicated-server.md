@@ -199,3 +199,20 @@ The bands describe this host and workload. Use them as a reference when
 comparing matched runs, and build a fresh baseline when hardware, image,
 transport or workload changes. The single slowest tick and join latency were
 more variable than the steady-state metrics.
+
+### WebSocket motion cadence
+
+The continuous position synchronizers for mobs, soldiers and spit projectiles
+use a 50 ms replication interval. WebSocket player poses have their own 50 ms
+interval. Spawn state and reliable on-change events use their existing paths.
+The actual snapshot frame rate depends on when the multiplayer loop polls and
+how many updates fit in a frame.
+
+For a motion comparison, run the four- and eight-player WebSocket workload
+with 40 ms of one-way packet delay and 1% packet loss in each direction. Apply
+the impairment below TCP so retransmissions and ordered delivery affect the
+observed positions. Count continuous snapshot frames and their payload bytes
+per receiving peer, separately from the benchmark's total relayed bytes.
+Measure transform age from the sender's snapshot timestamp to the observer's
+application timestamp. For the maximum age of a held position, include the
+time until the observer replaces that position with its next snapshot.

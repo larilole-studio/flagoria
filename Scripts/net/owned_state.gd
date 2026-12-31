@@ -41,6 +41,19 @@ static func claimable_home(
 	return 0
 
 
+static func expired_reservations(
+	reservations: Dictionary, claims: Dictionary, offline: Dictionary
+) -> Array[int]:
+	var now := Time.get_unix_time_from_system()
+	var claimed := claims.values()
+	var expired: Array[int] = []
+	for owner: int in reservations:
+		var record: Dictionary = offline[reservations[owner]]
+		if owner not in claimed and now >= float(record["seat_until"]):
+			expired.append(owner)
+	return expired
+
+
 static func restore_reservations(
 	offline: Dictionary, first_slot: int, count: int, deadline: float
 ) -> Dictionary[int, String]:

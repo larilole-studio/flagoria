@@ -39,6 +39,7 @@ var _page := Page.ROOT
 var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new()
 var _rejoining := false
+var _resuming := false
 var _rejoin_requires_password := false
 
 @onready var join_name_entry: LineEdit = %JoinName
@@ -142,7 +143,7 @@ func bind_profile_editor(field: LineEdit, picker: AppearancePicker) -> void:
 
 
 func join_appearance() -> Dictionary:
-	return _join_appearance.choice() if _rejoining else player_profile.appearance
+	return _join_appearance.choice() if _rejoining or _resuming else player_profile.appearance
 
 
 func _on_join_button_pressed():
@@ -168,6 +169,7 @@ func show_gameplay_settings() -> void:
 
 
 func enter_match() -> void:
+	_resuming = false
 	_show_page(Page.MATCH)
 	ux_layer.show()
 	var music = get_node("/root/MusicPlayer")
@@ -363,26 +365,40 @@ func show_join_connecting(address: String) -> void:
 	letter_keyboard.close()
 	join_status.hide()
 	ux_layer.hide()
-	join_message.text = "Connecting to %s…" % address
+	join_message.text = ("Reconnecting to %s…" if _resuming else "Connecting to %s…") % address
 	_show_page(Page.CONNECTING)
 	join_cancel.grab_focus()
 
 
 func show_join_failed(address: String, transport: String, timed_out: bool) -> void:
-	join_message.text = "Could not join %s" % address
-	join_reason.text = (
+	var reason := (
 		"Could not reach the server over %s. The connection timed out." % transport
 		if timed_out
 		else "Could not reach the server over %s." % transport
 	)
+	if _resuming:
+		show_address_error(reason)
+		return
+	join_message.text = "Could not join %s" % address
+	join_reason.text = reason
 	_show_page(Page.JOIN_FAILED)
 	join_retry.grab_focus()
 
 
-func show_disconnected(details: Dictionary) -> void:
+func rejoin_after_resume(details: Dictionary) -> void:
+	_prefill_rejoin(details)
+	_resuming = true
+	_on_join_button_pressed()
+
+
+func _prefill_rejoin(details: Dictionary) -> void:
 	address_entry.text = details["address"]
 	join_name_entry.text = details["username"]
 	_join_appearance.apply_choice(details["appearance"])
+
+
+func show_disconnected(details: Dictionary) -> void:
+	_prefill_rejoin(details)
 	_rejoin_requires_password = details["password_required"]
 	join_message.text = "Disconnected from %s" % address_entry.text
 	_show_page(Page.DISCONNECTED)
@@ -401,6 +417,7 @@ func _on_join_retry_pressed() -> void:
 
 
 func _cancel_join() -> void:
+	_resuming = false
 	join_cancelled.emit()
 	if _rejoining:
 		_on_multiplayer_back_pressed()
@@ -410,4 +427,5 @@ func _cancel_join() -> void:
 
 
 func show_address_error(message: String) -> void:
+	_resuming = false
 	MenuJoinFlow.show_address_error(self, message)
