@@ -50,6 +50,8 @@ TESTS = ROOT / "tests"
 RUNNER = TESTS / "run_tests.gd"
 LOG_DIR = ROOT / "artifacts" / "out" / "stress"
 NET_MARKERS = ("ENetMultiplayerPeer", "OS.create_process(")
+# The profile row starts peers for restart coverage and runs once in regular CI.
+VERIFY_ONLY_SCENARIOS = {"_test_device_profile_restart"}
 # These scenarios share a host fixture with dedicated CLI checks that
 # belong in regular verify.
 NIGHTLY_FIXTURE_SCENARIOS = (
@@ -88,7 +90,8 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
             if name not in net and any(re.search(r"\b%s\(" % h, body) for h in net):
                 net.add(name)
                 changed = True
-    return [n[1:] for n in bodies if n.startswith("_test_") and n in net]
+    return [n[1:] for n in bodies
+            if n.startswith("_test_") and n in net and n not in VERIFY_ONLY_SCENARIOS]
 
 
 SESSION_SMOKE = "test_dedicated_session_smoke"
@@ -514,6 +517,8 @@ def self_test() -> int:
         check(sorted(pieces) == sorted(universe) and len(pieces) == len(universe),
               "shard partition count=%d: %s" % (count, pieces))
 
+    profile_probe = ["func _test_device_profile_restart():\n\tOS.create_process("]
+    check(not net_scenarios(profile_probe), "device profile row should run in regular CI")
     real = nightly_scenarios(test_sources())
     check(SESSION_SMOKE not in real, "required smoke included in nightly scenarios")
     for scenario in NIGHTLY_FIXTURE_SCENARIOS:
