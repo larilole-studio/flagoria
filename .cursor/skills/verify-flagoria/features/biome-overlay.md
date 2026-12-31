@@ -10,7 +10,7 @@ Source: Scripts/shell/MainMenu.gd
 Turn on Show coordinates in Settings from the main menu or the in-game menu.
 This device remembers the choice between sessions. In play, the overlay shows
 this player's biome and tile coordinates. Bounded worlds also show the number
-of tiles to the edge. F3 toggles the overlay for the current match without
+of tiles to the edge. The overlay uses 85% of its original panel and text size. F3 toggles the overlay for the current match without
 changing the saved preference.
 
 The display drive uses a 960×540 landscape viewport. It checks F3, taps Show

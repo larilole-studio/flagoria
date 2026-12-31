@@ -65,7 +65,8 @@ func _place_overlay() -> void:
 	var inset := StatusPlateHud.safe_inset(self)
 	view.position += inset
 	view.size -= inset
-	var top_center := Vector2(view.get_center().x - size.x * 0.5, view.position.y).round()
+	var panel_size := size * scale
+	var top_center := Vector2(view.get_center().x - panel_size.x * 0.5, view.position.y).round()
 	var occupied: Array[Rect2] = []
 	var layout := get_node("/root/HudLayout")
 	for id in layout.IDS:
@@ -75,7 +76,9 @@ func _place_overlay() -> void:
 	for path in ["StatusPlate", "InGameMenu/MenuButton"]:
 		var control := _hud.get_node(path) as Control
 		occupied.append(control.get_global_rect().grow(HUD_GAP))
-	position = HudLayoutVisual.nearest_clear_rect(Rect2(top_center, size), view, occupied).position
+	position = (
+		HudLayoutVisual.nearest_clear_rect(Rect2(top_center, panel_size), view, occupied).position
+	)
 
 
 func _show_cell(player: Node2D) -> void:
