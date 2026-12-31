@@ -99,6 +99,7 @@ REQUIRED_SESSION_SCENARIOS = {
     "test_dedicated_manual_rejoin",
     "test_websocket_map_join_budget",
 }
+NIGHTLY_ONCE = frozenset({"test_late_join_state", "test_dedicated_home_capacity_wide"})
 
 
 def nightly_scenarios(sources: list[str]) -> list[str]:
@@ -616,7 +617,7 @@ def main() -> int:
     def invoke(name: str, index: int, timeout: float, ports: str, stop: threading.Event):
         return run_once(godot, name, timeout, ports, stop)
 
-    once = frozenset() if args.only else frozenset({"test_late_join_state"})
+    once = frozenset() if args.only else NIGHTLY_ONCE
     rows, failure = run_plan(names, args.runs, args.jobs, args.timeout, invoke, announce, on_bad, once)
     started = {row[0] for row in rows}
     skipped = [name for name in names if name not in started]

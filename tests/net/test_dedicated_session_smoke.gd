@@ -373,11 +373,14 @@ func _run_session(websocket: bool) -> int:
 		if not ok:
 			printerr("FAIL dedicated session: each home needs its own replicated trader")
 	if ok and websocket:
-		ok = await _buy_at_both_homes(read, probes)
+		var castles: Dictionary = read.call(0).get("castle_owners", {})
+		if castles.size() != 2:
+			printerr("FAIL dedicated session: expected exactly two homes, got ", castles)
+			ok = false
+	if ok and websocket:
+		ok = await _reject_when_homes_reserved(port) and await _buy_at_both_homes(read, probes)
 	if ok:
 		ok = await _move_and_build(read, probes, websocket)
-		if ok and websocket:
-			ok = await _reject_when_homes_reserved(port)
 		if ok:
 			ok = await _rejoin(read, launch, probes, profile, websocket)
 		if ok and not await wait_until(_traders_agree.bind(read, traders, [1, 3]), SYNC_MS):
@@ -846,7 +849,7 @@ func _reject_when_homes_reserved(port: int) -> bool:
 	await process_frame
 	if not rejected:
 		printerr(
-			"FAIL dedicated WebSocket session: a first join with reserved homes needs a rejection message"
+			"FAIL dedicated WebSocket session: a third identity needs an explicit full-world reason"
 		)
 	return rejected
 

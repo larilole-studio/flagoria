@@ -55,10 +55,10 @@ func _run() -> void:
 		)
 	var websocket := has_option("--websocket")
 	if mode == "host":
-		if host_game(main, _session_params()) == OK:
+		if host_game(main, _session_params(main)) == OK:
 			host_listening()
 	elif mode == "dedicated":
-		var params := _session_params()
+		var params := _session_params(main)
 		if has_option("--island-homes"):
 			params.starting_players = 2
 		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
@@ -388,8 +388,12 @@ func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
 			return
 
 
-func _session_params() -> MapGenParams:
-	var params: MapGenParams = root.get_node("MapGen").params.duplicate_params()
+func _session_params(main: Node) -> MapGenParams:
+	var params: MapGenParams
+	if has_option("--players"):
+		params = main.get_script().server_params_from_args(OS.get_cmdline_user_args())["params"]
+	else:
+		params = root.get_node("MapGen").params.duplicate_params()
 	params.altitude_seed = 11
 	params.moisture_seed = 11
 	params.temperature_seed = 11
