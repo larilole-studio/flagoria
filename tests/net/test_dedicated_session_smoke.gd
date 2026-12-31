@@ -353,7 +353,9 @@ func _run_session(websocket: bool) -> int:
 	)
 	var traders: Dictionary = read.call(0).get("traders", {})
 	if ok:
-		launch.call(["--profile=" + profile])
+		launch.call(
+			["--profile=" + profile, RETURNING_NAME] if websocket else ["--profile=" + profile]
+		)
 		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
 	if ok:
 		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
@@ -585,7 +587,18 @@ func _rejoin(
 	if websocket and witness.size() != 2:
 		printerr("FAIL dedicated session: no drawn and charted cell beyond the rejoin window")
 		return false
-	if not await _leave(read, probes, 2):
+	if websocket:
+		var silence_path: String = probes[2]["out"] + ".silence"
+		if (
+			not publish_probe_command(silence_path, "")
+			or not await wait_until(
+				func() -> bool: return read.call(2).get("silent", false), SYNC_MS
+			)
+			or not read.call(0).get("players", {}).has(actor)
+		):
+			printerr("FAIL dedicated session: client silence did not leave its seat occupied")
+			return false
+	elif not await _leave(read, probes, 2):
 		printerr("FAIL dedicated session: original client did not leave")
 		return false
 	var args := ["--profile=" + profile, RETURNING_NAME]
@@ -769,7 +782,7 @@ func _reject_when_homes_reserved(port: int) -> bool:
 	scene.get_node("%JoinName").text = "First join fixture"
 	scene.address_entry.text = "ws://127.0.0.1:%d" % port
 	scene.add_player_joined(port)
-	var message := "No starting islands are available. Look for another world."
+	var message := "All starting islands are occupied or reserved. Try again later."
 	var rejected := await wait_until(
 		func() -> bool: return status.is_visible_in_tree() and status.text == message, SYNC_MS
 	)

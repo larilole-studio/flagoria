@@ -98,14 +98,27 @@ func _admit_peer(
 	var dedicated_home := _reserve_seconds >= 0 and not island_homes.is_empty()
 	if dedicated_home:
 		_expire_seats()
-	var active_profile := not identity.is_empty() and identity in _identities.values()
-	var rejection := _invites.authorize(peer_id, username, identity, active_profile, invite)
+	var previous_peer: Variant = _identities.find_key(identity)
+	var replacing_peer := 0
+	if (
+		dedicated_home
+		and previous_peer != null
+		and _owners.has(previous_peer)
+		and name_for(previous_peer).nocasecmp_to(username) == 0
+	):
+		replacing_peer = previous_peer
+	var rejection := _invites.authorize(
+		peer_id, username, identity, previous_peer != null, invite, replacing_peer
+	)
 	if rejection != 0:
 		return rejection
+	if replacing_peer != 0:
+		_auth.disconnect_for_rejoin(replacing_peer)
+		get_parent().remove_player(replacing_peer, true)
 	if not username.is_empty():
 		_names[peer_id] = username
 	# A second copy of an active profile joins as a fresh guest.
-	if not identity.is_empty() and not active_profile:
+	if not identity.is_empty() and (previous_peer == null or replacing_peer != 0):
 		_identities[peer_id] = identity
 	if dedicated_home:
 		_bind_progress_slot(peer_id)
@@ -473,7 +486,7 @@ func capture_save(save: WorldSave) -> void:
 	OwnedState.replace_saved_owners(save, _owners)
 
 
-func remember_disconnect(peer_id: int, body: Node2D) -> void:
+func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void:
 	var slot := str(_progress_slots.get(peer_id, ""))
 	var had_appearance := _appearances.has(peer_id)
 	if _owners.has(peer_id):
@@ -482,7 +495,7 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 			_offline[slot] = _capture_peer(peer_id, body)
 		var record := progress_for(peer_id)
 		var dedicated_home := _reserve_seconds >= 0 and _is_home_owner(owner)
-		if dedicated_home and (_reserve_seconds == 0 or record.is_empty()):
+		if dedicated_home and (record.is_empty() or (_reserve_seconds == 0 and not rejoining)):
 			var archive := _release_seat(owner, peer_id)
 			if not record.is_empty():
 				record["owner"] = archive
