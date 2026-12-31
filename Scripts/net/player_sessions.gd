@@ -100,13 +100,10 @@ func _admit_peer(
 		_expire_seats()
 	var previous_peer: Variant = _identities.find_key(identity)
 	var replacing_peer := 0
-	if (
-		dedicated_home
-		and previous_peer != null
-		and _owners.has(previous_peer)
-		and name_for(previous_peer).nocasecmp_to(username) == 0
-	):
-		replacing_peer = previous_peer
+	if dedicated_home and previous_peer != null and _owners.has(previous_peer):
+		var previous_name := name_for(previous_peer)
+		if previous_name.is_empty() or previous_name.nocasecmp_to(username) == 0:
+			replacing_peer = previous_peer
 	var rejection := _invites.authorize(
 		peer_id, username, identity, previous_peer != null, invite, replacing_peer
 	)
@@ -238,7 +235,10 @@ func load_progress(save: WorldSave) -> void:
 	if _reserve_seconds >= 0:
 		_seat_profiles.assign(
 			OwnedState.restore_reservations(
-				_offline, int(has_local_host), island_homes.size(), _seat_deadline()
+				_offline,
+				int(has_local_host),
+				island_homes.size(),
+				OwnedState.seat_deadline(_reserve_seconds)
 			)
 		)
 	_appearances.assign(save.owner_appearances)
@@ -286,10 +286,6 @@ func place_starting_castle(peer_id: int) -> Variant:
 func _is_home_owner(owner: int) -> bool:
 	var index := owner - OwnedState.FIRST_DORMANT_OWNER
 	return index >= int(has_local_host) and index < island_homes.size()
-
-
-func _seat_deadline() -> float:
-	return Time.get_unix_time_from_system() + _reserve_seconds
 
 
 func _expire_seats() -> void:
@@ -498,7 +494,7 @@ func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void
 			_rebind_owner(peer_id, owner)
 			if dedicated_home:
 				record["owner"] = owner
-				record["seat_until"] = _seat_deadline()
+				record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
 				_seat_profiles[owner] = slot
 	_inventory.forget_peer_balance(peer_id)
 	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
@@ -523,5 +519,5 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 	record["identity"] = _identity_for(peer_id)
 	record["owner"] = _owners[peer_id]
 	if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
-		record["seat_until"] = _seat_deadline()
+		record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
 	return record

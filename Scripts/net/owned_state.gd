@@ -54,6 +54,10 @@ static func expired_reservations(
 	return expired
 
 
+static func seat_deadline(reserve_seconds: int) -> float:
+	return Time.get_unix_time_from_system() + reserve_seconds
+
+
 static func restore_reservations(
 	offline: Dictionary, first_slot: int, count: int, deadline: float
 ) -> Dictionary[int, String]:
