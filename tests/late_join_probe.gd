@@ -126,6 +126,9 @@ func _run() -> void:
 		)
 	if _join_result != "refused":
 		_id = main.multiplayer.get_unique_id()
+	if has_option("--heartbeat"):
+		await _run_heartbeat(main, mode == "dedicated")
+		return
 	var invites: Node = main.get_node("PlayerSessions/PlayerInvites")
 	if has_option("--invite-fixture"):
 		invites.invite_issued.connect(
@@ -134,8 +137,7 @@ func _run() -> void:
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
 	var trade_stage := ""
-	var heartbeat := has_option("--heartbeat")
-	var budget := WaitBudget.new(240000 if heartbeat else 90000)
+	var budget := WaitBudget.new(90000)
 	var fixture_admin := mode == "dedicated" and has_option("--fixture-admin")
 	var sessions = main.get_node("PlayerSessions")
 	var checkpoint := probe_out + ".checkpoint"
@@ -214,22 +216,82 @@ func _run() -> void:
 		if snapshot_due(main):
 			_write(main, world)
 		await process_frame
-	if heartbeat and mode == "join" and (not is_instance_valid(main) or not main.is_inside_tree()):
-		var rejoin_offered := await wait_for_state(
-			func() -> bool:
-				if current_scene == null:
-					return false
-				var retry := (
-					current_scene.get_node("CanvasLayer2/MainMenu/JoinOverlay/Rows/Actions/Retry")
-					as Button
-				)
-				return retry.is_visible_in_tree() and retry.text == "Rejoin",
-			3000
-		)
-		write_result({"rejoin_offered": rejoin_offered}, true)
-		quit(int(not rejoin_offered))
-		return
 	finish(main, func() -> void: _write(main, world))
+
+
+func _run_heartbeat(main: Node, hosting: bool) -> void:
+	var budget := WaitBudget.new(90000)
+	var interval := option("--heartbeat").to_float()
+	var native_intervals := {}
+	var last_state := {}
+	var client_socket: WebSocketPeer
+	_heartbeat_event("ready", {"id": _id})
+	while game_active(main, budget):
+		var api := main.multiplayer
+		var live := api.get_peers()
+		var players := peer_positions(main).keys()
+		for peer_id: int in live:
+			if native_intervals.has(str(peer_id)):
+				continue
+			if hosting:
+				if str(peer_id) not in players:
+					continue
+			elif peer_id != 1 or not main.get_node("CanvasLayer1").visible:
+				continue
+			var socket := PeerSend.websocket(api.multiplayer_peer).get_peer(peer_id)
+			native_intervals[str(peer_id)] = socket.heartbeat_interval
+			socket.heartbeat_interval = interval
+			if not hosting:
+				client_socket = socket
+		var state := {
+			"live": Array(live), "players": players, "intervals": native_intervals.duplicate()
+		}
+		if state != last_state:
+			_heartbeat_event("state", state)
+			last_state = state
+		if client_socket and FileAccess.file_exists(probe_out + ".silence"):
+			if multiplayer_poll:
+				multiplayer_poll = false
+				_heartbeat_event(
+					"paused", {"open": client_socket.get_ready_state() == WebSocketPeer.STATE_OPEN}
+				)
+			if FileAccess.file_exists(probe_out + ".resume"):
+				var was_open := client_socket.get_ready_state() == WebSocketPeer.STATE_OPEN
+				api.poll()
+				_heartbeat_event(
+					"first_poll",
+					{
+						"was_open": was_open,
+						"closed": client_socket.get_ready_state() == WebSocketPeer.STATE_CLOSED,
+					}
+				)
+				break
+		await process_frame
+	if hosting:
+		quit(1)
+		return
+
+	var rejoin_offered := await wait_for_state(
+		func() -> bool:
+			if current_scene == null:
+				return false
+			var retry := (
+				current_scene.get_node_or_null(
+					"CanvasLayer2/MainMenu/JoinOverlay/Rows/Actions/Retry"
+				)
+				as Button
+			)
+			return retry != null and retry.is_visible_in_tree() and retry.text == "Rejoin",
+		3000
+	)
+	_heartbeat_event("rejoin", {"offered": rejoin_offered})
+	quit(int(not rejoin_offered))
+
+
+func _heartbeat_event(event: String, data: Dictionary) -> void:
+	print(
+		"HEARTBEAT ", JSON.stringify({"event": event, "data": data, "errors": _errors.snapshot()})
+	)
 
 
 func _limit_pvp_observer(main: Node) -> void:
@@ -389,8 +451,6 @@ func _write(main: Node, world: Node) -> void:
 		"host_points": points.total_of(1) if points else 0,
 		"points_before_map": _points_before_map,
 	}
-	if has_option("--heartbeat"):
-		state["live_peers"] = Array(main.multiplayer.get_peers())
 	if has_option("--island-homes") or has_option("--report-homes"):
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
