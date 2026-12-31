@@ -267,7 +267,9 @@ func _advance_arrows(delta: float, serving: bool) -> void:
 			var contact := Geometry2D.get_closest_point_to_segment(
 				target.global_position, previous, arrow.position
 			)
-			target_hit = contact.distance_squared_to(target.global_position) <= HIT_RADIUS * HIT_RADIUS
+			target_hit = (
+				contact.distance_squared_to(target.global_position) <= HIT_RADIUS * HIT_RADIUS
+			)
 			if target_hit:
 				arrow.position = contact
 		if serving and (arrived or target_hit):
@@ -290,24 +292,13 @@ func _advance_arrows(delta: float, serving: bool) -> void:
 func sync_to_peer(peer_id: int) -> void:
 	for arrow in arrows:
 		show_arrow.rpc_id(
-			peer_id,
-			arrow.id,
-			arrow.from,
-			arrow.to,
-			arrow.position,
-			arrow.elapsed,
-			arrow.impact_age
+			peer_id, arrow.id, arrow.from, arrow.to, arrow.position, arrow.elapsed, arrow.impact_age
 		)
 
 
 @rpc("authority", "call_remote", "reliable")
 func show_arrow(
-	id: int,
-	from: Vector2,
-	to: Vector2,
-	at := Vector2.INF,
-	age := 0.0,
-	impact_age := -1.0
+	id: int, from: Vector2, to: Vector2, at := Vector2.INF, age := 0.0, impact_age := -1.0
 ) -> void:
 	var arrow := Arrow.new(id, from, to)
 	if at != Vector2.INF:

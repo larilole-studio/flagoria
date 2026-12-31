@@ -28,8 +28,8 @@ func run() -> void:
 		not await wait_until(
 			func() -> bool:
 				return guns.arrows.any(
-				func(arrow):
-					return arrow.in_flight() and arrow.elapsed >= 0.1 and arrow.to == aim
+					func(arrow):
+						return arrow.in_flight() and arrow.elapsed >= 0.1 and arrow.to == aim
 				),
 			4.0
 		)
