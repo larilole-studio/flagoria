@@ -13,7 +13,7 @@ func run() -> void:
 	mobs.set_physics_process(false)
 	mobs.clear_mobs()
 	var home := map.local_to_map(map.to_local(hero().global_position))
-	var anchor := home + Vector2i(0, -2)
+	var anchor := home + Vector2i.UP
 	var flag := anchor + Vector2i.UP
 	# The lane starts just beyond the north ring and stays in the camera.
 	var wall := flag + Vector2i.UP * 4
@@ -32,7 +32,7 @@ func run() -> void:
 		return
 	await physics_frame
 	await physics_frame
-	var target := _spawn_target(mobs, map, wall + Vector2i.UP, "bomb_target")
+	var target := _spawn_target(mobs, map, wall + Vector2i.DOWN, "bomb_target")
 	if target == null or not await _bombs(map, wall, next_wall):
 		done(false)
 		return
@@ -45,7 +45,7 @@ func _bombs(map: TileMap, wall: Vector2i, next_wall: Vector2i) -> bool:
 	step("throw two starter bombs into the same wall run")
 	var bombs: BombThrows = current_scene.get_node("World/BombThrows")
 	await tap_key(KEY_2)
-	for remaining in [8, 2]:
+	for remaining in [10, 6]:
 		if not await wait_until(bombs.is_ready.bind(1), 3.0):
 			return false
 		await tap("attack")
@@ -89,7 +89,7 @@ func _breach(
 		printerr("tower roles: covered hostile did not draw a siege shot")
 		return false
 	await snapshot("siege-tower-breach")
-	return map.wall_hp(next_wall) == 2
+	return map.wall_hp(next_wall) == 6
 
 
 func _spawn_target(mobs: MobSpawner, map: TileMap, cell: Vector2i, name: String) -> Mob:

@@ -4,7 +4,7 @@ extends Node2D
 enum Offer { STONE, ONE_SHIELD, TWO_SHIELDS, BOMBS }
 
 const BOMB_BUNDLE := 3
-const BOMB_WOOD_PRICE := 5
+const BOMB_WOOD_PRICE := 8
 const ARMOUR_WOOD_PER_HEART := 5
 const NOT_ENOUGH_WOOD := "Not enough wood."
 const WOOD_PRICE := &"trader.wood_price"

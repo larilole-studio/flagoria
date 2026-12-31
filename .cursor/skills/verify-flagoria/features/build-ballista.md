@@ -8,7 +8,7 @@ Source: Scripts/mechanics/structures/structure_art.gd
 
 Buildings offers one defense tower. Place it for 24 wood and select its flag.
 The first upgrade costs 10 wood and 8 stone. The final upgrade costs 20 wood
-and 16 stone and gives the tower the Ballista tint and a default 128 px range.
+and 16 stone and gives the tower the Ballista tint and a default 200 px range.
 
 - `test_ballista_firing_stats` checks the final upgrade's range, damage, cooldown and max HP.
 - `test_legacy_ballista_restores_as_upgraded_tower` loads a legacy placement with its health and team preserved.

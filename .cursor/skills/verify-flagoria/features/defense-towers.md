@@ -11,7 +11,7 @@ A player-owned flag tower shoots enemy players (#37), hostile mobs (#882) and en
 
 The sight ray starts 12 px out from the flag toward the target. A ray that starts on the flag hits the tower ring. The target's own body is not cover. A wall on the ray does not spend the cooldown of an anti-infantry tower. A [siege tower](tower-roles.md) can engage an enemy wall screening a hostile.
 
-Range, damage and cooldown are host `GameSettings`, with menu rows under the mob spawn row: range 80 px (32–160, step 8), damage 1 (1–3), cooldown 1.5 s (0.5–5, step 0.1). The default cooldown is 1.5 s because a hit's invulnerability lasts 1.0 s. A client's settings file is not the match.
+Range, damage and cooldown are host `GameSettings`, with menu rows under the mob spawn row: range 152 px (32–160, step 8), damage 1 (1–3), cooldown 1.5 s (0.5–5, step 0.1). The default cooldown is 1.5 s because a hit's invulnerability lasts 1.0 s. A client's settings file is not the match.
 
 The buildable defense tower uses a three-quarter front view with a stone
 base, timber deck and pointed roof (#827). Its two-shade banner reads blue
@@ -30,7 +30,7 @@ cracks. At zero health the sprite clears with the plot.
 - `tower-guns-hostile-mobs` the unit test checks that a hostile mob can win over a farther enemy player, while the closer trader and owner are safe. It checks that cover and the cooldown prevent shots and that the tower ignores a mob outside its range.
 - `tower-guns-enemy-soldiers` the unit test checks that a nearer friendly soldier is safe while the enemy takes the hit. The peer test trains a host soldier, orders it into a client tower’s range, observes damage and defeat on both peers, and checks the late joiner sees it removed.
 - `tower-arrow-flight` the unit tests check launch at the flag, equal speed over two distances, tracking, damage and spark expiration. The peer test compares the live path and observes impact on both peers, then joins a third peer during a bolt flight and observes its impact on all three.
-- `tower-gun-sync` the client places a tower with the existing request; the host, pinned inside 80 px, loses health on both peers; outside the range that health stays; the builder's health stays full; a late joiner sees the health.
+- `tower-gun-sync` the client places a tower with the existing request; the host, pinned inside the fixture's 88 px range, loses health on both peers; outside the range that health stays; the builder's health stays full; a late joiner sees the health.
 - `tower-gun-mob-sync` in the two-player test, a slime walks from outside the host tower's range into it. Both peers see its HP change from 2 to 1 to 0 and then see it despawn. A late joiner receives the surviving mob and sees no defeated slime.
 
 ## How to get to it (user POV)

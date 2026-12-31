@@ -13,7 +13,7 @@ Source: Scripts/saves/player_save.gd
 Source: Scripts/shell/game_settings.gd
 Source: Scripts/shell/ingame_menu.gd
 
-Each player starts with 3 bombs and can carry 50. Accepted throws cost one bomb. At zero, the tool disc shows 0 and the attack disc uses disabled art. Ammo carries through death, world saves, and reconnects. A Trader bundle costs five wood and grants up to three bombs. The Trader refuses purchases at capacity. The first claim of a Ruined Kingdom grants up to two bombs to the capturing player.
+Each player starts with 3 bombs and can carry 50. Accepted throws cost one bomb. At zero, the tool disc shows 0 and the attack disc uses disabled art. Ammo carries through death, world saves, and reconnects. A Trader bundle costs eight wood and grants up to three bombs. The Trader refuses purchases at capacity. The first claim of a Ruined Kingdom grants up to two bombs to the capturing player.
 
 Touch aim reaches full range at a 220 px drag with the default sensitivity. The response starts gently after the dead zone. In the pause menu, Settings offers Bomb Aim Sensitivity from 50% to 200% as a local device preference. Mouse aiming follows the cursor.
 

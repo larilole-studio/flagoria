@@ -90,10 +90,12 @@ func _scene_positions(map: TileMap) -> Dictionary:
 				)
 			)
 	)
+	var guns: TowerGuns = current_scene.get_node("World/TowerGuns")
+	var reach := guns.firing_range()
 	var outside := _land_spot(
 		map,
-		centre + Vector2(0, 140),
-		func(at: Vector2) -> bool: return centre.distance_to(at) > 85.0
+		centre + Vector2(0, reach + 48.0),
+		func(at: Vector2) -> bool: return centre.distance_to(at) > reach
 	)
 	var host_spot := _land_spot(
 		map,

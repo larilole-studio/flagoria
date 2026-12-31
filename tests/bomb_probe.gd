@@ -1,8 +1,8 @@
 extends "res://tests/helpers/probe_base.gd"
-## Two peers stand 160 px apart on a fixed seed and throw on command.
+## Two peers stand 104 px apart on a fixed seed and throw on command.
 
 const HOST_MARK := Vector2(8, 8)
-const CLIENT_MARK := Vector2(168, 8)
+const CLIENT_MARK := Vector2(112, 8)
 
 var fired := false
 var seen := {}
@@ -69,7 +69,7 @@ func write_state(main: Node) -> void:
 	var map: TileMap = main.get_node("World/worldMap")
 	var trees := [false, false]
 	if main.world_params != null:
-		trees = [map.has_tree(Vector2i(11, 0), true), map.has_tree(Vector2i(1, 0), true)]
+		trees = [map.has_tree(Vector2i(7, 0), true), map.has_tree(Vector2i(1, 0), true)]
 	var health := {}
 	var ammo := {}
 	for child in main.get_node("World").get_children():

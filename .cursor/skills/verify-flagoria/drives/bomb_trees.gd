@@ -14,12 +14,18 @@ func run() -> void:
 	var center := map.local_to_map(map.to_local(origin))
 	var target := center
 	var distance := INF
+	var max_range: float = Tuning.value(&"bomb.max_range")
+	var blast_radius: float = Tuning.value(&"bomb.blast_radius")
 	for y in range(-9, 10):
 		for x in range(-9, 10):
 			var cell := center + Vector2i(x, y)
 			var local := map.map_to_local(cell)
-			var reach := origin.distance_to(map.to_global(local))
-			if reach < 48.0 or reach > 150.0 or reach >= distance or not map.has_tree(cell):
+			var point := map.to_global(local)
+			var reach := origin.distance_to(point)
+			if reach < 48.0 or reach >= distance or not map.has_tree(cell):
+				continue
+			var landing := BombShot.landing(origin, point - origin, max_range)
+			if not BombShot.contains(landing, blast_radius, point):
 				continue
 			if not Rect2(Vector2(160, 140), Vector2(root.size) - Vector2(320, 280)).has_point(
 				to_window(map, local)

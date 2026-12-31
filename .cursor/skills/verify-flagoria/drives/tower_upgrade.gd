@@ -118,7 +118,7 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 		map.structure_placement_at(anchor).get("upgrade_level") != 2
 		or BuildCosts.balance(inventory) != before - Vector2i(30, 24)
 		or not _check_quote(popup, button, "30 + 24", "Upgrade to level 4, 30 wood and 24 stone")
-		or land.selected_firing_range() != 128.0
+		or land.selected_firing_range() != 200.0
 		or not Bounds.check(self, popup, 1)
 	):
 		return false
@@ -290,7 +290,7 @@ func _repel_raid(map: TileMap, mobs: MobSpawner, anchor: Vector2i) -> bool:
 	root.get_node("GameSettings").set_raids_enabled(true, false)
 	var flag := anchor + Vector2i.UP
 	var centre := map.to_global(map.map_to_local(flag))
-	var start := map.to_global(map.map_to_local(flag + _raid_direction * 7))
+	var start := map.to_global(map.map_to_local(flag + _raid_direction * 12))
 	var raider := (
 		mobs.spawner.spawn(
 			{
@@ -328,7 +328,7 @@ func _long_shot(guns: TowerGuns, raider: Mob, centre: Vector2) -> bool:
 		if (
 			arrow.target == raider
 			and arrow.from.is_equal_approx(centre)
-			and arrow.from.distance_to(arrow.to) > 96.0
+			and arrow.from.distance_to(arrow.to) > 168.0
 			and arrow.damage == 3
 			and arrow.elapsed >= 0.18
 		):
@@ -359,11 +359,11 @@ func _building_anchor(
 func _open_approach(map: TileMap, flag: Vector2i) -> Vector2i:
 	var player := hero().global_position
 	for direction in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-		var spawn: Vector2i = flag + direction * 7
+		var spawn: Vector2i = flag + direction * 12
 		if player.distance_to(map.to_global(map.map_to_local(spawn))) < Mob.CHASE_RADIUS + 16.0:
 			continue
 		var clear := true
-		for distance in range(2, 8):
+		for distance in range(2, 13):
 			if not map.is_clear_ground(flag + direction * distance):
 				clear = false
 				break
