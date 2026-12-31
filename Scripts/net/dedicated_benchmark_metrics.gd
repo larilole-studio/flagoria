@@ -1,5 +1,8 @@
 extends RefCounted
 
+const MotionMetrics := preload("res://Scripts/net/websocket_motion_metrics.gd")
+
+var motion := MotionMetrics.new()
 var _second := 0
 var _ticks: Array[float] = []
 
@@ -22,8 +25,11 @@ func _record_tick(start_us: int, game: Node) -> void:
 			"structures": map.placed_structures().size(),
 			"walls": map.free_wall_cells().size(),
 		}
-		var sample := {"second": _second, "physics_ms": _ticks, "entities": entities}
+		var sample := {
+			"second": _second, "physics_ms": _ticks, "entities": entities, "motion": motion.peers
+		}
 		print("BENCH_SAMPLE ", JSON.stringify(sample))
 		_ticks.clear()
+		motion.peers.clear()
 	_second = second
 	_ticks.append(elapsed_ms)

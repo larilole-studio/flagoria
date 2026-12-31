@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+signal websocket_pose_applied(sample_usec: int)
+
+const MotionMetrics := preload("res://Scripts/net/websocket_motion_metrics.gd")
 const PlayerCamera := preload("res://Scripts/player/player_camera.gd")
 const PeerSend := preload("res://Scripts/net/peer_send.gd")
 const PlayerCombat := preload("res://Scripts/player/player_combat.gd")
@@ -25,6 +28,7 @@ var _warp_hold := Vector2.INF
 var _warp_hold_until := 0
 var _warp_version := 0
 var _websocket_pose := false
+var _stamp_websocket_pose := false
 var _pose_elapsed := WEBSOCKET_POSE_INTERVAL
 
 @onready var camera = $Camera2D
@@ -97,6 +101,7 @@ func _ready():
 	health.state_received.connect(_apply_dead_state.unbind(2))
 	animations.mixer_applied.connect(_turn_swing)
 	_websocket_pose = PeerSend.websocket(multiplayer.multiplayer_peer) != null
+	_stamp_websocket_pose = OS.get_environment("FLAGORIA_BENCHMARK_POSE") == "1"
 	var sync := get_node_or_null("MultiplayerSynchronizer") as MultiplayerSynchronizer
 	if sync:
 		sync.synchronized.connect(_on_synchronized)
@@ -168,7 +173,16 @@ func _physics_process(delta):
 		_pose_elapsed += delta
 		if _pose_elapsed >= WEBSOCKET_POSE_INTERVAL:
 			_pose_elapsed = fmod(_pose_elapsed, WEBSOCKET_POSE_INTERVAL)
-			_receive_websocket_pose.rpc(position, rotation, owner_respawns, owner_warps)
+			if _stamp_websocket_pose:
+				_receive_websocket_pose.rpc(
+					position,
+					rotation,
+					owner_respawns,
+					owner_warps,
+					MotionMetrics.POSE_STAMP_TAG | MotionMetrics.now_usec()
+				)
+			else:
+				_receive_websocket_pose.rpc(position, rotation, owner_respawns, owner_warps)
 	if health.is_dead():
 		velocity = Vector2.ZERO
 		return
@@ -332,7 +346,9 @@ func apply_castle_warp(at: Vector2, version: int) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _receive_websocket_pose(at: Vector2, facing: float, respawns: int, warps: int) -> void:
+func _receive_websocket_pose(
+	at: Vector2, facing: float, respawns: int, warps: int, stamp := 0
+) -> void:
 	if not _websocket_pose or not at.is_finite() or not is_finite(facing):
 		return
 	position = at
@@ -340,6 +356,8 @@ func _receive_websocket_pose(at: Vector2, facing: float, respawns: int, warps: i
 	owner_respawns = respawns
 	owner_warps = warps
 	_on_synchronized()
+	if _stamp_websocket_pose and stamp > MotionMetrics.POSE_STAMP_TAG and position == at:
+		websocket_pose_applied.emit(stamp ^ MotionMetrics.POSE_STAMP_TAG)
 
 
 func _on_synchronized():

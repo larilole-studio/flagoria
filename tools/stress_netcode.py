@@ -94,13 +94,13 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
             if n.startswith("_test_") and n in net and n not in VERIFY_ONLY_SCENARIOS]
 
 
-SESSION_SMOKE = "test_dedicated_session_smoke"
+REQUIRED_SESSION_SCENARIOS = {"test_dedicated_session_smoke", "test_dedicated_manual_rejoin"}
 NIGHTLY_ONCE = frozenset({"test_late_join_state", "test_dedicated_home_capacity_wide"})
 
 
 def nightly_scenarios(sources: list[str]) -> list[str]:
     return [name for name in net_scenarios(sources, ("OS.create_process(",))
-            if name != SESSION_SMOKE]
+            if name not in REQUIRED_SESSION_SCENARIOS]
 
 
 # Worst-run seconds from one full main matrix (20 runs, 4 at a time).
@@ -521,7 +521,7 @@ def self_test() -> int:
     profile_probe = ["func _test_device_profile_restart():\n\tOS.create_process("]
     check(not net_scenarios(profile_probe), "device profile row should run in regular CI")
     real = nightly_scenarios(test_sources())
-    check(SESSION_SMOKE not in real, "required smoke included in nightly scenarios")
+    check(REQUIRED_SESSION_SCENARIOS.isdisjoint(real), "required session check included in nightly scenarios")
     for scenario in NIGHTLY_FIXTURE_SCENARIOS:
         check(scenario[1:] in real, "%s missing from nightly" % scenario[1:])
     check("test_late_join_state" in real and "test_multiplayer_world_save_restart" in real,

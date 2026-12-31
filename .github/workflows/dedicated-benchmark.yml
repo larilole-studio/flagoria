@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'Scripts/net/**'
+      - 'Scripts/player/player.gd'
+      - 'Scripts/player/character_body_2d.tscn'
+      - 'Mobs/*.tscn'
       - 'flagoria_main.gd'
       - 'flagoria_main.tscn'
       - 'addons/server_shutdown/**'
@@ -44,6 +47,13 @@ jobs:
           for transport in udp websocket; do
             python3 tools/dedicated_benchmark.py run --seconds 6 --transport "$transport" \
               --output "artifacts/out/benchmark/$transport.json"
+          done
+
+      - name: Measure four- and eight-peer WebSocket sessions
+        run: |
+          for peers in 4 8; do
+            python3 tools/dedicated_benchmark.py run --seconds 6 --transport websocket \
+              --players "$peers" --output "artifacts/out/benchmark/websocket-$peers.json"
           done
 
       - name: Upload benchmark

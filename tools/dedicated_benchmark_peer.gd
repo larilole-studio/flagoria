@@ -1,6 +1,7 @@
 extends SceneTree
 
 const AttackAim = preload("res://Scripts/player/attack_aim.gd")
+const MotionMetrics := preload("res://Scripts/net/websocket_motion_metrics.gd")
 const SEED := 11
 const CYCLE_SECONDS := 6.0
 
@@ -23,6 +24,7 @@ func _make_fixture(dir: String, players: int) -> void:
 	params.moisture_seed = SEED
 	params.temperature_seed = SEED
 	params.items_seed = SEED
+	params.starting_players = players
 	params.biome_seed = SEED
 	var world := WorldSave.new(params)
 	for i in players:
@@ -46,7 +48,12 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 	await process_frame
 	var game := current_scene
 	game.get_node("PlayerSessions").key_path_override = dir.path_join("peer%d.key" % index)
+	game.get_node("%JoinName").text = "Benchmark %d" % (index + 1)
 	game.address_entry.text = endpoint
+	var pose_ages: Dictionary[int, Array] = {}
+	var world := game.get_node("World") as Node
+	if endpoint.begins_with("ws://"):
+		world.child_entered_tree.connect(_observe_pose.bind(pose_ages))
 	var dial := Time.get_ticks_usec()
 	game.add_player_joined()
 	var player: Node2D
@@ -70,6 +77,7 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 	var duration := window[1].to_float()
 	while Time.get_unix_time_from_system() < start:
 		await process_frame
+	pose_ages.clear()
 	var map := game.get_node("World/worldMap") as TileMap
 	var requests := game.get_node("World/StructureRequests") as StructureRequests
 	var peer_id: int = game.multiplayer.get_unique_id()
@@ -136,12 +144,25 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 		await process_frame
 	if not previous.is_empty():
 		Input.action_release(previous)
+	if endpoint.begins_with("ws://"):
+		stats["peer_id"] = peer_id
+		stats["pose_ages_usec"] = pose_ages
 	_publish(dir.path_join("result%d" % index), stats)
 	while not FileAccess.file_exists(dir.path_join("stop")):
 		await process_frame
 	game.session_peer.close()
 	game.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	quit()
+
+
+func _observe_pose(node: Node, ages: Dictionary[int, Array]) -> void:
+	if node.has_signal("websocket_pose_applied"):
+		var id := str(node.name).to_int()
+		node.websocket_pose_applied.connect(
+			func(sample_usec: int) -> void:
+				var samples: Array = ages.get_or_add(id, [])
+				samples.append(MotionMetrics.now_usec() - sample_usec)
+		)
 
 
 func _place_wall(
