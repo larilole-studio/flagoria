@@ -29,6 +29,18 @@ static func available_home_owner(
 	return 0
 
 
+static func claimable_home(
+	taken: Array, reserved: Dictionary, profile: String, previous: int, first_slot: int, count: int
+) -> int:
+	if not profile.is_empty() and reserved.get(previous) == profile and previous not in taken:
+		return previous
+	for index in range(first_slot, count):
+		var owner := FIRST_DORMANT_OWNER + index
+		if not reserved.has(owner) and owner not in taken:
+			return owner
+	return 0
+
+
 static func restore_reservations(
 	offline: Dictionary, first_slot: int, count: int, deadline: float
 ) -> Dictionary[int, String]:
