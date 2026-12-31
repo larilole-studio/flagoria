@@ -233,13 +233,10 @@ func load_progress(save: WorldSave) -> void:
 	island_homes.assign(save.island_homes)
 	_next_owner = OwnedState.migrate_saved_owners(save)
 	if _reserve_seconds >= 0:
+		var deadline := OwnedState.seat_deadline(_reserve_seconds)
+		var first_slot := int(has_local_host)
 		_seat_profiles.assign(
-			OwnedState.restore_reservations(
-				_offline,
-				int(has_local_host),
-				island_homes.size(),
-				OwnedState.seat_deadline(_reserve_seconds)
-			)
+			OwnedState.restore_reservations(_offline, first_slot, island_homes.size(), deadline)
 		)
 	_appearances.assign(save.owner_appearances)
 	var found: Variant = save.player.get("discovered")

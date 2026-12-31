@@ -69,11 +69,18 @@ func capture_state(save: WorldSave) -> void:
 
 
 func authorize(
-	peer_id: int, display_name: String, identity: String, active_profile: bool, invite: Dictionary,
+	peer_id: int,
+	display_name: String,
+	identity: String,
+	active_profile: bool,
+	invite: Dictionary,
 	replacing_peer := 0
 ) -> int:
 	var username := display_name.to_lower()
-	if not username.is_empty() and (identity.is_empty() or (active_profile and replacing_peer == 0)):
+	if (
+		not username.is_empty()
+		and (identity.is_empty() or (active_profile and replacing_peer == 0))
+	):
 		return JoinHandshake.NAME_REJECTED
 	for other: int in _names:
 		if (
