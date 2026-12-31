@@ -18,7 +18,7 @@ const CLOTH_BASE := Color("#e0394c")
 const STANDING_BODY_RECT := Rect2(-8, -16, 16, 16)
 
 const ACCEL = 120
-const FRICTION = 95
+const FRICTION = 2400
 const WEBSOCKET_POSE_INTERVAL := 0.05
 
 var input = Vector2.ZERO
