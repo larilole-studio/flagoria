@@ -100,6 +100,7 @@ func _run() -> void:
 	_id = main.multiplayer.get_unique_id()
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
+	var trade_stage := ""
 	var heartbeat := has_option("--heartbeat")
 	var budget := WaitBudget.new(240000 if heartbeat else 90000)
 	var fixture_admin := mode == "dedicated" and has_option("--fixture-admin")
@@ -157,6 +158,12 @@ func _run() -> void:
 					_max_buffered = maxi(
 						_max_buffered, socket.get_current_outbound_buffered_amount()
 					)
+		var trade_path := probe_out + ".trade"
+		if me and has_option("--trader-purchases") and FileAccess.file_exists(trade_path):
+			var command := FileAccess.get_file_as_string(trade_path)
+			if not command.is_empty() and command != trade_stage:
+				trade_stage = command
+				await _trade_at_home(main, me, command)
 		if snapshot_due(main):
 			_write(main, world)
 		await process_frame
@@ -206,6 +213,39 @@ func _run_pvp_command(player: Node2D) -> void:
 			player.attack_toward("Right")
 		"swing_left":
 			player.attack_toward("Left")
+
+
+func _trade_at_home(main: Node, player: Node2D, command: String) -> void:
+	var panel := main.get_node("CanvasLayer1/TraderPanel") as TraderPanel
+	if command == "buy":
+		var bombs := panel.get_node("Body/Bombs") as Button
+		if panel.visible and not bombs.disabled:
+			bombs.pressed.emit()
+		return
+	if not await fund_fixture(main, Vector2i(5, 0)):
+		return
+	var merchant: Mob
+	for child in main.get_node("World/Traders").get_children():
+		if child is Mob and player.global_position.distance_to(child.global_position) < 128.0:
+			merchant = child
+			break
+	if merchant == null:
+		return
+	var action := "ui_right" if merchant.position.x > player.position.x else "ui_left"
+	Input.action_press(action)
+	var close_enough := await wait_for_state(
+		func() -> bool: return player.global_position.distance_to(merchant.global_position) <= 40.0,
+		3000
+	)
+	Input.action_release(action)
+	if not close_enough:
+		return
+	var at := merchant.get_global_transform_with_canvas() * Vector2(0, -8)
+	for pressed: bool in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.pressed = pressed
+		event.position = at
+		root.push_input(event, true)
 
 
 func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
@@ -310,6 +350,11 @@ func _write(main: Node, world: Node) -> void:
 			var owner := str(entry.get("home_owner", 0))
 			if players.has(owner):
 				homes[owner] = [at.x, at.y]
+		var traders := {}
+		for child in world.get_node("Traders").get_children():
+			if child is Mob:
+				traders[str(child.name)] = [child.position.x, child.position.y]
+		state["traders"] = traders
 		state["homes"] = homes
 		state["castle_owners"] = castle_owners
 		state["unclaimed_homes"] = unclaimed_homes
@@ -318,6 +363,10 @@ func _write(main: Node, world: Node) -> void:
 		state["motion_stopped"] = (
 			own != null and _walking.is_empty() and own.velocity == Vector2.ZERO
 		)
+		if own and has_option("--trader-purchases"):
+			state["bombs"] = own.get_node("Health").bombs
+			state["wood"] = BuildCosts.balance(main.get_node("Inventory")).x
+			state["trade_open"] = main.get_node("CanvasLayer1/TraderPanel").visible
 		if own and has_option("--fog-rejoin"):
 			_sample_fog(main, world.get_node("worldMap"), own, state)
 	if has_option("--websocket"):
