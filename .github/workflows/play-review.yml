@@ -29,6 +29,26 @@ jobs:
       - name: Dedicated session smoke
         run: python3 tools/stress_netcode.py -n 1 -j 1 --only=dedicated_session_smoke,dedicated_websocket_pvp,dedicated_manual_rejoin,websocket_map_join_budget --timeout 90
 
+      - name: WebSocket motion budget
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          SECONDS=0
+          run_motion() {
+            local trial="$1"
+            shift
+            XDG_DATA_HOME="$scratch/$trial/data" XDG_CONFIG_HOME="$scratch/$trial/config" \
+              XDG_CACHE_HOME="$scratch/$trial/cache" timeout 20s godot --headless --path . \
+              --script res://tools/dedicated_benchmark_motion.gd --max-fps 120 -- "$@"
+          }
+          run_motion budget
+          result=0
+          run_motion excess --excess > "$scratch/excess.log" 2>&1 || result=$?
+          cat "$scratch/excess.log"
+          test "$result" -eq 1
+          test "$(grep -c 'exceeded both the pose frame and byte budgets' "$scratch/excess.log")" -eq 2
+          echo "WebSocket motion budget and excess control took ${SECONDS}s." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload smoke failure log
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
