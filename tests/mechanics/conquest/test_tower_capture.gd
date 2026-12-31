@@ -483,14 +483,11 @@ func _test_offline_home_siege() -> int:
 	DayNight.match_seconds = 1900.0
 	capture.tick(5.0)
 	ok = world.structure_placement_at(anchor).get("owner") == dormant and ok
-	var defender := _contact_player(scene.get_node("World"))
-	defender.name = "1"
-	defender.position = world.map_to_local(anchor + Vector2i.DOWN)
 	OwnedState.rebind_world(scene.get_node("World"), dormant, 1)
-	ok = not sieges.host_declare(1, 2) and sieges.host_declare(1, 1) and ok
+	capture.tick(1.0)
+	ok = sieges.remaining(anchor) == 1800.0 and ok
 	OwnedState.rebind_world(scene.get_node("World"), 1, dormant)
-	defender.position = world.map_to_local(anchor + Vector2i(0, 5))
-	capture.tick(5.0)
+	capture.tick(4.0)
 	ok = world.structure_placement_at(anchor).get("owner") == 2 and health.hp(1) == 60 and ok
 	ok = not sieges.is_active(anchor) and ok
 	ok = health.host_damage(2, 1, 1) and sieges.is_active(outpost) and ok
@@ -501,7 +498,7 @@ func _test_offline_home_siege() -> int:
 	if ok:
 		print("PASS test_offline_home_siege")
 	else:
-		printerr("FAIL offline_home_siege: protection, declaration, persistence or capture")
+		printerr("FAIL offline_home_siege: protection, attack window, persistence or capture")
 	return 0 if ok else 1
 
 
@@ -538,11 +535,8 @@ func _test_offline_perimeter_raid_budget() -> int:
 	OwnedState.rebind_world(scene.get_node("World"), dormant, 1)
 	OwnedState.rebind_world(scene.get_node("World"), 1, dormant)
 	ok = buildings.host_raid_wall_damage(intact) and world.wall_hp(intact) == 1 and ok
-	var defender := _contact_player(scene.get_node("World"))
-	defender.name = "1"
-	defender.position = world.map_to_local(home + Vector2i.DOWN)
 	OwnedState.rebind_world(scene.get_node("World"), dormant, 1)
-	ok = sieges.host_declare(1, 1) and ok
+	ok = buildings.host_damage(1, 1, 2) and ok
 	OwnedState.rebind_world(scene.get_node("World"), 1, dormant)
 	ok = buildings.host_raid_wall_damage(fragile) and not world.has_wall(fragile) and ok
 	scene.queue_free()
