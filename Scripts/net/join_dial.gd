@@ -22,6 +22,7 @@ var _using_websocket := false
 var _websocket_url := ""
 var _try_udp := false
 var _username := ""
+var _invite_code := ""
 var _appearance: Dictionary
 var _password_required := false
 var _admitted_peer_id := 0
@@ -37,6 +38,8 @@ func prepare(main: Node, parsed: Dictionary, appearance: Variant) -> void:
 	var profile = menu.player_profile
 	profile.set_username(menu.join_name_entry.text)
 	_username = profile.username
+	var invite := main.get_node_or_null("%JoinInviteCode") as LineEdit
+	_invite_code = invite.text if invite != null else ""
 	_appearance = appearance if appearance is Dictionary else menu.join_appearance()
 
 
@@ -84,7 +87,8 @@ func _start_transport(main: Node, websocket: bool) -> void:
 		_appearance,
 		func() -> String:
 			_password_required = true
-			return menu.password_entry.text
+			return menu.password_entry.text,
+		_invite_code
 	)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS

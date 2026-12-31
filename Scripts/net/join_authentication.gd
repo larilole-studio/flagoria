@@ -8,6 +8,7 @@ const PASSWORD_REQUIRED := 1
 const PASSWORD_REJECTED := 2
 const AUTH_VERSION := 3
 const NAMED_PROOF := 0
+const INVITE_PROOF := 2
 
 var _crypto: Crypto
 var _server_password_key := PackedByteArray()
@@ -44,14 +45,11 @@ func new_challenge() -> PackedByteArray:
 
 
 func respond(
-	api: SceneMultiplayer, peer_id: int, challenge: PackedByteArray, password_rejected: Callable
+	api: SceneMultiplayer, peer_id: int, challenge: PackedByteArray, make_invite_proof: Callable
 ) -> void:
 	if peer_id == 1:
 		if challenge == PackedByteArray([AUTH_VERSION]):
 			api.complete_auth(peer_id)
-			return
-		if challenge == PackedByteArray([PASSWORD_REJECTED]):
-			password_rejected.call()
 			return
 	var versioned := (
 		challenge.size() in [CHALLENGE_BYTES + 1, CHALLENGE_BYTES + 2]
@@ -70,9 +68,14 @@ func respond(
 		proof = DeviceKey.sign(_key, challenge, _join_name)
 	if not _join_name.is_empty():
 		var name_bytes := _join_name.to_utf8_buffer()
-		var named := PackedByteArray([NAMED_PROOF, name_bytes.size()])
+		var invite := PackedByteArray()
+		if versioned:
+			invite = make_invite_proof.call(challenge, _join_name)
+		var proof_kind := NAMED_PROOF if invite.is_empty() else INVITE_PROOF
+		var named := PackedByteArray([proof_kind, name_bytes.size()])
 		named.append_array(name_bytes)
 		named.append_array(proof)
+		named.append_array(invite)
 		proof = named
 	var response := JoinAppearance.wrap(proof, _join_appearance)
 	if protected:

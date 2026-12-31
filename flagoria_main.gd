@@ -361,6 +361,8 @@ func add_player(peer_id):
 		and mobs.opening_roster(world, origin, world_params.altitude_seed, rate)
 	)
 	var anchor: Variant = $PlayerSessions.place_starting_castle(int(peer_id))
+	if not $PlayerSessions.can_spawn_player(int(peer_id)):
+		return
 	if anchor is Vector2i:
 		$World/Traders.spawn_near(anchor + StartCastle.GATE_FRONT)
 		var requests := get_node_or_null("World/StructureRequests")
