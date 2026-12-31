@@ -1,9 +1,16 @@
 extends SceneTree
-## Starts a Singleplayer world, leaves through the in-game menu, then
-## starts a second world. Run by tests/ui/test_ingame_menu.gd.
+## Leaves a dedicated fixture, then verifies Singleplayer across a scene reload.
+## Run by tests/ui/test_ingame_menu.gd.
+
+const WaitBudget = preload("res://tests/helpers/wait_budget.gd")
+const VERSION_SETTING := "application/config/version"
+const COMMIT_SETTING := "application/config/build_commit"
+const RELEASE_BUILD := "Build: v1.4.0-test.49 (0123abcd)"
+const PAUSE_ROWS := "Pause/Panel/Margin/VBox"
 
 var _errors := _ErrorLog.new()
 var _fail := 0
+var _label_usec := 0
 
 
 class _ErrorLog:
@@ -49,6 +56,56 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+func _check_build_labels(menu: Control, expected_build: String, expected_server := "") -> void:
+	var started := Time.get_ticks_usec()
+	var build: Label = menu.get_node(PAUSE_ROWS + "/Version")
+	var server: Label = menu.get_node(PAUSE_ROWS + "/ServerVersion")
+	var shown_server := server.text if server.is_visible_in_tree() else ""
+	_check(
+		build.is_visible_in_tree() and build.text == expected_build,
+		(
+			"expected visible '%s', got '%s' (visible=%s)"
+			% [expected_build, build.text, build.is_visible_in_tree()]
+		)
+	)
+	_check(
+		shown_server == expected_server and server.is_visible_in_tree() == (expected_server != ""),
+		(
+			"for '%s', expected server row '%s', got '%s'"
+			% [expected_build, expected_server, shown_server]
+		)
+	)
+	_label_usec += Time.get_ticks_usec() - started
+
+
+func _join_and_leave(port: int) -> bool:
+	var joined := current_scene
+	var main_menu := joined.get_node("CanvasLayer2/MainMenu")
+	main_menu.get_node("RootLayout/Controls/MultiplayerButton").pressed.emit()
+	main_menu.address_entry.text = "127.0.0.1:%d" % port
+	main_menu.get_node("MultiplayerPanel/VBoxContainer/Actions/JoinButton").pressed.emit()
+	var hud := joined.get_node("CanvasLayer1") as CanvasLayer
+	if not await WaitBudget.new(10000).wait_for(func() -> bool: return hud.visible, process_frame):
+		_check(false, "dedicated fixture did not finish joining")
+		return false
+	var menu = hud.get_node("InGameMenu")
+	menu.menu_button.pressed.emit()
+	_check_build_labels(menu, RELEASE_BUILD, "Server: v1.4.0-test.49 (89abcdef)")
+	var joined_id := joined.get_instance_id()
+	menu.main_menu_button.pressed.emit()
+	var disconnected := await WaitBudget.new(5000).wait_for(
+		func() -> bool:
+			return (
+				not is_instance_id_valid(joined_id)
+				and current_scene != null
+				and current_scene.multiplayer.multiplayer_peer is OfflineMultiplayerPeer
+			),
+		process_frame
+	)
+	_check(disconnected, "leaving the dedicated fixture did not return to the offline main menu")
+	return disconnected
+
+
 func _start_world(label: String) -> Node:
 	## Start a world from the Singleplayer picker.
 	var main = current_scene
@@ -69,6 +126,13 @@ func _start_world(label: String) -> Node:
 
 
 func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 1 or not args[0].is_valid_int():
+		printerr("ingame_menu_probe: expected the dedicated fixture UDP port")
+		quit(1)
+		return
+	ProjectSettings.set_setting(VERSION_SETTING, "v1.4.0-test.49")
+	ProjectSettings.set_setting(COMMIT_SETTING, "0123abcd")
 	if change_scene_to_file("res://flagoria_main.tscn") != OK:
 		printerr("ingame_menu_probe: could not open the main scene")
 		quit(1)
@@ -78,6 +142,11 @@ func _run() -> void:
 		not current_scene.get_node("CanvasLayer1/InGameMenu").is_visible_in_tree(),
 		"menu button shown on the main menu"
 	)
+	var started := Time.get_ticks_usec()
+	if not await _join_and_leave(int(args[0])):
+		quit(1)
+		return
+	var join_usec := Time.get_ticks_usec() - started - _label_usec
 	var audio = root.get_node("AudioSettings")
 	audio.save_path = "user://test_ingame_menu_volume.cfg"
 	var game := root.get_node("GameSettings")
@@ -87,6 +156,7 @@ func _run() -> void:
 	var menu = first.get_node("CanvasLayer1/InGameMenu")
 	menu.menu_button.pressed.emit()
 	_check(menu.is_open(), "Menu button did not open the panel")
+	_check_build_labels(menu, RELEASE_BUILD)
 	_check(
 		menu.save_button.is_visible_in_tree() and menu.save_button.text == "Save",
 		"Singleplayer should show Save"
@@ -129,6 +199,9 @@ func _run() -> void:
 	_check(is_equal_approx(game.bomb_aim_sensitivity, 1.4), "aim sensitivity did not reload")
 	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	_check(menu.main_menu_button.is_visible_in_tree(), "Back did not return to Pause")
+	ProjectSettings.set_setting(VERSION_SETTING, "dev")
+	ProjectSettings.set_setting(COMMIT_SETTING, "")
+	OS.set_environment("FLAGORIA_BUILD_COMMIT", "fedcba98")
 	menu.main_menu_button.pressed.emit()
 	await _frames(5)
 
@@ -160,6 +233,7 @@ func _run() -> void:
 
 	var second_menu = second.get_node("CanvasLayer1/InGameMenu")
 	second_menu.menu_button.pressed.emit()
+	_check_build_labels(second_menu, "Build: dev (fedcba98)")
 	second_menu.get_node("Pause/Panel/Margin/VBox/Settings").pressed.emit()
 	var second_slider := second_menu.find_child("MusicVolume") as HSlider
 	_check(
@@ -176,6 +250,12 @@ func _run() -> void:
 	for line in _errors.snapshot():
 		printerr("ingame_menu_probe: ERROR logged: %s" % line)
 		_fail += 1
+	print(
+		(
+			"Pause build labels: join and disconnect %.1f ms, assertions %.3f ms"
+			% [join_usec / 1000.0, _label_usec / 1000.0]
+		)
+	)
 	if _fail == 0:
 		print("INGAME_MENU_PROBE_OK")
 	quit(0 if _fail == 0 else 1)

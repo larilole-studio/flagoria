@@ -13,8 +13,13 @@ configured with `FLAGORIA_BUILD_VERSION` reports that tag.
 
 - `test_main_menu_landscape_layout` mounts the main menu with release metadata
   and checks the exact build label and its bounds.
+- `test_ingame_menu_leave` checks the exact Pause labels after a dedicated
+  join with matching release tags and distinct commits. After leaving, it
+  checks the offline release and editor dev rows and verifies that the server
+  row stays hidden. The test logs the added fixture and assertion time.
 - `bin/launch.sh drives/join_port.gd --display` captures `main-menu-version`
   and `pause-menu-versions`. The latter checks both labels after joining a
   dedicated server on the same checkout.
 
-Time cost: two screenshots in the existing join drive, under 2 s.
+Time cost: one local dedicated join and disconnect in the headless test, plus
+two screenshots in the existing join drive, under 2 s for the screenshots.
