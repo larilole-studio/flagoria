@@ -1,30 +1,22 @@
 class_name ScoreboardPanel
 extends Control
-## Every connected player's point total, highest first, using the host-owned
-## Points totals (#509). Opened from the in-game menu. It stays touch-sized at 480x270.
 
-const MAX_ROWS := 8
-const MARGIN := 4.0  ## art px below the hearts / points row
-const PANEL_W := 118.0
-const ROW_H := 10.0
-const TITLE_H := 12.0
-const SWATCH := Vector2(6, 8)
+const TAP_MS := 300
+const MARGIN := 4.0
+const ROWS_PER_COLUMN := 10
 
-## Castle flag colours on the parchment map and capture bar (host + other peers).
-const FLAG_HOST := Color(0.23, 0.44, 0.88)
-const FLAG_OTHERS := [
-	Color(0.88, 0.29, 0.29),
-	Color(0.55, 0.75, 0.35),
-	Color(0.85, 0.65, 0.2),
-	Color(0.61, 0.33, 0.77),
-]
-
+var _pressed_at := -1
+var _last_tap := -1
+var _pinned := false
+var _panel: PanelContainer
 var _points: Points
 var _self_id := 0
-var _list: VBoxContainer
+var _columns: HBoxContainer
 var _title: Label
 var _campaign_label: Label
-@onready var _sessions := get_node_or_null("/root/Flagoria/PlayerSessions")
+@onready var _sessions := get_node_or_null("../../PlayerSessions")
+@onready var _button := get_node_or_null("../ScoreboardButton") as Button
+@onready var _plate := get_node_or_null("../StatusPlate") as StatusPlateHud
 @onready var _campaign := get_node_or_null("../../World/RuinCampaign") as RuinCampaign
 
 
@@ -33,19 +25,21 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_NEAREST
 	z_index = 5
-	var panel := PanelContainer.new()
-	panel.name = "Panel"
-	panel.mouse_filter = MOUSE_FILTER_IGNORE
-	panel.theme = load("res://art/ui/main_menu_theme.tres")
-	add_child(panel)
+	_panel = PanelContainer.new()
+	_panel.name = "Panel"
+	_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.theme = load("res://art/ui/main_menu_theme.tres")
+	add_child(_panel)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 6)
 	margin.add_theme_constant_override("margin_right", 6)
 	margin.add_theme_constant_override("margin_top", 3)
 	margin.add_theme_constant_override("margin_bottom", 3)
-	panel.add_child(margin)
+	margin.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.add_child(margin)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 2)
+	vbox.mouse_filter = MOUSE_FILTER_IGNORE
 	margin.add_child(vbox)
 	_title = Label.new()
 	_title.text = "Scores"
@@ -58,10 +52,19 @@ func _ready() -> void:
 	if _campaign != null:
 		_campaign.report_changed.connect(_refresh_campaign)
 	_refresh_campaign()
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 0)
-	_list.mouse_filter = MOUSE_FILTER_IGNORE
-	vbox.add_child(_list)
+	_columns = HBoxContainer.new()
+	_columns.add_theme_constant_override("separation", 8)
+	_columns.mouse_filter = MOUSE_FILTER_IGNORE
+	vbox.add_child(_columns)
+	_panel.minimum_size_changed.connect(follow_hud_row)
+	if _button != null:
+		_button.z_index = z_index + 1
+		_button.button_down.connect(_begin_peek)
+		_button.button_up.connect(func() -> void: _end_peek.call_deferred(false))
+		_button.pressed.connect(_end_peek.bind(true))
+		_button.visibility_changed.connect(_close_if_hidden)
+	if _plate != null:
+		_plate.item_rect_changed.connect(follow_hud_row)
 	get_viewport().size_changed.connect(follow_hud_row)
 	if _sessions != null:
 		_sessions.names_changed.connect(_refresh)
@@ -70,6 +73,8 @@ func _ready() -> void:
 func bind(points: Points, self_id: int) -> void:
 	_points = points
 	_self_id = self_id
+	if _button != null:
+		_button.visible = _is_multiplayer()
 	if not points.total_changed.is_connected(_on_points_changed):
 		points.total_changed.connect(_on_points_changed)
 		points.totals_received.connect(_refresh)
@@ -85,21 +90,60 @@ func is_open() -> bool:
 	return visible
 
 
+func is_pinned() -> bool:
+	return _pinned
+
+
 func open() -> void:
 	if HudLayoutVisual.blocks_hud_actions():
 		return
-	mouse_filter = MOUSE_FILTER_STOP
 	visible = true
 	_refresh()
 	follow_hud_row()
 
 
 func close() -> void:
-	visible = false
-	mouse_filter = MOUSE_FILTER_IGNORE
+	hide()
+	_pinned = false
+	_pressed_at = -1
+	_last_tap = -1
 
 
-## For tests: [[peer_id, total], ...] highest total first, then lower peer id.
+func _is_multiplayer() -> bool:
+	var peer := multiplayer.multiplayer_peer
+	return peer != null and not (peer is OfflineMultiplayerPeer)
+
+
+func _close_if_hidden() -> void:
+	if not _button.is_visible_in_tree():
+		close()
+
+
+func _begin_peek() -> void:
+	if HudLayoutVisual.blocks_hud_actions():
+		return
+	_pressed_at = Time.get_ticks_msec()
+	if not _pinned:
+		open()
+
+
+func _end_peek(released_on_button: bool) -> void:
+	if _pressed_at < 0:
+		return
+	var now := Time.get_ticks_msec()
+	var quick := released_on_button and now - _pressed_at <= TAP_MS
+	_pressed_at = -1
+	if _pinned:
+		if quick:
+			close()
+	elif quick and _last_tap >= 0 and now - _last_tap <= TAP_MS:
+		_pinned = true
+		_last_tap = -1
+	else:
+		hide()
+		_last_tap = now if quick else -1
+
+
 func sorted_rows() -> Array:
 	var rows: Array = []
 	if _points == null:
@@ -115,7 +159,6 @@ func sorted_rows() -> Array:
 	return rows
 
 
-## Readable lines as drawn (name, optional swatch, total) for tests and drives.
 func display_lines() -> PackedStringArray:
 	var lines := PackedStringArray()
 	for peer_id in _join_order():
@@ -124,24 +167,20 @@ func display_lines() -> PackedStringArray:
 
 
 func follow_hud_row() -> void:
-	var plate := get_node_or_null("../StatusPlate") as StatusPlateHud
-	var hearts := get_node_or_null("../HeartsHud") as Control
-	if hearts == null and plate != null:
-		hearts = plate.get_node_or_null("HeartsHud") as Control
-	var score := get_node_or_null("../ScoreHud") as Control
-	if score == null and plate != null:
-		score = plate.get_node_or_null("ScoreHud") as Control
-	if score == null:
+	if _plate == null or _panel == null:
 		return
-	var k := hearts.scale.x if hearts != null else 1.0
-	scale = Vector2(k, k)
-	var left := hearts.position.x if hearts != null else score.position.x
-	var bottom := score.position.y + score.size.y * k
-	if plate != null and plate.is_visible_in_tree():
-		left = plate.position.x
-		bottom = plate.position.y + plate.size.y * plate.scale.y
-	position = Vector2(left, bottom + MARGIN * k)
-	size = custom_minimum_size
+	var plate_rect := _plate.get_rect()
+	var top := plate_rect.end.y
+	if _button != null and _button.visible:
+		_button.position = Vector2(plate_rect.end.x + MARGIN, plate_rect.position.y)
+		top = maxf(top, _button.get_rect().end.y)
+	position = Vector2(plate_rect.position.x, top + MARGIN)
+	var panel_size := _panel.get_combined_minimum_size()
+	var room := get_viewport_rect().end - position - Vector2.ONE * StatusPlateHud.MARGIN
+	var fit := minf(1.0, minf(room.x / panel_size.x, room.y / panel_size.y))
+	scale = Vector2.ONE * maxf(fit, 0.01)
+	_panel.size = panel_size
+	size = panel_size
 
 
 func _on_points_changed(_peer_id: int, _total: int, _amount: int, _reason: String) -> void:
@@ -157,22 +196,44 @@ func _on_peer_disconnected(_peer_id: int) -> void:
 
 
 func _refresh() -> void:
-	if _points == null:
+	if _points == null or not visible:
 		return
-	for child in _list.get_children():
+	for child in _columns.get_children():
+		_columns.remove_child(child)
 		child.queue_free()
-	for row in sorted_rows():
-		var peer_id: int = row[0]
-		var total: int = row[1]
-		_list.add_child(_make_row(peer_id, total))
-	var row_count := maxi(sorted_rows().size(), 1)
-	custom_minimum_size = Vector2(PANEL_W, TITLE_H + row_count * ROW_H + 6.0)
-	if _campaign_label.visible:
-		var campaign_size := _campaign_label.get_combined_minimum_size()
-		custom_minimum_size = Vector2(
-			maxf(custom_minimum_size.x, campaign_size.x + 12.0),
-			custom_minimum_size.y + campaign_size.y
+	var online := sorted_rows()
+	var networked := _is_multiplayer()
+	_title.text = "Players · %d online" % online.size() if networked else "Scores"
+	var rows: Array[Control] = []
+	for row in online:
+		rows.append(
+			_make_row(
+				_row_text(row[0], row[1]),
+				PlayerAppearance.for_node(self, row[0]),
+				"Online" if networked else ""
+			)
 		)
+	if networked and _sessions != null:
+		var offline: Array[Dictionary] = _sessions.offline_players
+		for i in range(offline.size() - 1, -1, -1):
+			var entry := offline[i]
+			var player_name: String = entry.name if not entry.name.is_empty() else "Guest"
+			var seen := Time.get_datetime_string_from_unix_time(entry.last_seen, true)
+			rows.append(
+				_make_row(
+					"%s  %d" % [player_name, entry.score],
+					entry.appearance,
+					"Offline · %s UTC" % seen.substr(5, 11)
+				)
+			)
+	var column: VBoxContainer
+	for i in rows.size():
+		if i % ROWS_PER_COLUMN == 0:
+			column = VBoxContainer.new()
+			column.mouse_filter = MOUSE_FILTER_IGNORE
+			column.add_theme_constant_override("separation", 2)
+			_columns.add_child(column)
+		column.add_child(rows[i])
 	follow_hud_row()
 
 
@@ -193,19 +254,29 @@ func _refresh_campaign() -> void:
 	_refresh()
 
 
-func _make_row(peer_id: int, total: int) -> HBoxContainer:
+func _make_row(text: String, appearance: Dictionary, status: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 3)
-	var swatch := ColorRect.new()
-	swatch.custom_minimum_size = SWATCH
-	swatch.color = _flag_color(peer_id)
-	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(swatch)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 4)
+	var badge := PlayerAppearance.Badge.new()
+	badge.custom_minimum_size = Vector2(18, 18)
+	badge.mouse_filter = MOUSE_FILTER_IGNORE
+	badge.show_appearance(appearance)
+	row.add_child(badge)
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", 0)
+	row.add_child(lines)
 	var label := Label.new()
-	label.text = _row_text(peer_id, total)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(label)
+	label.text = text
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	lines.add_child(label)
+	if not status.is_empty():
+		var marker := Label.new()
+		marker.text = status
+		marker.modulate = Color(0.7, 0.7, 0.7)
+		marker.mouse_filter = MOUSE_FILTER_IGNORE
+		lines.add_child(marker)
 	return row
 
 
@@ -248,16 +319,9 @@ func _join_index(peer_id: int) -> int:
 	return _join_order().find(peer_id) + 1
 
 
-func _flag_color(peer_id: int) -> Color:
-	if peer_id == Points.SERVER_ID:
-		return FLAG_HOST
-	var idx := _join_index(peer_id) - 2
-	if idx < 0:
-		idx = 0
-	return FLAG_OTHERS[idx % FLAG_OTHERS.size()]
-
-
 func _connected_peer_ids() -> Array:
+	if _sessions != null and _is_multiplayer():
+		return Array(_sessions.online_players)
 	var ids: Array = []
 	if multiplayer.multiplayer_peer == null:
 		ids.append(1)
