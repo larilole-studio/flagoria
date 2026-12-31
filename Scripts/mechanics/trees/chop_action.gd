@@ -133,9 +133,7 @@ func step_chop(delta: float, held := false) -> void:
 	_step_fx(delta)
 	_swing_recovery = maxf(0.0, _swing_recovery - delta)
 	if not chopping():
-		if not _queue.is_empty():
-			_start_queued()
-		elif held and _i.harvest.pending_cell == null and _swing_recovery == 0.0:
+		if held and _i.harvest.pending_cell == null and _swing_recovery == 0.0:
 			_start_nearby_tree()
 		return
 	var cancelled := _gesture_cancelled(held)
@@ -305,8 +303,6 @@ func cancel_chop() -> void:
 	_i.harvest.show_host(chop_cell, "")
 	chop_time = -1.0
 	_walking_chop = false
-	if _queue.is_empty():
-		_hold_origin = false
 	_end_hit()
 	_pose()
 
@@ -338,6 +334,8 @@ func finish_remote_chop(cell: Vector2i) -> void:
 	_awaiting.erase(cell)
 	if _i.harvest.pending_cell == cell:
 		_i.harvest.pending_cell = null
+		if not chopping():
+			_start_queued()
 
 
 func _play(
