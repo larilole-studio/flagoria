@@ -1,5 +1,7 @@
 extends MultiplayerPeerExtension
 
+signal packet_sent(peer: int, packet: PackedByteArray)
+
 var transport: WebSocketMultiplayerPeer
 var _sockets: Dictionary[int, WebSocketPeer] = {}
 var _target := 0
@@ -23,14 +25,15 @@ func _disconnected(peer: int) -> void:
 
 func _put_packet_script(buffer: PackedByteArray) -> Error:
 	if _target > 0:
-		return _send(_sockets.get(_target), buffer)
+		return _send(_target, buffer)
 	for peer in _sockets:
 		if peer != -_target:
-			_send(_sockets[peer], buffer)
+			_send(peer, buffer)
 	return OK
 
 
-func _send(socket: WebSocketPeer, buffer: PackedByteArray) -> Error:
+func _send(peer: int, buffer: PackedByteArray) -> Error:
+	var socket: WebSocketPeer = _sockets.get(peer)
 	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return ERR_CONNECTION_ERROR
 	var capacity := socket.outbound_buffer_size
@@ -40,6 +43,8 @@ func _send(socket: WebSocketPeer, buffer: PackedByteArray) -> Error:
 	var error := socket.put_packet(buffer)
 	if error == ERR_OUT_OF_MEMORY:
 		socket.close(-1)
+	if error == OK and packet_sent.has_connections():
+		packet_sent.emit(peer, buffer)
 	return error
 
 
