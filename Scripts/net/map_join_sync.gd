@@ -132,6 +132,7 @@ func service(game: Node) -> void:
 	if _pending.is_empty():
 		return
 	var api := game.multiplayer as SceneMultiplayer
+	var server_peer := api.multiplayer_peer as PeerSend.WebSocketServerPeer
 	var transport := PeerSend.websocket(api.multiplayer_peer)
 	if transport == null:
 		_pending.clear()
@@ -147,16 +148,17 @@ func service(game: Node) -> void:
 			continue
 		var remaining := transfer.encoded.size() - transfer.offset
 		var size := mini(remaining, CHUNK_BYTES)
-		if (
-			socket.get_current_outbound_buffered_amount() + size + OVERHEAD_BYTES
-			> socket.outbound_buffer_size - LIVE_RESERVE_BYTES
-		):
+		var buffered := socket.get_current_outbound_buffered_amount()
+		var headroom := socket.outbound_buffer_size - buffered - size - OVERHEAD_BYTES
+		if headroom < LIVE_RESERVE_BYTES:
 			continue
 		if remaining == 0:
 			var current := _edits(game)
 			if not _same_edits(transfer.edits, current, play_time - transfer.play_time):
 				_enqueue(peer_id, current, play_time)
 			elif api.send_bytes(PackedByteArray([Packet.FINISH]), peer_id) == OK:
+				if server_peer != null:
+					server_peer.map_join_message_sent.emit(headroom)
 				forget(peer_id)
 				_sync_after_map(peer_id, game, false)
 				game.get_node("World/TowerGuns").sync_to_peer(peer_id)
@@ -166,6 +168,8 @@ func service(game: Node) -> void:
 		var message := PackedByteArray([kind])
 		message.append_array(transfer.encoded.slice(transfer.offset, transfer.offset + size))
 		if api.send_bytes(message, peer_id) == OK:
+			if server_peer != null:
+				server_peer.map_join_message_sent.emit(headroom)
 			transfer.offset += size
 			transfer.awaiting_ack = true
 

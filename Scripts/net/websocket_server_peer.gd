@@ -1,5 +1,7 @@
 extends MultiplayerPeerExtension
 
+signal map_join_message_sent(headroom: int)
+
 var transport: WebSocketMultiplayerPeer
 var _sockets: Dictionary[int, WebSocketPeer] = {}
 var _target := 0
