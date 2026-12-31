@@ -12,11 +12,11 @@ const PROOF_BYTES := 32
 const ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const MAX_LIFETIME_SECONDS := 365 * 24 * 60 * 60
 
+var require_invite := false
 var _crypto := Crypto.new()
 var _entries := {}
 var _remote_rows: Array[Dictionary] = []
 var _device_join: DeviceJoin
-var require_invite := false
 var _auth: SessionAuth
 var _names: Dictionary
 var _owners: Dictionary
@@ -150,7 +150,7 @@ func _can_bootstrap(username: String, identity: String) -> bool:
 	):
 		return false
 	var record: Variant = _offline.get(username)
-	var existing_profile := (
+	var existing_profile: bool = (
 		_offline.is_empty()
 		or _offline.get(identity) is Dictionary
 		or (record is Dictionary and record.get("identity", "") == identity)

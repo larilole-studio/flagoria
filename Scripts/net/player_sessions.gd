@@ -157,12 +157,12 @@ func is_admin(peer_id: int) -> bool:
 	if peer_id == 1:
 		return true
 	if multiplayer.is_server():
-		return identity_for(peer_id) in _admin_profiles
+		return _identity_for(peer_id) in _admin_profiles
 	return peer_id in _admin_peers
 
 
 func set_admin(peer_id: int, enabled: bool) -> bool:
-	if not _invites.set_admin(identity_for(peer_id), enabled):
+	if not _invites.set_admin(_identity_for(peer_id), enabled):
 		return false
 	publish_roster(true)
 	return true
@@ -190,7 +190,7 @@ func _receive_roster(names: Dictionary, admins: PackedInt32Array, appearances: D
 	names_changed.emit()
 
 
-func identity_for(peer_id: int) -> String:
+func _identity_for(peer_id: int) -> String:
 	return _identities.get(peer_id, "")
 
 
@@ -242,7 +242,7 @@ func place_starting_castle(peer_id: int) -> Variant:
 				if not island_homes.is_empty()
 				else _reserve_owner()
 			)
-		if owner == 0 or not _invites.can_spawn(peer_id, name_for(peer_id), identity_for(peer_id)):
+		if owner == 0 or not _invites.can_spawn(peer_id, name_for(peer_id), _identity_for(peer_id)):
 			multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 			_forget_peer(peer_id)
 			return null
@@ -251,7 +251,7 @@ func place_starting_castle(peer_id: int) -> Variant:
 			_seat_profiles.erase(owner)
 			if previous >= OwnedState.FIRST_DORMANT_OWNER and not _is_home_owner(previous):
 				_rebind_owner(previous, peer_id)
-		_invites.finish_admission(peer_id, name_for(peer_id), identity_for(peer_id))
+		_invites.finish_admission(peer_id, name_for(peer_id), _identity_for(peer_id))
 		if previous == owner or not island_homes.is_empty():
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
@@ -351,7 +351,7 @@ func _receive_ownership(from: int, to: int) -> void:
 
 
 func _bind_progress_slot(peer_id: int) -> void:
-	var identity := identity_for(peer_id)
+	var identity := _identity_for(peer_id)
 	if not identity.is_empty():
 		# A profile from an older save takes its existing progress into its first named slot.
 		_progress_slots[peer_id] = _invites.progress_slot(
@@ -513,7 +513,7 @@ func _forget_peer(peer_id: int) -> void:
 
 func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 	var record := PlayerSave.capture_peer(get_parent(), peer_id, body, _peer_charts.get(peer_id))
-	record["identity"] = identity_for(peer_id)
+	record["identity"] = _identity_for(peer_id)
 	record["owner"] = _owners[peer_id]
 	if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
 		record["seat_until"] = _seat_deadline()
