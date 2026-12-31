@@ -181,6 +181,11 @@ custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
 horizontal_alignment = 2
 
+[node name="ShowCoordinates" type="CheckButton" parent="Pause/Panel/Margin/Settings"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+text = "Show coordinates"
+
 [node name="MapSettings" type="Button" parent="Pause/Panel/Margin/Settings"]
 visible = false
 layout_mode = 2

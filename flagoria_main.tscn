@@ -152,14 +152,8 @@ script = ExtResource("11_score_hud")
 
 [node name="BiomeOverlay" type="Label" parent="CanvasLayer1"]
 visible = false
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -76.0
-offset_top = 8.0
-offset_right = 76.0
-offset_bottom = 31.0
-grow_horizontal = 2
+custom_minimum_size = Vector2(152, 23)
+scale = Vector2(0.85, 0.85)
 mouse_filter = 2
 theme_override_font_sizes/font_size = 8
 theme_override_styles/normal = SubResource("StyleBoxFlat_biome_overlay")
@@ -795,6 +789,11 @@ custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
+
+[node name="ShowCoordinates" type="CheckButton" parent="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/Scroll/SettingsRows"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+text = "Show coordinates"
 
 [node name="CustomizeHud" type="Button" parent="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/Scroll/SettingsRows"]
 layout_mode = 2

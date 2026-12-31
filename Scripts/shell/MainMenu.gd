@@ -64,7 +64,9 @@ var _rejoin_requires_password := false
 @onready var sfx_volume: HSlider = %SettingsRows/SFXVolumeRow/SFXVolume
 @onready var music_value: Label = %SettingsRows/MusicVolumeRow/MusicValue
 @onready var sfx_value: Label = %SettingsRows/SFXVolumeRow/SFXValue
+@onready var show_coordinates: CheckButton = %SettingsRows/ShowCoordinates
 @onready var hud_editor: Control = ux_layer.get_node("InGameMenu/HudLayoutEdit")
+@onready var _game_settings := get_node("/root/GameSettings")
 
 
 func _ready() -> void:
@@ -82,6 +84,7 @@ func _ready() -> void:
 	var music = get_node("/root/MusicPlayer")
 	music.play(music.MENU_TRACK)
 	MenuVolume.bind_controls(self)
+	show_coordinates.toggled.connect(_game_settings.set_show_coordinates)
 	hud_editor.closed.connect(_on_hud_preview_closed)
 	letter_keyboard = preload("res://Scripts/ui/number_pad.tscn").instantiate()
 	letter_keyboard.name = "LetterKeyboard"
@@ -218,6 +221,7 @@ func open_settings_over_match() -> bool:
 
 func _on_settings_pressed() -> void:
 	MenuVolume.refresh_controls(self)
+	show_coordinates.set_pressed_no_signal(_game_settings.show_coordinates)
 	_show_page(Page.SETTINGS)
 	music_volume.grab_focus()
 
