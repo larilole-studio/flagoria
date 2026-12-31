@@ -103,7 +103,13 @@ func _run() -> void:
 	var build_requested := false
 	var heartbeat := has_option("--heartbeat")
 	var budget := WaitBudget.new(240000 if heartbeat else 90000)
+	var fixture_admin := mode == "dedicated" and has_option("--fixture-admin")
+	var sessions = main.get_node("PlayerSessions")
 	while game_active(main, budget):
+		if fixture_admin:
+			for peer_id in main.multiplayer.get_peers():
+				if world.has_node(str(peer_id)) and not sessions.is_admin(peer_id):
+					sessions.set_admin(peer_id, true)
 		if FileAccess.file_exists(probe_out + ".leave"):
 			_write(main, world)
 			main.quit_game()
