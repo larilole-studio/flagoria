@@ -207,29 +207,13 @@ func _land_spawn_position(for_player: Node = null, respawning := false) -> Vecto
 					home = placement["anchor"] + StartCastle.GATE_FRONT
 					break
 		if home is Vector2i:
-			cell = _clear_home_spawn(world, home) if respawning else home
+			cell = (
+				SpawnFinder.clear_spawn_origin(world, home, StartCastle.SEARCH_RADIUS)
+				if respawning
+				else home
+			)
 	var at: Vector2 = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
 	return at if WorldCellQueries.position_on_land(world, $World.to_global(at)) else Vector2.INF
-
-
-func _clear_home_spawn(world: TileMap, gate: Vector2i) -> Vector2i:
-	if world.is_clear_ground(gate):
-		return gate
-	for radius in range(1, StartCastle.SEARCH_RADIUS + 1):
-		var closest := gate
-		var distance := INF
-		for y in range(-radius, radius + 1):
-			for x in range(-radius, radius + 1):
-				if maxi(absi(x), absi(y)) != radius:
-					continue
-				var offset := Vector2i(x, y)
-				var steps := offset.length_squared()
-				if steps < distance and world.is_clear_ground(gate + offset):
-					closest = gate + offset
-					distance = steps
-		if closest != gate:
-			return closest
-	return gate
 
 
 func _taken_spawn_spots(except: Node) -> Array[Vector2]:
