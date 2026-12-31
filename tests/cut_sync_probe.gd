@@ -117,10 +117,13 @@ func _run() -> void:
 						Inventory.issue_yields(interaction, 1, cell, Tuning.chop_yields(plant))
 					done[cell] = plant != null
 				else:
-					interaction.set_mode(Interaction.Mode.INTERACT)
-					if not await _swing_at(main, me, world, interaction, cell, false):
+					interaction.harvest.ask_host(cell)
+					var finished := await wait_for_state(
+						func() -> bool: return not interaction.chopping(), 3000
+					)
+					if not finished or not world.has_cut(cell):
 						continue
-					done[cell] = world.has_cut(cell)
+					done[cell] = true
 				moved_away = regrow < 0.0
 		if me and main.world_params != null and FileAccess.file_exists(probe_out + ".plank"):
 			for cell in parse_cells(FileAccess.get_file_as_string(probe_out + ".plank")):

@@ -139,7 +139,7 @@ func _ready():
 func _process(delta):
 	if not _remote_chop_direction.is_empty():
 		_remote_chop_time += delta
-		set_chop_pose(_remote_chop_direction, ChopAction.pose_column(_remote_chop_time))
+		set_chop_pose(_remote_chop_direction, HarvestSync.pose_column(_remote_chop_time))
 	# Hidden while dead; blinks while invulnerable after a hit or a respawn.
 	sprite.visible = not health.is_dead() and not chop_sprite.visible
 	var faded := health.is_invulnerable() and (Time.get_ticks_msec() / BLINK_PERIOD_MS) % 2 == 1

@@ -109,6 +109,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 
 - `Scripts/mechanics/interact/chop_stick.gd`
 - `Scripts/mechanics/interact/cut_rate_limit.gd`
+- `Scripts/mechanics/interact/harvest_sync.gd`
 - `Scripts/mechanics/interact/interaction.gd`
 
 #### `interactables/`

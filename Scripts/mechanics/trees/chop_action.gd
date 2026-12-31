@@ -23,7 +23,6 @@ const HIDDEN_ALT := ChopSprites.HIDDEN_ALT
 const MOVE_CANCEL := 2.0  ## world px the player can move from where a chop started
 
 const HOLD_REACH := 80.0  ## world px from the hero to the trunk
-const REMOTE_REPLY_TIMEOUT_MS := 10000
 
 var chop_cell := Vector2i.ZERO  ## the plant being chopped
 var chop_type: InteractableType  ## its type, set when the chop starts
@@ -61,8 +60,6 @@ var sfx_log: Array[AudioStream] = []
 var fell_count := 0
 ## cell -> [type, sprites] of a cut waiting for the host.
 var _awaiting := {}
-var _remote_cell: Variant = null
-var _remote_deadline_ms := 0
 var _i: Interaction
 
 
@@ -95,18 +92,9 @@ func chopping() -> bool:
 
 
 func start_chop(cell: Vector2i, walking := false) -> bool:
-	if (
-		busy()
-		or _swing_recovery > 0.0
-		or not _i.chop_in_reach(cell)
-		or (
-			not _i.multiplayer.is_server()
-			and (
-				_i.multiplayer.multiplayer_peer.get_connection_status()
-				!= MultiplayerPeer.CONNECTION_CONNECTED
-			)
-		)
-	):
+	if chopping() or _swing_recovery > 0.0 or not _i.chop_in_reach(cell):
+		return false
+	if not _i.harvest.local_ready():
 		return false
 	var plant: InteractableType = _i.world_map.choppable(cell)
 	var rock: bool = plant == null and _i.world_map.mineable_rock(cell)
@@ -125,39 +113,13 @@ func start_chop(cell: Vector2i, walking := false) -> bool:
 	chop_time = 0.0
 	chop_hits = 0
 	_felled = false
-	_chop_facing = facing(_i.cell_center(cell) - _i.player.global_position)
+	_chop_facing = HarvestSync.facing(_i.cell_center(cell) - _i.player.global_position)
 	if _i.multiplayer.is_server():
-		_i.show_host_harvest(chop_cell, _chop_facing)
+		_i.harvest.show_host(chop_cell, _chop_facing)
 	else:
 		ask_host(cell)
 	_pose()
 	return true
-
-
-func busy() -> bool:
-	return chopping() or _remote_cell != null
-
-
-static func facing(offset: Vector2) -> String:
-	if absf(offset.x) > absf(offset.y):
-		return "Left" if offset.x < 0.0 else "Right"
-	return "Up" if offset.y < 0.0 else "Down"
-
-
-static func pose_column(time: float) -> int:
-	var within_swing := fmod(time, CHOP_TIME)
-	var col := 0
-	while col < CHOP_FRAME_ENDS.size() - 1 and within_swing >= CHOP_FRAME_ENDS[col]:
-		col += 1
-	return col
-
-
-static func cone_points(origin: Vector2, aim: float, reach: float) -> PackedVector2Array:
-	var points := PackedVector2Array([origin])
-	for i in 17:
-		var angle := aim - Interaction.CHOP_ARC * 0.5 + Interaction.CHOP_ARC * float(i) / 16.0
-		points.append(origin + Vector2.from_angle(angle) * reach)
-	return points
 
 
 static func fell_at(hits: int) -> float:
@@ -170,18 +132,10 @@ func step_chop(delta: float, held := false) -> void:
 	## or until the trunk leaves close reach.
 	_step_fx(delta)
 	_swing_recovery = maxf(0.0, _swing_recovery - delta)
-	if (
-		_remote_cell != null
-		and (
-			not Interaction.multiplayer_on(_i.multiplayer)
-			or Time.get_ticks_msec() >= _remote_deadline_ms
-		)
-	):
-		refuse_cut(_remote_cell)
 	if not chopping():
 		if not _queue.is_empty():
 			_start_queued()
-		elif held and _remote_cell == null and _swing_recovery == 0.0:
+		elif held and _i.harvest.pending_cell == null and _swing_recovery == 0.0:
 			_start_nearby_tree()
 		return
 	var cancelled := _gesture_cancelled(held)
@@ -191,7 +145,7 @@ func step_chop(delta: float, held := false) -> void:
 		if _walking_chop:
 			# Preserve the current swing's recovery even if its target is lost.
 			_swing_recovery = CHOP_TIME - fmod(chop_time, CHOP_TIME)
-		if _remote_cell != null and not _felled:
+		if _i.harvest.pending_cell != null and not _felled:
 			_i.cancel_harvest.rpc_id(1, chop_cell)
 		cancel_chop()
 		_start_queued()
@@ -226,7 +180,11 @@ func _target_present() -> bool:
 
 
 func _gesture_cancelled(held := false) -> bool:
-	if _i.mode != Interaction.Mode.INTERACT or _i.player == null or _player_dead():
+	if (
+		_i.mode != Interaction.Mode.INTERACT
+		or _i.player == null
+		or Interaction.player_dead(_i.player)
+	):
 		return true
 	if _walking_chop:
 		return (
@@ -331,7 +289,7 @@ func _start_queued() -> void:
 		_queue.clear()
 		_hold_origin = false
 		return
-	if _remote_cell != null and not _queue.is_empty():
+	if _i.harvest.pending_cell != null and not _queue.is_empty():
 		return
 	while not _queue.is_empty():
 		var cell: Vector2i = _queue.pop_front()
@@ -344,7 +302,7 @@ func cancel_chop() -> void:
 	## Stop chopping and give the hero back the walk sprite.
 	if not chopping():
 		return
-	_i.show_host_harvest(chop_cell, "")
+	_i.harvest.show_host(chop_cell, "")
 	chop_time = -1.0
 	_walking_chop = false
 	if _queue.is_empty():
@@ -353,17 +311,11 @@ func cancel_chop() -> void:
 	_pose()
 
 
-func _player_dead() -> bool:
-	return Interaction.player_dead(_i.player)
-
-
 func ask_host(cell: Vector2i) -> void:
 	## Client: remember the plant and ask the host. The fall waits (#350).
-	_remote_cell = cell
-	_remote_deadline_ms = Time.get_ticks_msec() + REMOTE_REPLY_TIMEOUT_MS
 	if chop_type != null:
 		_awaiting[cell] = [chop_type, _sprites]
-	_i.request_cut.rpc_id(1, cell)
+	_i.harvest.ask_host(cell)
 
 
 func confirm_cut(cell: Vector2i) -> void:
@@ -377,15 +329,15 @@ func confirm_cut(cell: Vector2i) -> void:
 
 func refuse_cut(cell: Vector2i) -> void:
 	## The host refused `cell`: the plant stays and no fall plays.
-	if _remote_cell == cell and chopping() and chop_cell == cell:
+	if _i.harvest.pending_cell == cell and chopping() and chop_cell == cell:
 		cancel_chop()
 	finish_remote_chop(cell)
 
 
 func finish_remote_chop(cell: Vector2i) -> void:
 	_awaiting.erase(cell)
-	if _remote_cell == cell:
-		_remote_cell = null
+	if _i.harvest.pending_cell == cell:
+		_i.harvest.pending_cell = null
 
 
 func _play(
@@ -527,7 +479,7 @@ func _step_fx(delta: float) -> void:
 func _pose() -> void:
 	if _i.player == null or not _i.player.has_method("set_chop_pose"):
 		return
-	_i.player.set_chop_pose(_chop_facing, pose_column(chop_time) if chopping() else -1)
+	_i.player.set_chop_pose(_chop_facing, HarvestSync.pose_column(chop_time) if chopping() else -1)
 
 
 func _sound_player() -> AudioStreamPlayer2D:
