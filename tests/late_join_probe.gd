@@ -365,7 +365,7 @@ func _write(main: Node, world: Node) -> void:
 				"pos": [child.position.x, child.position.y],
 				"respawns": child.health.respawn_count,
 			}
-			if has_option("--name-tags"):
+			if has_option("--appearance"):
 				var tag := child.get_node_or_null("NameTag/Username") as Label
 				if tag != null and tag.is_visible_in_tree():
 					players[str(child.name)]["tag"] = [
