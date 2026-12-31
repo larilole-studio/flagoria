@@ -155,3 +155,95 @@ func _mobs_match(client: Dictionary, host: Dictionary) -> bool:
 		return false
 	var rows: Array = host.get("rows", [])
 	return not rows.is_empty() and rows == client.get("rows", [])
+
+
+func _test_dedicated_clock_bandwidth() -> int:
+	print("-- test_dedicated_clock_bandwidth")
+	# Same process so both clocks get identical frame deltas at accelerated speed.
+	var host := Node.new()
+	var joiner := Node.new()
+	root.add_child(host)
+	root.add_child(joiner)
+	var server := SceneMultiplayer.new()
+	var client := SceneMultiplayer.new()
+	set_multiplayer(server, host.get_path())
+	set_multiplayer(client, joiner.get_path())
+	var socket: MultiplayerPeer
+	var remote := WebSocketMultiplayerPeer.new()
+	var listener := TCPServer.new()
+	var error := listener.listen(0, "127.0.0.1")
+	var port := listener.get_local_port() if error == OK else 0
+	listener.stop()
+	if error == OK:
+		var listening := preload("res://Scripts/net/dedicated_server.gd").listen(port, true, true)
+		error = listening.error
+		socket = listening.peer
+	if error == OK:
+		server.multiplayer_peer = socket
+		error = remote.create_client("ws://127.0.0.1:%d" % port)
+		if error == OK:
+			client.multiplayer_peer = remote
+	var passed := error == OK and await _measure_clock_cycle(host, joiner)
+	remote.close()
+	if socket != null:
+		socket.close()
+	set_multiplayer(null, joiner.get_path())
+	set_multiplayer(null, host.get_path())
+	joiner.queue_free()
+	host.queue_free()
+	await process_frame
+	if passed:
+		print("PASS dedicated clock bandwidth")
+	return int(not passed)
+
+
+func _measure_clock_cycle(host: Node, joiner: Node) -> bool:
+	var clock_script := preload("res://Scripts/mechanics/day_night/day_night.gd")
+	var authority := clock_script.new()
+	var follower := clock_script.new()
+	authority.name = "Clock"
+	follower.name = "Clock"
+	host.add_child(authority)
+	joiner.add_child(follower)
+	var messages: Array[int] = [0]
+	follower.clock_synchronized.connect(func() -> void: messages[0] += 1)
+	authority.begin(MapGenParams.make_defaults(), 0.0)
+	if not await wait_until(func() -> bool: return follower.synced, 3000):
+		printerr("FAIL dedicated clock: no clock received on join")
+		return false
+
+	var old_scale := Engine.time_scale
+	Engine.time_scale = 40.0
+	var deadline := Time.get_ticks_msec() + 25000
+	var start := authority.match_seconds
+	var maximum_gap := 0.0
+	var maximum_tint_gap := 0.0
+	while authority.match_seconds - start < 600.0 and Time.get_ticks_msec() < deadline:
+		await process_frame
+		var gap := absf(authority.elapsed - follower.elapsed)
+		maximum_gap = maxf(maximum_gap, minf(gap, 600.0 - gap))
+		var host_tint := (authority.get_node("WorldTint") as CanvasModulate).color
+		var peer_tint := (follower.get_node("WorldTint") as CanvasModulate).color
+		maximum_tint_gap = max(
+			maximum_tint_gap,
+			absf(host_tint.r - peer_tint.r),
+			absf(host_tint.g - peer_tint.g),
+			absf(host_tint.b - peer_tint.b)
+		)
+		if messages[0] > 45:
+			break
+	Engine.time_scale = old_scale
+	var minutes := (authority.match_seconds - start) / 60.0
+	print(
+		(
+			"Dedicated clock: %.2f messages/minute, %.3f s max gap, %.3f max tint gap"
+			% [messages[0] / maxf(minutes, 0.001), maximum_gap, maximum_tint_gap]
+		)
+	)
+	return (
+		minutes >= 10.0
+		and messages[0] >= 30
+		and messages[0] <= 45
+		and maximum_gap <= 2.0
+		and maximum_tint_gap <= 0.08
+	)

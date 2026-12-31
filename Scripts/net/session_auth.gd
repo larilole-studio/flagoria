@@ -4,6 +4,7 @@ const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
 const JoinAuthentication = preload("res://Scripts/net/join_authentication.gd")
 const DedicatedServer = preload("res://Scripts/net/dedicated_server.gd")
+const PeerSend := preload("res://Scripts/net/peer_send.gd")
 const SIGNATURE_BYTES := 256
 const MAX_PROOF_BYTES := 1024
 const MAX_NAME_LENGTH := 24
@@ -90,7 +91,7 @@ func detach() -> void:
 
 
 func _enable_websocket_heartbeat(peer_id: int) -> void:
-	var websocket := _api.multiplayer_peer as WebSocketMultiplayerPeer
+	var websocket := PeerSend.websocket(_api.multiplayer_peer)
 	if websocket != null and (_api.is_server() or peer_id == 1):
 		websocket.get_peer(peer_id).heartbeat_interval = WEBSOCKET_HEARTBEAT_SECONDS
 

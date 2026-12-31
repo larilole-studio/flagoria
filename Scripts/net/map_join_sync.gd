@@ -3,6 +3,7 @@ extends RefCounted
 enum Packet { BEGIN = 1, PART, FINISH, ACK }
 
 const BuildVersion = preload("res://Scripts/shell/build_version.gd")
+const PeerSend := preload("res://Scripts/net/peer_send.gd")
 const FRAME_AND_COMMAND_BYTES := 5
 const MAP_PACKET_TYPE_BYTES := 1
 const OVERHEAD_BYTES := FRAME_AND_COMMAND_BYTES + MAP_PACKET_TYPE_BYTES
@@ -42,7 +43,7 @@ func sync_to_peer(peer_id: int, game: Node, player_spots: Callable) -> void:
 	var map_data: Dictionary = game.world_params.to_dict()
 	if not sessions.has_local_host:
 		map_data["server_build"] = BuildVersion.display(true)
-	if game.session_peer is WebSocketMultiplayerPeer:
+	if PeerSend.websocket(game.session_peer) != null:
 		game.rpc_id(
 			peer_id,
 			"receive_map_params",
@@ -131,7 +132,7 @@ func service(game: Node) -> void:
 	if _pending.is_empty():
 		return
 	var api := game.multiplayer as SceneMultiplayer
-	var transport := api.multiplayer_peer as WebSocketMultiplayerPeer
+	var transport := PeerSend.websocket(api.multiplayer_peer)
 	if transport == null:
 		_pending.clear()
 		return
@@ -148,7 +149,7 @@ func service(game: Node) -> void:
 		var size := mini(remaining, CHUNK_BYTES)
 		if (
 			socket.get_current_outbound_buffered_amount() + size + OVERHEAD_BYTES
-			> transport.outbound_buffer_size - LIVE_RESERVE_BYTES
+			> socket.outbound_buffer_size - LIVE_RESERVE_BYTES
 		):
 			continue
 		if remaining == 0:
@@ -170,7 +171,7 @@ func service(game: Node) -> void:
 
 
 func _receive(api: SceneMultiplayer, sender: int, message: PackedByteArray) -> Array:
-	if message.is_empty() or not api.multiplayer_peer is WebSocketMultiplayerPeer:
+	if message.is_empty() or PeerSend.websocket(api.multiplayer_peer) == null:
 		return []
 	var kind := message[0]
 	if api.is_server():

@@ -31,10 +31,10 @@ func _test_dedicated_websocket_pvp() -> int:
 		if not await wait_until(_roster_agrees.bind(read, range(1, index + 1)), STARTUP_MS):
 			break
 	var ok := _roster_agrees(read, [1, 2]) and await _check_websocket_pvp(read, probes)
+	ok = ok and await _check_websocket_saturation(read, probes)
 	for index in probes.size():
 		var state: Dictionary = read.call(index)
-		for error: String in state.get("errors", []):
-			ok = ok and index == 0 and error.begins_with('_send: Condition "outbound_buffer_size')
+		ok = ok and state.get("errors", []).is_empty()
 		if not ok:
 			printerr("WebSocket PvP peer %d: %s" % [index, state])
 	await stop_probes(probes, 5000)
@@ -78,7 +78,6 @@ func _check_websocket_pvp(read: Callable, probes: Array[Dictionary]) -> bool:
 	DirAccess.remove_absolute(b_walk)
 	if (
 		not moved
-		or not publish_probe_command(probes[0]["out"] + ".resume", "")
 		or not await wait_until(
 			func() -> bool:
 				var own := _position(read, 2, b)
@@ -113,6 +112,27 @@ func _check_websocket_pvp(read: Callable, probes: Array[Dictionary]) -> bool:
 	if not hit:
 		printerr("FAIL WebSocket PvP: A's sword should damage B")
 	return hit
+
+
+func _check_websocket_saturation(read: Callable, probes: Array[Dictionary]) -> bool:
+	var observer: String = read.call(1)["id"]
+	var mover: String = read.call(2)["id"]
+	var before := _position(read, 0, mover)
+	var walk: String = probes[2]["out"] + ".walk"
+	var ok := (
+		publish_probe_command(probes[0]["out"] + ".saturate", observer)
+		and publish_probe_command(walk, "ui_right")
+		and await wait_until(
+			func() -> bool:
+				var after := _position(read, 0, mover)
+				return _roster_agrees(read, [2]) and after.is_finite() and after.x > before.x + 16,
+			SYNC_MS
+		)
+	)
+	DirAccess.remove_absolute(walk)
+	if not ok:
+		printerr("FAIL WebSocket PvP: saturated peer stayed connected or healthy peer stopped")
+	return ok
 
 
 func _pvp_swing(read: Callable, actor: String, command: String, action: String) -> bool:
