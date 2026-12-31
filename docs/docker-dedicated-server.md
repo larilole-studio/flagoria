@@ -101,8 +101,10 @@ publish the WebSocket URL.
 On a Linux host with systemd, Git, Python 3.8+ and Docker Compose 2.24.4 or newer,
 use a dedicated clone of the public Flagoria repository at `/opt/flagoria`.
 Start the WebSocket stack from a clean, detached checkout at its currently
-deployed published release tag. Keep the existing Compose project name and
-settings so updates and rollbacks reuse the same save volume. Put any
+deployed published release tag. Use `v1.4.0-test.51` or later so the updater
+can verify the server's reported version after a rollback. Keep the existing
+Compose project name and settings so updates and rollbacks reuse the same save
+volume. Put any
 project settings, including a custom loopback port, in the checkout's
 `.env` file so manual and scheduled starts use the same settings. The
 system service runs as root by default and expects a root-owned clone. For
@@ -131,9 +133,11 @@ FLAGORIA_UPDATE_MIN_INTERVAL_SECONDS=1800
 
 The timer polls every five minutes using unauthenticated outbound GitHub
 requests. It keeps the loopback WebSocket binding and requires no webhook
-or GitHub token. The updater rebuilds and checks the container and its
-local WebSocket handshake. If either check fails, it rebuilds the previous
-release using the same volume. View the deployed tag and time in
+or GitHub token. The updater sets `FLAGORIA_BUILD_VERSION` to the release tag
+for every rebuild, overriding any value in `.env`. It checks that the
+container is running and offers the expected build version over the local
+WebSocket. If a check fails, it rebuilds the previous release using the same
+volume and checks that release's version. View the deployed tag and time in
 `/var/lib/flagoria-updater/deployment.json`, and see deployment and
 rollback messages with `journalctl -u flagoria-updater.service`. On its
 first run the updater records the existing tag and starts the cooldown.

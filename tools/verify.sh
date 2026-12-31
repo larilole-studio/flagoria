@@ -170,6 +170,9 @@ if ! python3 "$ROOT/tools/required_checks.py"; then
   exit 1
 fi
 
+echo "== Dedicated release updater (tools/flagoria_update_test.py) =="
+python3 "$ROOT/tools/flagoria_update_test.py"
+
 echo "== Feature map (check-map.sh) =="
 # Fast and needs no Godot. Every feature file must carry a Drive: line; see
 # .cursor/skills/verify-flagoria/bin/check-map.sh.
