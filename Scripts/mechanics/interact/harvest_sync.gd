@@ -15,9 +15,9 @@ class Harvest:
 
 const REMOTE_REPLY_TIMEOUT_MS := 10000
 
+var pending_cell: Variant = null
 var _i: Interaction
 var _harvests: Dictionary[int, Harvest] = {}
-var pending_cell: Variant = null
 var _deadline_ms := 0
 
 

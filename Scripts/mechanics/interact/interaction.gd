@@ -26,6 +26,7 @@ const FILL_COLOR := Color(0.949, 0.918, 0.945, 0.18)
 
 var mode := Mode.COMBAT
 var player: Node2D  ## the local player, set by bind()
+var harvest := HarvestSync.new(self)
 var _touch: InputEventScreenTouch
 var _start := Vector2.ZERO  ## viewport position where it went down
 var _end := Vector2.ZERO
@@ -46,7 +47,6 @@ var chop_time: float:
 		return _chop.chop_time
 ## The host's per-peer ceiling on request_cut (#355).
 var cut_limit := CutRateLimit.new()
-var harvest := HarvestSync.new(self)
 var sfx_log: Array[AudioStream]:
 	get:
 		return _chop.sfx_log
