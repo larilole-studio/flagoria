@@ -14,7 +14,8 @@ extends "res://tests/helpers/probe_base.gd"
 ## again each time the text in PATH.kill changes. While PATH.walk exists,
 ## this peer holds the input action named in it (for example ui_right), so
 ## its own player walks through the normal movement code. PATH.leave quits
-## through the game session. --profile=PATH keeps a client identity across runs.
+## through the game session. PATH.silence pauses multiplayer polling without
+## closing the connection. --profile=PATH keeps an identity across runs.
 
 const PeerSend := preload("res://Scripts/net/peer_send.gd")
 
@@ -154,6 +155,9 @@ func _run() -> void:
 			_write(main, world)
 			main.quit_game()
 			return
+		if FileAccess.file_exists(probe_out + ".silence"):
+			paused = true
+			multiplayer_poll = false
 		var me: Node = world.get_node_or_null(str(_id))
 		if me and not me.health.respawned.is_connected(_on_respawned):
 			me.health.respawned.connect(_on_respawned)
@@ -208,20 +212,19 @@ func _run() -> void:
 			_write(main, world)
 		await process_frame
 	if heartbeat and mode == "join" and (not is_instance_valid(main) or not main.is_inside_tree()):
-		var menu_ready := await wait_for_state(
+		var rejoin_offered := await wait_for_state(
 			func() -> bool:
-				return (
-					current_scene != null
-					and (
-						current_scene
-						. get_node("CanvasLayer2/MainMenu/RootLayout")
-						. is_visible_in_tree()
-					)
-				),
+				if current_scene == null:
+					return false
+				var retry := (
+					current_scene.get_node("CanvasLayer2/MainMenu/JoinOverlay/Rows/Actions/Retry")
+					as Button
+				)
+				return retry.is_visible_in_tree() and retry.text == "Rejoin",
 			3000
 		)
-		write_result({"main_menu": menu_ready}, true)
-		quit(int(not menu_ready))
+		write_result({"rejoin_offered": rejoin_offered}, true)
+		quit(int(not rejoin_offered))
 		return
 	finish(main, func() -> void: _write(main, world))
 
@@ -409,6 +412,7 @@ func _write(main: Node, world: Node) -> void:
 		state["homes"] = homes
 		state["castle_owners"] = castle_owners
 		state["unclaimed_homes"] = unclaimed_homes
+		state["silent"] = not multiplayer_poll
 	if has_option("--profile"):
 		var own := world.get_node_or_null(str(_id)) as CharacterBody2D
 		state["motion_stopped"] = (

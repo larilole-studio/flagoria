@@ -26,3 +26,7 @@ On a protected server it captures `disconnected` and `rejoin-password` for
 manual Rejoin, then captures `resume-rejected` for automatic rejoin's
 Multiplayer fallback with a prefilled address and blank password.
 Time cost: about 20–35 seconds for the displayed drive.
+
+The WebSocket round of `test_dedicated_session_smoke` pauses a full-world client’s
+network polling, then uses the same profile to reclaim its home while the old
+connection still holds the seat. A third player claims the seat after release.

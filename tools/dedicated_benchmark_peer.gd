@@ -72,11 +72,19 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 		await process_frame
 	var map := game.get_node("World/worldMap") as TileMap
 	var requests := game.get_node("World/StructureRequests") as StructureRequests
+	var peer_id: int = game.multiplayer.get_unique_id()
+	var refused: Dictionary[int, bool] = {}
+	requests.wall_placement_result.connect(
+		func(request_id: int, reason: String) -> void:
+			if not reason.is_empty():
+				refused[request_id] = true
+	)
 	var actions := ["ui_right", "ui_down", "ui_left", "ui_up"]
 	var previous := ""
 	var cycle := -1
-	var target := Vector2i.ZERO
-	var planned := false
+	var target := Vector2i.MAX
+	var attempted: Array[Vector2i] = []
+	var request_id := 0
 	var wall_hp := 0
 	var hit := false
 	var swing_at := 0.0
@@ -87,7 +95,9 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 		var next_cycle := int(elapsed / CYCLE_SECONDS)
 		if next_cycle != cycle:
 			cycle = next_cycle
-			planned = false
+			target = Vector2i.MAX
+			attempted.clear()
+			refused.clear()
 			wall_hp = 0
 			hit = false
 			swing_at = 0.0
@@ -99,10 +109,16 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 			if not action.is_empty():
 				Input.action_press(action)
 			previous = action
-		if phase >= 2.0 and not planned:
-			target = _place_wall(map, requests, player.global_position)
-			planned = target != Vector2i.MAX
-		if planned and wall_hp == 0 and map.has_wall(target):
+		if phase >= 2.0 and phase < 3.0 and (target == Vector2i.MAX or refused.erase(request_id)):
+			request_id += 1
+			target = _place_wall(map, requests, player.global_position, attempted, request_id)
+			if target != Vector2i.MAX:
+				attempted.append(target)
+		if (
+			wall_hp == 0
+			and target != Vector2i.MAX
+			and map.wall_state(target).get("owner", 0) == peer_id
+		):
 			wall_hp = map.wall_hp(target)
 			stats.walls_built += 1
 		if wall_hp > 0 and not hit and map.wall_hp(target) < wall_hp:
@@ -110,7 +126,7 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 			stats.walls_hit += 1
 		if phase >= 3.0 and phase >= swing_at:
 			var towards := Vector2.DOWN
-			if planned and not hit:
+			if wall_hp > 0 and not hit:
 				towards = map.to_global(map.map_to_local(target)) - player.global_position
 			player.attack_toward(AttackAim.direction_name(towards), towards.angle())
 			stats.swings += 1
@@ -128,16 +144,22 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 	quit()
 
 
-func _place_wall(map: TileMap, requests: StructureRequests, position: Vector2) -> Vector2i:
+func _place_wall(
+	map: TileMap,
+	requests: StructureRequests,
+	position: Vector2,
+	attempted: Array[Vector2i],
+	request_id: int
+) -> Vector2i:
 	var cell := map.local_to_map(map.to_local(position))
 	var placer := ConstructionPlacer.new(map)
 	for offset in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
 		var target: Vector2i = cell + offset
-		if map.has_wall(target):
+		if target in attempted:
 			continue
 		if not placer.can_place_geometry(BuildCosts.WALL_BLOCK, [target]).is_empty():
 			continue
-		if requests.place(BuildCosts.WALL_BLOCK, [target]):
+		if requests.place(BuildCosts.WALL_BLOCK, [target], 0, request_id):
 			return target
 	return Vector2i.MAX
 
