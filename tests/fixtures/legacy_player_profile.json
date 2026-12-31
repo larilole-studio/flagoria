@@ -1,0 +1,18 @@
+{
+	"format": "flagoria-world",
+	"format_version": 2,
+	"params": {
+		"altitude_seed": 4242,
+		"moisture_seed": 5252,
+		"temperature_seed": 6262,
+		"items_seed": 7272,
+		"biome_seed": 8282
+	},
+	"world": {
+		"host_display_name": "Alder",
+		"owner_appearances": {
+			"1": {"color": "teal", "emblem": "crown"}
+		}
+	},
+	"player": {}
+}
