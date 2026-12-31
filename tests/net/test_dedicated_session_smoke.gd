@@ -1,4 +1,4 @@
-extends "res://tests/helpers/dedicated_join_helpers.gd"
+extends "res://tests/helpers/test_helpers.gd"
 
 const PROBE := "res://tests/late_join_probe.gd"
 const STARTUP_MS := 35000
@@ -29,17 +29,7 @@ func _check_unplanned_home_respawns() -> int:
 	var read := read_probe_at.bind(probes)
 	var returning := "--profile=" + dir.path_join("returning.key")
 	launch.call(["--dedicated"])
-	(
-		launch
-		. call(
-			[
-				"--profile=" + dir.path_join("observer.key"),
-				"--name=Scout",
-				"--appearance=teal,cross",
-				"--name-tags",
-			]
-		)
-	)
+	launch.call(["--profile=" + dir.path_join("observer.key")])
 	var ok := await wait_until(_roster_agrees.bind(read, [1]), STARTUP_MS)
 	if ok:
 		launch.call([returning])
@@ -363,8 +353,7 @@ func _run_session(websocket: bool) -> int:
 		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated", "--seat-hold=7"])
-	var scout_key := dir.path_join("observer.key")
-	launch.call(["--profile=" + scout_key, "--name=Scout", "--appearance=teal,cross"])
+	launch.call(["--profile=" + dir.path_join("observer.key")])
 	var ok := await wait_until(
 		func() -> bool:
 			var observer: String = read.call(1).get("id", "")
@@ -373,9 +362,8 @@ func _run_session(websocket: bool) -> int:
 	)
 	var traders: Dictionary = read.call(0).get("traders", {})
 	if ok:
-		launch.call(["--profile=" + profile, RETURNING_NAME, "--appearance=gold,crown"])
+		launch.call(["--profile=" + profile])
 		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
-		ok = ok and await wait_until(hero_name_tags_agree.bind(read), SYNC_MS)
 	if ok:
 		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
 		if not ok:

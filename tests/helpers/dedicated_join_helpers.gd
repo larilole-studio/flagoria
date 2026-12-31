@@ -95,16 +95,3 @@ func stop_dedicated_test_host(host: Dictionary) -> void:
 	_remove_dir(host["dir"])
 	if host["saved"] != "":
 		DirAccess.remove_absolute(host["saved"])
-
-
-static func hero_name_tags_agree(read: Callable) -> bool:
-	var scout: String = read.call(1)["id"]
-	var returning: String = read.call(2)["id"]
-	for viewer in [1, 2]:
-		var players: Dictionary = read.call(viewer)["players"]
-		if (
-			players.get(scout, {}).get("tag") != ["Scout", "86ede1"]
-			or players.get(returning, {}).get("tag") != ["Returning Player", "ffe392"]
-		):
-			return false
-	return true

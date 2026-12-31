@@ -32,15 +32,7 @@ func run() -> void:
 func _capture(port: int, scout: String) -> bool:
 	step("join the dedicated server after Scout")
 	if not await wait_until(
-		func() -> bool:
-			if not FileAccess.file_exists(scout):
-				return false
-			var json := JSON.new()
-			if json.parse(FileAccess.get_file_as_string(scout)) != OK:
-				return false
-			var state: Variant = json.data
-			return state is Dictionary and not state.get("players", {}).is_empty(),
-		START_TIMEOUT_S
+		func() -> bool: return not _scout_players(scout).is_empty(), START_TIMEOUT_S
 	):
 		return false
 	var profile := PlayerProfile.new()
@@ -48,7 +40,9 @@ func _capture(port: int, scout: String) -> bool:
 	profile.set_appearance({"color": "gold", "emblem": "crown"})
 	if not await _join_from_menu(port):
 		return false
-	if not await wait_until(func() -> bool: return _names() == ["Pathfinder", "Scout"], 10.0):
+	if not await wait_until(
+		func() -> bool: return _tags().size() == 2 and _scout_sees_both(scout), 10.0
+	):
 		return false
 
 	step("move apart and capture both heroes at default zoom")
@@ -79,17 +73,34 @@ func _capture(port: int, scout: String) -> bool:
 	):
 		return false
 	await snapshot("pinch")
-	return _names() == ["Pathfinder", "Scout"]
+	return _tags().size() == 2
 
 
-func _names() -> Array[String]:
-	var names: Array[String] = []
+func _tags() -> Dictionary:
+	var tags := {}
 	for player in current_scene.get_node("World").get_children():
 		var label := player.get_node_or_null("NameTag/Username") as Label
 		if label != null and label.is_visible_in_tree():
-			names.append(label.text)
-	names.sort()
-	return names
+			var color := label.get_theme_color("font_color").to_html(false)
+			if [label.text, color] in [["Scout", "86ede1"], ["Pathfinder", "ffe392"]]:
+				tags[label.text] = color
+	return tags
+
+
+func _scout_players(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return {}
+	return json.data.get("players", {})
+
+
+func _scout_sees_both(path: String) -> bool:
+	var tags := []
+	for player in _scout_players(path).values():
+		tags.append(player.get("tag"))
+	return ["Scout", "86ede1"] in tags and ["Pathfinder", "ffe392"] in tags
 
 
 func _touch(index: int, at: Vector2, pressed: bool) -> void:
