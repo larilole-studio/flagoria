@@ -116,6 +116,7 @@ clone so switching tags leaves the updater in place:
 
 ```bash
 sudo install -D -m 0644 deploy/flagoria-update.py /usr/local/lib/flagoria/flagoria-update.py
+sudo install -m 0644 deploy/release-join-probe.gd /usr/local/lib/flagoria/
 sudo install -m 0644 deploy/flagoria-updater.{service,timer} /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now flagoria-updater.timer
@@ -134,13 +135,21 @@ FLAGORIA_UPDATE_MIN_INTERVAL_SECONDS=1800
 The timer polls every five minutes using unauthenticated outbound GitHub
 requests. It keeps the loopback WebSocket binding and requires no webhook
 or GitHub token. The updater sets `FLAGORIA_BUILD_VERSION` to the release tag
-for every rebuild, overriding any value in `.env`. It checks that the
-container is running and offers the expected build version over the local
-WebSocket. If a check fails, it rebuilds the previous release using the same
-volume and checks that release's version. View the deployed tag and time in
+for every rebuild, overriding any value in `.env`. Before replacing the live
+container, it checks the rendered Compose build version and uses a separate
+Compose project to join a disposable server from the rebuilt image over
+WebSocket. The client must enter the world and see the selected build version.
+The probe uses a fresh save and admission settings for an isolated test world.
+The live container must then offer the expected build version over the local
+WebSocket. If a check fails, the updater rebuilds the previous release with
+its own tag and repeats the checks. View the deployed tag and time in
 `/var/lib/flagoria-updater/deployment.json`, and see deployment and
 rollback messages with `journalctl -u flagoria-updater.service`. On its
 first run the updater records the existing tag and starts the cooldown.
+
+After building the dedicated image, a local development checkout can run the
+disposable join check with `FLAGORIA_BUILD_VERSION=dev python3
+deploy/flagoria-update.py --preflight dev --allow-dev`.
 
 ## Benchmark a disposable server
 
