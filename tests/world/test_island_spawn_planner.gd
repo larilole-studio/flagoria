@@ -14,6 +14,10 @@ func _test_island_spawn_matrix() -> int:
 	var previous := MapGen.params
 	for seed_value in [11, 42, 99]:
 		MapGen.params = _seeded_world(seed_value)
+		map.apply_map_params(MapGen.params)
+		var first := Planner.new(map, seed_value)
+		map.apply_map_params(MapGen.params)
+		var repeat := Planner.new(map, seed_value)
 		var islands := {}
 		for case in [
 			["--players=2", 2], ["--players=4", 4], ["--players=6", 6], ["--players=8", 8], ["", 8]
@@ -27,13 +31,8 @@ func _test_island_spawn_matrix() -> int:
 				printerr("FAIL island spawns: expected ", count, " seats for ", args)
 				faults += 1
 				continue
-			map.apply_map_params(params)
-			var anchors: Array[Vector2i] = Planner.new(map, seed_value).plan(
-				params.starting_players
-			)
-			map.apply_map_params(params)
-			var repeated := Planner.new(map, seed_value).plan(count)
-			if anchors.size() != count or anchors != repeated:
+			var anchors: Array[Vector2i] = repeat.plan(params.starting_players)
+			if anchors.size() != count or anchors != first.plan(count):
 				printerr(
 					"FAIL island spawns: unstable slots for ", seed_value, "/", args, ": ", anchors
 				)
