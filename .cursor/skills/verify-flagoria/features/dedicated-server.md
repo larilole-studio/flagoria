@@ -44,7 +44,7 @@ Source: Scripts/net/player_invites.gd
 
 ## WebSocket heartbeat proof
 
-- `ds-websocket-heartbeat` admitted native WebSocket peers ping every 25 s. A missing pong closes the socket on the next overdue poll. Run `python3 tools/websocket_heartbeat_probe.py` after importing the project on Linux. The loopback relay verifies 120 s of quiet connectivity with a 100 s idle timer, independent stale-session cleanup on both ends within 55 s, and client cleanup on resume with an expired heartbeat. Allow about 3 minutes locally.
+- `ds-websocket-heartbeat` runs in **Netcode stress**. The loopback relay checks the admitted client and server sockets' 25 s native heartbeat, then uses fixture-only 1 s client and 2 s server intervals. The quiet rows exchange ping/pong in both directions. The relay then drops all frames without forwarding TCP closure. Both endpoints clear the session after their missed pong deadlines, and the suspended client closes on its first eligible poll. Run `python3 tools/websocket_heartbeat_probe.py` after importing the project on Linux. Allow about 10 s.
 
 ## Nightly proxied WebSocket joins
 
