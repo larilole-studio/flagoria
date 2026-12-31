@@ -270,7 +270,7 @@ func _run_heartbeat(main: Node, hosting: bool) -> void:
 
 	var rejoin_offered := await wait_for_state(
 		func() -> bool:
-			if current_scene == null or (is_instance_valid(main) and current_scene == main):
+			if current_scene == null:
 				return false
 			var retry := (
 				current_scene.get_node_or_null(
