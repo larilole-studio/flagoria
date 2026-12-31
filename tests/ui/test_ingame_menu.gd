@@ -1,4 +1,4 @@
-extends "res://tests/helpers/test_helpers.gd"
+extends "res://tests/helpers/dedicated_join_helpers.gd"
 ## In-game menu and the quit prompt on Back.
 
 
@@ -127,6 +127,34 @@ func _test_ingame_menu_leave() -> int:
 	## Runs tests/ingame_menu_probe.gd in its own process: leaving reloads the
 	## current scene, which this test runner does not have.
 	print("-- test_ingame_menu_leave")
+	var started := Time.get_ticks_msec()
+	var port := _free_udp_port()
+	if port == 0:
+		printerr("FAIL ingame_menu_leave: no free UDP port")
+		return 1
+	var fixture := {
+		"FLAGORIA_BUILD_VERSION": "v1.4.0-test.49",
+		"FLAGORIA_BUILD_COMMIT": "89abcdef",
+		"FLAGORIA_SERVER_TRANSPORT": "enet",
+	}
+	var previous := {}
+	for key in fixture:
+		if OS.has_environment(key):
+			previous[key] = OS.get_environment(key)
+		OS.set_environment(key, fixture[key])
+	var host := start_dedicated_test_host(port)
+	for key in fixture:
+		if previous.has(key):
+			OS.set_environment(key, previous[key])
+		else:
+			OS.unset_environment(key)
+	if host.is_empty():
+		return 1
+	if not await wait_for_dedicated_test_host(host, port):
+		printerr("FAIL ingame_menu_leave: server did not listen\n", dedicated_test_host_log(host))
+		stop_dedicated_test_host(host)
+		return 1
+	var setup_ms := Time.get_ticks_msec() - started
 	var output := []
 	var code := (
 		OS
@@ -140,12 +168,21 @@ func _test_ingame_menu_leave() -> int:
 				"3000",
 				"--script",
 				"res://tests/ingame_menu_probe.gd",
+				"--",
+				str(port),
 			],
 			output,
 			true
 		)
 	)
+	started = Time.get_ticks_msec()
+	stop_dedicated_test_host(host)
+	setup_ms += Time.get_ticks_msec() - started
 	var log_text: String = "".join(output)
+	print("Pause build labels: dedicated fixture setup and cleanup %d ms" % setup_ms)
+	for line in log_text.split("\n"):
+		if line.begins_with("Pause build labels:"):
+			print(line)
 	if code != 0 or not log_text.contains("INGAME_MENU_PROBE_OK"):
 		for line in log_text.split("\n"):
 			if line.contains("ingame_menu_probe"):
