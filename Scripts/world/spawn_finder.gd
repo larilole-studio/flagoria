@@ -202,6 +202,26 @@ static func spawn_spots(
 	return spots
 
 
+static func clear_spawn_origin(map: _WorldMap, gate: Vector2i, max_radius: int) -> Vector2i:
+	if map.is_clear_ground(gate):
+		return gate
+	for radius in range(1, max_radius + 1):
+		var closest := gate
+		var distance := INF
+		for y in range(-radius, radius + 1):
+			for x in range(-radius, radius + 1):
+				if maxi(absi(x), absi(y)) != radius:
+					continue
+				var offset := Vector2i(x, y)
+				var steps := offset.length_squared()
+				if steps < distance and map.is_clear_ground(gate + offset):
+					closest = gate + offset
+					distance = steps
+		if closest != gate:
+			return closest
+	return gate
+
+
 static func free_spawn_position(
 	map: _WorldMap, origin_cell: Vector2i, taken: Array[Vector2]
 ) -> Vector2:

@@ -141,8 +141,8 @@ func _spawn_session(mode: String, joiners: int) -> int:
 	# above: with a wall there, physics pushes the player about 2 px down.
 	var settle := 3.0
 	# Where each peer's own player stands (in its own view) against want_of's
-	# spot for it, give or take settle; then no overlaps, all near the spawn,
-	# and every peer sees every player where its owner has it.
+	# spot for it, give or take settle. Join positions stay near the shared
+	# spawn. Every peer sees each player where its owner has it, with no overlaps.
 	var check := func(stage: String, want_of: Callable) -> int:
 		var bad := 0
 		var at := {}
@@ -164,7 +164,7 @@ func _spawn_session(mode: String, joiners: int) -> int:
 					)
 				)
 				bad += 1
-			if pos.distance_to(origin) > tile_map.SPAWN_RADIUS + settle:
+			if stage == "join" and pos.distance_to(origin) > tile_map.SPAWN_RADIUS + settle:
 				printerr(
 					(
 						"FAIL spawn_late_join %s %s: peer %s at %s is %s px from the spawn %s"
@@ -312,11 +312,8 @@ func _spawn_session(mode: String, joiners: int) -> int:
 			printerr("FAIL spawn_late_join %s the batch did not respawn on every peer" % mode)
 			fail += 1
 		else:
-			# The spots the server sent in one batch: each clear of the rest
-			# and near the spawn. Then each player stands on its spot, as
-			# after joining (see test_respawn_teleport_ghosts).
-			var server: Dictionary = read.call(0)
-			var origin := Vector2(server["origin"][0], server["origin"][1])
+			# The batch must assign clear spots. Each player then stands on its
+			# assigned spot (see test_respawn_teleport_ghosts).
 			var spots := {}
 			for i in outs.size():
 				var s: Dictionary = read.call(i)
@@ -333,14 +330,6 @@ func _spawn_session(mode: String, joiners: int) -> int:
 				)
 				bad += 1
 			for i in ids.size():
-				if (spots[ids[i]] as Vector2).distance_to(origin) > tile_map.SPAWN_RADIUS:
-					printerr(
-						(
-							"FAIL spawn_late_join %s respawn: %s sent to %s, past the radius"
-							% [mode, ids[i], spots[ids[i]]]
-						)
-					)
-					bad += 1
 				for j in range(i + 1, ids.size()):
 					if (
 						(spots[ids[i]] as Vector2).distance_to(spots[ids[j]])

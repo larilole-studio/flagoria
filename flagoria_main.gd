@@ -202,15 +202,24 @@ func _apply_params_to_world(params: MapGenParams) -> void:
 		world.apply_map_params(params)
 
 
-func _land_spawn_position(for_player: Node = null) -> Vector2:
+func _land_spawn_position(for_player: Node = null, respawning := false) -> Vector2:
 	var world = $World/worldMap
 	var cell: Vector2i = world.resolve_player_spawn()
-	var at: Vector2 = world.map_to_local(cell)
 	if for_player != null:
-		var home: Variant = $PlayerSessions.home_spawn(int(str(for_player.name)))
+		var peer_id := int(str(for_player.name))
+		var home: Variant = $PlayerSessions.home_spawn(peer_id)
+		if home == null and respawning:
+			for placement: Dictionary in world.placed_structures().values():
+				if StartCastle.belongs_to(placement, peer_id):
+					home = placement["anchor"] + StartCastle.GATE_FRONT
+					break
 		if home is Vector2i:
-			cell = home
-		at = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
+			cell = (
+				SpawnFinder.clear_spawn_origin(world, home, StartCastle.SEARCH_RADIUS)
+				if respawning
+				else home
+			)
+	var at: Vector2 = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
 	return at if WorldCellQueries.position_on_land(world, $World.to_global(at)) else Vector2.INF
 
 
