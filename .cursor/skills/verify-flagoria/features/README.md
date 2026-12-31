@@ -42,6 +42,7 @@
 - [Dedicated server](./dedicated-server.md) — headless host
 - [Dedicated join password](./join-password.md) — optional shared access
 - [Rejoin a dedicated WebSocket server](./dedicated-rejoin.md) — return to a match after disconnect
+- [Player invites](./player-invites.md) — join codes and admin player list
 - [Dedicated cut-and-hit round](./dedicated-play-round.md) — headless actions
 - [Multiplayer tuning](./tuning-sync.md) — shared values
 

@@ -252,6 +252,7 @@ func on_rejected(message: String, main: Node) -> void:
 
 func _finish_join(main: Node) -> void:
 	abandon()
+	_invite_code = ""
 	_admitted_peer_id = main.multiplayer.get_unique_id()
 	SavedServers.remember(resolved_address(main))
 	var menu := main.get_node("CanvasLayer2/MainMenu")

@@ -3,7 +3,7 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const BuildDrag := preload("res://.cursor/skills/verify-flagoria/bin/build_drag.gd")
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
-const PASSWORD := MULTIPLAYER_VIEW + "/JoinPassword"
+const PASSWORD := MULTIPLAYER_VIEW + "/AccessCredentials/JoinPassword"
 const OVERLAY := "CanvasLayer2/MainMenu/JoinOverlay/Rows"
 const REJOIN := OVERLAY + "/Actions/Retry"
 const JOIN_NAME := MULTIPLAYER_VIEW + "/JoinName"
@@ -290,6 +290,7 @@ func _start_server(password: String) -> bool:
 	_out = directory.path_join("server.json")
 	var settings := {
 		"FLAGORIA_SERVER_PASSWORD": password,
+		"FLAGORIA_SERVER_REQUIRE_INVITE": "0",
 		"XDG_DATA_HOME": directory.path_join("data"),
 		"XDG_CONFIG_HOME": directory.path_join("config"),
 		"XDG_CACHE_HOME": directory.path_join("cache"),

@@ -88,6 +88,7 @@ def snapshot(path):
 async def probe(stack, work, name, port, *args):
     output = work / f"{name}.json"
     env = os.environ.copy()
+    env["FLAGORIA_SERVER_REQUIRE_INVITE"] = "0"
     for key in ("DATA", "CONFIG", "CACHE"):
         env[f"XDG_{key}_HOME"] = str(work / name / key.lower())
     with (work / f"{name}.log").open("w") as log:

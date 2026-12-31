@@ -45,6 +45,7 @@ var _rejoin_requires_password := false
 @onready var join_name_entry: LineEdit = %JoinName
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var password_entry: LineEdit = %JoinPassword
+@onready var join_invite_code: LineEdit = %JoinInviteCode
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
 @onready var multiplayer_back: Button = $MultiplayerPanel/VBoxContainer/Actions/BackButton
 @onready var ux_layer = $/root/Flagoria/CanvasLayer1
@@ -70,7 +71,7 @@ func _ready() -> void:
 	$RootLayout/Controls/Version.text = "Build: " + BuildVersion.display()
 	join_cancel.pressed.connect(_cancel_join)
 	join_retry.pressed.connect(_on_join_retry_pressed)
-	join_back.pressed.connect(_on_multiplayer_back_pressed)
+	join_back.pressed.connect(_back_from_join_failure)
 	play_panel.resized.connect(_fit_start_screen)
 	_fit_start_screen()
 	var join_rows := multiplayer_panel.get_node("VBoxContainer")
@@ -89,6 +90,7 @@ func _ready() -> void:
 		# The join address is typed on the in-game letter keyboard, not the OS one.
 		letter_keyboard.attach_text(address_entry)
 		letter_keyboard.attach_text(password_entry)
+		letter_keyboard.attach_text(join_invite_code)
 	address_entry.visibility_changed.connect(func() -> void: _address_touch = -1)
 	%PasteButton.pressed.connect(_paste_address)
 	visibility_changed.connect(letter_keyboard.close)
@@ -147,6 +149,12 @@ func join_appearance() -> Dictionary:
 
 
 func _on_join_button_pressed():
+	if (
+		not join_invite_code.text.strip_edges().is_empty()
+		and %JoinName.text.strip_edges().is_empty()
+	):
+		show_address_error("Enter the username the invite was issued for.")
+		return
 	MenuJoinFlow._on_join_button_pressed(self)
 
 
@@ -169,6 +177,7 @@ func show_gameplay_settings() -> void:
 
 
 func enter_match() -> void:
+	join_invite_code.clear()
 	_resuming = false
 	_show_page(Page.MATCH)
 	ux_layer.show()
@@ -281,9 +290,8 @@ func show_multiplayer() -> void:
 	]:
 		rows.get_node(path).visible = not _rejoining
 	address_entry.visible = not _rejoining
-	password_entry.placeholder_text = (
-		"Server password" if _rejoining else "Server password (optional)"
-	)
+	join_invite_code.visible = not _rejoining
+	password_entry.placeholder_text = ("Server password" if _rejoining else "Password (optional)")
 	multiplayer_back.text = "Cancel" if _rejoining else "Back"
 	_show_page(Page.MULTIPLAYER)
 	multiplayer_back.grab_focus()
@@ -295,6 +303,7 @@ func _on_multiplayer_back_pressed() -> void:
 	_rejoining = false
 	join_name_entry.text = player_profile.username
 	_join_appearance.apply_choice(player_profile.appearance)
+	join_invite_code.clear()
 	_show_page(Page.ROOT)
 	start_controls.get_node("MultiplayerButton").grab_focus()
 
@@ -319,8 +328,10 @@ func navigate_back() -> bool:
 			_on_worlds_back_pressed()
 		Page.CONNECTING:
 			_cancel_join()
-		Page.MULTIPLAYER, Page.JOIN_FAILED, Page.DISCONNECTED:
+		Page.MULTIPLAYER, Page.DISCONNECTED:
 			_on_multiplayer_back_pressed()
+		Page.JOIN_FAILED:
+			_back_from_join_failure()
 		Page.SETTINGS:
 			_on_settings_back_pressed()
 		_:
@@ -376,6 +387,8 @@ func show_join_failed(address: String, transport: String, timed_out: bool) -> vo
 		if timed_out
 		else "Could not reach the server over %s." % transport
 	)
+	if not join_invite_code.text.strip_edges().is_empty():
+		reason = "Check the server address, username, and invite code."
 	if _resuming:
 		show_address_error(reason)
 		return
@@ -414,6 +427,13 @@ func _on_join_retry_pressed() -> void:
 		show_address_error("Enter the password to rejoin %s." % address_entry.text)
 	else:
 		_on_join_button_pressed()
+
+
+func _back_from_join_failure() -> void:
+	if _page != Page.JOIN_FAILED or join_invite_code.text.is_empty():
+		_on_multiplayer_back_pressed()
+	else:
+		show_multiplayer()
 
 
 func _cancel_join() -> void:
