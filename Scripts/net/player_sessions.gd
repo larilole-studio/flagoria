@@ -89,7 +89,10 @@ func _admit_peer(peer_id: int, username: String, identity: String, choice: Dicti
 		if (
 			previous_peer != null
 			and _owners.has(previous_peer)
-			and name_for(previous_peer).nocasecmp_to(username) == 0
+			and (
+				name_for(previous_peer).is_empty()
+				or name_for(previous_peer).nocasecmp_to(username) == 0
+			)
 		):
 			_auth.disconnect_for_rejoin(previous_peer)
 			get_parent().remove_player(previous_peer, true)
@@ -221,7 +224,10 @@ func load_progress(save: WorldSave) -> void:
 	if _reserve_seconds >= 0:
 		_seat_profiles.assign(
 			OwnedState.restore_reservations(
-				_offline, int(has_local_host), island_homes.size(), _seat_deadline()
+				_offline,
+				int(has_local_host),
+				island_homes.size(),
+				OwnedState.seat_deadline(_reserve_seconds)
 			)
 		)
 	_appearances.assign(save.owner_appearances)
@@ -268,10 +274,6 @@ func place_starting_castle(peer_id: int) -> Variant:
 func _is_home_owner(owner: int) -> bool:
 	var index := owner - OwnedState.FIRST_DORMANT_OWNER
 	return index >= int(has_local_host) and index < island_homes.size()
-
-
-func _seat_deadline() -> float:
-	return Time.get_unix_time_from_system() + _reserve_seconds
 
 
 func _expire_seats() -> void:
@@ -483,7 +485,7 @@ func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void
 			_rebind_owner(peer_id, owner)
 			if dedicated_home:
 				record["owner"] = owner
-				record["seat_until"] = _seat_deadline()
+				record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
 				_seat_profiles[owner] = slot
 	_inventory.forget_peer_balance(peer_id)
 	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
@@ -513,6 +515,6 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 		"away": {"holdings": AwaySummary.holdings_of(_world, peer_id)}
 	}
 	if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
-		record["seat_until"] = _seat_deadline()
+		record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
 	record.merge(PlayerSave.capture_position_and_gear(body))
 	return record.merged(PlayerSave.capture_points(get_parent(), peer_id))
