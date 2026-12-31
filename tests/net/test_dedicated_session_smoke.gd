@@ -372,6 +372,8 @@ func _run_session(websocket: bool) -> int:
 			ok = false
 		if ok:
 			ok = await _reclaim(read, launch, probes, profile)
+		if ok:
+			ok = await _restart(read, launch, probes, dir, profile)
 	else:
 		printerr("FAIL dedicated session: opening did not sync")
 	for index in probes.size():
@@ -661,6 +663,64 @@ func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profi
 		STARTUP_MS
 	):
 		printerr("FAIL dedicated session: expired reservation lost profile position")
+		return false
+	return true
+
+
+func _restart(
+	read: Callable, launch: Callable, probes: Array[Dictionary], dir: String, profile: String
+) -> bool:
+	var previous: int = probes.size() - 1
+	var returning: String = read.call(previous)["id"]
+	var position := _position(read, 0, returning)
+	var path := dir.path_join("world.flagoria")
+	var checkpoint: String = probes[0]["out"] + ".checkpoint"
+	if (
+		not publish_probe_command(checkpoint, path)
+		or not await wait_until(
+			func() -> bool:
+				return not FileAccess.file_exists(checkpoint) and FileAccess.file_exists(path),
+			SYNC_MS
+		)
+	):
+		printerr("FAIL dedicated identity: world checkpoint was not saved")
+		return false
+	await stop_probes(probes, 5000)
+	for probe in probes:
+		probe["pid"] = -1
+	DirAccess.remove_absolute(dir.path_join("host_pending"))
+	DirAccess.remove_absolute(dir.path_join("host_listening"))
+	var host := probes.size()
+	var wrong := host + 1
+	var owner := host + 2
+	launch.call(["--dedicated", "--load-world=" + path])
+	launch.call(
+		["--profile=" + dir.path_join("other.key"), "--name=RETURNING PLAYER", "--observe-join"]
+	)
+	if (
+		not await wait_until(
+			func() -> bool: return not str(read.call(wrong).get("join_result", "")).is_empty(),
+			STARTUP_MS
+		)
+		or (
+			read.call(wrong).get("join_result")
+			!= "This player name is in use or belongs to another device."
+		)
+	):
+		printerr("FAIL dedicated identity: a different key was not refused after restart")
+		return false
+	launch.call(["--profile=" + profile, RETURNING_NAME])
+	if not await wait_until(
+		func() -> bool:
+			var id: String = read.call(owner).get("id", "")
+			return (
+				id.to_int() > 1
+				and read.call(host).get("players", {}).size() == 1
+				and _positions_agree(read, id, [host, owner], position)
+			),
+		STARTUP_MS
+	):
+		printerr("FAIL dedicated identity: the original key did not restore progress after restart")
 		return false
 	return true
 

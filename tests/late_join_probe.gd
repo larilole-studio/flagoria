@@ -30,6 +30,7 @@ var _map_packets := 0
 var _map_packet_max := 0
 var _max_buffered := 0
 var _pvp_command := ""
+var _join_result := ""
 
 
 func _run() -> void:
@@ -63,7 +64,13 @@ func _run() -> void:
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
 		var result: int
-		if has_option("--populated-map"):
+		if has_option("--load-world"):
+			var saved: WorldSave = MapSave.load_world(option("--load-world"))["world"]
+			if saved == null:
+				quit(1)
+				return
+			result = main.start_dedicated_server(probe_port, params, saved)
+		elif has_option("--populated-map"):
 			var saved := _save_fixture(world.get_node("worldMap"), params)
 			if saved == null:
 				quit(1)
@@ -79,14 +86,24 @@ func _run() -> void:
 	else:
 		if has_option("--profile"):
 			main.get_node("PlayerSessions").key_path_override = option("--profile")
-		if has_option("--name"):
-			main.get_node("%JoinName").text = option("--name")
+		main.get_node("%JoinName").text = option("--name")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
 		if has_option("--slow-reader"):
 			main.multiplayer.peer_packet.connect(_record_map_packet)
 			create_timer(0.25).timeout.connect(_poll_slow_reader.bind(main))
 			multiplayer_poll = false
+		if has_option("--observe-join"):
+			var api := main.multiplayer as SceneMultiplayer
+			api.connected_to_server.connect(func() -> void: _join_result = "connected")
+			main.get_node("PlayerSessions").join_rejected.connect(
+				func(message: String) -> void: _join_result = message
+			)
+			api.peer_authentication_failed.connect(
+				func(peer: int) -> void:
+					if peer == 1 and _join_result.is_empty():
+						_join_result = "refused"
+			)
 		await join_game(main)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
@@ -97,7 +114,8 @@ func _run() -> void:
 				if main.world_params == null:
 					_points_before_map = true
 		)
-	_id = main.multiplayer.get_unique_id()
+	if _join_result != "refused":
+		_id = main.multiplayer.get_unique_id()
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
 	var trade_stage := ""
@@ -105,11 +123,18 @@ func _run() -> void:
 	var budget := WaitBudget.new(240000 if heartbeat else 90000)
 	var fixture_admin := mode == "dedicated" and has_option("--fixture-admin")
 	var sessions = main.get_node("PlayerSessions")
+	var checkpoint := probe_out + ".checkpoint"
 	while game_active(main, budget):
 		if fixture_admin:
 			for peer_id in main.multiplayer.get_peers():
 				if world.has_node(str(peer_id)) and not sessions.is_admin(peer_id):
 					sessions.set_admin(peer_id, true)
+		if mode == "dedicated" and FileAccess.file_exists(checkpoint):
+			var path := FileAccess.get_file_as_string(checkpoint)
+			var result: Dictionary = main.save_world("", path)
+			if not result["error"].is_empty():
+				push_error(result["error"])
+			DirAccess.remove_absolute(checkpoint)
 		if FileAccess.file_exists(probe_out + ".leave"):
 			_write(main, world)
 			main.quit_game()
@@ -369,6 +394,8 @@ func _write(main: Node, world: Node) -> void:
 			state["trade_open"] = main.get_node("CanvasLayer1/TraderPanel").visible
 		if own and has_option("--fog-rejoin"):
 			_sample_fog(main, world.get_node("worldMap"), own, state)
+	if has_option("--observe-join"):
+		state["join_result"] = _join_result
 	if has_option("--websocket"):
 		var path := probe_out.get_base_dir().path_join("wall-target")
 		if FileAccess.file_exists(path):

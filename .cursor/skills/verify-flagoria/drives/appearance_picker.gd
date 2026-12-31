@@ -97,6 +97,7 @@ func _join_dedicated() -> bool:
 				log,
 				"--",
 				"--server",
+				"--players=1",
 				"--port=%d" % port,
 			]
 		)
@@ -121,7 +122,9 @@ func _join_dedicated() -> bool:
 			)
 	if OS.is_process_running(pid):
 		OS.kill(pid)
-	if not joined:
+	if not listening:
+		printerr("profile server did not start listening")
+	elif not joined:
 		printerr("dedicated join did not receive the saved profile")
 	return joined
 

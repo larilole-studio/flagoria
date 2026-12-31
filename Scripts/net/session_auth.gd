@@ -1,15 +1,12 @@
 extends RefCounted
 
+const DeviceKey = preload("res://Scripts/net/device_key.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
 const JoinAuthentication = preload("res://Scripts/net/join_authentication.gd")
 const DedicatedServer = preload("res://Scripts/net/dedicated_server.gd")
 const PeerSend := preload("res://Scripts/net/peer_send.gd")
-const SIGNATURE_BYTES := 256
-const MAX_PROOF_BYTES := 1024
 const MAX_NAME_LENGTH := 24
-const KEY_DIR := "user://multiplayer-identities"
-const KEY_LOCK_SECONDS := 30
 const AUTH_BURST := 6.0
 const AUTH_PER_SECOND := 3.0
 const MAX_AUTHENTICATING := 4
@@ -17,6 +14,7 @@ const AUTH_TIMEOUT_SECONDS := 8.0
 const WEBSOCKET_HEARTBEAT_SECONDS := 25.0
 
 var handshake := JoinHandshake.new()
+var username_bindings: Dictionary[String, String] = {}
 var _api: SceneMultiplayer
 var _crypto := Crypto.new()
 var _join_auth := JoinAuthentication.new(_crypto)
@@ -26,6 +24,25 @@ var _auth_tokens := AUTH_BURST
 var _auth_refilled_at := 0
 var _admit_peer: Callable
 var _forget_peer: Callable
+
+
+func prepare_local_key() -> void:
+	if DisplayServer.get_name() != "headless" and "--server" not in OS.get_cmdline_user_args():
+		DeviceKey.prepare.call_deferred()
+
+
+func can_use_name(
+	username: String, identity: String, active_profile: bool, names: Dictionary, offline: Dictionary
+) -> bool:
+	if identity.is_empty() or active_profile:
+		return false
+	for name: String in names.values():
+		if name.to_lower() == username:
+			return false
+	if username_bindings.has(username):
+		return username_bindings[username] == identity
+	var previous: Variant = offline.get(username)
+	return not previous is Dictionary or previous.get("identity", "") == identity
 
 
 func configure_host(
@@ -62,7 +79,9 @@ func configure_client(
 ) -> void:
 	_attach(api)
 	handshake.configure(false)
-	var key := _load_key(host if "://" in host else host.to_lower(), port, key_path_override)
+	var key := DeviceKey.load_or_create(
+		host if "://" in host else host.to_lower(), port, key_path_override
+	)
 	_join_auth.configure_client(key, clean_name(username), appearance, read_password)
 	_api.auth_callback = _respond_to_challenge
 
@@ -141,44 +160,11 @@ func _offer_version(peer_id: int) -> void:
 	handshake.offer(_api, peer_id)
 
 
-func _load_key(host: String, port: int, key_path_override: String) -> CryptoKey:
-	var endpoint := "[%s]:%d" % [host, port]
-	var path := KEY_DIR.path_join(endpoint.sha256_text() + ".key")
-	if not key_path_override.is_empty():
-		path = key_path_override
-	var key := CryptoKey.new()
-	if FileAccess.file_exists(path):
-		return key if key.load(path) == OK else null
-	if DirAccess.make_dir_recursive_absolute(path.get_base_dir()) != OK:
-		return null
-	var lock := path + ".lock"
-	var modified := FileAccess.get_modified_time(lock)
-	if modified > 0 and Time.get_unix_time_from_system() - modified > KEY_LOCK_SECONDS:
-		DirAccess.remove_absolute(lock)
-	if DirAccess.make_dir_absolute(lock) != OK:
-		return key if FileAccess.file_exists(path) and key.load(path) == OK else null
-	key = _create_key(path)
-	DirAccess.remove_absolute(lock)
-	return key
-
-
-func _create_key(path: String) -> CryptoKey:
-	var key := CryptoKey.new()
-	if FileAccess.file_exists(path):
-		return key if key.load(path) == OK else null
-	key = _crypto.generate_rsa(2048)
-	if key == null:
-		return null
-	var temporary := "%s.%d.tmp" % [path, OS.get_process_id()]
-	if key.save(temporary) == OK and DirAccess.rename_absolute(temporary, path) == OK:
-		return key
-	DirAccess.remove_absolute(temporary)
-	return null
-
-
 func _respond_to_challenge(peer_id: int, data: PackedByteArray) -> void:
 	if peer_id == 1 and not handshake.handle_client_message(_api, peer_id, data):
-		_join_auth.respond(_api, peer_id, data)
+		_join_auth.respond(
+			_api, peer_id, data, handshake.join_rejected.emit.bind("Wrong password. Try again.")
+		)
 
 
 func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
@@ -203,10 +189,13 @@ func _accept_proof(peer_id: int, proof: PackedByteArray) -> void:
 	var username := ""
 	if proof.size() > 1 and proof[0] == JoinAuthentication.NAMED_PROOF:
 		var name_end := 2 + proof[1]
-		if name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
+		if proof[1] == 0 or name_end >= proof.size() or proof[1] > MAX_NAME_LENGTH * 4:
 			handshake.reject(_api, peer_id, "invalid name field")
 			return
 		username = clean_name(proof.slice(2, name_end).get_string_from_utf8())
+		if username.is_empty():
+			handshake.reject(_api, peer_id, "empty name field")
+			return
 		proof = proof.slice(name_end)
 	_admit_verified(peer_id, proof, challenge, username, message["choice"])
 
@@ -220,30 +209,27 @@ func _admit_verified(
 ) -> void:
 	var identity := ""
 	if proof != PackedByteArray([0]):
-		identity = _identify(proof, challenge, username)
+		identity = DeviceKey.verified_fingerprint(proof, challenge.slice(0, -1), username)
 		if identity.is_empty():
 			handshake.reject(_api, peer_id, "invalid identity proof")
 			return
-	if not _admit_peer.call(peer_id, username, identity, choice):
-		handshake.reject(_api, peer_id, "no starting island available", JoinHandshake.NO_HOME)
+	var rejection: int = _admit_peer.call(peer_id, username, identity, choice)
+	if rejection != 0:
+		var reason := (
+			"no starting island available"
+			if rejection == JoinHandshake.NO_HOME
+			else "unverified or active username"
+		)
+		handshake.reject(_api, peer_id, reason, rejection)
 		_forget_peer.call(peer_id)
 		return
 	_challenges.erase(peer_id)
-	_api.complete_auth(peer_id)
-
-
-func _identify(proof: PackedByteArray, challenge: PackedByteArray, username: String) -> String:
-	if proof.size() <= SIGNATURE_BYTES or proof.size() > MAX_PROOF_BYTES:
-		return ""
-	var signature_at := proof.size() - SIGNATURE_BYTES
-	var key := CryptoKey.new()
-	if key.load_from_string(proof.slice(0, signature_at).get_string_from_utf8(), true) != OK:
-		return ""
-	var signature := proof.slice(signature_at)
-	var digest := JoinAuthentication.identity_digest(challenge, username)
-	if not _crypto.verify(HashingContext.HASH_SHA256, digest, signature, key):
-		return ""
-	return key.save_to_string(true).sha256_text()
+	if (
+		_api.send_auth(peer_id, PackedByteArray([JoinAuthentication.AUTH_VERSION])) != OK
+		or _api.complete_auth(peer_id) != OK
+	):
+		_forget_peer.call(peer_id)
+		_api.disconnect_peer(peer_id)
 
 
 static func clean_name(value: String) -> String:

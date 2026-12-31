@@ -4,6 +4,7 @@ signal names_changed
 signal appearances_changed
 signal join_rejected(message: String)
 
+const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const SessionAuth = preload("res://Scripts/net/session_auth.gd")
@@ -44,6 +45,7 @@ func _ready() -> void:
 	set_process(false)
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+	_auth.prepare_local_key()
 
 
 func restore_local_chart(chunks: Dictionary) -> void:
@@ -81,21 +83,24 @@ func _process(_delta: float) -> void:
 	_expire_seats()
 
 
-func _admit_peer(peer_id: int, username: String, identity: String, choice: Dictionary) -> bool:
+func _admit_peer(peer_id: int, username: String, identity: String, choice: Dictionary) -> int:
 	var dedicated_home := _reserve_seconds >= 0 and not island_homes.is_empty()
 	if dedicated_home:
 		_expire_seats()
-	# A second copy of an active profile joins as a fresh guest.
-	if not identity.is_empty() and identity not in _identities.values():
-		_identities[peer_id] = identity
+	var active_profile := not identity.is_empty() and identity in _identities.values()
 	if not username.is_empty():
+		if not _auth.can_use_name(username.to_lower(), identity, active_profile, _names, _offline):
+			return JoinHandshake.NAME_REJECTED
 		_names[peer_id] = username
+	# A second copy of an active profile joins as a fresh guest.
+	if not identity.is_empty() and not active_profile:
+		_identities[peer_id] = identity
 	if dedicated_home:
 		_bind_progress_slot(peer_id)
 		if not _claim_seat(peer_id):
-			return false
+			return JoinHandshake.NO_HOME
 	_pending_appearances[peer_id] = choice
-	return true
+	return 0
 
 
 func set_host_name(value: String) -> void:
@@ -186,6 +191,7 @@ func identity_for(peer_id: int) -> String:
 
 func load_progress(save: WorldSave) -> void:
 	_offline.assign(save.client_progress.duplicate(true) if save != null else {})
+	_auth.username_bindings.assign(save.username_bindings if save != null else {})
 	_admin_profiles.clear()
 	if save != null:
 		_admin_profiles.assign(save.admin_profiles)
@@ -240,6 +246,9 @@ func place_starting_castle(peer_id: int) -> Variant:
 			_seat_profiles.erase(owner)
 			if previous >= OwnedState.FIRST_DORMANT_OWNER and not _is_home_owner(previous):
 				_rebind_owner(previous, peer_id)
+		var username := name_for(peer_id).to_lower()
+		if not username.is_empty():
+			_auth.username_bindings[username] = identity_for(peer_id)
 		if previous == owner or not island_homes.is_empty():
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
@@ -255,21 +264,18 @@ func _is_home_owner(owner: int) -> bool:
 
 
 func _claim_seat(peer_id: int) -> bool:
-	var previous := int(progress_for(peer_id).get("owner", 0))
-	var taken := _owners.values() + _claimed_seats.values()
-	if (
-		_seat_profiles.has(previous)
-		and _seat_profiles[previous] == _progress_slots.get(peer_id)
-		and previous not in taken
-	):
-		_claimed_seats[peer_id] = previous
-		return true
-	for index in range(int(has_local_host), island_homes.size()):
-		var owner := OwnedState.FIRST_DORMANT_OWNER + index
-		if not _seat_profiles.has(owner) and owner not in taken:
-			_claimed_seats[peer_id] = owner
-			return true
-	return false
+	var owner := OwnedState.claimable_home(
+		_owners.values() + _claimed_seats.values(),
+		_seat_profiles,
+		_progress_slots.get(peer_id, ""),
+		int(progress_for(peer_id).get("owner", 0)),
+		int(has_local_host),
+		island_homes.size()
+	)
+	if owner == 0:
+		return false
+	_claimed_seats[peer_id] = owner
+	return true
 
 
 func _seat_deadline() -> float:
@@ -457,6 +463,7 @@ func capture_save(save: WorldSave) -> void:
 	save.host_display_name = name_for(1)
 	save.owner_appearances.assign(_appearances)
 	save.admin_profiles.assign(_admin_profiles)
+	save.username_bindings.assign(_auth.username_bindings)
 	var progress := _offline.duplicate(true)
 	for peer_id in _progress_slots:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
@@ -505,16 +512,9 @@ func _forget_peer(peer_id: int) -> void:
 
 
 func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
-	var balance := _inventory.peer_balance(peer_id)
-	var record := {
-		"identity": identity_for(peer_id),
-		"wood": balance.x,
-		"stone": balance.y,
-		"charted": PlayerSave.encode_chart(_peer_charts.get(peer_id)),
-		"owner": _owners[peer_id],
-		"away": {"holdings": AwaySummary.holdings_of(_world, peer_id)}
-	}
+	var record := PlayerSave.capture_peer(get_parent(), peer_id, body, _peer_charts.get(peer_id))
+	record["identity"] = identity_for(peer_id)
+	record["owner"] = _owners[peer_id]
 	if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
 		record["seat_until"] = _seat_deadline()
-	record.merge(PlayerSave.capture_position_and_gear(body))
-	return record.merged(PlayerSave.capture_points(get_parent(), peer_id))
+	return record
