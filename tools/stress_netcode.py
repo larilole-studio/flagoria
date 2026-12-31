@@ -94,7 +94,11 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
             if n.startswith("_test_") and n in net and n not in VERIFY_ONLY_SCENARIOS]
 
 
-REQUIRED_SESSION_SCENARIOS = {"test_dedicated_session_smoke", "test_dedicated_manual_rejoin"}
+REQUIRED_SESSION_SCENARIOS = {
+    "test_dedicated_session_smoke",
+    "test_dedicated_manual_rejoin",
+    "test_websocket_map_join_budget",
+}
 
 
 def nightly_scenarios(sources: list[str]) -> list[str]:

@@ -970,10 +970,11 @@ func _test_websocket_map_join_budget() -> int:
 		var counts: Array = host.get("map_counts", [0, 0, 0, 0]).map(
 			func(count: float) -> int: return int(count)
 		)
+		var headroom: int = host.get("min_map_headroom", -1)
 		print(
 			(
-				"WebSocket map join: bytes=%s counts=%s max_message=%d peak_outbound=%s"
-				% [host.get("map_bytes"), host.get("map_counts"), maximum, host.get("max_buffered")]
+				"WebSocket map join: bytes=%s counts=%s max_message=%d peak_outbound=%s min_headroom=%d"
+				% [host.get("map_bytes"), counts, maximum, host.get("max_buffered"), headroom]
 			)
 		)
 		ok = (
@@ -984,6 +985,7 @@ func _test_websocket_map_join_budget() -> int:
 			and counts[3] > 0
 			and maximum > 0
 			and maximum <= 32768
+			and headroom >= 16384
 			and host.get("max_buffered", 65535) < 65535
 			and host.get("errors", []).is_empty()
 			and joiner.get("errors", []).is_empty()
