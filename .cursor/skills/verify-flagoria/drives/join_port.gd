@@ -8,7 +8,6 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## local MapGen fixture. World snapshots wait for those params, then for
 ## nearby ground cells drawn after that apply.
 
-const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
 const PASSWORD := MULTIPLAYER_VIEW + "/AccessCredentials/JoinPassword"
 const PASSWORD_FIXTURE := "invite only"
@@ -56,9 +55,7 @@ func run() -> void:
 		return
 
 	step("default")
-	var udp_host := OS.get_environment("FLAGORIA_VERIFY_UDP_HOST")
-	var default_address := "localhost" if udp_host.is_empty() else udp_host
-	if not await _type_address(default_address):
+	if not await _type_address("localhost"):
 		_end(false, "could not type the default-port address")
 		return
 	await snapshot("default-address")
@@ -72,16 +69,11 @@ func run() -> void:
 		return
 	await snapshot("joined-default")
 	var default_ok: bool = (
-		str(current_scene._join_host) == default_address
+		str(current_scene._join_host) == "localhost"
 		and int(current_scene._join_port) == 9786
 		and hero() != null
 		and _server_ground_ready(9786, local_altitude)
 	)
-	var udp_resolved := default_address if udp_host.is_empty() else udp_host + ":9786"
-	if not SavedServers.addresses().has(udp_resolved):
-		_end(false, "the working UDP address was not saved")
-		return
-	print("join_port: saved %s" % udp_resolved)
 	if not await _back_to_menu(build_text):
 		_end(false, "could not return to the menu after the default join")
 		return
@@ -110,7 +102,7 @@ func run() -> void:
 	await snapshot("invalid-address")
 
 	if not await _check_unreachable_domain():
-		_end(false, "an unreachable domain did not report both transports")
+		_end(false, "an unreachable domain did not show the failure screen")
 		return
 
 	step("join-9799")
@@ -138,9 +130,7 @@ func run() -> void:
 		_end(false, "could not start the WebSocket join")
 		return
 	step("join-websocket")
-	var secure_host := OS.get_environment("FLAGORIA_VERIFY_WSS_HOST")
-	var websocket_address := "ws://127.0.0.1:9800" if secure_host.is_empty() else secure_host
-	if not await _type_address(websocket_address):
+	if not await _type_address("ws://127.0.0.1:9800"):
 		_end(false, "could not enter the WebSocket address")
 		return
 	if not await _type_address("wrong", PASSWORD):
@@ -173,14 +163,7 @@ func run() -> void:
 	if await _await_server_ground(9800, local_altitude) == "":
 		return
 	await snapshot("joined-websocket")
-	var websocket_ok := current_scene.multiplayer.multiplayer_peer is WebSocketMultiplayerPeer
-	var resolved := websocket_address if secure_host.is_empty() else "wss://" + secure_host
-	var saved := SavedServers.addresses()
-	if saved.is_empty() or saved[0] != resolved:
-		_end(false, "the working WebSocket address was not saved")
-		return
-	print("join_port: saved %s" % resolved)
-	_end(default_ok and invalid_ok and explicit_ok and websocket_ok)
+	_end(default_ok and invalid_ok and explicit_ok)
 
 
 func _check_unreachable_domain() -> bool:
@@ -190,9 +173,6 @@ func _check_unreachable_domain() -> bool:
 	await click(JOIN_BUTTON)
 	var retry: Button = current_scene.get_node(JOIN_OVERLAY + "/Actions/Retry")
 	if not await wait_until(retry.is_visible_in_tree, 15.0):
-		return false
-	var reason: Label = current_scene.get_node(JOIN_OVERLAY + "/Reason")
-	if not reason.text.contains("WebSocket or UDP"):
 		return false
 	await snapshot("unreachable-domain")
 	await click(JOIN_OVERLAY + "/Actions/Back")

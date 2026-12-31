@@ -53,11 +53,11 @@ func dedicated_test_host_log(host: Dictionary) -> String:
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 
 
-func wait_for_dedicated_test_host(host: Dictionary, port: int) -> bool:
+func wait_for_dedicated_test_host(host: Dictionary, port: int, protocol := "UDP") -> bool:
 	var pid: int = host["pid"]
 	if pid <= 0:
 		return false
-	var marker := "Dedicated server listening on UDP port %d" % port
+	var marker := "Dedicated server listening on %s port %d" % [protocol, port]
 	var listening := func() -> bool: return dedicated_test_host_log(host).split("\n").has(marker)
 	await wait_until(
 		func() -> bool: return not OS.is_process_running(pid) or listening.call(), 30000
