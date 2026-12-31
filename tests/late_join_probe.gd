@@ -334,7 +334,7 @@ func _write(main: Node, world: Node) -> void:
 	}
 	if has_option("--heartbeat"):
 		state["live_peers"] = Array(main.multiplayer.get_peers())
-	if has_option("--island-homes"):
+	if has_option("--island-homes") or has_option("--report-homes"):
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
 		var castle_owners := {}
