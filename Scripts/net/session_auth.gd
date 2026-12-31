@@ -126,7 +126,7 @@ func _disconnected(peer_id: int) -> void:
 
 
 func disconnect_for_rejoin(peer_id: int) -> void:
-	handshake.disconnected(peer_id, "profile_rejoined")
+	_disconnected(peer_id)
 	_api.disconnect_peer(peer_id)
 
 
@@ -235,7 +235,7 @@ func _admit_verified(
 	var rejection: int = _admit_peer.call(peer_id, username, identity, choice, invite)
 	if rejection != 0:
 		var reason := (
-			"all starting islands are occupied or reserved"
+			"no starting island available"
 			if rejection == JoinHandshake.NO_HOME
 			else "unverified or active username"
 		)
