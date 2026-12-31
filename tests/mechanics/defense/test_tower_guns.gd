@@ -202,6 +202,14 @@ func _test_upgraded_tower_fire() -> int:
 
 func _test_ballista_firing_stats() -> int:
 	print("-- test_ballista_firing_stats")
+	var balance: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://tests/fixtures/combat_balance.json")
+	)
+	var row: Variant = balance.get("wood_tower_level_3") if balance is Dictionary else null
+	var expected_range: Variant = row.get("firing_range_px") if row is Dictionary else null
+	if not (expected_range is float or expected_range is int) or expected_range <= 0.0:
+		printerr("FAIL ballista_firing_stats: invalid combat balance fixture firing range")
+		return 1
 	var t := _guns("ballista_firing_stats", DefenseStats.WOOD, 6)
 	if t.is_empty():
 		return 1
@@ -218,9 +226,10 @@ func _test_ballista_firing_stats() -> int:
 	var health: BuildingHealth = t["scene"].get_node("World/BuildingHealth")
 	await physics_frame
 	guns.tick(0.05)
+	var firing_range := guns.firing_range(DefenseStats.WOOD, 2)
 	var correct := (
 		guns.firing_range() == 80.0
-		and guns.firing_range(DefenseStats.WOOD, 2) == 128.0
+		and firing_range == float(expected_range)
 		and health.hp(t["id"]) == 104
 		and _health(enemy) == 6
 		and is_equal_approx(guns.cooldown_remaining(t["id"]), 2.4)
@@ -235,7 +244,12 @@ func _test_ballista_firing_stats() -> int:
 	correct = correct and _health(enemy) == 0
 	t["scene"].queue_free()
 	if not correct:
-		printerr("FAIL ballista_firing_stats: reach, damage, cooldown or maximum health")
+		printerr(
+			(
+				"FAIL ballista_firing_stats: reach, damage, cooldown or health (Lv 3 range %s, want %s)"
+				% [firing_range, expected_range]
+			)
+		)
 	return 0 if correct else 1
 
 
