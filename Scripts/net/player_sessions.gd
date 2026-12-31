@@ -230,9 +230,8 @@ func place_starting_castle(peer_id: int) -> Variant:
 		if not dedicated_home:
 			_bind_progress_slot(peer_id)
 		var previous := int(progress_for(peer_id).get("owner", 0))
-		var owner := previous
+		var owner: int = _claimed_seats.get(peer_id, 0) if dedicated_home else previous
 		if dedicated_home:
-			owner = _claimed_seats.get(peer_id, 0)
 			_claimed_seats.erase(peer_id)
 		elif owner < OwnedState.FIRST_DORMANT_OWNER:
 			owner = (
@@ -243,7 +242,7 @@ func place_starting_castle(peer_id: int) -> Variant:
 				else _reserve_owner()
 			)
 		if owner == 0 or not _invites.can_spawn(peer_id, name_for(peer_id), _identity_for(peer_id)):
-			multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+			_auth.reject_spawn(peer_id, owner == 0)
 			_forget_peer(peer_id)
 			return null
 		_owners[peer_id] = owner
@@ -256,6 +255,7 @@ func place_starting_castle(peer_id: int) -> Variant:
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
 		_pending_appearances.erase(peer_id)
+		_auth.handshake.admitted(peer_id, owner)
 	if island_homes.is_empty():
 		return StartCastle.place_for_peer(_world.get_node("worldMap"), peer_id)
 	return null
