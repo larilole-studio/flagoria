@@ -42,7 +42,8 @@ func _test_server_params_from_args() -> int:
 	var path: String = saved["path"]
 	var fail := 0
 	for case in [
-		[["--server"], ""],
+		[["--server"], "", 8],
+		[["--server", "--players=2"], "", 2],
 		[["--server", "--players=9"], "--players must be"],
 		[["--server", "--params", path], ""],
 		[["--server", "--params=" + ProjectSettings.globalize_path(path)], ""],
@@ -52,12 +53,12 @@ func _test_server_params_from_args() -> int:
 		[["--server", "--params", "user://no_such_save.json"], "no map save"],
 	]:
 		var got: Dictionary = main_script.server_params_from_args(PackedStringArray(case[0]))
-		var has_file: bool = case[0].size() > 1 and case[1] == ""
+		var has_file: bool = case.size() == 2 and case[1] == ""
 		var ok: bool = got["error"] == "" if case[1] == "" else case[1] in got["error"]
 		if ok and has_file:
 			ok = got["params"] != null and got["params"].to_dict() == params.to_dict()
 		elif ok and case[1] == "":
-			ok = got["params"] != null and got["params"].starting_players == 2
+			ok = got["params"] != null and got["params"].starting_players == case[2]
 		elif ok:
 			ok = got["params"] == null
 		if not ok:

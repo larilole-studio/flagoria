@@ -75,9 +75,7 @@ func _ready():
 			get_tree().quit(1)
 		else:
 			_dedicated_server.save_path = loaded["save_path"]
-			for arg in args:
-				if arg.begins_with("--save-as="):
-					save_name = arg.trim_prefix("--save-as=")
+			save_name = DedicatedServer.save_name_from_args(args, save_name)
 			if (
 				start_dedicated_server(
 					server_port,
@@ -492,9 +490,11 @@ func quit_game() -> void:
 		get_tree().quit()
 
 
-func remove_player(peer_id):
+func remove_player(peer_id, rejoining := false):
 	_map_join.forget(peer_id)
 	var player := get_node_or_null("/root/Flagoria/World/" + str(peer_id)) as Node2D
-	$PlayerSessions.remember_disconnect(peer_id, player)
+	$PlayerSessions.remember_disconnect(peer_id, player, rejoining)
 	if player:
+		if rejoining:
+			player.get_parent().remove_child(player)
 		player.queue_free()

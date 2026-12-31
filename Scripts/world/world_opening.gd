@@ -20,7 +20,7 @@ static func prepare(
 	var shared_origin: Vector2i = map.resolve_player_spawn() if fresh_world else Vector2i.ZERO
 	if reserve_supplies and params.starting_players > 1:
 		var plan := IslandSpawnPlanner.new(map, params.altitude_seed).plan(
-			clampi(params.starting_players, 2, 8)
+			clampi(params.starting_players, 2, MapGenParams.MAX_STARTING_PLAYERS)
 		)
 		for anchor in plan:
 			var owner := OwnedState.FIRST_DORMANT_OWNER + homes.size()

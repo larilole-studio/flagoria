@@ -162,12 +162,12 @@ async def session(work, upstream, host, suspended, idle):
                     assert 0 not in relay.eof, "client socket closed while suspended"
                 finally:
                     client.send_signal(signal.SIGCONT)
-                await until(lambda: snapshot(output).get("main_menu"), 3,
-                            "client did not return to the menu on resume")
+                await until(lambda: snapshot(output).get("rejoin_offered"), 3,
+                            "client did not offer Rejoin on resume")
 
             def cleared():
                 server_state = snapshot(host)
-                return (snapshot(output).get("main_menu") and server_state.get("id") == "1"
+                return (snapshot(output).get("rejoin_offered") and server_state.get("id") == "1"
                         and peer not in server_state["players"]
                         and int(peer) not in server_state["live_peers"])
 

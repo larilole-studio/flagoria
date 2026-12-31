@@ -98,19 +98,38 @@ func _admit_peer(
 	var dedicated_home := _reserve_seconds >= 0 and not island_homes.is_empty()
 	if dedicated_home:
 		_expire_seats()
-	var active_profile := not identity.is_empty() and identity in _identities.values()
-	var rejection := _invites.authorize(peer_id, username, identity, active_profile, invite)
+	var previous_peer: Variant = _identities.find_key(identity)
+	var replacing_peer := 0
+	if dedicated_home and previous_peer != null and _owners.has(previous_peer):
+		var previous_name := name_for(previous_peer)
+		if previous_name.is_empty() or previous_name.nocasecmp_to(username) == 0:
+			replacing_peer = previous_peer
+	var rejection := _invites.authorize(
+		peer_id, username, identity, previous_peer != null, invite, replacing_peer
+	)
 	if rejection != 0:
 		return rejection
+	if replacing_peer != 0:
+		_auth.disconnect_for_rejoin(replacing_peer)
+		get_parent().remove_player(replacing_peer, true)
 	if not username.is_empty():
 		_names[peer_id] = username
 	# A second copy of an active profile joins as a fresh guest.
-	if not identity.is_empty() and not active_profile:
+	if not identity.is_empty() and (previous_peer == null or replacing_peer != 0):
 		_identities[peer_id] = identity
 	if dedicated_home:
 		_bind_progress_slot(peer_id)
-		if not _claim_seat(peer_id):
+		var owner := OwnedState.claimable_home(
+			_owners.values() + _claimed_seats.values(),
+			_seat_profiles,
+			_progress_slots.get(peer_id, ""),
+			int(progress_for(peer_id).get("owner", 0)),
+			int(has_local_host),
+			island_homes.size()
+		)
+		if owner == 0:
 			return JoinHandshake.NO_HOME
+		_claimed_seats[peer_id] = owner
 	_pending_appearances[peer_id] = choice
 	return 0
 
@@ -214,10 +233,10 @@ func load_progress(save: WorldSave) -> void:
 	island_homes.assign(save.island_homes)
 	_next_owner = OwnedState.migrate_saved_owners(save)
 	if _reserve_seconds >= 0:
+		var deadline := OwnedState.seat_deadline(_reserve_seconds)
+		var first_slot := int(has_local_host)
 		_seat_profiles.assign(
-			OwnedState.restore_reservations(
-				_offline, int(has_local_host), island_homes.size(), _seat_deadline()
-			)
+			OwnedState.restore_reservations(_offline, first_slot, island_homes.size(), deadline)
 		)
 	_appearances.assign(save.owner_appearances)
 	var found: Variant = save.player.get("discovered")
@@ -264,25 +283,6 @@ func place_starting_castle(peer_id: int) -> Variant:
 func _is_home_owner(owner: int) -> bool:
 	var index := owner - OwnedState.FIRST_DORMANT_OWNER
 	return index >= int(has_local_host) and index < island_homes.size()
-
-
-func _claim_seat(peer_id: int) -> bool:
-	var owner := OwnedState.claimable_home(
-		_owners.values() + _claimed_seats.values(),
-		_seat_profiles,
-		_progress_slots.get(peer_id, ""),
-		int(progress_for(peer_id).get("owner", 0)),
-		int(has_local_host),
-		island_homes.size()
-	)
-	if owner == 0:
-		return false
-	_claimed_seats[peer_id] = owner
-	return true
-
-
-func _seat_deadline() -> float:
-	return Time.get_unix_time_from_system() + _reserve_seconds
 
 
 func _expire_seats() -> void:
@@ -473,7 +473,7 @@ func capture_save(save: WorldSave) -> void:
 	OwnedState.replace_saved_owners(save, _owners)
 
 
-func remember_disconnect(peer_id: int, body: Node2D) -> void:
+func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void:
 	var slot := str(_progress_slots.get(peer_id, ""))
 	var had_appearance := _appearances.has(peer_id)
 	if _owners.has(peer_id):
@@ -482,7 +482,7 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 			_offline[slot] = _capture_peer(peer_id, body)
 		var record := progress_for(peer_id)
 		var dedicated_home := _reserve_seconds >= 0 and _is_home_owner(owner)
-		if dedicated_home and (_reserve_seconds == 0 or record.is_empty()):
+		if dedicated_home and (record.is_empty() or (_reserve_seconds == 0 and not rejoining)):
 			var archive := _release_seat(owner, peer_id)
 			if not record.is_empty():
 				record["owner"] = archive
@@ -491,7 +491,7 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 			_rebind_owner(peer_id, owner)
 			if dedicated_home:
 				record["owner"] = owner
-				record["seat_until"] = _seat_deadline()
+				record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
 				_seat_profiles[owner] = slot
 	_inventory.forget_peer_balance(peer_id)
 	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
@@ -516,5 +516,5 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 	record["identity"] = _identity_for(peer_id)
 	record["owner"] = _owners[peer_id]
 	if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
-		record["seat_until"] = _seat_deadline()
+		record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
 	return record

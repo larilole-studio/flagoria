@@ -22,6 +22,10 @@ static func available_home_owner(
 	for record in offline.values():
 		if record is Dictionary:
 			taken.append(int(record.get("owner", 0)))
+	return _first_available_home(taken, first_slot, count)
+
+
+static func _first_available_home(taken: Array, first_slot: int, count: int) -> int:
 	for slot in range(first_slot, count):
 		var owner := FIRST_DORMANT_OWNER + slot
 		if owner not in taken:
@@ -34,11 +38,7 @@ static func claimable_home(
 ) -> int:
 	if not profile.is_empty() and reserved.get(previous) == profile and previous not in taken:
 		return previous
-	for index in range(first_slot, count):
-		var owner := FIRST_DORMANT_OWNER + index
-		if not reserved.has(owner) and owner not in taken:
-			return owner
-	return 0
+	return _first_available_home(taken + reserved.keys(), first_slot, count)
 
 
 static func expired_reservations(
@@ -52,6 +52,10 @@ static func expired_reservations(
 		if owner not in claimed and now >= float(record["seat_until"]):
 			expired.append(owner)
 	return expired
+
+
+static func seat_deadline(reserve_seconds: int) -> float:
+	return Time.get_unix_time_from_system() + reserve_seconds
 
 
 static func restore_reservations(

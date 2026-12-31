@@ -22,6 +22,7 @@ Source: Scripts/net/player_invites.gd
 - `ds-websocket-pvp` `test_dedicated_websocket_pvp` checks sword range against current positions and verifies that a saturated WebSocket peer is disconnected while another peer keeps moving. See [Client combat](./client-combat.md).
 - `ds-quit` SIGTERM closes the multiplayer listener, prints `Dedicated server stopped.` once, and exits 0 (`test_server_quit`). A client that joined with `add_player_joined` is back on the main menu within 6 s of SIGTERM.
 - `ds-docker` the same process in a non-root image (`docs/docker-dedicated-server.md`). A one-shot Compose dependency checks the read-only params mount before server startup. `test_params_mount_copy` checks the CLI's literal seed and starting-player count for current and legacy saves. Docker smoke checks malformed, truncated and wrong-shape mounts, then reports the valid preflight's runtime. Docker restarts the server after a crash unless an operator stops it. Not a player drive.
+- `ds-release-preflight` the Docker smoke workflow joins disposable WebSocket servers with candidate, rollback, and opt-in dev tags. Each client enters the world and sees the matching build version. CI records elapsed time for these checks.
 - `ds-vpn` private VPN access is a manual runbook (`docs/private-server.md`). It is not a player drive and not a CI gate.
 
 ## How to get to it (user POV)

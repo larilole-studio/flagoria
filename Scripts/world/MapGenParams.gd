@@ -2,6 +2,7 @@ class_name MapGenParams
 extends Resource
 ## Tunable generation inputs. New games use make_world_defaults(); legacy inputs use make_defaults().
 
+const MAX_STARTING_PLAYERS := 8
 const ANY_SPAWN_BIOME := -1
 const SIZE_LABELS := ["Small", "Medium", "Big"]
 const ISLAND_SIZE_LABELS := ["Small", "Medium", "Big", "Home Island"]
@@ -147,7 +148,7 @@ const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 ## Shared day/night cycle (#558). On for a new world. A save that does not
 ## name the field loads with the cycle on.
 @export var day_night_cycle: bool = true
-@export_range(1, 8) var starting_players: int = 1
+@export_range(1, MAX_STARTING_PLAYERS) var starting_players: int = 1
 
 ## Playable ranges for Random specs (#335): narrower than @export_range where
 ## the editor limits allow broken maps (all water, no land, missing biomes).

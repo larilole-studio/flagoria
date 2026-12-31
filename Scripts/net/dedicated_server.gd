@@ -3,7 +3,8 @@ extends RefCounted
 const AUTOSAVE_SECONDS := 60.0
 const BenchmarkMetrics := preload("res://Scripts/net/dedicated_benchmark_metrics.gd")
 const WebSocketServerPeer := preload("res://Scripts/net/websocket_server_peer.gd")
-const MAX_REMOTE_PEERS := 12
+const MAX_AUTHENTICATING := 4
+const MAX_REMOTE_CONNECTIONS := MapGenParams.MAX_STARTING_PLAYERS + MAX_AUTHENTICATING
 const WEBSOCKET_HANDSHAKE_SECONDS := 3.0
 const DEFAULT_RESERVATION_SECONDS := 300
 const MAX_RESERVATION_SECONDS := 86400
@@ -83,8 +84,9 @@ static func _check_params(path: String) -> int:
 	var loaded := WorldPersistence.load_server_input(PackedStringArray(["--params=" + path]))
 	var error: String = loaded["error"]
 	var params: MapGenParams = loaded["params"]
-	if error.is_empty() and (params.starting_players < 1 or params.starting_players > 8):
-		error = "starting_players must be from 1 to 8"
+	var max_players := MapGenParams.MAX_STARTING_PLAYERS
+	if error.is_empty() and (params.starting_players < 1 or params.starting_players > max_players):
+		error = "starting_players must be from 1 to %d" % max_players
 	if not error.is_empty():
 		printerr("Dedicated params preflight failed: " + error)
 		return 1
@@ -92,6 +94,14 @@ static func _check_params(path: String) -> int:
 	var players := params.starting_players
 	print("Dedicated params OK: seed %s, starting players %s" % [seed, players])
 	return 0
+
+
+static func save_name_from_args(args: PackedStringArray, default_name: String) -> String:
+	var name := default_name
+	for arg in args:
+		if arg.begins_with("--save-as="):
+			name = arg.trim_prefix("--save-as=")
+	return name
 
 
 static func open_world(
@@ -121,7 +131,7 @@ static func listen(port: int, websocket: bool, limited: bool) -> Dictionary:
 		var error := peer.create_server(port, bind_address if not bind_address.is_empty() else "*")
 		return {"peer": WebSocketServerPeer.new(peer) if error == OK else null, "error": error}
 	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_server(port, MAX_REMOTE_PEERS if limited else 32)
+	var error := peer.create_server(port, MAX_REMOTE_CONNECTIONS if limited else 32)
 	return {"peer": peer, "error": error}
 
 
