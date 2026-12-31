@@ -56,6 +56,7 @@
 - [Interact mode](./interact-mode.md) — object actions
 - [Touch controls](./touch-controls.md) — mobile input
 - [Run control](./run-control.md) — movement toggle
+- [Movement response](./movement-response.md) — startup and steering
 - [Round HUD buttons](./hud-round-buttons.md) — tap targets and picker
 - [Sage HUD discs](./hud-button-styles.md) — shared disc styling
 - [Customize HUD layout](./hud-customize.md) — saved positions
