@@ -16,6 +16,8 @@ extends "res://tests/helpers/probe_base.gd"
 ## its own player walks through the normal movement code. PATH.leave quits
 ## through the game session. --profile=PATH keeps a client identity across runs.
 
+const PeerSend := preload("res://Scripts/net/peer_send.gd")
+
 var _id := 0
 var _picked := {}
 var _respawned_at := Vector2.INF
@@ -28,8 +30,6 @@ var _map_packets := 0
 var _map_packet_max := 0
 var _max_buffered := 0
 var _pvp_command := ""
-var _throttled_observer: WebSocketPeer
-var _observer_queue_size := 0
 
 
 func _run() -> void:
@@ -75,7 +75,6 @@ func _run() -> void:
 			if has_option("--pvp"):
 				park_mobs(main)
 				world.get_node("Mobs").set_physics_process(false)
-				main.multiplayer.peer_connected.connect(_limit_pvp_observer.bind(main))
 			host_listening()
 	else:
 		if has_option("--profile"):
@@ -140,9 +139,8 @@ func _run() -> void:
 			_walking = walk
 		if me and has_option("--pvp") and _origin.is_finite():
 			_run_pvp_command(me)
-		if _throttled_observer and FileAccess.file_exists(probe_out + ".resume"):
-			_throttled_observer.outbound_buffer_size = _observer_queue_size
-			_throttled_observer = null
+		if websocket and main.multiplayer.is_server() and has_option("--pvp"):
+			_limit_pvp_observer(main)
 		if (
 			websocket
 			and me
@@ -152,8 +150,9 @@ func _run() -> void:
 			build_requested = true
 			await _build_wall(main, me, wall_path)
 		if has_option("--populated-map") and main.multiplayer.is_server():
+			var transport := PeerSend.websocket(main.session_peer)
 			for peer_id: int in main.multiplayer.get_peers():
-				var socket: WebSocketPeer = main.session_peer.get_peer(peer_id)
+				var socket := transport.get_peer(peer_id)
 				if socket:
 					_max_buffered = maxi(
 						_max_buffered, socket.get_current_outbound_buffered_amount()
@@ -180,12 +179,14 @@ func _run() -> void:
 	finish(main, func() -> void: _write(main, world))
 
 
-func _limit_pvp_observer(joining: int, main: Node) -> void:
-	for peer: int in main.multiplayer.get_peers():
-		if peer != joining:
-			_throttled_observer = main.session_peer.get_peer(peer)
-			_observer_queue_size = _throttled_observer.outbound_buffer_size
-			_throttled_observer.outbound_buffer_size = 48
+func _limit_pvp_observer(main: Node) -> void:
+	var command := probe_out + ".saturate"
+	if not FileAccess.file_exists(command):
+		return
+	var peer := FileAccess.get_file_as_string(command).to_int()
+	DirAccess.remove_absolute(command)
+	if peer in main.multiplayer.get_peers():
+		PeerSend.websocket(main.session_peer).get_peer(peer).outbound_buffer_size = 1
 
 
 func _run_pvp_command(player: Node2D) -> void:

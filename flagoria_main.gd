@@ -280,7 +280,7 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 
 @rpc("authority", "reliable", "call_remote")
 func receive_join_complete() -> void:
-	if not session_peer is WebSocketMultiplayerPeer or _map_join.client_complete:
+	if PeerSend.websocket(session_peer) == null or _map_join.client_complete:
 		_join_dial.snapshot_received = true
 
 
@@ -296,7 +296,7 @@ func receive_map_params(
 ) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return  # only the host sends the map; the rpc mode already refuses others
-	if session_peer is WebSocketMultiplayerPeer:
+	if PeerSend.websocket(session_peer) != null:
 		_map_join.reset_client(true)
 	var params = MapGenParams.new()
 	params.from_dict(data)

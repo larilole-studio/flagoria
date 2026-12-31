@@ -2,6 +2,7 @@ extends RefCounted
 
 const AUTOSAVE_SECONDS := 60.0
 const BenchmarkMetrics := preload("res://Scripts/net/dedicated_benchmark_metrics.gd")
+const WebSocketServerPeer := preload("res://Scripts/net/websocket_server_peer.gd")
 const MAX_REMOTE_PEERS := 12
 const WEBSOCKET_HANDSHAKE_SECONDS := 3.0
 const DEFAULT_RESERVATION_SECONDS := 300
@@ -90,7 +91,7 @@ static func listen(port: int, websocket: bool, limited: bool) -> Dictionary:
 		if limited:
 			peer.handshake_timeout = WEBSOCKET_HANDSHAKE_SECONDS
 		var error := peer.create_server(port, bind_address if not bind_address.is_empty() else "*")
-		return {"peer": peer, "error": error}
+		return {"peer": WebSocketServerPeer.new(peer) if error == OK else null, "error": error}
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_server(port, MAX_REMOTE_PEERS if limited else 32)
 	return {"peer": peer, "error": error}

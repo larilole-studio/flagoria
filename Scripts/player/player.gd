@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const PlayerCamera := preload("res://Scripts/player/player_camera.gd")
+const PeerSend := preload("res://Scripts/net/peer_send.gd")
 const PlayerCombat := preload("res://Scripts/player/player_combat.gd")
 const PlayerHud := preload("res://Scripts/player/player_hud.gd")
 const PlayerInput := preload("res://Scripts/player/player_input.gd")
@@ -95,7 +96,7 @@ func _ready():
 	health.health_changed.connect(_apply_dead_state.unbind(2))
 	health.state_received.connect(_apply_dead_state.unbind(2))
 	animations.mixer_applied.connect(_turn_swing)
-	_websocket_pose = multiplayer.multiplayer_peer is WebSocketMultiplayerPeer
+	_websocket_pose = PeerSend.websocket(multiplayer.multiplayer_peer) != null
 	var sync := get_node_or_null("MultiplayerSynchronizer") as MultiplayerSynchronizer
 	if sync:
 		sync.synchronized.connect(_on_synchronized)
