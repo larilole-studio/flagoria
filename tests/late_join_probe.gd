@@ -31,6 +31,7 @@ var _map_packet_max := 0
 var _max_buffered := 0
 var _pvp_command := ""
 var _join_result := ""
+var _issued_invite := ""
 
 
 func _run() -> void:
@@ -61,6 +62,8 @@ func _run() -> void:
 		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
 		if has_option("--seat-hold"):
 			OS.set_environment("FLAGORIA_SEAT_RESERVATION_SECONDS", option("--seat-hold"))
+		if has_option("--invite-fixture"):
+			OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "1")
 		if websocket:
 			OS.set_environment("FLAGORIA_WEBSOCKET_BIND", "127.0.0.1")
 		var result: int
@@ -93,17 +96,20 @@ func _run() -> void:
 			main.multiplayer.peer_packet.connect(_record_map_packet)
 			create_timer(0.25).timeout.connect(_poll_slow_reader.bind(main))
 			multiplayer_poll = false
-		if has_option("--observe-join"):
+		if has_option("--observe-join") or has_option("--invite-fixture"):
 			var api := main.multiplayer as SceneMultiplayer
 			api.connected_to_server.connect(func() -> void: _join_result = "connected")
 			main.get_node("PlayerSessions").join_rejected.connect(
-				func(message: String) -> void: _join_result = message
+				func(message: String) -> void:
+					_join_result = "refused" if has_option("--invite-fixture") else message
 			)
 			api.peer_authentication_failed.connect(
 				func(peer: int) -> void:
 					if peer == 1 and _join_result.is_empty():
 						_join_result = "refused"
 			)
+		if has_option("--invite"):
+			_enter_invite(main)
 		await join_game(main)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
@@ -116,6 +122,11 @@ func _run() -> void:
 		)
 	if _join_result != "refused":
 		_id = main.multiplayer.get_unique_id()
+	var invites: Node = main.get_node("PlayerSessions/PlayerInvites")
+	if has_option("--invite-fixture"):
+		invites.invite_issued.connect(
+			func(_name: String, code: String) -> void: _issued_invite = code
+		)
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
 	var trade_stage := ""
@@ -124,11 +135,15 @@ func _run() -> void:
 	var fixture_admin := mode == "dedicated" and has_option("--fixture-admin")
 	var sessions = main.get_node("PlayerSessions")
 	var checkpoint := probe_out + ".checkpoint"
+	var invite_request := probe_out + ".invite"
 	while game_active(main, budget):
 		if fixture_admin:
 			for peer_id in main.multiplayer.get_peers():
 				if world.has_node(str(peer_id)) and not sessions.is_admin(peer_id):
 					sessions.set_admin(peer_id, true)
+		if has_option("--invite-fixture") and FileAccess.file_exists(invite_request):
+			invites.request_issue_invite(FileAccess.get_file_as_string(invite_request), 0)
+			DirAccess.remove_absolute(invite_request)
 		if mode == "dedicated" and FileAccess.file_exists(checkpoint):
 			var path := FileAccess.get_file_as_string(checkpoint)
 			var result: Dictionary = main.save_world("", path)
@@ -273,6 +288,17 @@ func _trade_at_home(main: Node, player: Node2D, command: String) -> void:
 		root.push_input(event, true)
 
 
+func _enter_invite(main: Node) -> void:
+	var entry := main.get_node_or_null("%JoinInviteCode") as LineEdit
+	if entry == null:
+		entry = LineEdit.new()
+		entry.name = "JoinInviteCode"
+		main.add_child(entry)
+		entry.owner = main
+		entry.unique_name_in_owner = true
+	entry.text = option("--invite")
+
+
 func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
 	var map := main.get_node("World/worldMap") as TileMap
 	var origin := map.local_to_map(map.to_local(player.global_position))
@@ -394,8 +420,11 @@ func _write(main: Node, world: Node) -> void:
 			state["trade_open"] = main.get_node("CanvasLayer1/TraderPanel").visible
 		if own and has_option("--fog-rejoin"):
 			_sample_fog(main, world.get_node("worldMap"), own, state)
-	if has_option("--observe-join"):
+	if has_option("--observe-join") or has_option("--invite-fixture"):
 		state["join_result"] = _join_result
+	if has_option("--invite-fixture"):
+		state["admin"] = _id > 1 and main.get_node("PlayerSessions").is_admin(_id)
+		state["issued_invite"] = _issued_invite
 	if has_option("--websocket"):
 		var path := probe_out.get_base_dir().path_join("wall-target")
 		if FileAccess.file_exists(path):

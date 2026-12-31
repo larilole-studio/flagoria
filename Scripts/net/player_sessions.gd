@@ -7,6 +7,7 @@ signal join_rejected(message: String)
 const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
+const PlayerInvites = preload("res://Scripts/net/player_invites.gd")
 const SessionAuth = preload("res://Scripts/net/session_auth.gd")
 const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
@@ -17,6 +18,7 @@ var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
 var _auth := SessionAuth.new()
+var _invites := PlayerInvites.new(_auth)
 var _identities: Dictionary[int, String] = {}
 var _offline := {}
 var _progress_slots: Dictionary[int, String] = {}
@@ -46,6 +48,7 @@ func _ready() -> void:
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
 	_auth.prepare_local_key()
+	_invites.install(self, _names, _owners, _offline, _admin_profiles)
 
 
 func restore_local_chart(chunks: Dictionary) -> void:
@@ -61,7 +64,12 @@ func configure_host(password := "", reserve_seconds := -1) -> void:
 
 
 func configure_client(
-	host: String, port: int, username := "", appearance := {}, read_password := Callable()
+	host: String,
+	port: int,
+	username := "",
+	appearance := {},
+	read_password := Callable(),
+	invite_code := ""
 ) -> void:
 	_auth.configure_client(
 		multiplayer as SceneMultiplayer,
@@ -70,7 +78,8 @@ func configure_client(
 		username,
 		appearance,
 		key_path_override,
-		read_password
+		read_password,
+		invite_code
 	)
 
 
@@ -83,14 +92,17 @@ func _process(_delta: float) -> void:
 	_expire_seats()
 
 
-func _admit_peer(peer_id: int, username: String, identity: String, choice: Dictionary) -> int:
+func _admit_peer(
+	peer_id: int, username: String, identity: String, choice: Dictionary, invite: Dictionary
+) -> int:
 	var dedicated_home := _reserve_seconds >= 0 and not island_homes.is_empty()
 	if dedicated_home:
 		_expire_seats()
 	var active_profile := not identity.is_empty() and identity in _identities.values()
+	var rejection := _invites.authorize(peer_id, username, identity, active_profile, invite)
+	if rejection != 0:
+		return rejection
 	if not username.is_empty():
-		if not _auth.can_use_name(username.to_lower(), identity, active_profile, _names, _offline):
-			return JoinHandshake.NAME_REJECTED
 		_names[peer_id] = username
 	# A second copy of an active profile joins as a fresh guest.
 	if not identity.is_empty() and not active_profile:
@@ -150,15 +162,8 @@ func is_admin(peer_id: int) -> bool:
 
 
 func set_admin(peer_id: int, enabled: bool) -> bool:
-	if not multiplayer.is_server():
+	if not _invites.set_admin(identity_for(peer_id), enabled):
 		return false
-	var profile := identity_for(peer_id)
-	if profile.is_empty():
-		return false
-	if enabled and profile not in _admin_profiles:
-		_admin_profiles.append(profile)
-	elif not enabled:
-		_admin_profiles.erase(profile)
 	publish_roster(true)
 	return true
 
@@ -191,7 +196,7 @@ func identity_for(peer_id: int) -> String:
 
 func load_progress(save: WorldSave) -> void:
 	_offline.assign(save.client_progress.duplicate(true) if save != null else {})
-	_auth.username_bindings.assign(save.username_bindings if save != null else {})
+	_invites.load_state(save)
 	_admin_profiles.clear()
 	if save != null:
 		_admin_profiles.assign(save.admin_profiles)
@@ -237,7 +242,7 @@ func place_starting_castle(peer_id: int) -> Variant:
 				if not island_homes.is_empty()
 				else _reserve_owner()
 			)
-		if owner == 0:
+		if owner == 0 or not _invites.can_spawn(peer_id, name_for(peer_id), identity_for(peer_id)):
 			multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 			_forget_peer(peer_id)
 			return null
@@ -246,9 +251,7 @@ func place_starting_castle(peer_id: int) -> Variant:
 			_seat_profiles.erase(owner)
 			if previous >= OwnedState.FIRST_DORMANT_OWNER and not _is_home_owner(previous):
 				_rebind_owner(previous, peer_id)
-		var username := name_for(peer_id).to_lower()
-		if not username.is_empty():
-			_auth.username_bindings[username] = identity_for(peer_id)
+		_invites.finish_admission(peer_id, name_for(peer_id), identity_for(peer_id))
 		if previous == owner or not island_homes.is_empty():
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
@@ -283,21 +286,13 @@ func _seat_deadline() -> float:
 
 
 func _expire_seats() -> void:
-	if _seat_profiles.is_empty():
-		return
-	var now := Time.get_unix_time_from_system()
-	var claimed := _claimed_seats.values()
-	var released := false
-	for owner: int in _seat_profiles.keys():
-		if owner in claimed:
-			continue
+	var released := OwnedState.expired_reservations(_seat_profiles, _claimed_seats, _offline)
+	for owner in released:
 		var record: Dictionary = _offline[_seat_profiles[owner]]
-		if now >= float(record["seat_until"]):
-			record["owner"] = _release_seat(owner, owner)
-			record.erase("seat_until")
-			_seat_profiles.erase(owner)
-			released = true
-	if released:
+		record["owner"] = _release_seat(owner, owner)
+		record.erase("seat_until")
+		_seat_profiles.erase(owner)
+	if not released.is_empty():
 		publish_roster(true)
 
 
@@ -314,6 +309,10 @@ func _release_seat(owner: int, from: int) -> int:
 @rpc("authority", "reliable", "call_remote")
 func _release_home(anchor: Vector2i, archive: int, owner: int) -> void:
 	StartCastle.release_planned(_world.get_node("worldMap"), anchor, archive, owner)
+
+
+func can_spawn_player(peer_id: int) -> bool:
+	return peer_id == 1 or _owners.has(peer_id)
 
 
 func home_spawn(peer_id: int) -> Variant:
@@ -355,8 +354,8 @@ func _bind_progress_slot(peer_id: int) -> void:
 	var identity := identity_for(peer_id)
 	if not identity.is_empty():
 		# A profile from an older save takes its existing progress into its first named slot.
-		_progress_slots[peer_id] = OwnedState.progress_slot(
-			_offline, _seat_profiles, _progress_slots, identity, name_for(peer_id)
+		_progress_slots[peer_id] = _invites.progress_slot(
+			peer_id, name_for(peer_id), identity, _seat_profiles, _progress_slots
 		)
 
 
@@ -463,7 +462,7 @@ func capture_save(save: WorldSave) -> void:
 	save.host_display_name = name_for(1)
 	save.owner_appearances.assign(_appearances)
 	save.admin_profiles.assign(_admin_profiles)
-	save.username_bindings.assign(_auth.username_bindings)
+	_invites.capture_state(save)
 	var progress := _offline.duplicate(true)
 	for peer_id in _progress_slots:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
@@ -502,6 +501,7 @@ func remember_disconnect(peer_id: int, body: Node2D) -> void:
 
 
 func _forget_peer(peer_id: int) -> void:
+	_invites.forget(peer_id)
 	_pending_appearances.erase(peer_id)
 	_claimed_seats.erase(peer_id)
 	_names.erase(peer_id)
