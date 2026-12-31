@@ -42,7 +42,7 @@ func handle_client_message(api: SceneMultiplayer, peer_id: int, data: PackedByte
 			"Server runs version %s, you have %s." % [_server_version, _build_version]
 		)
 	elif data == PackedByteArray([NO_HOME]):
-		join_rejected.emit("No starting islands are available. Look for another world.")
+		join_rejected.emit("All starting islands are occupied or reserved. Try again later.")
 	elif data == PackedByteArray([JoinAuthentication.PASSWORD_REJECTED]):
 		join_rejected.emit("Wrong password. Try again.")
 	else:

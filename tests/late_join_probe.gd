@@ -14,7 +14,8 @@ extends "res://tests/helpers/probe_base.gd"
 ## again each time the text in PATH.kill changes. While PATH.walk exists,
 ## this peer holds the input action named in it (for example ui_right), so
 ## its own player walks through the normal movement code. PATH.leave quits
-## through the game session. --profile=PATH keeps a client identity across runs.
+## through the game session. PATH.silence pauses multiplayer polling without
+## closing the connection. --profile=PATH keeps an identity across runs.
 
 const PeerSend := preload("res://Scripts/net/peer_send.gd")
 
@@ -113,6 +114,9 @@ func _run() -> void:
 			_write(main, world)
 			main.quit_game()
 			return
+		if FileAccess.file_exists(probe_out + ".silence"):
+			paused = true
+			multiplayer_poll = false
 		var me: Node = world.get_node_or_null(str(_id))
 		if me and not me.health.respawned.is_connected(_on_respawned):
 			me.health.respawned.connect(_on_respawned)
@@ -313,6 +317,7 @@ func _write(main: Node, world: Node) -> void:
 		state["homes"] = homes
 		state["castle_owners"] = castle_owners
 		state["unclaimed_homes"] = unclaimed_homes
+		state["silent"] = not multiplayer_poll
 	if has_option("--profile"):
 		var own := world.get_node_or_null(str(_id)) as CharacterBody2D
 		state["motion_stopped"] = (

@@ -6,7 +6,7 @@ Source: Scripts/world/start_castle.gd
 Source: Scripts/world/world_opening.gd
 Source: Scripts/net/player_sessions.gd
 
-A fresh dedicated server reserves two homes by default. Pass `--players=N` to choose another count from 2 through 8. The one-player setting uses the shared opening.
+A fresh dedicated server plans eight homes by default. Pass `--players=N` to choose another count from 2 through 8. The one-player setting uses the shared opening.
 
 The server reserves castles and their gate fronts before placing ruins. Each player starts and respawns near their home gate. Returning players keep their saved position and slot. Small islands can share homes with at least 16 tiles between anchors. The planner uses distinct components and a 44–540 tile band for the nearby cluster.
 

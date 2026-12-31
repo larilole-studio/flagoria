@@ -19,3 +19,7 @@ after the server has one live player under a new peer ID and the client has
 its wall, balance and appearance. It leaves from the in-game menu, joins a
 protected server and repeats the disconnect to capture `rejoin-password`
 before canceling. Time cost: about 15–25 seconds for the displayed drive.
+
+The WebSocket round of `test_dedicated_session_smoke` pauses a full-world client’s
+network polling, then uses the same profile to reclaim its home while the old
+connection still holds the seat. A third player claims the seat after release.

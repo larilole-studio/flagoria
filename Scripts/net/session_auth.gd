@@ -12,7 +12,6 @@ const KEY_DIR := "user://multiplayer-identities"
 const KEY_LOCK_SECONDS := 30
 const AUTH_BURST := 6.0
 const AUTH_PER_SECOND := 3.0
-const MAX_AUTHENTICATING := 4
 const AUTH_TIMEOUT_SECONDS := 8.0
 const WEBSOCKET_HEARTBEAT_SECONDS := 25.0
 
@@ -109,8 +108,8 @@ func _auth_open(newly_pending := 0) -> bool:
 	var pending := _api.get_authenticating_peers().size() - newly_pending
 	return (
 		_auth_tokens >= 1.0
-		and pending < MAX_AUTHENTICATING
-		and _api.get_peers().size() + pending < DedicatedServer.MAX_REMOTE_PEERS
+		and pending < DedicatedServer.MAX_AUTHENTICATING
+		and _api.get_peers().size() + pending < DedicatedServer.MAX_REMOTE_CONNECTIONS
 	)
 
 
@@ -120,6 +119,11 @@ func _joined(peer_id: int) -> void:
 
 func _disconnected(peer_id: int) -> void:
 	handshake.log_peer(peer_id, "disconnected")
+
+
+func disconnect_for_rejoin(peer_id: int) -> void:
+	_api.disconnect_peer(peer_id)
+	_disconnected(peer_id)
 
 
 func _authentication_failed(peer_id: int) -> void:
@@ -225,7 +229,9 @@ func _admit_verified(
 			handshake.reject(_api, peer_id, "invalid identity proof")
 			return
 	if not _admit_peer.call(peer_id, username, identity, choice):
-		handshake.reject(_api, peer_id, "no starting island available", JoinHandshake.NO_HOME)
+		handshake.reject(
+			_api, peer_id, "all starting islands are occupied or reserved", JoinHandshake.NO_HOME
+		)
 		_forget_peer.call(peer_id)
 		return
 	_challenges.erase(peer_id)
