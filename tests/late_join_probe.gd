@@ -90,6 +90,10 @@ func _run() -> void:
 	else:
 		if has_option("--profile"):
 			main.get_node("PlayerSessions").key_path_override = option("--profile")
+		var appearance := {}
+		if has_option("--appearance"):
+			var choice := option("--appearance").split(",")
+			appearance = {"color": choice[0], "emblem": choice[1]}
 		main.get_node("%JoinName").text = option("--name")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
@@ -111,7 +115,7 @@ func _run() -> void:
 			)
 		if has_option("--invite"):
 			_enter_invite(main)
-		await join_game(main)
+		await HostListen.join_when_host_listening(main, probe_port, probe_out, appearance)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
 		# The kill snapshot must not ride ahead of the map: totals_received
@@ -361,6 +365,12 @@ func _write(main: Node, world: Node) -> void:
 				"pos": [child.position.x, child.position.y],
 				"respawns": child.health.respawn_count,
 			}
+			if has_option("--name-tags"):
+				var tag := child.get_node_or_null("NameTag/Username") as Label
+				if tag != null and tag.is_visible_in_tree():
+					players[str(child.name)]["tag"] = [
+						tag.text, tag.get_theme_color("font_color").to_html(false)
+					]
 			if has_option("--pvp"):
 				players[str(child.name)]["hp"] = child.health.health
 				players[str(child.name)]["swinging"] = child.sword_active()

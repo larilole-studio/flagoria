@@ -112,9 +112,12 @@ func _ready():
 					property, SceneReplicationConfig.REPLICATION_MODE_NEVER
 				)
 			sync.replication_config = config
+	_badge.name = "NameTag"
 	_badge.position.y = STANDING_BODY_RECT.position.y - 11
+	_badge.z_as_relative = false
+	_badge.z_index = 1
 	add_child(_badge)
-	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE)
+	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE, true)
 	_armour_trim.texture = ARMOUR_PICKUP
 	_armour_trim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_armour_trim.position = Vector2(5, -7)
@@ -148,6 +151,7 @@ func _process(_delta):
 	_armour_trim.visible = health.armour > 0
 	_armour_trim.modulate.a = sprite.modulate.a
 	_badge.modulate.a = 0.0 if health.is_dead() else sprite.modulate.a
+	_badge.scale = Vector2.ONE / get_canvas_transform().get_scale()
 	var map := get_node_or_null("/root/Flagoria/World/worldMap") as TileMap
 	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
 

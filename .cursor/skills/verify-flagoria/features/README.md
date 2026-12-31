@@ -35,6 +35,7 @@
 
 - [Multiplayer island homes](./multiplayer-island-homes.md) — reserved starting islands
 - [Player names](./player-names.md) — world and peer identity
+- [Hero name tags](./hero-name-tags.md) — names and emblems above heroes
 - [Late-join world state](./late-join-state.md) — world state restore
 - [Joining an unreachable server](./join-fail.md) — connection feedback and recovery
 - [Join requires a host address](./join-no-ip.md) — required address

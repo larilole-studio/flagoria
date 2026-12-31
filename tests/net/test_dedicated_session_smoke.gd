@@ -29,7 +29,17 @@ func _check_unplanned_home_respawns() -> int:
 	var read := read_probe_at.bind(probes)
 	var returning := "--profile=" + dir.path_join("returning.key")
 	launch.call(["--dedicated"])
-	launch.call(["--profile=" + dir.path_join("observer.key")])
+	(
+		launch
+		. call(
+			[
+				"--profile=" + dir.path_join("observer.key"),
+				"--name=Scout",
+				"--appearance=teal,cross",
+				"--name-tags",
+			]
+		)
+	)
 	var ok := await wait_until(_roster_agrees.bind(read, [1]), STARTUP_MS)
 	if ok:
 		launch.call([returning])
@@ -353,7 +363,17 @@ func _run_session(websocket: bool) -> int:
 		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated", "--seat-hold=7"])
-	launch.call(["--profile=" + dir.path_join("observer.key")])
+	(
+		launch
+		. call(
+			[
+				"--profile=" + dir.path_join("observer.key"),
+				"--name=Scout",
+				"--appearance=teal,cross",
+				"--name-tags",
+			]
+		)
+	)
 	var ok := await wait_until(
 		func() -> bool:
 			var observer: String = read.call(1).get("id", "")
@@ -362,8 +382,27 @@ func _run_session(websocket: bool) -> int:
 	)
 	var traders: Dictionary = read.call(0).get("traders", {})
 	if ok:
-		launch.call(["--profile=" + profile])
+		launch.call(
+			["--profile=" + profile, RETURNING_NAME, "--appearance=gold,crown", "--name-tags"]
+		)
 		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
+	if ok:
+		ok = await wait_until(
+			func() -> bool:
+				var scout: String = read.call(1)["id"]
+				var returning: String = read.call(2)["id"]
+				for viewer in [1, 2]:
+					var players: Dictionary = read.call(viewer)["players"]
+					if (
+						players.get(scout, {}).get("tag") != ["Scout", "86ede1"]
+						or players.get(returning, {}).get("tag") != ["Returning Player", "ffe392"]
+					):
+						return false
+				return true,
+			SYNC_MS
+		)
+		if not ok:
+			printerr("FAIL dedicated session: both clients must show both player names and colors")
 	if ok:
 		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
 		if not ok:
