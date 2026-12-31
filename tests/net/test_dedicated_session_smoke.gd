@@ -456,10 +456,12 @@ func _check_lifecycle_before_restart(
 	var accepted: Array[String] = []
 	for index in range(1, probes.size()):
 		accepted.append(read.call(index)["id"])
-	for index in [1, probes.size() - 1]:
-		if not publish_probe_command(probes[index]["out"] + ".leave", ""):
-			printerr("FAIL dedicated lifecycle log: could not request departure")
-			return false
+	if (
+		not await _leave(read, probes, probes.size() - 1)
+		or not publish_probe_command(probes[1]["out"] + ".leave", "")
+	):
+		printerr("FAIL dedicated lifecycle log: could not close remaining sessions")
+		return false
 	if not await wait_until(
 		func() -> bool:
 			var state: Dictionary = read.call(0)
