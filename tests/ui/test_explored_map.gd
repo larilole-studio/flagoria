@@ -44,8 +44,6 @@ func _test_map_chart_incremental_render() -> int:
 	for leg in [Vector2i(3, 0), Vector2i(0, 3), Vector2i(-2, 1), Vector2i(1, -3)]:
 		for i in 25:
 			chart.reveal_around(cell)
-			for chunk in chart.explored.chunks():
-				chart.chunk_texture(chunk)
 			if first_tex == null:
 				first_tex = chart.chunk_texture(ExploredMap.chunk_of(cell))
 			cell += leg
