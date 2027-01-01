@@ -46,6 +46,7 @@ func _ready() -> void:
 	recorded.connect(AwaySummary.record_offline_damage.bind(_offline))
 	_auth.handshake.join_rejected.connect(join_rejected.emit)
 	set_process(false)
+	set_physics_process(false)
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
 	_auth.prepare_local_key()
@@ -62,6 +63,7 @@ func configure_host(password := "", reserve_seconds := -1) -> void:
 		multiplayer as SceneMultiplayer, _admit_peer, _forget_peer, password, reserve_seconds >= 0
 	)
 	set_process(_reserve_seconds >= 0)
+	set_physics_process(_reserve_seconds >= 0)
 
 
 func configure_client(
@@ -90,15 +92,12 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	_auth.service()
-	_expire_seats()
 
 
 func _admit_peer(
 	peer_id: int, username: String, identity: String, choice: Dictionary, invite: Dictionary
 ) -> int:
 	var dedicated_home := _reserve_seconds >= 0 and not island_homes.is_empty()
-	if dedicated_home:
-		_expire_seats()
 	var previous_peer: Variant = _identities.find_key(identity)
 	var replacing_peer := 0
 	if dedicated_home and previous_peer != null and _owners.has(previous_peer):
@@ -232,10 +231,8 @@ func load_progress(save: WorldSave) -> void:
 	island_homes.assign(save.island_homes)
 	_next_owner = OwnedState.migrate_saved_owners(save)
 	if _reserve_seconds >= 0:
-		var deadline := OwnedState.seat_deadline(_reserve_seconds)
-		var first_slot := int(has_local_host)
-		_seat_profiles.assign(
-			OwnedState.restore_reservations(_offline, first_slot, island_homes.size(), deadline)
+		_seat_profiles = OwnedState.restore_reservations(
+			_offline, save, int(has_local_host), _reserve_seconds
 		)
 	_appearances.assign(save.owner_appearances)
 	var found: Variant = save.player.get("discovered")
@@ -285,8 +282,10 @@ func _is_home_owner(owner: int) -> bool:
 	return index >= int(has_local_host) and index < island_homes.size()
 
 
-func _expire_seats() -> void:
-	var released := OwnedState.expired_reservations(_seat_profiles, _claimed_seats, _offline)
+func _physics_process(_delta: float) -> void:
+	var released := OwnedState.expired_reservations(
+		_seat_profiles, _claimed_seats, _offline, DayNight.match_seconds
+	)
 	for owner in released:
 		var record: Dictionary = _offline[_seat_profiles[owner]]
 		_release_seat(owner, owner, record)
@@ -305,7 +304,7 @@ func _release_seat(owner: int, from: int, record: Dictionary) -> void:
 	if not record.is_empty():
 		record["home_seat"] = owner
 		record["owner"] = archive
-		record.erase("seat_until")
+		record.erase("seat_match_deadline")
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -465,11 +464,14 @@ func capture_save(save: WorldSave) -> void:
 	save.owner_appearances.assign(_appearances)
 	save.admin_profiles.assign(_admin_profiles)
 	_invites.capture_state(save)
-	var progress := _offline.duplicate(true)
+	var progress := OwnedState.save_progress(_offline, _seat_profiles, DayNight.match_seconds)
 	for peer_id in _progress_slots:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
 		if body != null and _owners.has(peer_id):
-			progress[_progress_slots[peer_id]] = _capture_peer(peer_id, body)
+			var record := _capture_peer(peer_id, body)
+			if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
+				record["seat_hold_remaining"] = _reserve_seconds
+			progress[_progress_slots[peer_id]] = record
 	save.client_progress = progress
 	save.island_homes.assign(island_homes)
 	OwnedState.replace_saved_owners(save, _owners)
@@ -491,7 +493,7 @@ func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void
 			_rebind_owner(peer_id, owner)
 			if dedicated_home:
 				record["owner"] = owner
-				record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
+				record["seat_match_deadline"] = DayNight.match_seconds + _reserve_seconds
 				_seat_profiles[owner] = slot
 	_inventory.forget_peer_balance(peer_id)
 	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
@@ -515,6 +517,4 @@ func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
 	var record := PlayerSave.capture_peer(get_parent(), peer_id, body, _peer_charts.get(peer_id))
 	record["identity"] = _identity_for(peer_id)
 	record["owner"] = _owners[peer_id]
-	if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
-		record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
 	return record
