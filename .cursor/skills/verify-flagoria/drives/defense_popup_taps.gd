@@ -161,15 +161,17 @@ func _dismiss() -> bool:
 		current_scene.get_node(CASTLE_POPUP), current_scene.get_node(TOWER_POPUP)
 	]
 	var center := WalkCells.cell_at(map, hero())
-	for y in [7, 6, 5, 4, 8]:
-		for x in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
+	for y in [7, 6, 5, 4, 8, 3, 2, 1, 0, -1, -2, -3, -4]:
+		for x in [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7]:
 			var cell := center + Vector2i(x, y)
-			var screen := map.get_global_transform_with_canvas() * map.map_to_local(cell)
+			var local := map.map_to_local(cell)
+			var screen := map.get_global_transform_with_canvas() * local
 			if (
 				map.is_clear_ground(cell)
 				and root.get_visible_rect().has_point(screen)
 				and not interaction.touch_on_hud(screen)
 				and not popups.any(_covers_point.bind(screen))
+				and StructureTap.placement_at(map, map.to_global(local)).is_empty()
 			):
 				await tap_cell(cell)
 				return true
