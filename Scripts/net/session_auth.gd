@@ -41,17 +41,17 @@ func configure_host(
 	admit_peer: Callable,
 	forget_peer: Callable,
 	password: String,
-	limited: bool,
-	open_admission: bool
+	reserve_seconds: int,
+	require_invite: bool
 ) -> void:
 	_attach(api)
 	_join_auth.configure_host(password)
 	_admit_peer = admit_peer
 	_forget_peer = forget_peer
-	_limited = limited
-	_open_admission = open_admission
+	_limited = reserve_seconds >= 0
+	_open_admission = _limited and not require_invite
 	_address_next_at.clear()
-	handshake.configure(limited)
+	handshake.configure(_limited)
 	_api.auth_callback = _accept_proof
 	_api.peer_authenticating.connect(_offer_version)
 	_api.peer_authentication_failed.connect(_authentication_failed)

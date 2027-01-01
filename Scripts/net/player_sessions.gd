@@ -59,12 +59,7 @@ func restore_local_chart(chunks: Dictionary) -> void:
 func configure_host(password := "", reserve_seconds := -1) -> void:
 	_reserve_seconds = reserve_seconds
 	_auth.configure_host(
-		multiplayer as SceneMultiplayer,
-		_admit_peer,
-		_forget_peer,
-		password,
-		reserve_seconds >= 0,
-		reserve_seconds >= 0 and not _invites.require_invite
+		multiplayer, _admit_peer, _forget_peer, password, reserve_seconds, _invites.require_invite
 	)
 	set_process(_reserve_seconds >= 0)
 
