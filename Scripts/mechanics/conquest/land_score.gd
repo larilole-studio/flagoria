@@ -25,6 +25,7 @@ var selected_tower := -1
 var _seen := {}  ## peer id -> true once land was applied, so a drop to 0 still syncs
 @onready var _map: TileMap = get_node_or_null(map_path)
 @onready var _cities: Cities = get_node_or_null(cities_path)
+@onready var _interaction: Interaction = get_node_or_null("../Interaction")
 
 
 func _ready() -> void:
@@ -106,7 +107,10 @@ func covered_counts() -> Dictionary:
 func select_cell(cell: Vector2i) -> int:
 	## Select the flag tower on `cell`, or clear the ring when it is not a
 	## flag. Returns the tower id, or -1.
-	var id := _tower_at(cell)
+	return _select_tower(_tower_at(cell))
+
+
+func _select_tower(id: int) -> int:
 	if id != selected_tower:
 		selected_tower = id
 		queue_redraw()
@@ -147,9 +151,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	## An empty tap dismisses the selection and remains available to other handlers.
 	if _map == null or not event is InputEventScreenTouch or not event.pressed:
 		return
+	if _interaction != null and _interaction.build.tracks_pointer():
+		clear_selection()
+		return
+	if (
+		_interaction != null
+		and is_instance_valid(_interaction.player)
+		and _interaction.touch_on_hud(event.position)
+	):
+		return
 	var world_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
+	var entry := StructureTap.placement_at(_map, world_pos)
 	var cell := _map.local_to_map(_map.to_local(world_pos))
-	if select_cell(cell) >= 0:
+	var id := int(entry["id"]) if DefenseStats.TYPES.has(entry.get("name", "")) else _tower_at(cell)
+	if _select_tower(id) >= 0:
 		get_viewport().set_input_as_handled()
 
 
