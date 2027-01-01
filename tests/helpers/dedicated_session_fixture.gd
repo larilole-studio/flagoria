@@ -1,4 +1,4 @@
-extends "res://tests/helpers/test_helpers.gd"
+extends "res://tests/helpers/dedicated_join_helpers.gd"
 
 const PROBE := "res://tests/late_join_probe.gd"
 const STARTUP_MS := 35000
