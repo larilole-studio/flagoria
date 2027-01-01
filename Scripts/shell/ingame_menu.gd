@@ -9,15 +9,17 @@ extends Control
 ## one line high, and the panel stays open. Main menu leaves the match:
 ## Flagoria closes the network session and reloads the main scene.
 
-enum Page { CLOSED, ROOT, SETTINGS, PLAYERS, MAP_SETTINGS, COUNT }
+enum Page { CLOSED, ROOT, SETTINGS, PLAYERS, MAP_SETTINGS, GUIDE, COUNT }
 
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
+const PlayerGuide = preload("res://Scripts/shell/player_guide.gd")
 const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 
 ## The HUD menu button is an 18 px square (48 screen px at 1280x720): big
 ## enough to tap, small enough to keep the corner clear.
 
 var _page := Page.CLOSED
+var _guide: PlayerGuide
 
 @onready var menu_button: Button = $MenuButton
 @onready var panel: Control = $Pause
@@ -29,6 +31,7 @@ var _page := Page.CLOSED
 @onready var players_page: VBoxContainer = $Pause/Panel/Margin/Players
 @onready var customize_hud_button: Button = $Pause/Panel/Margin/VBox/CustomizeHud
 @onready var root_page: Control = $Pause/Panel/Margin/VBox
+@onready var player_guide_button: Button = root_page.get_node("PlayerGuide")
 @onready var settings_button: Button = root_page.get_node("Settings")
 @onready var settings_page: Control = $Pause/Panel/Margin/Settings
 @onready var match_map_settings_button: Button = settings_page.get_node("MapSettings")
@@ -63,6 +66,7 @@ func _ready() -> void:
 		_bind_player_invites.call_deferred()
 	customize_hud_button.pressed.connect(_on_customize_hud_pressed)
 	settings_button.pressed.connect(_open_settings)
+	player_guide_button.pressed.connect(open_player_guide)
 	settings_page.get_node("Back").pressed.connect(_return_to_root.bind(settings_button))
 	match_map_settings_button.pressed.connect(_on_map_settings_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
@@ -94,7 +98,26 @@ func open() -> void:
 	_return_to_root(resume_button)
 
 
+func open_player_guide(page_id: StringName = &"") -> void:
+	if _page != Page.ROOT:
+		return
+	_show_page(Page.GUIDE)
+	_guide = PlayerGuide.new()
+	add_child(_guide)
+	_guide.closed.connect(_close_player_guide)
+	if page_id != &"":
+		_guide.open_page(page_id)
+
+
+func _close_player_guide() -> void:
+	_show_page(Page.ROOT)
+	player_guide_button.grab_focus()
+
+
 func _show_page(page: int) -> void:
+	if _page == Page.GUIDE and page != Page.GUIDE:
+		_guide.queue_free()
+		_guide = null
 	if _page == Page.PLAYERS and page != Page.PLAYERS:
 		players_page.reset()
 	_page = page
@@ -150,6 +173,8 @@ func return_from_map_settings() -> void:
 
 func navigate_back() -> bool:
 	match _page:
+		Page.GUIDE:
+			_guide.navigate_back()
 		Page.SETTINGS:
 			_return_to_root(settings_button)
 		Page.PLAYERS:

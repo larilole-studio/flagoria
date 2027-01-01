@@ -46,7 +46,7 @@ read -r -a drives <<< "$(sed -n 's/^drives=//p' "$scratch/picks")"
 
 echo "Godot version: $("$GODOT" --version)"
 skipped="$(python3 tools/stress_netcode.py --list)"
-session_tests=(dedicated_session_smoke dedicated_websocket_session_smoke dedicated_websocket_home_respawns dedicated_manual_rejoin)
+session_tests=(dedicated_session_smoke dedicated_websocket_session_smoke dedicated_home_respawns dedicated_manual_rejoin)
 echo "Scenarios skipped by CI-mode verify (dedicated session checks run separately):"
 printf '%s\n' "$skipped" "${session_tests[@]}"
 

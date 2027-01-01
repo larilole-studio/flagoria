@@ -8,9 +8,10 @@ static func rebind_world(world: Node, from: int, to: int) -> bool:
 	var changed := WallBuilder.rebind_world_owner(world.get_node("worldMap"), from, to)
 	world.get_node("ProductionUpgrades").rebind_stockpile(from, to)
 	world.get_node("Soldiers").rebind_owner(from, to)
-	if from >= FIRST_DORMANT_OWNER and to < FIRST_DORMANT_OWNER:
-		var sieges := world.get_node_or_null("SiegeWindows")
-		if sieges != null:
+	var sieges := world.get_node_or_null("SiegeWindows")
+	if sieges != null:
+		sieges.rebind_participant(from, to)
+		if from >= FIRST_DORMANT_OWNER and to < FIRST_DORMANT_OWNER:
 			sieges.resume_owner(from)
 	return changed
 
@@ -34,10 +35,17 @@ static func _first_available_home(taken: Array, first_slot: int, count: int) -> 
 
 
 static func claimable_home(
-	taken: Array, reserved: Dictionary, profile: String, previous: int, first_slot: int, count: int
+	taken: Array, reserved: Dictionary, profile: String, preferred: int, first_slot: int, count: int
 ) -> int:
-	if not profile.is_empty() and reserved.get(previous) == profile and previous not in taken:
-		return previous
+	var slot := preferred - FIRST_DORMANT_OWNER
+	if (
+		not profile.is_empty()
+		and first_slot <= slot
+		and slot < count
+		and preferred not in taken
+		and reserved.get(preferred, profile) == profile
+	):
+		return preferred
 	return _first_available_home(taken + reserved.keys(), first_slot, count)
 
 

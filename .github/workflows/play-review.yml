@@ -29,7 +29,7 @@ jobs:
       - name: Dedicated session smoke
         run: >-
           python3 tools/stress_netcode.py -n 1 -j 1 --timeout 90
-          --only=dedicated_session_smoke,dedicated_websocket_session_smoke,dedicated_websocket_home_respawns,dedicated_websocket_pvp,dedicated_manual_rejoin,websocket_map_join_budget,dedicated_websocket_held_upgrade
+          --only=dedicated_session_smoke,dedicated_websocket_session_smoke,dedicated_home_respawns,dedicated_websocket_pvp,dedicated_manual_rejoin,websocket_map_join_budget,dedicated_websocket_held_upgrade
 
       - name: WebSocket heartbeat cleanup
         run: python3 tools/websocket_heartbeat_probe.py

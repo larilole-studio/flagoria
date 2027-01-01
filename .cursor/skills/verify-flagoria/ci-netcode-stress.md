@@ -1,6 +1,6 @@
 # Netcode stress
 
-The required **Netcode stress** check runs `test_dedicated_session_smoke` (UDP), `test_dedicated_websocket_session_smoke`, and `test_dedicated_websocket_home_respawns` on each pull request and push to main. Each scenario has its own 90 s wall-clock budget. It also runs `test_websocket_map_join_budget` once and records the scenario time alongside the required job duration.
+The required **Netcode stress** check runs `test_dedicated_session_smoke` (UDP), `test_dedicated_websocket_session_smoke`, and `test_dedicated_home_respawns` on each pull request and push to main. Each scenario has its own 90 s wall-clock budget. It also runs `test_websocket_map_join_budget` once and records the scenario time alongside the required job duration.
 
 The [nightly workflow](../../../.github/workflows/netcode-nightly.yml) also runs on manual dispatch. The [stress runner](../../../tools/stress_netcode.py) discovers tests that start separate Godot processes. CI uses that same list to omit them from **Load project and parse scripts**. Nightly shards publish logs from failing runs as artifacts.
 
