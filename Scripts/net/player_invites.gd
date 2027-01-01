@@ -116,16 +116,18 @@ func progress_slot(
 
 
 func finish_admission(peer_id: int, display_name: String, identity: String) -> void:
-	var username := display_name.to_lower()
-	if (not username.is_empty() or not require_invite) and _can_bootstrap(username, identity):
-		_admin_profiles.append(identity)
-	if username.is_empty():
+	if display_name.is_empty():
+		if not require_invite and _can_bootstrap("", identity):
+			_admin_profiles.append(identity)
 		return
+	var username := display_name.to_lower()
 	var previous: String = _auth.username_bindings.get(username, "")
 	if previous != identity and previous in _admin_profiles:
 		_admin_profiles.erase(previous)
 		if identity not in _admin_profiles:
 			_admin_profiles.append(identity)
+	if _can_bootstrap(username, identity):
+		_admin_profiles.append(identity)
 	_auth.username_bindings[username] = identity
 	var record: Variant = _offline.get(username)
 	if record is Dictionary:

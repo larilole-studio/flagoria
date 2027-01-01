@@ -246,10 +246,17 @@ func _move(host: Dictionary, client: Dictionary) -> Vector2:
 		if (
 			moved
 			and await wait_until(
-				func() -> bool: return _read(client).get("motion_stopped", false), SYNC_MS
+				func() -> bool:
+					var stopped := _position(client, client)
+					return (
+						_read(client).get("motion_stopped", false)
+						and stopped.distance_to(start) >= 4.0
+						and _position(host, client).distance_to(stopped) <= 1.0
+					),
+				SYNC_MS
 			)
 		):
-			return _position(host, client)
+			return _position(client, client)
 	return Vector2.INF
 
 
