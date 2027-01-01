@@ -462,7 +462,7 @@ func _service_charts() -> void:
 			> socket.outbound_buffer_size
 		):
 			continue
-		if _receive_chart.rpc_id(peer_id, parts[0], complete) == OK:
+		if rpc_id(peer_id, &"_receive_chart", parts[0], complete) == OK:
 			parts.pop_front()
 			if complete:
 				_outgoing_charts.erase(peer_id)

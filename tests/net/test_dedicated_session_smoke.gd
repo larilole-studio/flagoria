@@ -757,9 +757,10 @@ func _test_websocket_map_join_budget() -> int:
 		var playable := await wait_until(
 			func() -> bool:
 				var joiner: Dictionary = read.call(3)
+				var host: Dictionary = read.call(0)
 				return (
 					joiner.get("map_playable", false)
-					and joiner.get("map_digest") != read.call(0).get("map_digest")
+					and joiner["map_counts"][3] < host["map_counts"][3]
 				),
 			SYNC_MS
 		)
