@@ -268,14 +268,18 @@ func _dismiss() -> bool:
 	var popups: Array[Control] = [
 		current_scene.get_node(CASTLE_POPUP), current_scene.get_node(TOWER_POPUP)
 	]
-	var center := WalkCells.cell_at(map, hero())
-	for y in [7, 6, 5, 4, 8]:
-		for x in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
-			var cell := center + Vector2i(x, y)
-			var screen := map.get_global_transform_with_canvas() * map.map_to_local(cell)
+	var transform := map.get_global_transform_with_canvas()
+	var visible := root.get_visible_rect()
+	var local_rect := transform.affine_inverse() * visible
+	var first := map.local_to_map(local_rect.position)
+	var last := map.local_to_map(local_rect.end)
+	for y in range(last.y, first.y - 1, -1):
+		for x in range(first.x, last.x + 1):
+			var cell := Vector2i(x, y)
+			var screen := transform * map.map_to_local(cell)
 			if (
 				map.is_clear_ground(cell)
-				and root.get_visible_rect().has_point(screen)
+				and visible.has_point(screen)
 				and not interaction.touch_on_hud(screen)
 				and not popups.any(_covers_point.bind(screen))
 			):
