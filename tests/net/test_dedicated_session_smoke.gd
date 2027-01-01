@@ -571,9 +571,6 @@ func _reclaim(
 		printerr("FAIL dedicated session: both home reservations did not expire")
 		return false
 	var guest_profile := profile.get_base_dir().path_join("visitor.key")
-	if DirAccess.make_dir_absolute(guest_profile + ".lock") != OK:
-		printerr("FAIL dedicated session: could not reserve the guest key path")
-		return false
 	launch.call(["--profile=" + guest_profile])
 	if not await wait_until(
 		func() -> bool:
@@ -587,8 +584,8 @@ func _reclaim(
 	):
 		printerr("FAIL dedicated session: newcomer did not take the reclaimed seat")
 		return false
-	if not await _leave(read, probes, 4) or not await wait_until(released, 2000):
-		printerr("FAIL dedicated session: guest home was not released")
+	if not await _leave(read, probes, 4) or not await wait_until(released, SYNC_MS):
+		printerr("FAIL dedicated session: guest home reservation did not expire")
 		return false
 	var path := profile.get_base_dir().path_join("world.flagoria")
 	var checkpoint: String = probes[0]["out"] + ".checkpoint"
