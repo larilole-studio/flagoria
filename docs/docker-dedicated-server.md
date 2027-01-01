@@ -29,6 +29,10 @@ For a server built from a release tag, set `FLAGORIA_BUILD_VERSION` to that tag
 before starting Compose. The version must match the clients' build version.
 Local source builds use `dev` by default.
 
+For a public server, start Compose with `FLAGORIA_SERVER_REQUIRE_INVITE=0`.
+The setting applies to both transports. See [Admission mode](dedicated-server.md#admission-mode)
+for seat reservations, address throttling and first-admin setup.
+
 To restrict joins, set `FLAGORIA_SERVER_PASSWORD` in the Compose environment
 before starting the service. This setting also applies with the WebSocket
 override. See [Optional join password](dedicated-server.md#optional-join-password).

@@ -12,6 +12,83 @@ func _test_dedicated_invite_flow() -> int:
 	return int(not await _round(false)) + int(not await _round(true))
 
 
+func _test_dedicated_open_join_throttle() -> int:
+	print("-- test_dedicated_open_join_throttle")
+	return int(not await _open_join_burst(false)) + int(not await _open_join_burst(true))
+
+
+func _open_join_burst(websocket: bool) -> bool:
+	var port := _port(websocket)
+	if port == 0:
+		printerr("FAIL open join throttle: no free port")
+		return false
+	var dir := make_probe_dir("open_join_burst_%d" % port)
+	var log_path := dir.path_join("server.log")
+	var args := ["--dedicated", "--port=%d" % port]
+	if websocket:
+		args.append("--websocket")
+	var host := spawn_probe(PROBE, dir.path_join("host.json"), args, false, log_path)
+	var ok := await wait_until(func() -> bool: return not _read(host).is_empty(), READY_MS)
+	var clients: Array[SceneMultiplayer] = []
+	var offers := {}
+	if ok:
+		# Four connections start in the same frame and hold at the version offer.
+		# The address limit must reject one before the global pending limit takes over.
+		for index in 4:
+			var peer: MultiplayerPeer
+			var result: int
+			if websocket:
+				var socket := WebSocketMultiplayerPeer.new()
+				result = socket.create_client("ws://127.0.0.1:%d" % port)
+				peer = socket
+			else:
+				var enet := ENetMultiplayerPeer.new()
+				result = enet.create_client("127.0.0.1", port)
+				peer = enet
+			if result != OK:
+				ok = false
+				break
+			var api := SceneMultiplayer.new()
+			api.auth_callback = func(_peer_id: int, _message: PackedByteArray) -> void:
+				offers[index] = true
+			api.multiplayer_peer = peer
+			clients.append(api)
+	if ok:
+		ok = await wait_until(
+			func() -> bool:
+				for api in clients:
+					if (
+						api.multiplayer_peer.get_connection_status()
+						!= MultiplayerPeer.CONNECTION_DISCONNECTED
+					):
+						api.poll()
+				return (
+					offers.size() == 3
+					and (
+						"rejected: address admission limit reached"
+						in FileAccess.get_file_as_string(log_path)
+					)
+				),
+			SYNC_MS
+		)
+	for api in clients:
+		api.multiplayer_peer.close()
+	ok = ok and _read(host).get("errors", []).is_empty()
+	var transport := "WebSocket" if websocket else "UDP"
+	if ok:
+		print("PASS open join address throttle (%s)" % transport)
+	else:
+		printerr(
+			(
+				"FAIL open join throttle (%s): %d offers\n%s"
+				% [transport, offers.size(), FileAccess.get_file_as_string(log_path)]
+			)
+		)
+	await stop_probes([host], 5000)
+	_remove_dir(dir)
+	return ok
+
+
 func _round(websocket: bool) -> bool:
 	var port := _port(websocket)
 	if port == 0:
@@ -169,10 +246,17 @@ func _move(host: Dictionary, client: Dictionary) -> Vector2:
 		if (
 			moved
 			and await wait_until(
-				func() -> bool: return _read(client).get("motion_stopped", false), SYNC_MS
+				func() -> bool:
+					var stopped := _position(client, client)
+					return (
+						_read(client).get("motion_stopped", false)
+						and stopped.distance_to(start) >= 4.0
+						and _position(host, client).distance_to(stopped) <= 1.0
+					),
+				SYNC_MS
 			)
 		):
-			return _position(host, client)
+			return _position(client, client)
 	return Vector2.INF
 
 

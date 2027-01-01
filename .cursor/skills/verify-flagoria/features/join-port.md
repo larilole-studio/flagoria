@@ -16,7 +16,7 @@ Join Server trims surrounding whitespace and trailing slashes on host-only input
 - `join-port-explicit` `host:port` connects over UDP on that port. The field keeps the entered address.
 - `join-port-reject` a missing host, a non-numeric port, a port outside 1–65535, or more than one colon shows a menu error before dialing.
 - `join-websocket` accepts a WebSocket URL with an optional port and path. The letter keyboard includes `/`. The displayed drive proves URL entry and joining. The dedicated session smoke proves replication.
-- `join-admission` Join waits for the player's initial world state. The menu shows both versions on a version mismatch and gives a reason if all starting islands are reserved or the world fails to arrive.
+- `join-admission` Join waits for the player's initial world state. The menu shows both versions on a version mismatch and gives a reason if all starting islands are reserved, the server requires a verified device identity, or the world fails to arrive.
 - `join-domain` a bare domain tries secure WebSocket first. When both attempts fail, the failure screen names WebSocket and UDP. The saved row after success uses the transport that connected.
 
 The `test_websocket_join_version_mismatch` test checks the menu message and the server log (about 4 s). The dedicated session smoke checks a fresh profile's refusal after the two starting islands have been reserved, then checks that the original profile can still return (under 2 s additional).

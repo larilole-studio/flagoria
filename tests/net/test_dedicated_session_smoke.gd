@@ -256,11 +256,15 @@ func _run_session(websocket: bool) -> int:
 		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated", "--seat-hold=2"])
-	launch.call(["--profile=" + dir.path_join("observer.key")])
+	launch.call(["--profile=" + dir.path_join("observer.key"), "--observe-join"])
 	var ok := await wait_until(
 		func() -> bool:
 			var observer: String = read.call(1).get("id", "")
-			return _roster_agrees(read, [1]) and _owns_home(read, observer, [0, 1]),
+			return (
+				_roster_agrees(read, [1])
+				and _owns_home(read, observer, [0, 1])
+				and read.call(1).get("admin", false)
+			),
 		STARTUP_MS
 	)
 	var traders: Dictionary = read.call(0).get("traders", {})
@@ -567,9 +571,6 @@ func _reclaim(
 		printerr("FAIL dedicated session: both home reservations did not expire")
 		return false
 	var guest_profile := profile.get_base_dir().path_join("visitor.key")
-	if DirAccess.make_dir_absolute(guest_profile + ".lock") != OK:
-		printerr("FAIL dedicated session: could not reserve the guest key path")
-		return false
 	launch.call(["--profile=" + guest_profile])
 	if not await wait_until(
 		func() -> bool:
@@ -583,8 +584,8 @@ func _reclaim(
 	):
 		printerr("FAIL dedicated session: newcomer did not take the reclaimed seat")
 		return false
-	if not await _leave(read, probes, 4) or not await wait_until(released, 2000):
-		printerr("FAIL dedicated session: guest home was not released")
+	if not await _leave(read, probes, 4) or not await wait_until(released, SYNC_MS):
+		printerr("FAIL dedicated session: guest home reservation did not expire")
 		return false
 	var path := profile.get_base_dir().path_join("world.flagoria")
 	var checkpoint: String = probes[0]["out"] + ".checkpoint"

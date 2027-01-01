@@ -117,6 +117,8 @@ func progress_slot(
 
 func finish_admission(peer_id: int, display_name: String, identity: String) -> void:
 	if display_name.is_empty():
+		if not require_invite and _can_bootstrap("", identity):
+			_admin_profiles.append(identity)
 		return
 	var username := display_name.to_lower()
 	var previous: String = _auth.username_bindings.get(username, "")
@@ -156,12 +158,7 @@ func _permitted(username: String, identity: String, invite: Dictionary) -> bool:
 
 
 func _can_bootstrap(username: String, identity: String) -> bool:
-	if (
-		_sessions.has_local_host
-		or username.is_empty()
-		or identity.is_empty()
-		or not _admin_profiles.is_empty()
-	):
+	if _sessions.has_local_host or identity.is_empty() or not _admin_profiles.is_empty():
 		return false
 	var record: Variant = _offline.get(username)
 	var existing_profile: bool = (
