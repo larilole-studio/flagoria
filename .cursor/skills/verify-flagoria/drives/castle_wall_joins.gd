@@ -100,7 +100,7 @@ func _stand_near(target: Vector2i, path: Array[Vector2i]) -> bool:
 	var here := Walk.cell_at(_map, actor)
 	if here not in path and _can_reach_wall(target):
 		return true
-	for distance in [1, 2]:
+	for distance: int in [1, 2]:
 		for side in WallSolver.STEPS:
 			var stand := target + side * distance
 			if stand in path or not _clear_land(stand):
