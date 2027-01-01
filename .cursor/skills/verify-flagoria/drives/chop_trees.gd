@@ -107,7 +107,9 @@ func run() -> void:
 	map.starter_grove[stump] = true
 	map.regrow_delay = 0.1
 	map.set_process(true)
-	if not await wait_until(func() -> bool: return not map.has_cut(stump) and map.has_tree(stump), 2.0):
+	if not await wait_until(
+		func() -> bool: return not map.has_cut(stump) and map.has_tree(stump), 2.0
+	):
 		printerr("chop: the east stump did not regrow on the world clock")
 		done(false)
 		return

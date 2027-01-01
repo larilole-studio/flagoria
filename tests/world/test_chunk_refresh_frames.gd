@@ -17,7 +17,8 @@ class ObservedMap:
 		return 0
 
 
-class ObservedSprouts extends TreeSprouts:
+class ObservedSprouts:
+	extends TreeSprouts
 	var checks := 0
 
 	func due() -> Array[Vector2i]:
@@ -63,7 +64,12 @@ func _check_refresh_cadence(parent: Node, fps: int, ticks: int, expected: int) -
 	map.free()
 	var label := "chunk_refresh_frames=%d at %d FPS" % [ticks, fps]
 	if actual != Vector3i(expected, expected, expected) or not is_equal_approx(elapsed, 2.0):
-		printerr("FAIL %s: got %s at %.6f s, expected %d each at 2 s" % [label, actual, elapsed, expected])
+		printerr(
+			(
+				"FAIL %s: got %s at %.6f s, expected %d each at 2 s"
+				% [label, actual, elapsed, expected]
+			)
+		)
 		return 1
 	print("PASS %s: %d chunk, regrowth and sprout checks in 2 s" % [label, expected])
 	return 0
