@@ -160,6 +160,14 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_biome_overlay")
 horizontal_alignment = 1
 script = ExtResource("30_biome_overlay")
 
+[node name="ScoreboardButton" type="Button" parent="CanvasLayer1"]
+visible = false
+offset_right = 38.0
+offset_bottom = 22.0
+focus_mode = 0
+theme = ExtResource("6_menu")
+text = "Scores"
+
 [node name="ScoreboardPanel" type="Control" parent="CanvasLayer1"]
 visible = false
 layout_mode = 3
@@ -167,7 +175,7 @@ offset_left = 4.0
 offset_top = 30.0
 offset_right = 112.0
 offset_bottom = 72.0
-mouse_filter = 0
+mouse_filter = 2
 script = ExtResource("11_scoreboard")
 
 [node name="ResourceHud" type="HBoxContainer" parent="CanvasLayer1"]

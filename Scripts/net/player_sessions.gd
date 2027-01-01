@@ -17,6 +17,7 @@ var kingdom_owner := func(peer_id: int) -> int: return _owners.get(peer_id, peer
 var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
+var presence := preload("res://Scripts/net/player_presence.gd").new()
 var _auth := SessionAuth.new()
 var _invites := PlayerInvites.new(_auth)
 var _identities: Dictionary[int, String] = {}
@@ -183,28 +184,25 @@ func is_admin(peer_id: int) -> bool:
 func set_admin(peer_id: int, enabled: bool) -> bool:
 	if not _invites.set_admin(_identity_for(peer_id), enabled):
 		return false
-	publish_roster(true)
+	publish_roster()
 	return true
 
 
-func publish_roster(force := false) -> void:
-	if _names.is_empty() and _admin_profiles.is_empty() and _appearances.is_empty() and not force:
-		return
-	var admins := PackedInt32Array()
-	for peer_id in multiplayer.get_peers():
-		if is_admin(peer_id):
-			admins.append(peer_id)
-	if not multiplayer.get_peers().is_empty():
-		_receive_roster.rpc(_names, admins, _appearances)
+func publish_roster() -> void:
+	presence.update_online(_owners.keys(), has_local_host)
+	var peers := multiplayer.get_peers()
+	if not peers.is_empty():
+		_receive_roster.rpc(_names, presence.encode(_appearances, peers, is_admin))
 	names_changed.emit()
 
 
 @rpc("authority", "reliable", "call_remote")
-func _receive_roster(names: Dictionary, admins: PackedInt32Array, appearances: Dictionary) -> void:
+func _receive_roster(names: Dictionary, roster: Dictionary) -> void:
+	presence.decode(roster)
 	_names.assign(names)
-	_admin_peers = admins
-	if _appearances != appearances:
-		_appearances.assign(appearances)
+	_admin_peers = roster["admins"]
+	if _appearances != roster["appearances"]:
+		_appearances.assign(roster["appearances"])
 		appearances_changed.emit()
 	names_changed.emit()
 
@@ -264,6 +262,7 @@ func place_starting_castle(peer_id: int) -> Variant:
 			_auth.reject_spawn(peer_id, owner == 0)
 			_forget_peer(peer_id)
 			return null
+		presence.clear_departure(_progress_slots.get(peer_id, peer_id))
 		_owners[peer_id] = owner
 		if dedicated_home:
 			_seat_profiles.erase(owner)
@@ -293,7 +292,7 @@ func _expire_seats() -> void:
 		record.erase("seat_until")
 		_seat_profiles.erase(owner)
 	if not released.is_empty():
-		publish_roster(true)
+		publish_roster()
 
 
 func _release_seat(owner: int, from: int) -> int:
@@ -475,8 +474,9 @@ func capture_save(save: WorldSave) -> void:
 
 func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void:
 	var slot := str(_progress_slots.get(peer_id, ""))
-	var had_appearance := _appearances.has(peer_id)
-	if _owners.has(peer_id):
+	var was_playing := _owners.has(peer_id)
+	if was_playing:
+		presence.remember_departure(self, peer_id, _progress_slots.get(peer_id, peer_id))
 		var owner := _owners[peer_id]
 		if body != null and not slot.is_empty():
 			_offline[slot] = _capture_peer(peer_id, body)
@@ -496,8 +496,8 @@ func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void
 	_inventory.forget_peer_balance(peer_id)
 	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
 	_forget_peer(peer_id)
-	if (had_role_or_name or had_appearance) and not multiplayer.get_peers().is_empty():
-		publish_roster(true)
+	if was_playing or had_role_or_name:
+		publish_roster()
 
 
 func _forget_peer(peer_id: int) -> void:

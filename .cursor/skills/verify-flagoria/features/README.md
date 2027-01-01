@@ -197,6 +197,7 @@
 - [Castle conquest points](./castle-conquest-points.md) — capture rewards
 - [Ruin campaign](./ruin-campaign.md) — three dawns of ruin and city holdings
 - [Points scoreboard](./points-scoreboard.md) — Scores menu
+- [Multiplayer scoreboard](./multiplayer-scoreboard.md) — hold or pin the Scores overlay
 - [Starting castle](./start-castle.md) — opening stronghold
 - [Early ruins](./early-ruins.md) — early discoveries
 - [Abandoned citadels](./abandoned-citadels.md) — ruined strongholds
