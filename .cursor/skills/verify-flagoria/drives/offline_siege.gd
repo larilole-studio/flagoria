@@ -65,7 +65,7 @@ func _check_markers(
 	if current_scene.has_node(marker_path):
 		printerr("offline_siege: an active siege shows a protection shield")
 		return false
-	var outpost := anchor + Vector2i(12, 0)
+	var outpost := anchor + Vector2i(14, -3)
 	var structures: Array = map.structures_for_sync(true)
 	structures.append(["castle", dormant, outpost, 0, 10000, false])
 	map.replace_structures(structures)
@@ -92,11 +92,21 @@ func _check_markers(
 		printerr("offline_siege: expected a shield and an outline around the protected tiles")
 		return false
 	root.size = Vector2i(1280, 960)
+	var zoom_out := InputEventMouseButton.new()
+	zoom_out.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	zoom_out.pressed = true
+	Input.parse_input_event(zoom_out)
+	await process_frame
 	await snapshot("dormant-home-protected")
 	step("leave the castle and select it from outside the nearby range")
-	await hold("ui_down", 54)
+	await hold("ui_left", 66)
 	if not shield.is_visible_in_tree() or perimeter.is_visible_in_tree():
-		printerr("offline_siege: leaving did not hide only the perimeter")
+		printerr(
+			"offline_siege: leaving did not hide only the perimeter at ",
+			map.local_to_map(map.to_local(hero().global_position)),
+			" with home at ",
+			anchor
+		)
 		return false
 	await tap_key(KEY_3)
 	await tap_cell(anchor)

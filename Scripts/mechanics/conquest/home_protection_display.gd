@@ -1,6 +1,6 @@
 extends Node2D
 
-const SHIELD := preload("res://art/ui/hud_e4/shield_full.png")
+const SHIELD := preload("res://art/mobs/armour_pickup.png")
 const NEAR_TILES_SQUARED := 16
 const SHIELD_OFFSET := Vector2(16, -24)
 const PERIMETER_COLOR := Color(0.59, 0.88, 1.0, 0.52)
@@ -80,7 +80,7 @@ func _add_marker(id: int) -> Node2D:
 	shield.texture = SHIELD
 	shield.texture_filter = TEXTURE_FILTER_NEAREST
 	shield.position = SHIELD_OFFSET
-	shield.scale = Vector2.ONE / 3.0
+	shield.scale = Vector2.ONE * 1.25
 	shield.z_as_relative = false
 	shield.z_index = 12
 	marker.add_child(shield)
