@@ -1,6 +1,8 @@
 class_name MobSpitProjectile
 extends Node2D
 
+signal finished(shot: MobSpitProjectile)
+
 const TIMING: SpitTiming = preload("res://data/projectiles/spit.tres")
 const COLOR := Color("#d8a7de")
 
@@ -15,6 +17,16 @@ var _impact_left := TIMING.impact_seconds
 var _distance_left := TIMING.flight_range
 
 
+func reset_for_pool() -> void:
+	set_physics_process(false)
+	position = Vector2.ZERO
+	heading = Vector2.ZERO
+	damage = Mob.CONTACT_DAMAGE
+	impacted = false
+	_impact_left = TIMING.impact_seconds
+	_distance_left = TIMING.flight_range
+
+
 func _ready() -> void:
 	set_physics_process(multiplayer.is_server())
 
@@ -23,7 +35,7 @@ func _physics_process(delta: float) -> void:
 	if impacted:
 		_impact_left -= delta
 		if _impact_left <= 0.0:
-			queue_free()
+			finished.emit(self)
 		return
 	var travel := TIMING.step_distance(delta, _distance_left)
 	var from := global_position
@@ -41,7 +53,7 @@ func _physics_process(delta: float) -> void:
 		global_position = hit.position
 		impacted = true
 	elif _distance_left <= 0.0:
-		queue_free()
+		finished.emit(self)
 	else:
 		global_position = to
 

@@ -35,9 +35,11 @@ and impact. Sword and bomb kills award eight points.
   the 0.7 s wind-up and 1.1 s cooldown boundaries, damage and a blocked
   shot using the host's real projectiles. Both timings are exposed through
   `MobCatalog.TIMING`.
-- **Net.** `test_mob_spitter_late_join` verifies that a joining peer sees
-  the same spitter wind-up and the projectile already in flight, then sees
-  the projectile move and expire.
+- **Gameplay test.** `test_mob_spitter_reuses_volley` fires three waves and
+  checks host node reuse, reset launch state, impact lifetime, full flight range, and despawn.
+- **Net.** `test_mob_spitter_late_join` checks the wind-up and an active volley
+  over UDP and WebSocket. A joining peer sees flight, impact, and despawn,
+  then sees a new shot from a reused host node.
 - **Drive.** Walk to a naturally spawned spitter, take a hit, drag the
   palisade preview into the line of fire and place it, then defeat the
   spitter with a bomb.

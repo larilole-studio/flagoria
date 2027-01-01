@@ -34,9 +34,16 @@ func _watch_hit(health: PlayerHealth) -> bool:
 		return _fail("spitter: no shot appeared")
 	var shot := _flight()
 	var from := shot.global_position
+	var shot_name := shot.name
 	if not await wait_until(
 		func() -> bool:
-			return is_instance_valid(shot) and shot.global_position.distance_to(from) >= 12.0,
+			return (
+				is_instance_valid(shot)
+				and shot.is_inside_tree()
+				and shot.name == shot_name
+				and not shot.impacted
+				and shot.global_position.distance_to(from) >= 12.0
+			),
 		1.0
 	):
 		return _fail("spitter: no clear view of the projectile in flight")
@@ -57,10 +64,14 @@ func _use_cover(health: PlayerHealth) -> bool:
 		func() -> bool: return _flight() == null and not _wall_impact(wall), 2.0
 	):
 		return _fail("spitter: shots in flight did not clear")
-	var before := health.health
-	if not await wait_until(func() -> bool: return _wall_impact(wall), 5.0):
+	var hits: Array[int] = []
+	var record_hit := func(amount: int) -> void: hits.append(amount)
+	health.damaged.connect(record_hit)
+	var struck_wall := await wait_until(func() -> bool: return _wall_impact(wall), 5.0)
+	health.damaged.disconnect(record_hit)
+	if not struck_wall:
 		return _fail("spitter: no shot struck the wall")
-	if health.health != before:
+	if not hits.is_empty():
 		return _fail("spitter: shot through a wall damaged the hero")
 	await snapshot("spit-blocked-by-wall")
 	return true
