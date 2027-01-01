@@ -316,7 +316,7 @@ func _buy(path: String, cell: Vector2i, level: int) -> bool:
 
 func _repeat_taps(count: int) -> bool:
 	for turn in count:
-		var castle_tap := _castle + Vector2i(0, -5 if turn % 2 else 0)
+		var castle_tap := _castle + Vector2i(0, -4 if turn % 2 else 0)
 		var tower_offset: Vector2i = [Vector2i.ZERO, Vector2i.UP, Vector2i(0, -3)][turn % 3]
 		if (
 			not await _open(CASTLE_POPUP, castle_tap)
