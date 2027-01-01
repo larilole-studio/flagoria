@@ -47,9 +47,7 @@ func _process(_delta: float) -> void:
 		_seen |= tip
 		var config := ConfigFile.new()
 		config.set_value("siege", "seen", _seen)
-		var result := config.save(save_path)
-		if result != OK:
-			push_warning("Could not save seen siege tips: " + error_string(result))
+		config.save(save_path)
 		_active = true
 		size = get_combined_minimum_size()
 		position = Vector2((get_viewport_rect().size.x - size.x) * 0.5, 74)
