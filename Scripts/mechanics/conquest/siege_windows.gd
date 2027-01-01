@@ -10,7 +10,6 @@ var _deadlines: Dictionary[String, float] = {}
 var _raid_damage: Dictionary[int, int] = {}
 
 @onready var _map: TileMap = $"../worldMap"
-@onready var _upgrades: Node = $"../ProductionUpgrades"
 @onready var _clock: Node = get_node("/root/DayNight")
 
 
@@ -39,31 +38,6 @@ func home_protected(placement: Dictionary) -> bool:
 		and placement["owner"] >= OwnedState.FIRST_DORMANT_OWNER
 		and not is_active(placement["anchor"])
 	)
-
-
-func declare(placement_id: int) -> void:
-	if multiplayer.is_server():
-		host_declare(placement_id, multiplayer.get_unique_id())
-	else:
-		_request_declare.rpc_id(1, placement_id)
-
-
-@rpc("any_peer", "reliable", "call_remote")
-func _request_declare(placement_id: int) -> void:
-	host_declare(placement_id, multiplayer.get_remote_sender_id())
-
-
-func host_declare(placement_id: int, owner: int) -> bool:
-	if not multiplayer.is_server():
-		return false
-	var placement: Dictionary = _upgrades.placement(placement_id)
-	if (
-		not is_home(placement)
-		or placement["owner"] != owner
-		or not _upgrades.within_reach(placement, owner)
-	):
-		return false
-	return declare_on_attack(placement)
 
 
 func declare_on_attack(placement: Dictionary) -> bool:
