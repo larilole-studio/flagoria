@@ -14,6 +14,7 @@ var _shortage: RichTextLabel
 var _upgrade: Button
 var _garrison: Button
 var _castle_perks: Label
+var _siege_status: Label
 var _forge_row: HBoxContainer
 var _forge: Button
 var _slots: Label
@@ -49,6 +50,11 @@ func _ready() -> void:
 	_level.add_theme_color_override("font_color", WorldTooltip.ACCENT)
 	heading.add_child(_level)
 	rows.add_child(HSeparator.new())
+	_siege_status = Label.new()
+	_siege_status.name = "SiegeStatus"
+	_siege_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_siege_status.custom_minimum_size.x = 172
+	rows.add_child(_siege_status)
 	_info = _resource_row(rows, "Rate")
 	_next = _resource_row(rows, "Quote")
 	_shortage = _resource_row(rows, "Shortage")
@@ -126,9 +132,9 @@ func _can_inspect(entry: Dictionary) -> bool:
 	if not BuildingLevels.has_forge(kind):
 		return BuildingLevels.supports(kind)
 	return (
-		entry.get("owner") == multiplayer.get_unique_id()
-		and not _interaction.build.tracks_pointer()
+		not _interaction.build.tracks_pointer()
 		and (kind == BuildCosts.CASTLE or _interaction.mode == Interaction.Mode.INTERACT)
+		and (entry["owner"] == multiplayer.get_unique_id() or SiegeWindows.is_home(entry))
 	)
 
 
@@ -210,7 +216,7 @@ func _process(_delta: float) -> void:
 			info.append_array(["   "] + _rate(sticker, gain, "+"))
 	elif kind == "castle" and can_forge:
 		info = ["+%d maximum HP" % BuildingLevels.CASTLE_HP_PER_UPGRADE] if _upgrade.visible else []
-	else:
+	elif kind != "castle" or castle_owned:
 		info = ["+1 shield heart"] if _forging else ["Unlocks armour forging"]
 	var pending: Vector2i = _requests.stockpile_for(peer_id)
 	_pending.visible = entry["owner"] == peer_id and BuildingLevels.is_producer(kind)
@@ -237,14 +243,31 @@ func _process(_delta: float) -> void:
 		)
 	_info.visible = not info.is_empty()
 	ResourceAmounts.set_resource_line(_info, info)
+	_update_siege_status(entry)
 	_panel.visible = not _menu.is_open() and not HudLayoutVisual.blocks_hud_actions()
-	var travel_origin := 0
-	if _panel.visible and kind == "castle":
-		travel_origin = _selected
+	var travel_origin := _selected if _panel.visible and castle_owned else 0
 	_travel.present(travel_origin, upgrade + 1)
 	if _panel.visible:
 		var target := _map.get_global_transform_with_canvas() * _map.map_to_local(entry["anchor"])
 		_panel.place_at(target)
+
+
+func _update_siege_status(entry: Dictionary) -> void:
+	var status := ""
+	if SiegeWindows.is_home(entry):
+		var seconds := ceili(_sieges.remaining(entry["anchor"]))
+		if seconds > 0:
+			status = (
+				"Under siege: %02d:%02d left, castle can be captured"
+				% [floori(seconds / 60.0), seconds % 60]
+			)
+		elif _sieges.home_protected(entry):
+			status = (
+				"Protected: %d of %d raid damage left"
+				% [_sieges.raid_damage_left(entry["owner"]), SiegeWindows.RAID_BUDGET]
+			)
+	_siege_status.text = status
+	_siege_status.visible = not status.is_empty()
 
 
 static func _rate(sticker: String, per_minute: float, prefix := "") -> Array:

@@ -26,6 +26,10 @@ func is_active(anchor: Vector2i) -> bool:
 	return remaining(anchor) > 0.0
 
 
+func raid_damage_left(owner: int) -> int:
+	return RAID_BUDGET - _raid_damage.get(owner, 0)
+
+
 static func is_home(placement: Dictionary) -> bool:
 	return (
 		placement.get("start_castle", false)
@@ -100,7 +104,9 @@ func _close_removed_castles() -> void:
 
 
 func resume_owner(dormant_owner: int) -> void:
-	_raid_damage.erase(dormant_owner)
+	if _raid_damage.erase(dormant_owner) and multiplayer.is_server():
+		if not multiplayer.get_peers().is_empty():
+			_receive_raid_damage.rpc(dormant_owner, 0)
 
 
 func perimeter_damage(owner: int, cell: Vector2i, requested: int, hp: int) -> int:
@@ -112,11 +118,13 @@ func perimeter_damage(owner: int, cell: Vector2i, requested: int, hp: int) -> in
 		var offset: Vector2i = cell - placement["anchor"]
 		if absi(offset.x) + absi(offset.y) > PERIMETER_RADIUS:
 			continue
-		var used: int = _raid_damage.get(owner, 0)
 		var minimum := 0 if is_active(placement["anchor"]) else 1
-		var amount := mini(requested, mini(maxi(0, hp - minimum), RAID_BUDGET - used))
+		var amount := mini(requested, mini(maxi(0, hp - minimum), raid_damage_left(owner)))
 		if amount > 0:
-			_raid_damage[owner] = used + amount
+			var used: int = _raid_damage.get(owner, 0) + amount
+			_raid_damage[owner] = used
+			if not multiplayer.get_peers().is_empty():
+				_receive_raid_damage.rpc(owner, used)
 		return amount
 	return requested
 
@@ -166,6 +174,16 @@ func sync_to_peer(peer_id: int) -> void:
 		var seconds := _deadlines[key] - _now()
 		if seconds > 0.0:
 			_receive_window.rpc_id(peer_id, key, seconds)
+	for owner in _raid_damage:
+		_receive_raid_damage.rpc_id(peer_id, owner, _raid_damage[owner])
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_raid_damage(owner: int, used: int) -> void:
+	if used == 0:
+		_raid_damage.erase(owner)
+	else:
+		_raid_damage[owner] = used
 
 
 @rpc("authority", "reliable", "call_remote")
