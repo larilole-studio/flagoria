@@ -25,8 +25,11 @@ func _init(socket_transport: WebSocketMultiplayerPeer) -> void:
 func _connected(peer: int) -> void:
 	var socket := transport.get_peer(peer)
 	if read_status.is_valid():
-		var query := socket.get_requested_url().get_slice("?", 1)
-		if query == STATUS_QUERY or query.ends_with("&" + STATUS_QUERY):
+		var url_parts := socket.get_requested_url().split("?", true, 1)
+		if (
+			url_parts.size() == 2
+			and (url_parts[1] == STATUS_QUERY or url_parts[1].ends_with("&" + STATUS_QUERY))
+		):
 			_close_with_status(socket)
 			return
 	_sockets[peer] = socket
