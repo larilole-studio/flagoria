@@ -536,7 +536,7 @@ func _traders_agree(read: Callable, traders: Dictionary, viewers: Array) -> bool
 func _owns_home(
 	read: Callable, peer: String, viewers: Array, home := [], built_wall := false
 ) -> bool:
-	var gate: Array = read.call(0).get("homes", {}).get(peer, [])
+	var gate: Array = read.call(viewers[0]).get("homes", {}).get(peer, [])
 	if gate.size() != 2 or (not home.is_empty() and gate != home):
 		return false
 	var key := str(Vector2(gate[0], gate[1]))
