@@ -20,8 +20,11 @@ func run() -> void:
 	var offline := "ws://127.0.0.1:%d" % _unresponsive.get_local_port()
 	var config := ConfigFile.new()
 	config.set_value(SavedServers.SECTION, SavedServers.KEY, PackedStringArray([full, offline]))
-	if config.save(SavedServers.PATH) != OK or not await start_game():
+	if config.save(SavedServers.PATH) != OK or change_scene_to_file(MAIN) != OK:
 		_fail("could not open the game with the local status fixtures")
+		return
+	if not await wait_until(menu_root_visible, START_TIMEOUT_S):
+		_fail("main menu did not open")
 		return
 	process_frame.connect(_serve_full_status)
 	print("VERIFY_READY pid=%d scene=%s" % [OS.get_process_id(), MAIN])
