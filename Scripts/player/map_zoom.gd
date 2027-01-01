@@ -91,7 +91,9 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 		return false
 	if _map_touches.size() >= 2:
 		return false  # a third finger does not join the pinch
-	var resets_zoom := event.double_tap and _map_touches.is_empty() and not _targets_gate(event)
+	var resets_zoom := (
+		event.double_tap and _map_touches.is_empty() and not _targets_structure_action(event)
+	)
 	_map_touches[event.index] = event.position
 	if resets_zoom:
 		reset()
@@ -102,9 +104,19 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 	return resets_zoom
 
 
-func _targets_gate(event: InputEventScreenTouch) -> bool:
+func _targets_structure_action(event: InputEventScreenTouch) -> bool:
 	var requests := camera.get_node_or_null("../../StructureRequests") as StructureRequests
-	return requests != null and requests.targets_wall_gate(event.position)
+	if requests == null:
+		return false
+	if requests.targets_wall_gate(event.position):
+		return true
+	if requests.interaction.build.tracks_pointer():
+		return false
+	var entry := StructureTap.placement_at(
+		requests.map, requests.interaction.to_world(event.position)
+	)
+	var kind: String = entry.get("name", "")
+	return kind == BuildCosts.CASTLE or DefenseStats.TYPES.has(kind)
 
 
 func _on_drag(event: InputEventScreenDrag) -> bool:
