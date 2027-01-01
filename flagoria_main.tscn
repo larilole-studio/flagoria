@@ -499,9 +499,9 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = -45.0
+offset_top = -60.0
 offset_right = 82.0
-offset_bottom = -15.0
+offset_bottom = -30.0
 focus_neighbor_bottom = NodePath("../MultiplayerButton")
 theme_type_variation = &"StartPrimary"
 text = "Singleplayer"
@@ -513,9 +513,9 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = -9.0
+offset_top = -24.0
 offset_right = 82.0
-offset_bottom = 15.0
+offset_bottom = 0.0
 focus_neighbor_top = NodePath("../WorldsButton")
 focus_neighbor_bottom = NodePath("../SettingsButton")
 theme_type_variation = &"StartSecondary"
@@ -528,12 +528,27 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = 21.0
+offset_top = 6.0
 offset_right = 82.0
-offset_bottom = 45.0
+offset_bottom = 30.0
 focus_neighbor_top = NodePath("../MultiplayerButton")
+focus_neighbor_bottom = NodePath("../PlayerGuideButton")
 theme_type_variation = &"StartSecondary"
 text = "Settings"
+
+[node name="PlayerGuideButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.56
+anchor_right = 0.5
+anchor_bottom = 0.56
+offset_left = -82.0
+offset_top = 36.0
+offset_right = 82.0
+offset_bottom = 60.0
+focus_neighbor_top = NodePath("../SettingsButton")
+theme_type_variation = &"StartSecondary"
+text = "Player Guide"
 
 [node name="Footer" type="Panel" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
 layout_mode = 1
@@ -845,6 +860,7 @@ layer = 10
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/JoinButton" to="CanvasLayer2/MainMenu" method="_on_join_button_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/SettingsButton" to="CanvasLayer2/MainMenu" method="_on_settings_pressed"]
+[connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/PlayerGuideButton" to="CanvasLayer2/MainMenu" method="open_player_guide"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/BackButton" to="CanvasLayer2/MainMenu" method="_on_settings_back_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/MultiplayerButton" to="CanvasLayer2/MainMenu" method="show_multiplayer"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/BackButton" to="CanvasLayer2/MainMenu" method="_on_multiplayer_back_pressed"]

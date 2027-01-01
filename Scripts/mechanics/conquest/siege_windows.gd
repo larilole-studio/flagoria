@@ -7,6 +7,7 @@ const OwnedState := preload("res://Scripts/net/owned_state.gd")
 const WINDOW_SECONDS := 1800.0
 const PERIMETER_RADIUS := 12
 const RAID_BUDGET := 12
+const PERIMETER_MINIMUM_HP := 1
 
 var _deadlines: Dictionary[String, float] = {}
 var _participants: Dictionary[String, Dictionary] = {}
@@ -164,7 +165,7 @@ func perimeter_damage(owner: int, cell: Vector2i, requested: int, hp: int) -> in
 		if absi(offset.x) + absi(offset.y) > PERIMETER_RADIUS:
 			continue
 		var used: int = _raid_damage.get(owner, 0)
-		var minimum := 0 if is_active(placement["anchor"]) else 1
+		var minimum := 0 if is_active(placement["anchor"]) else PERIMETER_MINIMUM_HP
 		var amount := mini(requested, mini(maxi(0, hp - minimum), RAID_BUDGET - used))
 		if amount > 0:
 			_raid_damage[owner] = used + amount
