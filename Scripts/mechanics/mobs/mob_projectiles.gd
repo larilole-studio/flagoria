@@ -4,10 +4,12 @@ extends Node2D
 const SHOT_SCENE := "res://Mobs/spit_projectile.tscn"
 
 var _spawner: MultiplayerSpawner
+var _track_replication: Callable
 var _shot_index := 0
 
 
-func _init() -> void:
+func _init(track_replication: Callable) -> void:
+	_track_replication = track_replication
 	name = "Projectiles"
 	_spawner = MultiplayerSpawner.new()
 	_spawner.name = "MultiplayerSpawner"
@@ -36,5 +38,5 @@ func _make_shot(data: Array) -> Node:
 	shot.position = data[1]
 	shot.heading = data[2]
 	shot.damage = data[3]
-	(get_parent() as MobSpawner).limit_replication(shot)
+	_track_replication.call(shot)
 	return shot

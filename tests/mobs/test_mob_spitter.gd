@@ -226,10 +226,12 @@ func _check_late_spit_flight(late: MobSpawner, host: Node, far: Vector2) -> Stri
 		return "late peer received an incorrect projectile position"
 	var host_shot := host.get_node("Mobs/" + east_shot) as MobSpitProjectile
 	host_shot.set_physics_process(true)
-	var moved := func() -> bool: return is_instance_valid(shot) and shot.position.x > far.x + 12.0
+	var moved := func() -> bool:
+		var current := late.get_node_or_null(east_shot) as MobSpitProjectile
+		return current != null and current.position.x > far.x + 12.0
 	if not await wait_until(moved, 5000):
 		return "late peer did not see spit move"
-	if not await wait_until(func() -> bool: return not is_instance_valid(shot), 5000):
+	if not await wait_until(func() -> bool: return not late.has_node(east_shot), 5000):
 		return "late peer did not see spit expire"
 	return ""
 

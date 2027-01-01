@@ -12,8 +12,7 @@ extends Node2D
 ## Ambient mobs are not saved.
 
 const MOB_SCENE_PATH := "res://Mobs/mob.tscn"
-const REPLICATION_RADIUS := 896.0
-const REPLICATION_UPDATE_SECONDS := 0.1
+const MobReplication := preload("res://Scripts/mechanics/mobs/mob_replication.gd")
 
 const MAX_MOBS := MobOpeningPlan.MAX_MOBS
 const SAFE_RADIUS := MobOpeningPlan.SAFE_RADIUS
@@ -39,7 +38,7 @@ const CHUNK := 32  ## cells on a side, the grid generate_chunk draws
 
 const GRASS := [TileCatalog.GRASS_A, TileCatalog.GRASS_B, TileCatalog.GRASS_C, TileCatalog.GRASS_D]
 var _ambient_spawn_index := 0
-var _replication_syncs: Array[MultiplayerSynchronizer] = []
+var _replication: MobReplication
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 
 ## The band probe sets this to 0 and calls run_ambient_tick itself. The
@@ -52,13 +51,9 @@ var _ambient_tick := 0
 
 func _ready() -> void:
 	spawner.spawn_function = _make_mob
-	add_child(MobProjectiles.new())
-	var visibility_timer := Timer.new()
-	visibility_timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
-	visibility_timer.wait_time = REPLICATION_UPDATE_SECONDS
-	visibility_timer.autostart = true
-	visibility_timer.timeout.connect(_refresh_replication)
-	add_child(visibility_timer)
+	_replication = MobReplication.new(get_parent())
+	add_child(_replication)
+	add_child(MobProjectiles.new(_replication.track))
 
 
 static func is_home_cell(world: TileMap, cell: Vector2i, home: int) -> bool:
@@ -368,39 +363,6 @@ func mobs() -> Array:
 	return get_children().filter(func(n: Node) -> bool: return n is Mob)
 
 
-func limit_replication(actor: Node2D) -> void:
-	if not multiplayer.is_server():
-		return
-	var filter := _actor_visible_to.bind(actor)
-	for child in actor.get_children():
-		var sync := child as MultiplayerSynchronizer
-		if sync == null:
-			continue
-		sync.visibility_update_mode = MultiplayerSynchronizer.VISIBILITY_PROCESS_NONE
-		sync.add_visibility_filter(filter)
-		_replication_syncs.append(sync)
-		sync.tree_exited.connect(func() -> void: _replication_syncs.erase(sync), CONNECT_ONE_SHOT)
-
-
-func _actor_visible_to(peer_id: int, actor: Node2D) -> bool:
-	if peer_id == 0:
-		return false
-	if peer_id == actor.get_multiplayer_authority():
-		return true
-	var hero := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
-	if hero == null:
-		return false
-	var offset := (actor.global_position - hero.global_position).abs()
-	return maxf(offset.x, offset.y) <= REPLICATION_RADIUS
-
-
-func _refresh_replication() -> void:
-	if _replication_syncs.is_empty() or multiplayer.get_peers().is_empty():
-		return
-	for sync in _replication_syncs:
-		sync.update_visibility()
-
-
 func _physics_process(_delta: float) -> void:
 	if not multiplayer.is_server():
 		return
@@ -524,5 +486,5 @@ func _make_mob(data: Dictionary) -> Node:
 	mob.hp = data.get("hp", mob.hp)
 	mob.attack_damage = data.get("damage", Mob.CONTACT_DAMAGE)
 	mob.chase_radius = data.get("chase_radius", Mob.CHASE_RADIUS)
-	limit_replication(mob)
+	_replication.track(mob)
 	return mob

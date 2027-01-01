@@ -3,6 +3,7 @@
 Drive: drives/mob_spitter.gd
 Source: Scripts/mechanics/mobs/spitter.gd
 Source: Scripts/mechanics/mobs/mob_projectiles.gd
+Source: Scripts/mechanics/mobs/mob_replication.gd
 Source: Scripts/mechanics/mobs/mob_catalog.gd
 Source: Scripts/mechanics/mobs/mob_animation_cadence.gd
 Source: Scripts/mechanics/mobs/mob_timing.gd
