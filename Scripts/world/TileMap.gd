@@ -416,8 +416,8 @@ func structures_for_sync(include_identity := false) -> Array:
 	return _structures.to_sync(include_identity)
 
 
-func replace_structures(list: Array) -> int:
-	return _structures.replace_from_host(list)
+func replace_structures(list: Array, wall_rows: Variant = null) -> int:
+	return _structures.replace_from_host(list, wall_rows)
 
 
 func bridges_for_sync() -> Array:

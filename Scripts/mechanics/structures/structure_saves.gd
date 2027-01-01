@@ -43,9 +43,9 @@ static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
 	return out
 
 
-static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
+static func apply_sync_rows(placer: StructurePlacer, list: Array) -> Array[Rect2i]:
 	## Restore authoritative join or save rows before chunks draw.
-	placer.clear()
+	var changed: Array[Rect2i] = []
 	for entry in list:
 		if (
 			not entry is Array
@@ -60,7 +60,9 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
 		var structure := StructurePlacer.load_named(entry[0])
 		if structure != null:
 			var id := int(entry[4]) if entry.size() >= 5 else 0
-			var placed_id := placer._write(structure, entry[2], entry[1], turns, id)
+			var placed_id := placer._write(structure, entry[2], entry[1], turns, id, false)
+			var placed := Structure.rotated(structure, turns)
+			changed.append(Rect2i(entry[2] - placed.anchor, placed.size))
 			var garrison_tiers := int(entry[9]) if entry.size() >= 10 and entry[9] is int else 0
 			if entry.size() >= 6 and entry[5] == true:
 				placer.mark_start_castle(placed_id, int(entry[8]) if entry.size() >= 9 else 0)
@@ -78,7 +80,7 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
 						)
 					):
 						placer.set_building_hp(placed_id, hp)
-	return placer._placed.size()
+	return changed
 
 
 static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:
