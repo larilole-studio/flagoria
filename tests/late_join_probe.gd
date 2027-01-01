@@ -589,10 +589,13 @@ func _sample_fog(main: Node, map: TileMap, own: Node2D, state: Dictionary) -> vo
 
 
 func _terrain_tiles(map: TileMap, cell: Vector2i) -> Array:
+	var sea := Vector2i(-1, -1)
+	if map.get_layers_count() > SkyIslands.SEA_LAYER:
+		sea = map.get_cell_atlas_coords(SkyIslands.SEA_LAYER, cell)
 	return [
 		str(map.get_cell_atlas_coords(0, cell)),
 		str(map.get_cell_atlas_coords(1, cell)),
-		str(map.get_cell_atlas_coords(SkyIslands.SEA_LAYER, cell)),
+		str(sea),
 	]
 
 
