@@ -43,7 +43,7 @@ func _make_shot(data: Array) -> Node:
 	var host := multiplayer.is_server()
 	if host and not _idle.is_empty():
 		shot = _idle.pop_back()
-		shot.set_physics_process(true)
+		shot.request_ready()
 	else:
 		shot = SHOT_SCENE.instantiate()
 		if host:

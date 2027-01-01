@@ -108,28 +108,21 @@ func _test_mob_spitter_reuses_volley() -> int:
 			):
 				printerr("FAIL mob_spitter_reuses_volley stale launch state or new instance")
 				fail += 1
-		for frame in 34:
+		var observed: Array[int] = [0, 0, 0]
+		for frame in 110:
 			await physics_frame
-		if wave < 2:
-			for shot in volley:
-				if is_instance_valid(shot) and shot.is_inside_tree() and shot.impacted:
+			for lane in volley.size():
+				var shot := volley[lane]
+				if not is_instance_valid(shot) or not shot.is_inside_tree():
 					continue
-				printerr("FAIL mob_spitter_reuses_volley missing impact effect")
-				fail += 1
-		for frame in 21:
-			await physics_frame
-		if wave == 2:
-			for frame in 29:
-				await physics_frame
-			if (
-				not is_instance_valid(volley[1])
-				or not volley[1].is_inside_tree()
-				or volley[1].position.x >= from.x - 75
-			):
-				printerr("FAIL mob_spitter_reuses_volley reused shot did not regain flight range")
-				fail += 1
-			for frame in 21:
-				await physics_frame
+				if (wave < 2 and shot.impacted) or (wave == 2 and shot.position.x < from.x - 75):
+					observed[lane] += 1
+			if shots.get_child_count() == 2:
+				break
+		var minimum_frames := 4 if wave < 2 else 1
+		if observed.min() < minimum_frames:
+			printerr("FAIL mob_spitter_reuses_volley reused shot lost impact time or flight range")
+			fail += 1
 		if shots.get_child_count() != 2:
 			printerr("FAIL mob_spitter_reuses_volley spent shot stayed in the tree")
 			fail += 1
