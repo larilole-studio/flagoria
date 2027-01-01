@@ -88,7 +88,7 @@ func _test_production_land_payout_two_players() -> int:
 	var host: Node = city["scene"]
 	var map: TileMap = city["world"]
 	var mine := StructurePlacer.load_named("mine")
-	var placed := map.place_structure(mine, MINE_SITE, owner) > 0
+	var placed: bool = map.place_structure(mine, MINE_SITE, owner) > 0
 	var client := mount_main_scene()
 	var server := SceneMultiplayer.new()
 	var replica := SceneMultiplayer.new()
