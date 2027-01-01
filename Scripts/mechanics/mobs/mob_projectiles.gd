@@ -36,4 +36,5 @@ func _make_shot(data: Array) -> Node:
 	shot.position = data[1]
 	shot.heading = data[2]
 	shot.damage = data[3]
+	(get_parent() as MobSpawner).limit_replication(shot)
 	return shot

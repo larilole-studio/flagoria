@@ -36,8 +36,11 @@ and impact. Sword and bomb kills award eight points.
   shot using the host's real projectiles. Both timings are exposed through
   `MobCatalog.TIMING`.
 - **Net.** `test_mob_spitter_late_join` verifies that a joining peer sees
-  the same spitter wind-up and the projectile already in flight, then sees
-  the projectile move and expire.
+  the nearby spitter wind-up and the projectile already in flight, then sees
+  the projectile move and expire. On UDP and WebSocket, each observer
+  receives only its nearby pair. Moving one hero into and out of range adds
+  and removes the replicas without affecting the other observer. Allow about
+  4 seconds for both transport rounds.
 - **Drive.** Walk to a naturally spawned spitter, take a hit, drag the
   palisade preview into the line of fire and place it, then defeat the
   spitter with a bomb.
