@@ -1,7 +1,7 @@
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## launch: --seed 11
 ## Land score (#279, features/land-score.md). Seed 11. The starting castle
-## is a city. A tap on its flag draws the range ring. The score HUD shows
+## is a city. A hold on its flag draws the range ring. The score HUD shows
 ## the covered cell count plus earned awards.
 
 
@@ -25,7 +25,7 @@ func run() -> void:
 		printerr("land_score: no castle flag")
 		done(false)
 		return
-	await tap_cell(flag)
+	await tap_cell(flag, func() -> void: await create_timer(0.55).timeout)
 	var selected := await wait_until(func() -> bool: return land.selected_tower > 0, 3.0)
 	await snapshot("ring")
 	var radius := land.ring_radius_px()

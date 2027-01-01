@@ -238,6 +238,7 @@ func _launch(role: String) -> bool:
 		str(_port)
 	]
 	if role == "server":
+		env.append("FLAGORIA_SERVER_REQUIRE_INVITE=0")
 		params.append(JSON.stringify(root.get_node("MapGen").params.to_dict()))
 	var pid := OS.create_process("/usr/bin/env", env + [OS.get_executable_path()] + params)
 	if pid <= 0:
