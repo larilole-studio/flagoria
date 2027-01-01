@@ -4,9 +4,10 @@ extends "res://tests/helpers/test_helpers.gd"
 const ORIGIN := Vector2i(-10, 11)
 const FIRST_TOWER := ORIGIN + Vector2i(2, 3)
 const SECOND_TOWER := ORIGIN + Vector2i(5, 3)
+const MINE_SITE := ORIGIN + Vector2i(5, 3)
 
 
-func _setup_city() -> Dictionary:
+func _setup_city(owner := 1) -> Dictionary:
 	## An 8x5 ring with a 6x3 interior, cleared for two wooden towers.
 	var scene = mount_seeded_tree_world(42, 0.0)
 	var world = scene.get_node("World/worldMap")
@@ -20,7 +21,7 @@ func _setup_city() -> Dictionary:
 			if x in [0, 7] or y in [0, 4]:
 				ring.append(cell)
 	var tower := StructurePlacer.load_named("tower_wood")
-	var id: int = world.place_structure(tower, FIRST_TOWER, 1)
+	var id: int = world.place_structure(tower, FIRST_TOWER, owner)
 	if id <= 0 or not world.place_wall_cells(ring):
 		printerr("FAIL land_score: could not build the fixture (tower id %d)" % id)
 		scene.queue_free()
@@ -32,6 +33,132 @@ func _setup_city() -> Dictionary:
 		"land": scene.get_node("World/LandScore"),
 		"points": scene.get_node("Points")
 	}
+
+
+func _test_production_land_payout() -> int:
+	var city := _setup_city()
+	if city.is_empty():
+		return 1
+	var scene: Node = city["scene"]
+	var map: TileMap = city["world"]
+	var mine := StructurePlacer.load_named("mine")
+	if map.place_structure(mine, MINE_SITE, 1) <= 0:
+		scene.queue_free()
+		return 1
+	var inventory: Inventory = scene.get_node("Inventory")
+	var producers: ProductionUpgrades = scene.get_node("World/ProductionUpgrades")
+	var cities: Cities = scene.get_node("World/Cities")
+	cities.tick()
+	map.mine_production.advance(30.0)
+	var first_paid := inventory.count_of(Inventory.STONE) == 4 and producers.stockpile_for(1).y == 0
+	map.mine_production.advance(30.0)
+	var second_paid := (
+		inventory.count_of(Inventory.STONE) == 8 and producers.stockpile_for(1).y == 0
+	)
+	var requests: StructureRequests = scene.get_node("World/StructureRequests")
+	var opened := requests.host_erase_wall(ORIGIN + Vector2i.RIGHT)
+	cities.tick()
+	map.mine_production.advance(30.0)
+	var stockpiled := inventory.count_of(Inventory.STONE) == 8 and producers.stockpile_for(1).y == 4
+	scene.queue_free()
+	await process_frame
+	if not (first_paid and second_paid and opened and stockpiled):
+		printerr(
+			"FAIL production land payout: expected two deposits, then stockpile after opening the wall"
+		)
+		return 1
+	return 0
+
+
+func _test_production_land_payout_two_players() -> int:
+	var port := _free_udp_port()
+	var host_peer := ENetMultiplayerPeer.new()
+	var client_peer := ENetMultiplayerPeer.new()
+	if port == 0 or host_peer.create_server(port, 1) != OK:
+		return 1
+	if client_peer.create_client("127.0.0.1", port) != OK:
+		host_peer.close()
+		return 1
+	var owner := client_peer.get_unique_id()
+	var city := _setup_city(owner)
+	if city.is_empty():
+		client_peer.close()
+		host_peer.close()
+		return 1
+	var host: Node = city["scene"]
+	var map: TileMap = city["world"]
+	var mine := StructurePlacer.load_named("mine")
+	var placed := map.place_structure(mine, MINE_SITE, owner) > 0
+	var client := mount_main_scene()
+	var server := SceneMultiplayer.new()
+	var replica := SceneMultiplayer.new()
+	set_multiplayer(server, host.get_path())
+	set_multiplayer(replica, client.get_path())
+	server.multiplayer_peer = host_peer
+	replica.multiplayer_peer = client_peer
+	map.set_process(false)
+	var paid := false
+	if placed and await _client_connected(server, client_peer):
+		var inventory: Inventory = client.get_node("Inventory")
+		var hud := client.find_child("ResourceHud", true, false) as ResourceHud
+		hud.bind(inventory)
+		var producers: ProductionUpgrades = host.get_node("World/ProductionUpgrades")
+		map.mine_production.advance(30.0)
+		paid = (
+			await wait_until(func() -> bool: return hud.stone_label.text == "4", 5000)
+			and host.get_node("Inventory").peer_balance(owner) == Vector2i(0, 4)
+			and host.get_node("Inventory").count_of(Inventory.STONE) == 0
+			and producers.stockpile_for(owner) == Vector2i.ZERO
+		)
+	client_peer.close()
+	host_peer.close()
+	set_multiplayer(null, client.get_path())
+	set_multiplayer(null, host.get_path())
+	client.queue_free()
+	host.queue_free()
+	await process_frame
+	if not paid:
+		printerr("FAIL production land payout: the client's mine must pay only the client")
+		return 1
+	return 0
+
+
+func _test_production_land_payout_dormant_save() -> int:
+	const OWNER := 2147483648
+	var city := _setup_city(OWNER)
+	if city.is_empty():
+		return 1
+	var scene: Node = city["scene"]
+	var map: TileMap = city["world"]
+	var params := _spawn_params(42, 0.0)
+	scene.world_params = params
+	var previous := WorldSave.new(params)
+	previous.client_progress["fixture"] = {"owner": OWNER, "wood": 7, "stone": 11}
+	scene.get_node("PlayerSessions").load_progress(previous)
+	var mine := StructurePlacer.load_named("mine")
+	if map.place_structure(mine, MINE_SITE, OWNER) <= 0:
+		scene.queue_free()
+		return 1
+	scene.get_node("World/Cities").tick()
+	map.mine_production.advance(60.0)
+	var saved: Dictionary = scene.save_world("territory-payout-fixture")
+	var saved_path: String = saved["path"]
+	var loaded: WorldSave = (
+		MapSave.load_world(saved_path)["world"] if saved["error"] == "" else null
+	)
+	if not saved_path.is_empty():
+		DirAccess.remove_absolute(saved_path)
+	var persisted := (
+		loaded != null
+		and PlayerSave.balance_of(loaded.client_progress.get("fixture", {})) == Vector2i(7, 19)
+		and loaded.production_stockpiles.is_empty()
+	)
+	scene.queue_free()
+	await process_frame
+	if not persisted:
+		printerr("FAIL production land payout: the dormant balance must survive a world save")
+		return 1
+	return 0
 
 
 func _test_land_score_range() -> int:

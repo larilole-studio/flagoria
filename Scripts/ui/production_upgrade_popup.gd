@@ -17,7 +17,7 @@ var _castle_perks: Label
 var _forge_row: HBoxContainer
 var _forge: Button
 var _slots: Label
-var _pending: RichTextLabel
+var _payout: RichTextLabel
 var _collect: Button
 var _travel := CastleTravelMenu.new()
 var _siege: Button
@@ -85,7 +85,7 @@ func _ready() -> void:
 	_panel.register_action(_forge)
 	_slots = Label.new()
 	rows.add_child(_slots)
-	_pending = _resource_row(rows, "Stockpile")
+	_payout = _resource_row(rows, "ProductionPayout")
 	_collect = Button.new()
 	_collect.name = "CollectProduction"
 	_collect.text = "Collect"
@@ -212,18 +212,21 @@ func _process(_delta: float) -> void:
 		info = ["+%d maximum HP" % BuildingLevels.CASTLE_HP_PER_UPGRADE] if _upgrade.visible else []
 	else:
 		info = ["+1 shield heart"] if _forging else ["Unlocks armour forging"]
+	_payout.visible = _slots.visible
+	var direct: bool = _payout.visible and _requests.deposits_directly(entry)
+	_collect.visible = _payout.visible and not direct
 	var pending: Vector2i = _requests.stockpile_for(peer_id)
-	_pending.visible = entry["owner"] == peer_id and BuildingLevels.is_producer(kind)
-	_collect.visible = _pending.visible
 	_collect.disabled = pending == Vector2i.ZERO
 	_siege.visible = SiegeWindows.is_home(entry) and entry["owner"] == peer_id
 	if _siege.visible:
 		var mins := ceili(_sieges.remaining(entry["anchor"]) / 60.0)
 		_siege.disabled = mins > 0
 		_siege.text = "Siege open · %d min" % mins if mins > 0 else "Open 30 min siege"
-	if _pending.visible:
+	if direct:
+		ResourceAmounts.set_resource_line(_payout, ["Auto-deposits to your bar"])
+	elif _collect.visible:
 		ResourceAmounts.set_resource_line(
-			_pending,
+			_payout,
 			(
 				["Stockpile  "]
 				+ ResourceAmounts.resource_amount(

@@ -2,6 +2,13 @@ class_name AwaySummary
 extends RefCounted
 
 
+static func track(world: Node, offline: Dictionary) -> void:
+	var recorded: Signal = world.get_node("BuildingHealth").building_damage_recorded
+	recorded.connect(_record_offline_damage.bind(offline))
+	var producers := world.get_node("ProductionUpgrades") as ProductionUpgrades
+	producers.dormant_production.connect(_credit_production.bind(offline))
+
+
 static func holdings_of(world: Node, owner: int) -> Dictionary:
 	var map: TileMap = world.get_node("worldMap")
 	var cities: Cities = world.get_node("Cities")
@@ -39,11 +46,24 @@ static func record_damage(record: Dictionary, entry: Dictionary, amount: int) ->
 	damage[key] = [name, prior + amount]
 
 
-static func record_offline_damage(entry: Dictionary, amount: int, offline: Dictionary) -> void:
+static func _record_offline_damage(entry: Dictionary, amount: int, offline: Dictionary) -> void:
+	record_damage(_record_for_owner(offline, entry["owner"]), entry, amount)
+
+
+static func _credit_production(owner: int, amount: Vector2i, offline: Dictionary) -> void:
+	var record := _record_for_owner(offline, owner)
+	if record.is_empty():
+		return
+	var balance := PlayerSave.balance_of(record)
+	record["wood"] = mini(balance.x + amount.x, 2147483647)
+	record["stone"] = mini(balance.y + amount.y, 2147483647)
+
+
+static func _record_for_owner(offline: Dictionary, owner: int) -> Dictionary:
 	for record: Variant in offline.values():
-		if record is Dictionary and record.get("owner") == entry["owner"]:
-			record_damage(record, entry, amount)
-			return
+		if record is Dictionary and record.get("owner") == owner:
+			return record
+	return {}
 
 
 static func report_of(record: Dictionary, holdings: Dictionary, collected: Vector2i) -> Dictionary:

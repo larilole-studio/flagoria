@@ -68,24 +68,22 @@ func covered_of(peer_id: int) -> int:
 	return int(covered_counts().get(peer_id, 0))
 
 
+func covers_cell(owner: int, cell: Vector2i) -> bool:
+	if owner <= 0 or _map == null or _cities == null:
+		return false
+	for city_id in _cities.cities:
+		if _cities.owner_of(city_id) == owner and _cities.cities[city_id]["interior"].has(cell):
+			return _in_disk(cell, _flag_origins().get(owner, []), range_cells * range_cells)
+	return false
+
+
 func covered_counts() -> Dictionary:
 	## peer id -> interior cells of that peer's cities inside one of their
 	## flag disks. A cell in two of their cities counts once.
 	var out := {}
 	if _map == null or _cities == null or _map._structures == null:
 		return out
-	var towers: Dictionary = _map._structures.towers()
-	var placed: Dictionary = _map._structures.placements()
-	var origins := {}
-	for id in towers:
-		var entry: Dictionary = placed.get(id, {})
-		var owner := int(entry.get("owner", 0))
-		if owner <= 0 or entry.get("name") == BuildCosts.CASTLE_FOUNDATION:
-			continue
-		if not origins.has(owner):
-			origins[owner] = []
-		for cell in towers[id]:
-			origins[owner].append(cell)
+	var origins := _flag_origins()
 	var r2 := range_cells * range_cells
 	for city_id in _cities.cities:
 		var owner := _cities.owner_of(int(city_id))
@@ -102,6 +100,21 @@ func covered_counts() -> Dictionary:
 	for owner in out:
 		counts[int(owner)] = int(out[owner].size())
 	return counts
+
+
+func _flag_origins() -> Dictionary:
+	var origins := {}
+	var towers: Dictionary = _map._structures.towers()
+	var placed: Dictionary = _map._structures.placements()
+	for id in towers:
+		var entry: Dictionary = placed.get(id, {})
+		var owner := int(entry.get("owner", 0))
+		if owner <= 0 or entry.get("name") == BuildCosts.CASTLE_FOUNDATION:
+			continue
+		if not origins.has(owner):
+			origins[owner] = []
+		origins[owner].append_array(towers[id])
+	return origins
 
 
 func select_cell(cell: Vector2i) -> int:

@@ -14,8 +14,8 @@ Source: Scripts/mechanics/tuning/tuning.gd
 Source: Scripts/world/TileMap.gd
 Source: Scripts/world/world_chunks.gd
 
-At Level 1, a sawmill adds 6 wood to the [kingdom stockpile](./production-stockpile.md)
-every 30 seconds of host game time. Production continues after the adjacent
+At Level 1, a sawmill produces 6 wood every 30 seconds of host game time.
+[Claimed land determines the payout](./production-stockpile.md). Production continues after the adjacent
 resource is depleted and ends on demolition. Saves preserve each producer's
 cycle phase. Older saves start a fresh cycle.
 

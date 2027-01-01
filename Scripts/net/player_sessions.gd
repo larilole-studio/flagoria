@@ -41,8 +41,7 @@ var _claimed_seats: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
-	var recorded: Signal = _world.get_node("BuildingHealth").building_damage_recorded
-	recorded.connect(AwaySummary.record_offline_damage.bind(_offline))
+	AwaySummary.track(_world, _offline)
 	_auth.handshake.join_rejected.connect(join_rejected.emit)
 	set_process(false)
 	_chart.explored = local_chart
