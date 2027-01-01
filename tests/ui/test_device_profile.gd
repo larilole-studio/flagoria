@@ -21,7 +21,7 @@ func _test_device_profile_restart() -> int:
 				stop_dedicated_test_host(host)
 	else:
 		printerr("FAIL device profile: could not reserve a UDP port")
-	_remove_profile_scratch(dir)
+	remove_probe_dir(dir)
 	print(
 		(
 			"device profile restart row: %d ms (%s)"
@@ -32,19 +32,10 @@ func _test_device_profile_restart() -> int:
 
 
 func _run_profile_probe(dir: String, phase: String, args: Array) -> bool:
-	var previous := {}
-	for key in ["XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"]:
-		previous[key] = OS.get_environment(key) if OS.has_environment(key) else null
-		var path := dir.path_join(key)
-		DirAccess.make_dir_recursive_absolute(path)
-		OS.set_environment(key, path)
 	var log := dir.path_join(phase + ".log")
-	var probe := spawn_probe(PROBE, dir.path_join(phase + ".json"), [phase] + args, false, log)
-	for key in previous:
-		if previous[key] == null:
-			OS.unset_environment(key)
-		else:
-			OS.set_environment(key, previous[key])
+	var probe := spawn_isolated_probe(
+		PROBE, dir.path_join(phase + ".json"), [phase] + args, dir, log
+	)
 	var pid: int = probe["pid"]
 	if pid > 0:
 		var exited := await wait_until(func() -> bool: return not OS.is_process_running(pid), 30000)
@@ -57,11 +48,3 @@ func _run_profile_probe(dir: String, phase: String, args: Array) -> bool:
 			return true
 	printerr("FAIL device profile %s process:\n%s" % [phase, FileAccess.get_file_as_string(log)])
 	return false
-
-
-func _remove_profile_scratch(path: String) -> void:
-	for child in DirAccess.get_directories_at(path):
-		_remove_profile_scratch(path.path_join(child))
-	for file in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(file))
-	DirAccess.remove_absolute(path)

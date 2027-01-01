@@ -14,8 +14,8 @@ func _check_home_respawns() -> int:
 	var args := ["--port=%d" % port, "--websocket", "--report-homes"]
 	var probes: Array[Dictionary] = []
 	var launch := func(extra: Array) -> void:
-		var out := dir.path_join("p%d.json" % probes.size())
-		probes.append(spawn_probe(PROBE, out, args + extra))
+		var probe_dir := dir.path_join("p%d" % probes.size())
+		probes.append(spawn_isolated_probe(PROBE, probe_dir + ".json", args + extra, probe_dir))
 	var observer := "--profile=" + dir.path_join("observer.key")
 	var returning := ["--profile=" + dir.path_join("returning.key"), RETURNING_NAME]
 	var read := read_probe_at.bind(probes)
@@ -69,7 +69,7 @@ func _check_home_respawns() -> int:
 				)
 			)
 	await stop_probes(probes, 5000)
-	_remove_dir(dir)
+	remove_probe_dir(dir)
 	if ok:
 		print("PASS dedicated WebSocket home respawns across rejoin, restart and capture")
 	return int(not ok)
