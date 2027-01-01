@@ -2,6 +2,7 @@
 
 Drive: drives/offline_siege.gd
 Source: Scripts/mechanics/conquest/siege_windows.gd
+Source: Scripts/mechanics/conquest/home_protection_display.gd
 Source: Scripts/mechanics/conquest/tower_capture.gd
 Source: Scripts/mechanics/structures/building_health.gd
 Source: Scripts/mechanics/mobs/raid_step.gd
@@ -24,12 +25,16 @@ its home gate.
 Outside a siege window, this minor damage leaves at least 1 HP per wall or
 defense. The budget persists through save/reload and resets on rejoin.
 
+A drawn home castle with offline protection shows a shield. Its stepped perimeter
+traces the edges of the protected tiles while the player is nearby or has selected
+the castle. The indicators follow ownership changes and siege deadlines.
+
 ## Screens
 
 - `home-siege-declaration` shows the declaration button in the castle tooltip.
 - `home-siege-window-open` shows an open window with the remaining minutes.
 - `dormant-home-protected` uses a dormant-owner fixture with a closed window
-  to show the protection notice near the gate.
+  to show the shield, outlined perimeter and protection notice near the gate.
 
 ## Proof
 
@@ -38,6 +43,8 @@ defense. The budget persists through save/reload and resets on rejoin.
 - **Host.** `test_offline_perimeter_raid_budget` covers the combined damage cap,
   persistence, the reconnect reset and the perimeter boundary.
 - **Displayed fixture.** Click the real home menu button and check the tooltip
-  bounds at four viewport sizes. Use movement input beside the dormant castle.
+  bounds at four viewport sizes. Check the shield and exact tile perimeter,
+  move outside the nearby range and tap the castle from there, then restore an
+  active siege deadline and watch protection return at expiry.
 
-Time cost is under 1 s for the two headless scenarios and about 10 s for the drive.
+Time cost is under 1 s for the two headless scenarios and about 12 s for the drive.
