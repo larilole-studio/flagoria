@@ -98,6 +98,7 @@ REQUIRED_SESSION_SCENARIOS = {
     "test_dedicated_session_smoke",
     "test_dedicated_manual_rejoin",
     "test_websocket_map_join_budget",
+    "test_dedicated_websocket_held_upgrade",
 }
 NIGHTLY_ONCE = frozenset({"test_late_join_state", "test_dedicated_home_capacity_wide"})
 

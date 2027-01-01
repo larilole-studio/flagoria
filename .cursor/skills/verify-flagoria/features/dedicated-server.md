@@ -47,6 +47,12 @@ Source: Scripts/net/player_invites.gd
 
 - `ds-websocket-heartbeat` runs in **Netcode stress**. The loopback relay checks the admitted client and server sockets' 25 s native heartbeat, then uses fixture-only 1 s client and 2 s server intervals. The quiet rows exchange ping/pong in both directions. The relay then drops all frames without forwarding TCP closure. Both endpoints clear the session after their missed pong deadlines, and the suspended client closes on its first eligible poll. Run `python3 tools/websocket_heartbeat_probe.py` after importing the project on Linux. Allow about 10 s.
 
+## Required WebSocket admission
+
+`test_dedicated_websocket_held_upgrade` uses the same seeded played world and loopback relay as nightly. A client admitted with its initial map held sees one visible timeout and disconnects without entering. The next join stays out while the relay holds its upgrade response, then stays out after admission until the map service resumes and the client sees the four walls. The probes check the socket state on sends and fail on peer errors, including errors from attempted sends to unopened or closed sockets. The stress summary times the scenario separately.
+
+Run `python3 tools/stress_netcode.py -j 1 -n 1 --only=dedicated_websocket_held_upgrade`. The focused `test_websocket_join_version_mismatch` still checks the menu message with both versions in regular verify.
+
 ## Nightly proxied WebSocket joins
 
 `test_dedicated_websocket_proxy_join` runs clients through a loopback HTTP/1.1 WebSocket upgrade proxy with delayed headers and seeded jitter on relayed bytes. A player moves and builds four walls before a fresh profile joins. Both the fresh profile and the returning builder must enter the match and see the walls. The builder also restores its home and position under a new peer ID.

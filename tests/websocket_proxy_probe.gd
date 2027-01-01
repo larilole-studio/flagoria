@@ -1,5 +1,11 @@
 extends "res://tests/helpers/probe_base.gd"
 
+const WebSocketServerPeer = preload("res://Scripts/net/websocket_server_peer.gd")
+const WORLD_TIMEOUT := "The server took too long to send the world. Try joining again."
+
+var _admitted_id := 0
+var _hud_before_map := false
+var _timeout_count := 0
 var _walking := ""
 var _wall_targets: Array[Vector2i] = []
 
@@ -16,20 +22,50 @@ func _run() -> void:
 		if host_dedicated(main, _seeded_params()) != OK:
 			quit(1)
 			return
+		if has_option("--control-map"):
+			var server := main.session_peer as WebSocketServerPeer
+			server.packet_sent.connect(_check_socket_open.bind(server.transport))
 		host_listening()
 	else:
 		main.get_node("PlayerSessions").key_path_override = option("--profile")
 		main.get_node("%JoinName").text = option("--name")
 		main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
-		await join_game(main)
-	var id: int = main.multiplayer.get_unique_id()
+		if has_option("--observe-admission"):
+			var status: Label = main.get_node("CanvasLayer2/MainMenu").join_status
+			status.visibility_changed.connect(_observe_timeout.bind(status))
+			main.multiplayer.connected_to_server.connect(
+				func() -> void: _admitted_id = main.multiplayer.get_unique_id()
+			)
+			main.add_player_joined(probe_port)
+		else:
+			await join_game(main)
+	var observing := has_option("--observe-admission")
+	var id: int = 0 if observing else main.multiplayer.get_unique_id()
 	var budget := WaitBudget.new(90000)
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	while game_active(main, budget):
 		if FileAccess.file_exists(probe_out + ".leave"):
 			main.quit_game()
 			return
-		var own := local_player(main) as CharacterBody2D
+		if has_option("--control-map"):
+			# Pause the host's map-transfer service while transport and child nodes still run.
+			main.set_process(not FileAccess.file_exists(probe_out + ".hold-map"))
+		var own := (
+			local_player(main) as CharacterBody2D if not observing or _admitted_id != 0 else null
+		)
+		if observing:
+			id = _admitted_id
+			var map := main.get_node("World/worldMap") as TileMap
+			if (
+				main.get_node("CanvasLayer1").visible
+				and (
+					_admitted_id == 0
+					or own == null
+					or main.world_params == null
+					or not _walls_applied(map)
+				)
+			):
+				_hud_before_map = true
 		if own != null:
 			_walk()
 			if FileAccess.file_exists(probe_out + ".build"):
@@ -40,6 +76,26 @@ func _run() -> void:
 			_snapshot(main, own, id, wall_path)
 		await process_frame
 	finish(main, func() -> void: _snapshot(main, local_player(main), id, wall_path))
+
+
+func _check_socket_open(
+	peer: int, _packet: PackedByteArray, transport: WebSocketMultiplayerPeer
+) -> void:
+	var socket := transport.get_peer(peer)
+	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		push_error("WebSocket admission sent a packet to an unopened or closed socket")
+
+
+func _observe_timeout(status: Label) -> void:
+	if status.is_visible_in_tree() and status.text == WORLD_TIMEOUT:
+		_timeout_count += 1
+
+
+func _walls_applied(map: TileMap) -> bool:
+	return (
+		not _wall_targets.is_empty()
+		and _wall_targets.all(func(cell: Vector2i) -> bool: return map.has_wall(cell))
+	)
 
 
 func _seeded_params() -> MapGenParams:
@@ -122,6 +178,12 @@ func _snapshot(main: Node, own: Node2D, id: int, wall_path: String) -> void:
 			"motion_stopped":
 			player != null and _walking.is_empty() and player.velocity == Vector2.ZERO,
 			"built_walls": walls,
+			"map_held": not main.is_processing(),
+			"has_map_params": main.world_params != null,
+			"hud_before_map": _hud_before_map,
+			"hud_visible": main.get_node("CanvasLayer1").visible,
+			"timeout_count": _timeout_count,
+			"offline": main.multiplayer.multiplayer_peer is OfflineMultiplayerPeer,
 		},
 		true
 	)
