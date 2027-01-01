@@ -17,13 +17,16 @@ enum Page {
 	CONNECTING,
 	JOIN_FAILED,
 	DISCONNECTED,
+	GUIDE,
 }
 
 const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
 const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
+const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
+const PlayerGuide = preload("res://Scripts/shell/player_guide.gd")
 const PlayerProfile = preload("res://Scripts/shell/player_profile.gd")
 
 const ADDRESS_HOLD_MS := 500
@@ -36,6 +39,7 @@ var _address_touch := -1
 var _address_touch_at := Vector2.ZERO
 var _address_touch_started := 0
 var _page := Page.ROOT
+var _guide: PlayerGuide
 var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new()
 var _rejoining := false
@@ -152,6 +156,7 @@ func join_appearance() -> Dictionary:
 
 
 func _on_join_button_pressed():
+	multiplayer_panel.remember_custom_address()
 	if (
 		not join_invite_code.text.strip_edges().is_empty()
 		and %JoinName.text.strip_edges().is_empty()
@@ -188,7 +193,26 @@ func enter_match() -> void:
 	music.play(music.GAME_TRACK)
 
 
+func open_player_guide(page_id: StringName = &"") -> void:
+	if _page != Page.ROOT:
+		return
+	_show_page(Page.GUIDE)
+	_guide = PlayerGuide.new()
+	add_child(_guide)
+	_guide.closed.connect(_close_player_guide)
+	if page_id != &"":
+		_guide.open_page(page_id)
+
+
+func _close_player_guide() -> void:
+	_show_page(Page.ROOT)
+	start_controls.get_node("PlayerGuideButton").grab_focus()
+
+
 func _show_page(page: Page) -> void:
+	if _page == Page.GUIDE and page != Page.GUIDE:
+		_guide.queue_free()
+		_guide = null
 	_page = page
 	theme_type_variation = &"StartMenu" if page == Page.ROOT else &""
 	play_panel.visible = page == Page.ROOT
@@ -200,7 +224,10 @@ func _show_page(page: Page) -> void:
 	join_retry.visible = page in [Page.JOIN_FAILED, Page.DISCONNECTED]
 	join_retry.text = "Rejoin" if page == Page.DISCONNECTED else "Retry"
 	join_back.visible = join_retry.visible
-	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD] or join_overlay.visible
+	visible = (
+		page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD, Page.GUIDE]
+		or join_overlay.visible
+	)
 	_worlds.show_pages(page == Page.WORLDS, page == Page.GAMEPLAY)
 	if admin_panel != null:
 		admin_panel.visible = page in [Page.MAP_SETTINGS, Page.MATCH_MAP_SETTINGS]
@@ -287,14 +314,21 @@ func _paste_address() -> void:
 
 func show_multiplayer() -> void:
 	join_status.hide()
+	if _page == Page.ROOT:
+		multiplayer_panel.restore_custom_address()
 	multiplayer_panel.refresh_servers()
 	var rows := multiplayer_panel.get_node("VBoxContainer")
 	for path in [
-		"SavedTitle", "SavedScroll", "JoinName", "Actions/PasteButton", "Actions/DeleteButton"
+		"BuiltInServers",
+		"SavedTitle",
+		"SavedScroll",
+		"JoinName",
+		"Actions/PasteButton",
+		"Actions/DeleteButton",
 	]:
 		rows.get_node(path).visible = not _rejoining
 	address_entry.visible = not _rejoining
-	join_invite_code.visible = not _rejoining
+	multiplayer_panel.refresh_invite()
 	password_entry.placeholder_text = ("Server password" if _rejoining else "Password (optional)")
 	multiplayer_back.text = "Cancel" if _rejoining else "Back"
 	_show_page(Page.MULTIPLAYER)
@@ -303,6 +337,7 @@ func show_multiplayer() -> void:
 
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
+	multiplayer_panel.remember_custom_address()
 	password_entry.clear()
 	_rejoining = false
 	join_name_entry.text = player_profile.username
@@ -320,6 +355,8 @@ func navigate_back() -> bool:
 		letter_keyboard.close()
 		return true
 	match _page:
+		Page.GUIDE:
+			_guide.navigate_back()
 		Page.MAP_SETTINGS, Page.MATCH_MAP_SETTINGS:
 			var pad := admin_panel.get_node("NumberPad") as NumberPad
 			if pad.is_visible_in_tree():
@@ -452,4 +489,6 @@ func _cancel_join() -> void:
 
 func show_address_error(message: String) -> void:
 	_resuming = false
+	if message == JoinHandshake.INVITE_REQUIRED_MESSAGE:
+		multiplayer_panel.require_invite_for_address()
 	MenuJoinFlow.show_address_error(self, message)

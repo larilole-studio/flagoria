@@ -48,4 +48,7 @@ owner's alert, `client-flag-dropped` to show the lowered flag, and
 `host-captured` and `client-captured` to show the raised red flag. Both
 players open Menu → Scores. The `host-scoreboard` and `client-scoreboard`
 screens show the same totals, with `You` referring to the local player.
+The owner's start and end notices appear in `host-under-attack` and
+`host-captured`. The attacker's notices appear in `client-siege-started`
+and `client-captured`.
 Run `bin/cleanup.sh` after both halves finish.

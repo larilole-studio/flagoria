@@ -28,6 +28,8 @@ func run() -> void:
 func _join_field() -> bool:
 	step("enter an invite on Join Server")
 	await click(MULTIPLAYER_BUTTON)
+	var presets := current_scene.get_node(MULTIPLAYER_VIEW + "/BuiltInServers")
+	await click(str(current_scene.get_path_to(presets.get_child(1))))
 	await _enter_text(JOIN_CODE, "FLAG-ABCD-EFGH-JKLM")
 	if not await _close_keyboard(MAIN_KEYBOARD):
 		return false
