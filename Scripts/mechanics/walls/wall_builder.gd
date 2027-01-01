@@ -1,8 +1,6 @@
 class_name WallBuilder
 extends RefCounted
 ## Free-form palisades solved with structure walls and tower rings (#276, #414).
-## Pieces on layer 1. Each stone side draws its own CAP_COLLAR_* on the next
-## cap layer, in N, E, S, W order. Caps add no collision.
 
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
