@@ -56,6 +56,7 @@
 - [Interact mode](./interact-mode.md) — object actions
 - [Touch controls](./touch-controls.md) — mobile input
 - [Run control](./run-control.md) — movement toggle
+- [Movement response](./movement-response.md) — startup and steering
 - [Round HUD buttons](./hud-round-buttons.md) — tap targets and picker
 - [Sage HUD discs](./hud-button-styles.md) — shared disc styling
 - [Customize HUD layout](./hud-customize.md) — saved positions
@@ -197,6 +198,7 @@
 - [Castle conquest points](./castle-conquest-points.md) — capture rewards
 - [Ruin campaign](./ruin-campaign.md) — three dawns of ruin and city holdings
 - [Points scoreboard](./points-scoreboard.md) — Scores menu
+- [Multiplayer scoreboard](./multiplayer-scoreboard.md) — hold or pin the Scores overlay
 - [Starting castle](./start-castle.md) — opening stronghold
 - [Early ruins](./early-ruins.md) — early discoveries
 - [Abandoned citadels](./abandoned-citadels.md) — ruined strongholds

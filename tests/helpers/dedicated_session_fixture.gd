@@ -4,6 +4,7 @@ const PROBE := "res://tests/late_join_probe.gd"
 const STARTUP_MS := 35000
 const SYNC_MS := 8000
 const RETURNING_NAME := "--name=Returning Player"
+const HOME_APPEARANCE := {"color": "gold", "emblem": "diamond"}
 
 
 func _check_home_respawns() -> int:
@@ -234,19 +235,27 @@ func _homes_agree(read: Callable) -> bool:
 	return true
 
 
-func _owns_home(read: Callable, peer: String, viewers: Array) -> bool:
-	var gate: Array = read.call(0).get("homes", {}).get(peer, [])
-	if gate.size() != 2:
+func _owns_home(
+	read: Callable, peer: String, viewers: Array, home := [], built_wall := false
+) -> bool:
+	var gate: Array = read.call(viewers[0]).get("homes", {}).get(peer, [])
+	if gate.size() != 2 or (not home.is_empty() and gate != home):
 		return false
 	var key := str(Vector2(gate[0], gate[1]))
 	for viewer in viewers:
-		if read.call(viewer).get("castle_owners", {}).get(key) != peer:
+		var state: Dictionary = read.call(viewer)
+		if state.get("castle_owners", {}).get(key) != peer:
+			return false
+		if not home.is_empty() and state.get("castle_appearance", {}).get(key) != HOME_APPEARANCE:
+			return false
+		if built_wall and state.get("built_wall", [null, null, null])[2] != peer:
 			return false
 	return true
 
 
 func _leave(read: Callable, probes: Array[Dictionary], index: int) -> bool:
 	var peer: String = read.call(index)["id"]
+	var check_observer: bool = index != 1 and probes[1]["pid"] != -1
 	if not publish_probe_command(probes[index]["out"] + ".leave", ""):
 		return false
 	var gone := await wait_until(
@@ -254,7 +263,7 @@ func _leave(read: Callable, probes: Array[Dictionary], index: int) -> bool:
 			return (
 				not OS.is_process_running(probes[index]["pid"])
 				and not read.call(0).get("players", {}).has(peer)
-				and not read.call(1).get("players", {}).has(peer)
+				and (not check_observer or not read.call(1).get("players", {}).has(peer))
 			),
 		SYNC_MS
 	)

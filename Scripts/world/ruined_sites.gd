@@ -94,7 +94,7 @@ func snapshot() -> Array:
 
 func restore(rows: Array) -> void:
 	clear()
-	for row in rows.slice(0, 9):
+	for row in rows.slice(0, MapGenParams.MAX_RUIN_SITES):
 		if not row is Array or row.size() not in [6, 7] or not row[1] is String:
 			continue
 		var castle: Variant = WorldSave.parse_cell(str(row[2]))

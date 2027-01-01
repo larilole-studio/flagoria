@@ -88,7 +88,7 @@ func is_open() -> bool:
 
 
 func open() -> void:
-	if scoreboard != null and scoreboard.is_open():
+	if scoreboard != null and scoreboard.is_open() and not scoreboard.is_pinned():
 		scoreboard.close()
 	save_button.visible = multiplayer.is_server()
 	_return_to_root(resume_button)

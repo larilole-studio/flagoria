@@ -34,10 +34,17 @@ static func _first_available_home(taken: Array, first_slot: int, count: int) -> 
 
 
 static func claimable_home(
-	taken: Array, reserved: Dictionary, profile: String, previous: int, first_slot: int, count: int
+	taken: Array, reserved: Dictionary, profile: String, preferred: int, first_slot: int, count: int
 ) -> int:
-	if not profile.is_empty() and reserved.get(previous) == profile and previous not in taken:
-		return previous
+	var slot := preferred - FIRST_DORMANT_OWNER
+	if (
+		not profile.is_empty()
+		and first_slot <= slot
+		and slot < count
+		and preferred not in taken
+		and reserved.get(preferred, profile) == profile
+	):
+		return preferred
 	return _first_available_home(taken + reserved.keys(), first_slot, count)
 
 

@@ -9,6 +9,15 @@ const WALL_COUNT := 4
 
 func _test_dedicated_websocket_proxy_join() -> int:
 	print("-- test_dedicated_websocket_proxy_join")
+	return await _run_proxy_join(false)
+
+
+func _test_dedicated_websocket_held_upgrade() -> int:
+	print("-- test_dedicated_websocket_held_upgrade")
+	return await _run_proxy_join(true)
+
+
+func _run_proxy_join(controlled: bool) -> int:
 	var listener := TCPServer.new()
 	if listener.listen(0, "127.0.0.1") != OK:
 		printerr("FAIL proxied WebSocket: no free upstream port")
@@ -17,21 +26,32 @@ func _test_dedicated_websocket_proxy_join() -> int:
 	listener.stop()
 	var dir := make_probe_dir("websocket_proxy_%d" % OS.get_process_id())
 	var probes: Array[Dictionary] = []
-	_launch(["--dedicated"], probes, dir, port)
+	var host_args := ["--dedicated"]
+	if controlled:
+		host_args.append("--control-map")
+	_launch(host_args, probes, dir, port)
 	var read := read_probe_at.bind(probes)
 	var ok := await wait_until(func() -> bool: return read.call(0).get("id") == "1", STARTUP_MS)
 	var proxy_pid := -1
 	if ok:
 		var script := ProjectSettings.globalize_path("res://tests/helpers/websocket_proxy.py")
 		var ready := dir.path_join("proxy-port")
-		proxy_pid = OS.create_process("python3", [script, str(port), ready])
+		var args := [script, str(port), ready]
+		if controlled:
+			args.append(dir)
+		proxy_pid = OS.create_process("python3", args)
 		if (
 			proxy_pid > 0
 			and await wait_until(func() -> bool: return FileAccess.file_exists(ready), 5000)
 		):
 			var proxy_port := FileAccess.get_file_as_string(ready).to_int()
 			if proxy_port > 0:
-				ok = await _exercise_joins(dir, read, probes, _launch.bind(probes, dir, proxy_port))
+				var launch := _launch.bind(probes, dir, proxy_port)
+				ok = await _start_played_world(dir, read, probes, launch)
+				if ok and controlled:
+					ok = await _exercise_admission(dir, read, probes, launch)
+				elif ok:
+					ok = await _exercise_joins(dir, read, probes, launch)
 			else:
 				printerr("FAIL proxied WebSocket: invalid proxy port")
 				ok = false
@@ -59,11 +79,14 @@ func _launch(args: Array, probes: Array[Dictionary], dir: String, port: int) -> 
 	probes.append(spawn_probe(PROBE, out, endpoint + args))
 
 
-func _exercise_joins(
+func _builder(dir: String) -> Array:
+	return ["--profile=" + dir.path_join("builder.key"), "--name=Proxy Builder"]
+
+
+func _start_played_world(
 	dir: String, read: Callable, probes: Array[Dictionary], launch: Callable
 ) -> bool:
-	var builder := ["--profile=" + dir.path_join("builder.key"), "--name=Proxy Builder"]
-	launch.call(builder)
+	launch.call(_builder(dir))
 	if not await wait_until(_entered.bind(read, 1), JOIN_MS):
 		printerr("FAIL proxied WebSocket: seed player did not enter the match")
 		return false
@@ -71,9 +94,123 @@ func _exercise_joins(
 	if not await _grow_world(read, probes[1]["out"], id):
 		printerr("FAIL proxied WebSocket: gameplay changes did not replicate")
 		return false
-	var walls: Array = read.call(0)["built_walls"]
-	print("Proxied WebSocket: %d walls replicated before late join" % walls.size())
+	print("Proxied WebSocket: %d walls replicated before late join" % WALL_COUNT)
+	return true
 
+
+func _exercise_admission(
+	dir: String, read: Callable, probes: Array[Dictionary], launch: Callable
+) -> bool:
+	var hold_map: String = probes[0]["out"] + ".hold-map"
+	if (
+		not publish_probe_command(hold_map, "")
+		or not await wait_until(func() -> bool: return read.call(0).get("map_held", false), SYNC_MS)
+	):
+		printerr("FAIL admission: host did not hold the initial map")
+		return false
+
+	var newcomer := [
+		"--profile=" + dir.path_join("newcomer.key"),
+		"--name=Proxy Newcomer",
+		"--observe-admission",
+	]
+	launch.call(newcomer)
+	if not await _expect_world_timeout(dir, read):
+		return false
+	return await _release_upgrade(dir, read, launch, newcomer, hold_map)
+
+
+func _release_upgrade(
+	dir: String, read: Callable, launch: Callable, newcomer: Array, hold_map: String
+) -> bool:
+	# The relay has the 101 response. The client cannot authenticate until its release.
+	launch.call(newcomer)
+	var pending := dir.path_join("upgrade-pending")
+	if not await wait_until(
+		func() -> bool: return FileAccess.file_exists(pending) and not read.call(3).is_empty(),
+		SYNC_MS
+	):
+		printerr("FAIL admission: relay did not report a pending upgrade")
+		return false
+	var waiting: Dictionary = read.call(3)
+	var builder_id: String = read.call(1)["id"]
+	if (
+		waiting.get("id") != "0"
+		or waiting.get("hud_visible", true)
+		or (read.call(0).get("players", {}).keys() != [builder_id])
+	):
+		printerr("FAIL admission: peer entered before the relay released the upgrade")
+		return false
+	if (
+		not publish_probe_command(dir.path_join("release-upgrade"), "")
+		or not await _admitted_with_map_held(read, 3)
+		or DirAccess.remove_absolute(hold_map) != OK
+	):
+		return false
+	var walls: Array = read.call(0)["built_walls"]
+	if (
+		not await wait_until(
+			func() -> bool: return _entered(read, 3) and read.call(3).get("built_walls") == walls,
+			JOIN_MS
+		)
+		or read.call(3).get("hud_before_map", true)
+	):
+		printerr("FAIL admission: peer did not enter after applying the played-world map")
+		return false
+	print("PASS admission: held upgrade entered after initial map apply")
+	return true
+
+
+func _expect_world_timeout(dir: String, read: Callable) -> bool:
+	if not await _admitted_with_map_held(read, 2):
+		return false
+	if not await wait_until(
+		func() -> bool:
+			var client: Dictionary = read.call(2)
+			return (
+				client.get("offline", false)
+				and FileAccess.file_exists(dir.path_join("closed-2"))
+				and not read.call(0).get("players", {}).has(client.get("id"))
+			),
+		JOIN_MS
+	):
+		printerr("FAIL admission: deadline did not close the relay and remove the timed-out peer")
+		return false
+	var expired: Dictionary = read.call(2)
+	if expired.get("timeout_count") != 1 or expired.get("hud_before_map", true):
+		printerr("FAIL admission: expected one visible world timeout without entering")
+		return false
+	print("PASS admission: held initial map produced one visible timeout")
+	return true
+
+
+func _admitted_with_map_held(read: Callable, index: int) -> bool:
+	var admitted := await wait_until(
+		func() -> bool:
+			var client: Dictionary = read.call(index)
+			return (
+				client.get("has_map_params", false)
+				and read.call(0).get("players", {}).has(client.get("id"))
+			),
+		JOIN_MS
+	)
+	var client: Dictionary = read.call(index)
+	if (
+		not admitted
+		or client.get("hud_before_map", true)
+		or client.get("hud_visible", true)
+		or not client.get("built_walls", []).is_empty()
+	):
+		printerr("FAIL admission: admitted peer must stay out of the match while its map is held")
+		return false
+	return true
+
+
+func _exercise_joins(
+	dir: String, read: Callable, probes: Array[Dictionary], launch: Callable
+) -> bool:
+	var id: String = read.call(1)["id"]
+	var walls: Array = read.call(0)["built_walls"]
 	launch.call(["--profile=" + dir.path_join("newcomer.key"), "--name=Proxy Newcomer"])
 	if not await wait_until(
 		func() -> bool: return _entered(read, 2) and read.call(2).get("built_walls") == walls,
@@ -103,7 +240,7 @@ func _exercise_joins(
 		printerr("FAIL proxied WebSocket: builder did not leave")
 		return false
 	probes[1]["pid"] = -1
-	launch.call(builder)
+	launch.call(_builder(dir))
 	var returned := await wait_until(
 		func() -> bool:
 			var state: Dictionary = read.call(3)

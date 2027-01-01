@@ -66,13 +66,13 @@ static func ring_at(offset: Vector2i) -> String:
 	return RING_AT.get(offset, "")
 
 
-static func solve(walls: Dictionary, exterior_cells: Dictionary = {}) -> Dictionary:
+static func solve(walls: Dictionary) -> Dictionary:
 	## cell -> {"family", "gate", "open", "damage", "ring"}. Missing keys: closed
 	## undamaged stone. Returns TileCatalog names. Every entry is a neighbour.
 	## Gate N+S is GATE_V, else GATE_H. CORNER_OUT flips to CORNER_IN in a notch.
 	## Damage applies to plain H and V only.
-	if exterior_cells.is_empty():
-		exterior_cells = outside(walls)
+	var runs := _empty_runs(walls)
+	var exterior := _exterior_runs(runs)
 	var out := {}
 	for cell: Vector2i in walls:
 		var w: Dictionary = walls[cell]
@@ -90,9 +90,10 @@ static func solve(walls: Dictionary, exterior_cells: Dictionary = {}) -> Diction
 			piece = MASK_TABLE[mask]
 			if piece.begins_with("CORNER_OUT_"):
 				var q := piece.right(2)
+				var step: Vector2i = BEND_STEP[q]
 				if (
-					exterior_cells.has(cell + BEND_STEP[q])
-					and not exterior_cells.has(cell - BEND_STEP[q])
+					_is_exterior(cell + step, runs, exterior)
+					and not _is_exterior(cell - step, runs, exterior)
 				):
 					piece = "CORNER_IN_" + q
 			var damage: String = w.get("damage", "")
@@ -147,26 +148,82 @@ static func _tower_piece(ring: String, mask: int) -> String:
 	return "TOWER_STONE_%s_%s" % [ring, "X" if arms.is_empty() else arms]
 
 
-static func outside(walls: Dictionary) -> Dictionary:
+static func _empty_runs(walls: Dictionary) -> Dictionary[int, Array]:
+	var rows: Dictionary[int, Array] = {}
+	if walls.is_empty():
+		return rows
+	var first: Vector2i = walls.keys()[0]
+	var left := first.x
+	var right := first.x
+	for cell: Vector2i in walls:
+		left = mini(left, cell.x)
+		right = maxi(right, cell.x)
+		if not rows.has(cell.y):
+			rows[cell.y] = []
+		rows[cell.y].append(cell.x)
+	for y: int in rows:
+		var columns: Array = rows[y]
+		columns.sort()
+		var runs: Array[Vector2i] = []
+		var start := left - 1
+		for x: int in columns:
+			if start < x:
+				runs.append(Vector2i(start, x - 1))
+			start = x + 1
+		runs.append(Vector2i(start, right + 1))
+		rows[y] = runs
+	return rows
+
+
+static func _exterior_runs(rows: Dictionary[int, Array]) -> Dictionary[Vector2i, bool]:
 	## Non-wall cells reachable from the edge of the walls' bounding box grown
 	## by one cell. Everything else in the box is enclosed.
-	var outside := {}
-	if walls.is_empty():
-		return outside
-	var first: Vector2i = walls.keys()[0]
-	var lo := first
-	var hi := first
-	for cell: Vector2i in walls:
-		lo = lo.min(cell)
-		hi = hi.max(cell)
-	lo -= Vector2i.ONE
-	hi += Vector2i.ONE
-	var todo: Array[Vector2i] = [lo]
-	while not todo.is_empty():
-		var p: Vector2i = todo.pop_back()
-		if outside.has(p) or walls.has(p) or p.x < lo.x or p.y < lo.y or p.x > hi.x or p.y > hi.y:
-			continue
-		outside[p] = true
-		for s in STEPS:
-			todo.append(p + s)
-	return outside
+	var exterior: Dictionary[Vector2i, bool] = {}
+	var pending: Array[Vector3i] = []
+	for y: int in rows:
+		var runs: Array = rows[y]
+		for index in runs.size():
+			if index == 0 or index == runs.size() - 1 or not rows.has(y - 1) or not rows.has(y + 1):
+				var run: Vector2i = runs[index]
+				exterior[Vector2i(run.x, y)] = true
+				pending.append(Vector3i(run.x, y, run.y))
+	while not pending.is_empty():
+		var run: Vector3i = pending.pop_back()
+		for y: int in [run.y - 1, run.y + 1]:
+			if not rows.has(y):
+				continue
+			var adjacent: Array = rows[y]
+			var index := _run_at_or_after(adjacent, run.x)
+			while index < adjacent.size() and adjacent[index].x <= run.z:
+				var next: Vector2i = adjacent[index]
+				var key := Vector2i(next.x, y)
+				if not exterior.has(key):
+					exterior[key] = true
+					pending.append(Vector3i(next.x, y, next.y))
+				index += 1
+	return exterior
+
+
+static func _is_exterior(
+	cell: Vector2i, rows: Dictionary[int, Array], exterior: Dictionary[Vector2i, bool]
+) -> bool:
+	if not rows.has(cell.y):
+		return true
+	var runs: Array = rows[cell.y]
+	var index := _run_at_or_after(runs, cell.x)
+	if index == runs.size() or cell.x < runs[0].x:
+		return true
+	var run: Vector2i = runs[index]
+	return cell.x >= run.x and exterior.has(Vector2i(run.x, cell.y))
+
+
+static func _run_at_or_after(runs: Array, x: int) -> int:
+	var low := 0
+	var high := runs.size()
+	while low < high:
+		var middle := (low + high) >> 1
+		if runs[middle].y < x:
+			low = middle + 1
+		else:
+			high = middle
+	return low
