@@ -162,7 +162,7 @@ func _dismiss() -> bool:
 	]
 	var center := _castle + Vector2i(0, 3)
 	for y in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
-		for x in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
+		for x in range(-12, 13):
 			var cell := center + Vector2i(x, y)
 			var screen := map.get_global_transform_with_canvas() * map.map_to_local(cell)
 			if (
