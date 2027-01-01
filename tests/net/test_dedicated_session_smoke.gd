@@ -683,15 +683,7 @@ func _rejoin(
 		SYNC_MS
 	)
 	if not restored:
-		if read.call(3).get("witness_charted", false):
-			printerr(
-				(
-					"FAIL dedicated WebSocket session: spawn or restored chart cell %s has different terrain"
-					% [witness]
-				)
-			)
-		else:
-			printerr("FAIL dedicated WebSocket session: chart did not restore %s" % [witness])
+		printerr("FAIL dedicated WebSocket session: terrain differs on rejoin at %s" % [witness])
 	return restored
 
 
