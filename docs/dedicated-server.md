@@ -155,6 +155,19 @@ A launch without `--save-file` can still load a full world from `--params`.
 `--save-as=world-name` still writes to `user://saves/world-name.json` on SIGTERM
 when no explicit save path is configured.
 
+For fresh generation, a seed can set the optional `params.ruin_site_count` field
+from 0 to 24. Zero and omitted values use the map-size defaults. A positive
+count requests roughly one abandoned citadel for every two early ruins.
+The host may place fewer if the seed lacks dry, accessible sites with enough
+room between the ruins and starter homes. Check the first checkpoint for the
+actual count in `world.ruined_sites.sites` before using a seed on a live server.
+
+The seed-42 example generates eight starter homes on separate land components,
+14 early ruins, and seven abandoned citadels on a 2,049 × 2,049 tile map. Use the
+gzip file with `--params` and a new `--save-file` to generate that world.
+[Seed-42 params](https://github.com/larilole-studio/flagoria/raw/42e6c1106406d36140a400af6ccc803e067f7cc1/ruins-1448/seed-42.json)
+· [Measured map overview](https://github.com/larilole-studio/flagoria/blob/42e6c1106406d36140a400af6ccc803e067f7cc1/ruins-1448/ruins-overview.png)
+
 Current limits of this boot, not open bugs to fix in this note:
 
 - The server has no local player and places no castle for it.

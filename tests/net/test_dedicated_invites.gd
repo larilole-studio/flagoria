@@ -70,6 +70,9 @@ func _exercise(launch: Callable, host: Dictionary, admin: Dictionary, dir: Strin
 		printerr("FAIL invites: original player did not move and leave")
 		return false
 	var replacement_args := named + ["--profile=" + dir.path_join("replacement.key")]
+	if not await _refused(launch.call(replacement_args + ["--invite=" + code])):
+		printerr("FAIL invites: an invite was redeemed twice")
+		return false
 	return await _verify_reissue(
 		launch, host, admin, original_args, replacement_args, code, saved_position
 	)
@@ -84,12 +87,13 @@ func _verify_reissue(
 	code: String,
 	saved_position: Vector2
 ) -> bool:
-	if not await _refused(launch.call(replacement_args + ["--invite=" + code])):
-		printerr("FAIL invites: an invite was redeemed twice")
-		return false
 	var next_code := await _issue(admin, code)
 	if next_code.is_empty():
 		printerr("FAIL invites: admin could not reissue the invite")
+		return false
+	var retry: Dictionary = launch.call(original_args + ["--invite=" + code])
+	if await _refused(retry) or not await _admitted(host, retry) or not await _leave(host, retry):
+		printerr("FAIL invites: the bound device could not retry with its redeemed code")
 		return false
 	var moved: Dictionary = launch.call(replacement_args + ["--invite=" + next_code])
 	if not await _admitted(host, moved) or _position(host, moved).distance_to(saved_position) > 1.0:

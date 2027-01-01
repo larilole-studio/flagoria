@@ -10,7 +10,7 @@ The starting castle's gate is the centre of its flag disk. The default radius of
 ## Sub-features
 
 - `land-score-range` one tower scores only the interior cells inside its disk; a second tower raises the total; opening the wall removes the city and the points. The scoreboard row matches `Points`.
-- `land-score-ring` a tap on the castle flag selects that tower and draws a ring of radius `range_cells` tiles.
+- `land-score-ring` a hold on the castle flag toggles a ring of radius `range_cells` tiles.
 - `land-score-client` a client does not award. The host does, and both peers plus a late joiner share the totals. Neutralizing the host castle drops that total on all three.
 
 ## How to get to it (user POV)
@@ -28,7 +28,7 @@ Time cost: `test_land_score_range` and `test_land_score_client_skips` together a
   the host castle shifts its 15 land points to the client and that the
   scoreboard totals agree on the two live peers and a late joiner.
 - **Unit tests.** The 8x5 wall fixture scores 10 points with one tower, 18 with two, and 0 after the ring opens. A connecting client awards no land points for the same fixture.
-- **Drive (live).** `bin/launch.sh drives/land_score.gd --display --seed 11` under xvfb. Start a world, wait until the castle scores, capture `castle`, tap the castle flag, then capture `ring`. The drive checks the ring radius, the covered cell count against the land contribution, and the HUD total against covered cells plus earned points.
+- **Drive (live).** `bin/launch.sh drives/land_score.gd --display --seed 11` under xvfb. Start a world, wait until the castle scores, capture `castle`, hold the castle flag, then capture `ring`. The drive checks the ring radius, the covered cell count against the land contribution, and the HUD total against covered cells plus earned points.
 - **Proof.** Headers `-- test_land_score_range`, `-- test_land_score_client_skips`, `-- test_land_score_two_players` with no `FAIL` after them. Drive snapshots `01-castle` and `02-ring` under `--display`.
 
 ## Gotchas

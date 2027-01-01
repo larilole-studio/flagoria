@@ -229,6 +229,8 @@ func _try_ballista_upgrade(main: Node, id: int, flag: Vector2i) -> void:
 		hud.show()
 		var land: LandScore = main.get_node("World/LandScore")
 		land.select_cell(flag)
+		var world: TileMap = main.get_node("World/worldMap")
+		upgrades.inspect_structure(world.structure_placement_at(flag))
 	elif requested == 3 and not await fund_fixture(main, Vector2i(1020, 816)):
 		_place_error = "The later tower upgrades could not be funded"
 		return

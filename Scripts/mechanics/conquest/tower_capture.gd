@@ -153,7 +153,7 @@ func tick(delta: float) -> bool:
 			changed = progress.erase(id) or changed
 			continue
 		if _sieges != null and not castle.is_empty() and sides.size() == 1 and not sides.has(owner):
-			_sieges.declare_on_attack(castle)
+			_sieges.declare_on_attack(castle, sides.keys()[0])
 		changed = _step(placer, id, owner, sides, delta) or changed
 	for id in progress.keys():
 		if not _towers.has(id):
@@ -356,6 +356,10 @@ func _local_blocked_castle() -> int:
 		):
 			return id
 	return 0
+
+
+func castle_ids() -> Array[int]:
+	return _castle_ids.duplicate()
 
 
 func _update_siege_notice() -> bool:

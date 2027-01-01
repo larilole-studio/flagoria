@@ -5,6 +5,10 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const PROBE := "res://tests/castle_sync_probe.gd"
 const SEED := 7
+const HOME_STARTED := "Siege started at your home castle."
+const HOME_ENDED := "Siege ended at your home castle."
+const ENEMY_STARTED := "Siege started at home castle (18, 24)."
+const ENEMY_ENDED := "Siege ended at home castle (18, 24)."
 
 
 func _test_castle_owners_two_players() -> int:
@@ -194,9 +198,12 @@ func _test_castle_siege_two_players() -> int:
 		return 1
 	var launch: Callable = session["launch"]
 	var read: Callable = session["read"]
+	var dir: String = session["dir"]
+	var attacker_args := ["--profile=" + dir.path_join("attacker.key"), "--name=Attacker"]
 	launch.call(session["host_args"])
-	launch.call([])
-	var ok := await _client_siege(session)
+	launch.call(attacker_args)
+	launch.call(["--watch", "--profile=" + dir.path_join("observer.key"), "--name=Observer"])
+	var ok := await _first_siege(session, attacker_args) and await _capture_after_rejoin(session)
 	if not ok:
 		for i in session["probes"].size():
 			printerr("FAIL castle_siege_two_players: peer %d %s" % [i, read.call(i)])
@@ -206,48 +213,128 @@ func _test_castle_siege_two_players() -> int:
 	return 0 if ok else 1
 
 
-func _client_siege(session: Dictionary) -> bool:
+func _first_siege(session: Dictionary, attacker_args: Array) -> bool:
 	var read: Callable = session["read"]
 	var probes: Array = session["probes"]
 	var host_command: String = probes[0]["out"] + ".siege"
 	var client_command: String = probes[1]["out"] + ".siege"
-	if not await wait_until(_siege_state.bind(read, 1, 60, false), 20000):
+	var peers := [0, 1, 2]
+	if not await wait_until(_siege_state.bind(read, 1, 60, false, peers), 20000):
 		return false
 	var attacker := int(read.call(1).get("peer", 0))
-	if attacker <= 1 or not await wait_until(_siege_scores.bind(read, attacker, 15, 15), 4000):
+	if (
+		attacker <= 1
+		or not await wait_until(_siege_scores.bind(read, attacker, 15, 15, 0, peers), 4000)
+	):
 		return false
-	# Each command starts only after both replicas reach the previous state.
-	for stage in [
-		["damage", 1, 50, 5000],
-		["breach", 1, 0, 8000],
-		["capture", attacker, 60, 10000],
-	]:
+	if (
+		not publish_probe_command(host_command, "friendly")
+		or not await wait_until(
+			func() -> bool: return read.call(0).get("friendly_blocked", false), 5000
+		)
+	):
+		return false
+	if not _siege_notices(read, peers, [[], [], []]):
+		return false
+	for hp in [50, 40]:
 		if (
-			not publish_probe_command(client_command, stage[0])
-			or not await wait_until(_siege_state.bind(read, stage[1], stage[2], true), stage[3])
+			not publish_probe_command(client_command, str(hp))
+			or not await wait_until(_siege_state.bind(read, 1, hp, true, peers), 5000)
+			or not await wait_until(
+				_siege_notices.bind(read, peers, [[HOME_STARTED], [ENEMY_STARTED], []]), 5000
+			)
 		):
-			printerr("castle siege failed at the ", stage[0], " stage")
 			return false
-	if not await wait_until(_siege_scores.bind(read, attacker, 0, 30, 25), 4000):
+	return await _rejoin_siege(session, attacker_args, attacker)
+
+
+func _rejoin_siege(session: Dictionary, attacker_args: Array, previous_attacker: int) -> bool:
+	var read: Callable = session["read"]
+	var probes: Array = session["probes"]
+	var host_command: String = probes[0]["out"] + ".siege"
+	var first_client_command: String = probes[1]["out"] + ".siege"
+	if (
+		not publish_probe_command(first_client_command, "leave")
+		or not await wait_until(
+			func() -> bool: return not read.call(0).get("peers", {}).has(str(previous_attacker)),
+			5000
+		)
+	):
+		return false
+	session["launch"].call(attacker_args)
+	var peers := [0, 3, 2]
+	if not await wait_until(
+		func() -> bool:
+			return (
+				_siege_state(read, 1, 40, true, peers)
+				and read.call(3).get("siege_active", false)
+				and int(read.call(3).get("peer", 0)) > 1
+				and int(read.call(3)["peer"]) != previous_attacker
+			),
+		12000
+	):
+		return false
+	return (
+		publish_probe_command(host_command, "expire")
+		and await wait_until(
+			_siege_notices.bind(read, peers, [[HOME_STARTED, HOME_ENDED], [ENEMY_ENDED], []]), 5000
+		)
+	)
+
+
+func _capture_after_rejoin(session: Dictionary) -> bool:
+	var read: Callable = session["read"]
+	var probes: Array = session["probes"]
+	var host_command: String = probes[0]["out"] + ".siege"
+	var client_command: String = probes[3]["out"] + ".siege"
+	var attacker := int(read.call(3)["peer"])
+	var peers := [0, 3, 2]
+	# Capture still follows the real client attack path after the first window expires.
+	if (
+		not publish_probe_command(client_command, "0")
+		or not await wait_until(_siege_state.bind(read, 1, 0, true, peers), 8000)
+		or not publish_probe_command(client_command, "capture")
+		or not await wait_until(_siege_state.bind(read, attacker, 60, true, peers), 10000)
+		or not await wait_until(_siege_scores.bind(read, attacker, 0, 30, 25, peers), 4000)
+	):
 		return false
 	if (
 		not publish_probe_command(host_command, "pay")
-		or not await wait_until(_siege_scores.bind(read, attacker, 0, 30, 27), 4000)
+		or not await wait_until(_siege_scores.bind(read, attacker, 0, 30, 27, peers, 16), 4000)
 	):
 		return false
-	session["launch"].call(["--watch"])
+	var dir: String = session["dir"]
+	session["launch"].call(["--watch", "--profile=" + dir.path_join("late.key"), "--name=Late"])
+	peers.append(4)
 	return await wait_until(
 		func() -> bool:
 			return (
-				_siege_state(read, attacker, 60, true, 3)
-				and _siege_scores(read, attacker, 0, 30, 27, 3)
+				_siege_state(read, attacker, 60, true, peers)
+				and _siege_scores(read, attacker, 0, 30, 27, peers, 16)
+				and _siege_notices(
+					read,
+					peers,
+					[
+						[HOME_STARTED, HOME_ENDED, HOME_STARTED, HOME_ENDED],
+						[ENEMY_ENDED, ENEMY_STARTED, ENEMY_ENDED],
+						[],
+						[],
+					]
+				)
 			),
 		12000
 	)
 
 
-func _siege_state(read: Callable, owner: int, hp: int, owner_alert: bool, count := 2) -> bool:
-	for i in count:
+func _siege_notices(read: Callable, peers: Array, expected: Array) -> bool:
+	for i in peers.size():
+		if read.call(peers[i]).get("siege_notices") != expected[i]:
+			return false
+	return true
+
+
+func _siege_state(read: Callable, owner: int, hp: int, owner_alert: bool, peers: Array) -> bool:
+	for i in peers:
 		var snapshot: Dictionary = read.call(i)
 		if not snapshot.get("ready", false) or not snapshot.get("errors", []).is_empty():
 			return false
@@ -269,21 +356,23 @@ func _siege_scores(
 	attacker: int,
 	host_land: int,
 	attacker_land: int,
-	attacker_earned := 0,
-	count := 2
+	attacker_earned: int,
+	peers: Array,
+	observer_total := 15,
 ) -> bool:
 	var totals := {1: host_land, attacker: attacker_land + attacker_earned}
 	var land := {1: host_land, attacker: attacker_land}
-	if count == 3:
-		var late := int(read.call(2).get("peer", 0))
-		if late <= 1 or late == attacker:
+	for i in peers:
+		var peer := int(read.call(i).get("peer", 0))
+		if peer <= 0:
 			return false
-		totals[late] = 15
-		land[late] = 15
-	for i in count:
+		if peer != 1 and peer != attacker:
+			totals[peer] = observer_total if i == 2 else 15
+			land[peer] = 15
+	for i in peers:
 		var state: Dictionary = read.call(i)
 		var board: Array = state.get("board", [])
-		if board.size() != count:
+		if board.size() != peers.size():
 			return false
 		var board_totals := {}
 		for row: Array in board:
