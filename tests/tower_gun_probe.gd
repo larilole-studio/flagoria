@@ -229,6 +229,9 @@ func _try_ballista_upgrade(main: Node, id: int, flag: Vector2i) -> void:
 		hud.show()
 		var land: LandScore = main.get_node("World/LandScore")
 		land.select_cell(flag)
+		var world: TileMap = main.get_node("World/worldMap")
+		var at := world.get_global_transform_with_canvas() * world.map_to_local(flag)
+		await _tap_at(at)
 	elif requested == 3 and not await fund_fixture(main, Vector2i(1020, 816)):
 		_place_error = "The later tower upgrades could not be funded"
 		return
@@ -250,15 +253,20 @@ func _dismiss_upgraded_ballista(main: Node, id: int) -> bool:
 	var point := viewport.get_center()
 	# Use the end of the viewport opposite the anchored card.
 	point.x = viewport.end.x - 1.0 if popup.position.x < point.x else viewport.position.x + 1.0
+	await _tap_at(point)
+	return await wait_for_state(
+		func() -> bool: return land.selected_tower == -1 and not popup.is_visible_in_tree(), 1000
+	)
+
+
+func _tap_at(point: Vector2) -> void:
 	for pressed in [true, false]:
 		var touch := InputEventScreenTouch.new()
 		touch.pressed = pressed
 		touch.position = root.get_final_transform() * point
 		Input.parse_input_event(touch)
 		Input.flush_buffered_events()
-	return await wait_for_state(
-		func() -> bool: return land.selected_tower == -1 and not popup.is_visible_in_tree(), 1000
-	)
+		await process_frame
 
 
 func _stage_raider(world: TileMap, me: Node2D) -> void:

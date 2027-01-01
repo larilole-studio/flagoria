@@ -18,7 +18,7 @@ func _before_camera(role: String) -> bool:
 			continue
 		var flag: Vector2i = flags[id][0]
 		await tap_key(KEY_1)
-		await tap_cell(flag)
+		await hold_cell(flag)
 		if not await wait_until(func() -> bool: return land.selected_firing_range() == 48.0, 3.0):
 			continue
 		if role == "host":

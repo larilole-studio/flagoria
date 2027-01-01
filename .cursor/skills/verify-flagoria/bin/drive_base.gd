@@ -220,6 +220,10 @@ func tap_cell(cell: Vector2i, while_pressed := Callable()) -> void:
 			await while_pressed.call()
 
 
+func hold_cell(cell: Vector2i) -> void:
+	await tap_cell(cell, func() -> void: await create_timer(0.55).timeout)
+
+
 func _lower_mob_rate() -> void:
 	await click(GAMEPLAY_SETTINGS_BUTTON)
 	var rate: HSlider = current_scene.get_node(
