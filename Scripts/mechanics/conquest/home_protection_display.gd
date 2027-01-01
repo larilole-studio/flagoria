@@ -14,6 +14,7 @@ var _selected := 0
 @onready var _sieges: SiegeWindows = $"../../SiegeWindows"
 @onready var _interaction: Interaction = $"../../Interaction"
 @onready var _upgrades: ProductionUpgrades = $"../../ProductionUpgrades"
+@onready var _land: LandScore = $"../../LandScore"
 
 
 func _init(castle_ids: Array[int]) -> void:
@@ -23,6 +24,7 @@ func _init(castle_ids: Array[int]) -> void:
 
 func _ready() -> void:
 	_outline = _perimeter_outline(_map.tile_set.tile_size)
+	_land.defense_tapped.connect(_select_home)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -32,7 +34,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _interaction.build.tracks_pointer():
 		return
-	var entry := StructureTap.placement_at(_map, _interaction.to_world(event.position))
+	_selected = 0
+
+
+func _select_home(entry: Dictionary) -> void:
 	_selected = entry.get("id", 0) if SiegeWindows.is_home(entry) else 0
 
 
