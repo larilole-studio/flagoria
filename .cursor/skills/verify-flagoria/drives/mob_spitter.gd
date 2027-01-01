@@ -34,9 +34,16 @@ func _watch_hit(health: PlayerHealth) -> bool:
 		return _fail("spitter: no shot appeared")
 	var shot := _flight()
 	var from := shot.global_position
+	var shot_name := shot.name
 	if not await wait_until(
 		func() -> bool:
-			return is_instance_valid(shot) and shot.global_position.distance_to(from) >= 12.0,
+			return (
+				is_instance_valid(shot)
+				and shot.is_inside_tree()
+				and shot.name == shot_name
+				and not shot.impacted
+				and shot.global_position.distance_to(from) >= 12.0
+			),
 		1.0
 	):
 		return _fail("spitter: no clear view of the projectile in flight")
