@@ -53,7 +53,6 @@ NET_MARKERS = ("ENetMultiplayerPeer", "OS.create_process(")
 # Restart coverage starts its own peers and runs once in regular CI.
 VERIFY_ONLY_SCENARIOS = {
     "_test_device_profile_restart",
-    "_test_dedicated_home_respawns",
     "_test_dedicated_client_presentation",
 }
 # These scenarios share a host fixture with dedicated CLI checks that
@@ -86,7 +85,9 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
             # A runner forwarder and the helper it calls share a name.
             bodies[m.group(1)] = bodies.get(m.group(1), "") + source[m.end():end]
     net = {name for name, body in bodies.items()
-           if name in NIGHTLY_FIXTURE_SCENARIOS or any(k in body for k in markers)}
+           if name.removeprefix("_") in REQUIRED_SESSION_SCENARIOS
+           or name in NIGHTLY_FIXTURE_SCENARIOS
+           or any(k in body for k in markers)}
     changed = True
     while changed:  # a function that calls a net helper is net too
         changed = False
@@ -100,6 +101,8 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
 
 REQUIRED_SESSION_SCENARIOS = {
     "test_dedicated_session_smoke",
+    "test_dedicated_websocket_session_smoke",
+    "test_dedicated_home_respawns",
     "test_dedicated_manual_rejoin",
     "test_websocket_map_join_budget",
     "test_dedicated_websocket_held_upgrade",
