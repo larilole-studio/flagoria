@@ -3,11 +3,16 @@ extends MarginContainer
 
 const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
+const ServerStatusQuery = preload("res://Scripts/net/server_status_query.gd")
+const STATUS_REFRESH_MS := 10000
 
 var _selected := ""
 var _custom_draft := ""
 var _invite_address := ""
 var _invite_required: Dictionary[String, bool] = {}
+var _status_rows: Dictionary[Button, Dictionary] = {}
+var _status_queries: Dictionary[Button, ServerStatusQuery] = {}
+var _status_refresh_at := 0
 
 @onready var _built_in: HBoxContainer = $VBoxContainer/BuiltInServers
 @onready var _scroll: ScrollContainer = $VBoxContainer/SavedScroll
@@ -28,19 +33,25 @@ func _ready() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_select_builtin.bind(server["address"]))
 		_built_in.add_child(button)
+		_track_status(button, server["address"])
 	_address.text = SavedServers.last_custom_address()
 	_address.text_changed.connect(_edit_address)
 	_address.focus_exited.connect(remember_custom_address)
 	_delete.pressed.connect(_ask_to_delete)
 	_confirm.get_node("Yes").pressed.connect(_delete_selected)
 	_confirm.get_node("No").pressed.connect(_confirm.hide)
+	visibility_changed.connect(_status_visibility_changed)
+	_status_visibility_changed()
 
 
 func refresh_servers() -> void:
 	_selected = ""
 	_delete.disabled = true
 	_confirm.hide()
+	_cancel_queries()
+	_status_refresh_at = 0
 	for row in _list.get_children():
+		_status_rows.erase(row)
 		_list.remove_child(row)
 		row.queue_free()
 	var group := ButtonGroup.new()
@@ -57,8 +68,53 @@ func refresh_servers() -> void:
 		row.button_group = group
 		row.pressed.connect(_select_server.bind(address))
 		_list.add_child(row)
+		_track_status(row, address)
 	_empty.visible = _list.get_child_count() == 0
 	_scroll.scroll_vertical = 0
+
+
+func _track_status(row: Button, address: String) -> void:
+	var parsed := JoinAddress.parse(address)
+	var url: String = parsed.get("websocket_url", "")
+	if not url.is_empty():
+		_status_rows[row] = {"title": row.text, "url": url}
+
+
+func _status_visibility_changed() -> void:
+	set_process(is_visible_in_tree())
+	_status_refresh_at = 0
+	if not is_processing():
+		_cancel_queries()
+
+
+func _cancel_queries() -> void:
+	for query: ServerStatusQuery in _status_queries.values():
+		query.cancel()
+	_status_queries.clear()
+
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	if now >= _status_refresh_at:
+		_status_refresh_at = now + STATUS_REFRESH_MS
+		for row: Button in _status_rows:
+			if row.is_visible_in_tree():
+				_status_queries[row] = ServerStatusQuery.new(_status_rows[row]["url"], now)
+	for row: Button in _status_queries.keys():
+		var reply: Variant = _status_queries[row].poll(now)
+		if reply != null:
+			_status_queries.erase(row)
+			var label := "Offline"
+			if not reply.is_empty():
+				label = "%d/%d" % [reply["online"], reply["limit"]]
+				if reply["online"] >= reply["limit"]:
+					label += " Full"
+			var title: String = _status_rows[row]["title"]
+			row.text = (
+				"%s  ·  %s" % [label, title]
+				if row.get_parent() == _list
+				else "%s  ·  %s" % [title, label]
+			)
 
 
 func _select_server(address: String) -> void:

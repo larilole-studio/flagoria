@@ -26,6 +26,7 @@
 - [Client settings](./settings-client.md) — local preferences
 - [Main menu navigation](./menu-worlds-root.md) — world selection
 - [Saved servers](./saved-servers.md) — saved addresses
+- [Join screen server status](./server-status.md) — online counts and full or offline servers
 - [Saved worlds](./saved-worlds.md) — save and restore
 - [In-game menu and quit prompt](./ingame-menu.md) — pause and quit
 - [Admin resource grants](./admin-grant-resources.md) — resource controls

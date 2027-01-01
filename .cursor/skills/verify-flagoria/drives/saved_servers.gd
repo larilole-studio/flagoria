@@ -143,7 +143,10 @@ func presets_visible(public: Button, friends: Button) -> bool:
 		if not preset.is_visible_in_tree() or not viewport.encloses(preset.get_global_rect()):
 			return _fail("a built-in server choice was hidden or clipped")
 	return (
-		(public.text == "Public" and friends.text == "Friends")
+		(
+			public.text.get_slice("  ·  ", 0) == "Public"
+			and friends.text.get_slice("  ·  ", 0) == "Friends"
+		)
 		or _fail("expected Public and Friends server labels")
 	)
 
