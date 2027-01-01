@@ -760,10 +760,14 @@ func _test_websocket_map_join_budget() -> int:
 				var host: Dictionary = read.call(0)
 				return (
 					joiner.get("map_playable", false)
-					and joiner["map_counts"][3] < host["map_counts"][3]
+					and joiner.get("map_digest") != host.get("map_digest")
 				),
 			SYNC_MS
 		)
+		if not playable:
+			printerr(
+				"FAIL WebSocket map join: spawn did not become playable with distant edits pending"
+			)
 		if playable:
 			var joiner: String = read.call(3)["id"]
 			var start := _position(read, 3, joiner)
@@ -779,8 +783,8 @@ func _test_websocket_map_join_budget() -> int:
 				)
 			)
 			DirAccess.remove_absolute(walk)
-		if not playable:
-			printerr("FAIL WebSocket map join: input was unavailable during background restore")
+			if not playable:
+				printerr("FAIL WebSocket map join: input was unavailable during background restore")
 		ok = ok and playable
 		publish_probe_command(probes[3]["out"] + ".finish", "")
 		var complete := await wait_until(

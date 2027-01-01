@@ -667,18 +667,15 @@ func _save_fixture(map: TileMap, params: MapGenParams) -> WorldSave:
 	var saved := WorldSave.new(params)
 	var origin: Vector2i = map.resolve_player_spawn()
 	var tower := StructurePlacer.load_named("tower_wood")
-	var reserved := {}
-	for distance in [5, 56]:
-		for side in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-			var anchor: Vector2i = origin + side * distance
-			var footprint := StructurePlacer.footprint(tower, anchor)
-			if footprint.keys().all(
-				func(cell: Vector2i) -> bool: return WorldCellQueries.on_land(map, cell)
-			):
-				var rows: Dictionary = saved.structures.get_or_add(WorldSave.chunk_key(anchor), {})
-				rows[WorldSave.cell_key(anchor)] = {"structure": "tower_wood", "owner": 1}
-				reserved.merge(footprint)
-				break
+	for shift in [Vector2i(5, 0), Vector2i(-5, 0), Vector2i(0, 5), Vector2i(0, -5)]:
+		var anchor: Vector2i = origin + shift
+		if StructurePlacer.footprint(tower, anchor).keys().all(
+			func(cell: Vector2i) -> bool: return WorldCellQueries.on_land(map, cell)
+		):
+			saved.structures[WorldSave.chunk_key(anchor)] = {
+				WorldSave.cell_key(anchor): {"structure": "tower_wood", "owner": 1}
+			}
+			break
 	var wall_count := 0
 	var bridge_count := 0
 	var cut_count := 0
@@ -688,8 +685,6 @@ func _save_fixture(map: TileMap, params: MapGenParams) -> WorldSave:
 			if offset.length_squared() < 144:
 				continue
 			var cell := origin + offset
-			if reserved.has(cell):
-				continue
 			var chunk := WorldSave.chunk_key(cell)
 			var key := WorldSave.cell_key(cell)
 			if bridge_count < 80 and map.predict_cell(cell)[0] == TileCatalog.WATER:
