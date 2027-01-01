@@ -171,6 +171,7 @@ The Compact Gatehouse fills the starting castle's footprint. The land in front o
 - `Scripts/mechanics/structures/structure_owner_cloth.gd`
 - `Scripts/mechanics/structures/structure_placer.gd`
 - `Scripts/mechanics/structures/structure_saves.gd`
+- `Scripts/mechanics/structures/structure_tap.gd`
 - `Scripts/mechanics/structures/wheelhouse_art.gd`
 
 #### `trees/`

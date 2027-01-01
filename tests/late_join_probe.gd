@@ -145,11 +145,14 @@ func _run() -> void:
 	var checkpoint := probe_out + ".checkpoint"
 	var home_owners := probe_out + ".home-owners"
 	var invite_request := probe_out + ".invite"
+	var defense_raid := probe_out + ".defense-raid"
 	while game_active(main, budget):
 		if fixture_admin:
 			for peer_id in main.multiplayer.get_peers():
 				if world.has_node(str(peer_id)) and not sessions.is_admin(peer_id):
 					sessions.set_admin(peer_id, true)
+			if FileAccess.file_exists(defense_raid):
+				_spawn_defense_raider(world, defense_raid)
 		if has_option("--invite-fixture") and FileAccess.file_exists(invite_request):
 			invites.request_issue_invite(FileAccess.get_file_as_string(invite_request), 0)
 			DirAccess.remove_absolute(invite_request)
@@ -407,6 +410,25 @@ func _set_home_owners(world: Node, owners: Dictionary) -> void:
 	var capture := world.get_node("TowerCapture") as TowerCapture
 	for peer: int in world.multiplayer.get_peers():
 		capture.sync_to_peer(peer)
+
+
+func _spawn_defense_raider(world: Node, command: String) -> void:
+	var coords := FileAccess.get_file_as_string(command).split_floats(",")
+	DirAccess.remove_absolute(command)
+	if coords.size() != 2:
+		return
+	var mobs: MobSpawner = world.get_node("Mobs")
+	var map: TileMap = world.get_node("worldMap")
+	var cell := Vector2i(int(coords[0]), int(coords[1]))
+	var pos := mobs.to_local(map.to_global(map.map_to_local(cell)))
+	var raider := (
+		mobs.spawner.spawn(
+			{"name": "DefensePopupRaider", "type": MobCatalog.SLIME, "pos": pos, "seed": 11}
+		)
+		as Mob
+	)
+	if raider != null:
+		raider.hp = 1
 
 
 func _session_params(main: Node) -> MapGenParams:

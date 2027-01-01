@@ -57,12 +57,10 @@ func fight() -> bool:
 	await process_frame
 	await snapshot("zero-health")
 	step("watch the fighter respawn at their home castle")
-	if not await wait_until(func() -> bool: return health.respawn_count == 1, 5.0):
-		return _fail("fighter did not respawn")
-	if not await wait_until(
-		func() -> bool: return _map.is_drawn(_map.local_to_map(_fighter.position)), 5.0
-	):
-		return _fail("the fighter's respawn ground did not draw")
+	var respawn_drawn := func() -> bool:
+		return health.respawn_count == 1 and _map.is_drawn(_map.local_to_map(_fighter.position))
+	if not await wait_until(respawn_drawn, 5.0):
+		return _fail("fighter or terrain did not appear after respawn")
 	await snapshot("respawn")
 	return health.health == 6 and snapshot_state()["inventory"] == inventory_before
 
