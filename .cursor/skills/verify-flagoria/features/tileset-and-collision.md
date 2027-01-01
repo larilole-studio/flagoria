@@ -10,7 +10,7 @@ The world map uses the v3 TileSet resource `art/flagoria/flagoria_tiles_v3.tres`
 - `tiles-water` cells that are not walkable land have collision.
 - `tiles-forest-walls` adjacent trees or bushes form a wall.
 - `tiles-no-deco-on-water` no trees or flowers on water.
-- `tiles-chunks` chunk refresh cadence (`chunk_refresh_frames`).
+- `tiles-chunks` chunk refresh, regrowth and sprout checks share an elapsed-time cadence. `test_chunk_refresh_frames` checks their counts at simulated 30, 45 and 145 FPS and with a non-default interval.
 
 ## How to get to it (user POV)
 

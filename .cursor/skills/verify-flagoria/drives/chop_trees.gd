@@ -102,6 +102,17 @@ func run() -> void:
 		done(false)
 		return
 
+	step("regrow")
+	var stump: Vector2i = east_rest[0]
+	map.starter_grove[stump] = true
+	map.regrow_delay = 0.1
+	map.set_process(true)
+	if not await wait_until(func() -> bool: return not map.has_cut(stump) and map.has_tree(stump), 2.0):
+		printerr("chop: the east stump did not regrow on the world clock")
+		done(false)
+		return
+	await snapshot("regrown")
+
 	step("save")
 	var saved := []
 	get_root().get_node("MapGen").map_saved.connect(func(path: String) -> void: saved.append(path))

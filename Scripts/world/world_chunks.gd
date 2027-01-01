@@ -1,6 +1,8 @@
 extends RefCounted
 ## Refreshes, paints and predicts generated map chunks.
 
+const CHUNK_TICKS_PER_SECOND := 45.0
+
 
 static func configure_object_layer(map: TileMap, restore_objects: Callable) -> void:
 	# Keep individual foliage bodies addressable for hero exits.
@@ -16,21 +18,28 @@ static func resource_producers(map: TileMap) -> Array:
 	return [map.mine_production, map.sawmill_production]
 
 
-static func refresh(map, delta):
+static func advance_time(map: TileMap, delta: float) -> void:
 	map.play_time += delta
 	for producer in resource_producers(map):
 		producer.advance(delta)
-	map.count += 1
-	if (map.count % map.chunk_refresh_frames) == 0:
+
+
+static func refresh(map: TileMap, delta: float) -> void:
+	advance_time(map, delta)
+	var interval: float = map.chunk_refresh_frames / CHUNK_TICKS_PER_SECOND
+	map._chunk_refresh_elapsed += delta
+	while (
+		map._chunk_refresh_elapsed >= interval
+		or is_equal_approx(map._chunk_refresh_elapsed, interval)
+	):
+		map._chunk_refresh_elapsed = maxf(0.0, map._chunk_refresh_elapsed - interval)
 		map.regrow_due()
 		map.tree_cuts.sprouts.due()
-	if (map.count % map.chunk_refresh_frames) == 0 and map.player_spawned:
-		var current_player_id = str(map.multiplayer.get_unique_id())
-		map.count = 0
-
-		var curr_player = map.get_node_or_null("/root/Flagoria/World/" + str(current_player_id))
-		if curr_player:
-			map.generate_chunk(curr_player.position)
+		if map.player_spawned:
+			var player_id := str(map.multiplayer.get_unique_id())
+			var player := map.get_node_or_null("/root/Flagoria/World/" + player_id) as Node2D
+			if player:
+				map.generate_chunk(player.position)
 
 
 static func generate_chunk(map, position) -> void:

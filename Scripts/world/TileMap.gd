@@ -9,7 +9,7 @@ signal ground_changed(cells: Rect2i)
 signal plants_regrown(cells: Array[Vector2i])  # one regrow tick (#353)
 signal trees_sprouted(cells: Array[Vector2i])  # one sprout pass (#361)
 
-var count = 0
+var _chunk_refresh_elapsed := 0.0
 var moisture = FastNoiseLite.new()
 var altitude = FastNoiseLite.new()
 var items_chance = FastNoiseLite.new()
