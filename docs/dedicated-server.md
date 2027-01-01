@@ -184,8 +184,8 @@ Clients select Multiplayer in the main menu to open Join Server. Enter `localhos
 
 Set `FLAGORIA_SERVER_PASSWORD` in the server process environment to require a
 shared password over UDP or WebSocket. Use a long, randomly generated password
-and share it privately with invited players. An unset or empty value allows open
-joins. In Join Server, enter the address and the shared password. A wrong or
+and share it privately with players. An unset or empty value skips the password
+check. In Join Server, enter the address and the shared password. A wrong or
 missing password returns the player to Join Server before they take a seat.
 
 The password gate requires an updated client and uses a fresh challenge for each
@@ -206,7 +206,7 @@ Idle dedicated hosting should be close to headless editor plus project. Two real
 
 [Docker dedicated server](docker-dedicated-server.md) is the container path: the official Godot 4.7.2 Linux editor, `--headless -- --server`, UDP `9786`, a read-only generation-params mount, and automatic restarts unless an operator stops the container. The Compose volume at `/data` keeps world changes when a container is recreated. The bare `godot -- --server` command in [Laptop dedicated server](laptop-dedicated-server.md) is still the path without Docker. `tools/docker_dedicated_smoke.sh` is the loopback build, join, params, and SIGTERM check.
 
-## Invite-only onboarding
+## Admission mode
 
 Dedicated servers require an invite for each new username by default. On an empty world,
 join locally with a username before exposing the listener or tunnel. That verified identity
@@ -214,10 +214,23 @@ becomes the first admin. Open Menu → Players to create an invite for each new 
 Returning devices enter their username without a code. To move progress to a new device,
 have the player leave and re-issue an invite for the same username.
 
-Set `FLAGORIA_SERVER_REQUIRE_INVITE=0` to admit new players without a code. Listen hosts
-allow open joins by default and can start the game with `FLAGORIA_SERVER_REQUIRE_INVITE=1`
-to require invites. Existing username bindings apply in both modes. Keep a configured save
-path for dedicated worlds that should retain their username bindings and invites after restart.
+For a public dedicated server, set `FLAGORIA_SERVER_REQUIRE_INVITE=0` in the
+server environment. Players can use Join Server with their device identity and
+leave the invite field empty. Returning players keep their existing seats under
+the usual reservation rules. If every starting island is occupied or reserved,
+the join screen tells the player to try again later. Username bindings and the
+optional password still apply. The first verified player on an empty open world
+becomes admin, so claim admin before exposing the listener or tunnel.
+
+An open server allows three immediate join attempts per remote IP address over
+UDP or WebSocket, then replenishes one attempt per second. Players behind the
+same NAT share that budget. A WebSocket reverse proxy means that clients share
+the proxy's budget as seen by the game server.
+
+Set `FLAGORIA_SERVER_REQUIRE_INVITE=1` or leave the setting unset to require
+invites on a dedicated server. Listen hosts allow open joins by default and can
+set `FLAGORIA_SERVER_REQUIRE_INVITE=1` to require invites. Keep a configured save
+path to retain dedicated username bindings and invites across restarts.
 
 ## Play through an HTTP tunnel
 

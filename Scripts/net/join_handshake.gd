@@ -8,6 +8,7 @@ const VERSION_MISMATCH := 5
 const NO_HOME := 6
 const NAME_REJECTED := 7
 const INVITE_REQUIRED := 8
+const IDENTITY_REQUIRED := 9
 const VERSION_SETTING := "application/config/version"
 const VERSION_LIMIT := 64
 
@@ -52,6 +53,8 @@ func handle_client_message(api: SceneMultiplayer, peer_id: int, data: PackedByte
 		join_rejected.emit("Enter a valid invite code for this player name.")
 	elif data == PackedByteArray([NAME_REJECTED]):
 		join_rejected.emit("This player name is in use or belongs to another device.")
+	elif data == PackedByteArray([IDENTITY_REQUIRED]):
+		join_rejected.emit("This server requires a verified device identity.")
 	elif data == PackedByteArray([JoinAuthentication.PASSWORD_REJECTED]):
 		join_rejected.emit("Wrong password. Try again.")
 	else:

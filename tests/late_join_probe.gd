@@ -543,8 +543,8 @@ func _write(main: Node, world: Node) -> void:
 			_sample_fog(main, world.get_node("worldMap"), own, state)
 	if has_option("--observe-join") or has_option("--invite-fixture"):
 		state["join_result"] = _join_result
-	if has_option("--invite-fixture"):
 		state["admin"] = _id > 1 and main.get_node("PlayerSessions").is_admin(_id)
+	if has_option("--invite-fixture"):
 		state["issued_invite"] = _issued_invite
 	if has_option("--websocket"):
 		var path := probe_out.get_base_dir().path_join("wall-target")

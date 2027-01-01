@@ -10,6 +10,8 @@ const PeerSend := preload("res://Scripts/net/peer_send.gd")
 const MAX_NAME_LENGTH := 24
 const AUTH_BURST := 6.0
 const AUTH_PER_SECOND := 3.0
+const ADDRESS_AUTH_BURST := 3
+const ADDRESS_AUTH_REFILL_MS := 1000
 const AUTH_TIMEOUT_SECONDS := 8.0
 const WEBSOCKET_HEARTBEAT_SECONDS := 25.0
 
@@ -21,6 +23,8 @@ var _crypto := Crypto.new()
 var _join_auth := JoinAuthentication.new(_crypto)
 var _challenges: Dictionary[int, PackedByteArray] = {}
 var _limited := false
+var _open_admission := false
+var _address_next_at: Dictionary[String, int] = {}
 var _auth_tokens := AUTH_BURST
 var _auth_refilled_at := 0
 var _admit_peer: Callable
@@ -37,13 +41,16 @@ func configure_host(
 	admit_peer: Callable,
 	forget_peer: Callable,
 	password: String,
-	limited: bool
+	limited: bool,
+	open_admission: bool
 ) -> void:
 	_attach(api)
 	_join_auth.configure_host(password)
 	_admit_peer = admit_peer
 	_forget_peer = forget_peer
 	_limited = limited
+	_open_admission = open_admission
+	_address_next_at.clear()
 	handshake.configure(limited)
 	_api.auth_callback = _accept_proof
 	_api.peer_authenticating.connect(_offer_version)
@@ -136,11 +143,34 @@ func _authentication_failed(peer_id: int) -> void:
 	_forget_peer.call(peer_id)
 
 
+func _allow_address(peer_id: int) -> bool:
+	var transport := _api.multiplayer_peer
+	var websocket := PeerSend.websocket(transport)
+	var address: String
+	if websocket != null:
+		address = websocket.get_peer_address(peer_id)
+	else:
+		address = (transport as ENetMultiplayerPeer).get_peer(peer_id).get_remote_address()
+	var now := Time.get_ticks_msec()
+	for expired: String in _address_next_at.keys():
+		if _address_next_at[expired] <= now:
+			_address_next_at.erase(expired)
+	var next_at := maxi(now, _address_next_at.get(address, now))
+	if next_at - now > (ADDRESS_AUTH_BURST - 1) * ADDRESS_AUTH_REFILL_MS:
+		return false
+	_address_next_at[address] = next_at + ADDRESS_AUTH_REFILL_MS
+	return true
+
+
 func _offer_version(peer_id: int) -> void:
 	handshake.connected(peer_id)
 	if _limited:
 		if not _auth_open(1):
 			handshake.reject(_api, peer_id, "admission limit reached")
+			_disconnect_rejected.call_deferred(peer_id)
+			return
+		if _open_admission and not _allow_address(peer_id):
+			handshake.reject(_api, peer_id, "address admission limit reached")
 			_disconnect_rejected.call_deferred(peer_id)
 			return
 		_auth_tokens -= 1.0
@@ -226,6 +256,9 @@ func _admit_verified(
 			handshake.reject(_api, peer_id, "invalid identity proof")
 			return
 		identity = DeviceKey.fingerprint(key)
+	elif _open_admission:
+		handshake.reject(_api, peer_id, "device identity required", JoinHandshake.IDENTITY_REQUIRED)
+		return
 	var invite := {}
 	if not invite_proof.is_empty():
 		invite = {

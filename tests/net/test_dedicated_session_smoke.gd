@@ -256,11 +256,15 @@ func _run_session(websocket: bool) -> int:
 		)
 	var read := read_probe_at.bind(probes)
 	launch.call(["--dedicated", "--seat-hold=2"])
-	launch.call(["--profile=" + dir.path_join("observer.key")])
+	launch.call(["--profile=" + dir.path_join("observer.key"), "--observe-join"])
 	var ok := await wait_until(
 		func() -> bool:
 			var observer: String = read.call(1).get("id", "")
-			return _roster_agrees(read, [1]) and _owns_home(read, observer, [0, 1]),
+			return (
+				_roster_agrees(read, [1])
+				and _owns_home(read, observer, [0, 1])
+				and read.call(1).get("admin", false)
+			),
 		STARTUP_MS
 	)
 	var traders: Dictionary = read.call(0).get("traders", {})
