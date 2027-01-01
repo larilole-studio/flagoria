@@ -4,6 +4,11 @@ extends RefCounted
 const PATH := "user://saved_servers.cfg"
 const SECTION := "multiplayer"
 const KEY := "addresses"
+const CUSTOM_KEY := "last_custom_address"
+const BUILT_IN := [
+	{"name": "Public", "address": "play.larilole.com", "invite_only": false},
+	{"name": "Friends", "address": "peters.larilole.com", "invite_only": true},
+]
 
 
 static func addresses() -> PackedStringArray:
@@ -12,6 +17,24 @@ static func addresses() -> PackedStringArray:
 		return PackedStringArray()
 	var saved: Variant = config.get_value(SECTION, KEY, PackedStringArray())
 	return saved if saved is PackedStringArray else PackedStringArray()
+
+
+static func last_custom_address() -> String:
+	var config := ConfigFile.new()
+	if config.load(PATH) != OK:
+		return ""
+	var address: Variant = config.get_value(SECTION, CUSTOM_KEY, "")
+	return address if address is String else ""
+
+
+static func remember_custom_address(address: String) -> void:
+	var config := ConfigFile.new()
+	config.load(PATH)
+	if config.get_value(SECTION, CUSTOM_KEY, "") == address:
+		return
+	config.set_value(SECTION, CUSTOM_KEY, address)
+	if config.save(PATH) != OK:
+		push_error("Could not save the custom server address.")
 
 
 static func remember(address: String) -> void:
@@ -38,5 +61,6 @@ static func remove(address: String) -> Error:
 
 static func _write(saved: PackedStringArray) -> Error:
 	var config := ConfigFile.new()
+	config.load(PATH)
 	config.set_value(SECTION, KEY, saved)
 	return config.save(PATH)
