@@ -12,7 +12,7 @@ var _socket: WebSocketPeer
 
 func run() -> void:
 	if DisplayServer.get_name() != "headless":
-		root.size = Vector2i(2400, 1080)
+		root.size = Vector2i(1600, 1200)
 	if _full.listen(0, "127.0.0.1") != OK or _unresponsive.listen(0, "127.0.0.1") != OK:
 		_fail("could not start the local status fixtures")
 		return
@@ -46,6 +46,13 @@ func run() -> void:
 		4.0
 	):
 		_fail("expected 2/2 Full and Offline, got %s and %s" % [full_row.text, offline_row.text])
+		return
+	var scroll := rows.get_parent() as ScrollContainer
+	if (
+		not scroll.get_global_rect().encloses(full_row.get_global_rect())
+		or not scroll.get_global_rect().encloses(offline_row.get_global_rect())
+	):
+		_fail("the status evidence needs both saved rows visible")
 		return
 	await snapshot("multiplayer-server-status")
 	done(true)
