@@ -1,114 +1,16 @@
-extends "res://tests/helpers/test_helpers.gd"
+extends "res://tests/helpers/dedicated_session_fixture.gd"
 
-const PROBE := "res://tests/late_join_probe.gd"
-const STARTUP_MS := 35000
-const SYNC_MS := 8000
 const MOVE_DISTANCE := 4.0
-const RETURNING_NAME := "--name=Returning Player"
-const HOME_APPEARANCE := {"color": "gold", "emblem": "diamond"}
+
+
+func _test_dedicated_home_respawns() -> int:
+	print("-- test_dedicated_home_respawns")
+	return await _check_home_respawns()
 
 
 func _test_dedicated_session_smoke() -> int:
 	print("-- test_dedicated_session_smoke")
-	return (
-		await _check_unplanned_home_respawns()
-		+ await _run_session(false)
-		+ await _run_session(true)
-	)
-
-
-func _check_unplanned_home_respawns() -> int:
-	var port := _free_tcp_port()
-	if port == 0:
-		return 1
-	var dir := make_probe_dir("home_respawns_%d" % port)
-	var args := ["--port=%d" % port, "--websocket", "--report-homes"]
-	var probes: Array[Dictionary] = []
-	var launch := func(extra: Array) -> void:
-		var out := dir.path_join("p%d.json" % probes.size())
-		probes.append(spawn_probe(PROBE, out, args + extra))
-	var read := read_probe_at.bind(probes)
-	var returning := "--profile=" + dir.path_join("returning.key")
-	launch.call(["--dedicated"])
-	launch.call(["--profile=" + dir.path_join("observer.key")])
-	var ok := await wait_until(_roster_agrees.bind(read, [1]), STARTUP_MS)
-	if ok:
-		launch.call([returning])
-		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
-	if ok:
-		var first_id: String = read.call(2)["id"]
-		var homes: Dictionary = read.call(0)["homes"]
-		var castle: Array = homes.get(first_id, [])
-		var other_castle: Array = homes.get(read.call(1)["id"], [])
-		ok = (
-			castle.size() == 2
-			and other_castle.size() == 2
-			and (
-				Vector2(castle[0], castle[1]).distance_to(Vector2(other_castle[0], other_castle[1]))
-				> 48.0
-			)
-			and await _kill_and_check_homes(read, probes, [1, 2], 1)
-		)
-		if ok and await _leave(read, probes, 2):
-			launch.call([returning, RETURNING_NAME])
-			ok = await wait_until(
-				func() -> bool:
-					var peer: String = read.call(3).get("id", "")
-					return (
-						peer != first_id
-						and _roster_agrees(read, [1, 3])
-						and _returning_home_agrees(read, peer, castle)
-					),
-				STARTUP_MS
-			)
-			ok = ok and await _kill_and_check_homes(read, probes, [1, 3], 2)
-		else:
-			ok = false
-	for index in probes.size():
-		ok = ok and read.call(index).get("errors", []).is_empty()
-		if not ok:
-			printerr("Dedicated respawn peer %d: %s" % [index, read.call(index)])
-	await stop_probes(probes, 5000)
-	_remove_dir(dir)
-	print(
-		"%s dedicated WebSocket home respawns before and after rejoin" % ("PASS" if ok else "FAIL")
-	)
-	return int(not ok)
-
-
-func _kill_and_check_homes(
-	read: Callable, probes: Array[Dictionary], clients: Array, round: int
-) -> bool:
-	var homes: Dictionary = read.call(0)["homes"]
-	return (
-		publish_probe_command(probes[0]["out"] + ".kill", str(round))
-		and await wait_until(
-			func() -> bool:
-				for index in clients:
-					var state: Dictionary = read.call(index)
-					var peer: String = state["id"]
-					var gate: Array = homes.get(peer, [])
-					var landing: Variant = state.get("respawned_at")
-					var deaths := round if index == 1 else 1
-					if (
-						gate.size() != 2
-						or landing == null
-						or state.get("deaths", 0) != deaths
-						or state["players"][peer]["respawns"] != deaths
-					):
-						return false
-					var at := Vector2(landing[0], landing[1])
-					var own := _position(read, index, peer)
-					if (
-						at.distance_to(Vector2(gate[0], gate[1])) > 24.0
-						or own.distance_to(at) > 3.0
-						or not _positions_agree(read, peer, [0] + clients, own)
-					):
-						return false
-				return true,
-			SYNC_MS
-		)
-	)
+	return await _run_session(false) + await _run_session(true)
 
 
 func _test_dedicated_websocket_pvp() -> int:
@@ -466,36 +368,6 @@ func _check_lifecycle_before_restart(
 	return _session_log_matches(path, accepted, int(websocket), "no starting island available")
 
 
-func _free_tcp_port() -> int:
-	var listener := TCPServer.new()
-	if listener.listen(0, "127.0.0.1") != OK:
-		return 0
-	var port := listener.get_local_port()
-	listener.stop()
-	return port
-
-
-func _homes_agree(read: Callable) -> bool:
-	var homes: Dictionary = read.call(0).get("homes", {})
-	if (
-		homes.size() != 2
-		or read.call(1).get("homes") != homes
-		or read.call(2).get("homes") != homes
-	):
-		return false
-	var gates := homes.values()
-	if Vector2(gates[0][0], gates[0][1]).distance_to(Vector2(gates[1][0], gates[1][1])) < 704.0:
-		return false
-	for peer: String in homes:
-		if not _owns_home(read, peer, [0, 1, 2]):
-			return false
-		var gate := Vector2(homes[peer][0], homes[peer][1])
-		for viewer in [0, 1, 2]:
-			if _position(read, viewer, peer).distance_to(gate) > 24.0:
-				return false
-	return true
-
-
 func _buy_at_both_homes(read: Callable, probes: Array[Dictionary]) -> bool:
 	for command: String in ["open", "buy"]:
 		for index in [1, 2]:
@@ -529,24 +401,6 @@ func _traders_agree(read: Callable, traders: Dictionary, viewers: Array) -> bool
 			if Vector2(at[0], at[1]).distance_to(Vector2(gate[0], gate[1])) <= 128.0:
 				near = true
 		if not near:
-			return false
-	return true
-
-
-func _owns_home(
-	read: Callable, peer: String, viewers: Array, home := [], built_wall := false
-) -> bool:
-	var gate: Array = read.call(viewers[0]).get("homes", {}).get(peer, [])
-	if gate.size() != 2 or (not home.is_empty() and gate != home):
-		return false
-	var key := str(Vector2(gate[0], gate[1]))
-	for viewer in viewers:
-		var state: Dictionary = read.call(viewer)
-		if state.get("castle_owners", {}).get(key) != peer:
-			return false
-		if not home.is_empty() and state.get("castle_appearance", {}).get(key) != HOME_APPEARANCE:
-			return false
-		if built_wall and state.get("built_wall", [null, null, null])[2] != peer:
 			return false
 	return true
 
@@ -697,25 +551,6 @@ func _wall_owner_agrees(read: Callable, owner: String) -> bool:
 	)
 
 
-func _leave(read: Callable, probes: Array[Dictionary], index: int) -> bool:
-	var peer: String = read.call(index)["id"]
-	var check_observer: bool = index != 1 and probes[1]["pid"] != -1
-	if not publish_probe_command(probes[index]["out"] + ".leave", ""):
-		return false
-	var gone := await wait_until(
-		func() -> bool:
-			return (
-				not OS.is_process_running(probes[index]["pid"])
-				and not read.call(0).get("players", {}).has(peer)
-				and (not check_observer or not read.call(1).get("players", {}).has(peer))
-			),
-		SYNC_MS
-	)
-	if gone:
-		probes[index]["pid"] = -1
-	return gone
-
-
 func _reclaim(
 	read: Callable, launch: Callable, probes: Array[Dictionary], profile: String, websocket: bool
 ) -> bool:
@@ -860,34 +695,6 @@ func _reject_when_homes_reserved(port: int) -> bool:
 func _returning_home_agrees(read: Callable, peer: String, home: Array) -> bool:
 	for index in [0, 1, 3]:
 		if read.call(index).get("homes", {}).get(peer) != home:
-			return false
-	return true
-
-
-func _roster_agrees(read: Callable, clients: Array) -> bool:
-	var ids: Array[String] = []
-	for index in clients:
-		var id: String = read.call(index).get("id", "")
-		if id.to_int() <= 1 or id in ids:
-			return false
-		ids.append(id)
-	for index in [0] + clients:
-		var players: Dictionary = read.call(index).get("players", {})
-		if players.size() != ids.size() or not players.has_all(ids):
-			return false
-	return true
-
-
-func _position(read: Callable, index: int, id: String) -> Vector2:
-	var pos: Array = read.call(index).get("players", {}).get(id, {}).get("pos", [])
-	return Vector2(pos[0], pos[1]) if pos.size() == 2 else Vector2.INF
-
-
-func _positions_agree(read: Callable, id: String, viewers: Array, position: Vector2) -> bool:
-	if not position.is_finite():
-		return false
-	for index in viewers:
-		if _position(read, index, id).distance_to(position) >= 1.0:
 			return false
 	return true
 

@@ -8,7 +8,7 @@ Source: Scripts/net/player_sessions.gd
 Source: Scripts/world/sky_islands.gd
 Source: Scripts/world/world_chunks.gd
 
-Map beside Menu, or M, opens the full parchment sheet directly. The chart reveals cells within 10 cells of the local hero and stores them in 32 × 32 cell chunks. `MapChart` paints newly revealed cells and their coastline neighbours. World saves keep the explored cells in `player.charted`. On multiplayer rejoin, the server restores the returning profile’s chart and the client paints the spawn view and its collision before opening the match. The remaining saved cells replay in short slices over subsequent frames.
+Map beside Menu, or M, opens the full parchment sheet directly. The chart reveals cells within 10 cells of the local hero and stores them in 32 × 32 cell chunks. `MapChart` paints newly revealed cells and their coastline neighbours. World saves keep the explored cells in `player.charted`. On multiplayer rejoin, the server restores the profile’s chart and the client paints the spawn view and its collision before opening the match. The remaining saved cells replay in short slices over subsequent frames. The parchment paints restored chunk textures as they are needed.
 
 Drag to pan. Use +/−, the wheel, a two-finger pinch, or a trackpad magnify gesture to zoom in whole pixels per cell. Small pinch movements accumulate from the start of the pinch, and the sheet zooms at the current midpoint. The four wood buttons (−, +, recentre and close) sit flush in the sheet's top-right corner, just inside the wood frame. A short dead time after Close ignores Map and Menu so the same lift cannot open the menu. The buttons zoom at the hero, and the wheel and magnify gestures zoom at the pointer. Recentre pans back to the hero while keeping the zoom. Reopening starts at 2 pixels per cell.
 
@@ -19,6 +19,7 @@ The world keeps running while the sheet is open. The local hero cannot move or a
 ## Verification
 
 - `-- test_explored_map` checks cell coverage and chunk addressing. `-- test_map_chart_incremental_render` compares incremental and full chart painting.
+- `-- test_map_chart_rejoin_renders_on_demand` checks that all saved bits survive the rejoin merge, only requested textures are built and later reveals update the painted chart. Time cost: under one second in verify.
 - `-- test_parchment_opens_from_hud` checks the playing HUD and opens parchment with a touch on Map. `-- test_parchment_map` checks pan, zoom including slow pinch and magnify gestures, modal controls and dismissal.
 - `-- test_rejoin_ground_replay` checks spawn ground, sea collision tiles, movement while a dense 32-chunk chart is still replaying, and saved ground coverage.
 - `-- test_dedicated_session_smoke` checks the same saved cell in the restored chart and in the world tilemap after a WebSocket rejoin. The client walks beyond a cell it explored before leaving. Time cost: a few seconds in the existing WebSocket round.

@@ -67,6 +67,7 @@ var facing := "Down"
 var _textures := {}  ## chunk (Vector2i) -> ImageTexture
 var _images := {}  ## chunk (Vector2i) -> Image behind its texture
 var _terrain := {}  ## chunk (Vector2i) -> PackedByteArray, a Kind per cell, see _cell_info
+var _defer_chunk_images := false
 var _castles: Dictionary[Vector2i, int] = {}
 var _next_castle_sample := 0
 var _frames := 0
@@ -135,6 +136,8 @@ func reveal_around(cell: Vector2i) -> void:
 		var chunk := ExploredMap.chunk_of(c)
 		var img: Image = _images.get(chunk)
 		if img == null:
+			if _defer_chunk_images:
+				continue
 			img = _blank_image()
 			_images[chunk] = img
 		_paint_cell(img, c)
@@ -156,11 +159,11 @@ func restore_chart(chunks: Dictionary, merge := false) -> void:
 		explored.replace_chunks(chunks)
 	for bucket in [_textures, _images, _terrain]:
 		bucket.clear()
+	_defer_chunk_images = merge
 	_last_sample = Vector2i.MAX
-	for chunk in explored.chunks():
-		var img := render_chunk(chunk)
-		_images[chunk] = img
-		_textures[chunk] = ImageTexture.create_from_image(img)
+	if not merge:
+		for chunk in explored.chunks():
+			chunk_texture(chunk)
 	chart_changed.emit()
 
 
@@ -212,7 +215,13 @@ func local_player() -> Node2D:
 
 
 func chunk_texture(chunk: Vector2i) -> ImageTexture:
-	return _textures.get(chunk)
+	var texture: ImageTexture = _textures.get(chunk)
+	if texture == null and not explored.chunk_bits(chunk).is_empty():
+		var image := render_chunk(chunk)
+		texture = ImageTexture.create_from_image(image)
+		_images[chunk] = image
+		_textures[chunk] = texture
+	return texture
 
 
 func chunk_image(chunk: Vector2i) -> Image:
@@ -437,6 +446,7 @@ func _on_ground_changed(cells: Rect2i) -> void:
 	_textures.clear()
 	_images.clear()
 	_terrain.clear()
+	_defer_chunk_images = false
 	_last_sample = Vector2i.MAX
 	chart_cleared.emit()
 	chart_changed.emit()

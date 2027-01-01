@@ -80,6 +80,58 @@ func _test_map_chart_incremental_render() -> int:
 	return fail
 
 
+func _test_map_chart_rejoin_renders_on_demand() -> int:
+	print("-- test_map_chart_rejoin_renders_on_demand")
+	var scene := mount_main_scene()
+	var chart: MapChart = scene.get_node("CanvasLayer1/MapChart")
+	chart.set_physics_process(false)
+	var full := PackedByteArray()
+	full.resize(ExploredMap.CHUNK_BYTES)
+	full.fill(255)
+	var chunks := {}
+	for x in range(-16, 16):
+		chunks[Vector2i(x, -2)] = full
+	var nearby := Vector2i(16, -16)
+	chart.reveal_around(nearby)
+	chart.restore_chart(chunks, true)
+	var fail := 0
+	if chart.explored.explored_count() != 33085:
+		printerr("FAIL chart restore: saved or locally revealed cells were lost")
+		fail += 1
+	if chunks.keys().any(func(chunk): return chart.chunk_image(chunk) != null):
+		printerr("FAIL chart restore: painted saved chunks before the chart requested them")
+		fail += 1
+	var requested := Vector2i(0, -2)
+	var texture := chart.chunk_texture(requested)
+	var image := chart.chunk_image(requested)
+	if texture == null or image == null or image.get_pixel(0, 0).a != 1.0:
+		printerr("FAIL chart restore: requested chunk did not show saved ground")
+		fail += 1
+	if chart.chunk_image(Vector2i(-16, -2)) != null or chart.chunk_texture(Vector2i(0, 0)) != null:
+		printerr("FAIL chart restore: unrequested or unexplored ground was painted")
+		fail += 1
+	var local_chunk := ExploredMap.chunk_of(nearby)
+	var local_texture := chart.chunk_texture(local_chunk)
+	var local_image := chart.chunk_image(local_chunk)
+	var edge := Vector2i(54, 32)
+	if local_image == null or local_image.get_pixelv(edge).a != 0.0:
+		printerr("FAIL chart restore: unrevealed ground was not transparent")
+		fail += 1
+	chart.reveal_around(nearby + Vector2i(2, 0))
+	if (
+		chart.chunk_texture(local_chunk) != local_texture
+		or local_image == null
+		or local_image.get_pixelv(edge).a != 1.0
+	):
+		printerr("FAIL chart restore: later reveal did not update the existing texture")
+		fail += 1
+	scene.queue_free()
+	await process_frame
+	if fail == 0:
+		print("PASS test_map_chart_rejoin_renders_on_demand")
+	return fail
+
+
 func _test_explored_map() -> int:
 	## Revealing marks every cell within 10 cells (Euclidean) of the hero, in
 	## 32 x 32 chunks of 128-byte bitsets, across negative coordinates; a
