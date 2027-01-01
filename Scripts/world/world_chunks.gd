@@ -1,9 +1,6 @@
 extends RefCounted
 ## Refreshes, paints and predicts generated map chunks.
 
-const CHUNK_TICKS_PER_SECOND := 45.0
-
-
 static func configure_object_layer(map: TileMap, restore_objects: Callable) -> void:
 	# Keep individual foliage bodies addressable for hero exits.
 	if map.get_layers_count() > 1:
@@ -26,7 +23,7 @@ static func advance_time(map: TileMap, delta: float) -> void:
 
 static func refresh(map: TileMap, delta: float) -> void:
 	advance_time(map, delta)
-	var interval: float = map.chunk_refresh_frames / CHUNK_TICKS_PER_SECOND
+	var interval: float = float(map.chunk_refresh_frames) / Engine.physics_ticks_per_second
 	map._chunk_refresh_elapsed += delta
 	while (
 		map._chunk_refresh_elapsed >= interval
