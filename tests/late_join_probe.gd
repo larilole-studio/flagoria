@@ -562,11 +562,19 @@ func _write(main: Node, world: Node) -> void:
 func _sample_fog(main: Node, map: TileMap, own: Node2D, state: Dictionary) -> void:
 	var chart: MapChart = main.get_node("CanvasLayer1/MapChart")
 	var origin := map.local_to_map(map.to_local(own.global_position))
+	state["spawn_tiles"] = [
+		_terrain_tiles(map, origin),
+		_terrain_tiles(map, origin + Vector2i.LEFT),
+		_terrain_tiles(map, origin + Vector2i.RIGHT),
+		_terrain_tiles(map, origin + Vector2i.UP),
+		_terrain_tiles(map, origin + Vector2i.DOWN),
+	]
 	if has_option("--fog-witness"):
 		var coordinates := option("--fog-witness").split(",")
 		var witness := Vector2i(int(coordinates[0]), int(coordinates[1]))
 		state["witness_charted"] = chart.explored.is_explored(witness)
 		state["witness_drawn"] = map.is_drawn(witness)
+		state["witness_tiles"] = _terrain_tiles(map, witness)
 		return
 	state["chart_ready"] = chart.explored.is_explored(origin)
 	# Eleven cells out is beyond both the fixture's draw window and the
@@ -576,7 +584,16 @@ func _sample_fog(main: Node, map: TileMap, own: Node2D, state: Dictionary) -> vo
 		var cell: Vector2i = origin + direction * 11
 		if map.is_drawn(cell) and chart.explored.is_explored(cell):
 			state["fog_witness"] = [cell.x, cell.y]
+			state["witness_tiles"] = _terrain_tiles(map, cell)
 			return
+
+
+func _terrain_tiles(map: TileMap, cell: Vector2i) -> Array:
+	return [
+		str(map.get_cell_atlas_coords(0, cell)),
+		str(map.get_cell_atlas_coords(1, cell)),
+		str(map.get_cell_atlas_coords(SkyIslands.SEA_LAYER, cell)),
+	]
 
 
 func _record_map_headroom(headroom: int) -> void:

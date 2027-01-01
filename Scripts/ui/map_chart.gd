@@ -14,6 +14,7 @@ const HERO := {
 const WorldChunks := preload("res://Scripts/world/world_chunks.gd")
 const CELL_PX := 2
 const CHECK_FRAMES := 15  ## physics frames between reveals
+const REPLAY_USECS := 3000
 const WORLD_PATH := "/root/Flagoria/World"
 const HERO_ANCHOR := Vector2i(8, 8)  ## marker pixel that sits on the hero's cell
 
@@ -70,9 +71,12 @@ var _castles: Dictionary[Vector2i, int] = {}
 var _next_castle_sample := 0
 var _frames := 0
 var _last_sample := Vector2i.MAX  ## hero cell at the previous tick
+var _replay_chunks: Array[Vector2i] = []
+var _replay_column := 0
 
 
 func _ready() -> void:
+	set_process(false)
 	var map := _map()
 	if map:
 		map.ground_changed.connect(_on_ground_changed)
@@ -161,8 +165,40 @@ func restore_chart(chunks: Dictionary, merge := false) -> void:
 
 
 func restore_rejoin_chart(chunks: Dictionary) -> void:
+	set_process(false)
 	restore_chart(chunks, true)
-	WorldChunks.restore_explored_ground(_map() as TileMap, explored)
+	_replay_chunks.assign(explored.chunks())
+	_replay_column = 0
+
+
+func prepare_rejoin_spawn(player: Node2D) -> void:
+	if _replay_chunks.is_empty():
+		return
+	var camera := player.get_node("Camera2D") as Camera2D
+	camera.reset_smoothing()
+	camera.force_update_scroll()
+	var map := _map() as TileMap
+	WorldChunks.restore_visible_ground(map, map.to_local(player.global_position))
+	map.update_internals()
+	var origin := ExploredMap.chunk_of(_cell_of(player))
+	_replay_chunks.sort_custom(
+		func(a: Vector2i, b: Vector2i) -> bool:
+			return (a - origin).length_squared() > (b - origin).length_squared()
+	)
+	set_process.call_deferred(true)
+
+
+func _process(_delta: float) -> void:
+	var map := _map() as TileMap
+	var deadline := Time.get_ticks_usec() + REPLAY_USECS
+	while not _replay_chunks.is_empty() and Time.get_ticks_usec() < deadline:
+		WorldChunks.restore_explored_column(map, explored, _replay_chunks.back(), _replay_column)
+		_replay_column += 1
+		if _replay_column == ExploredMap.CHUNK:
+			_replay_chunks.pop_back()
+			_replay_column = 0
+	if _replay_chunks.is_empty():
+		set_process(false)
 
 
 func local_player() -> Node2D:
@@ -393,6 +429,8 @@ func paint_city_walls(
 func _on_ground_changed(cells: Rect2i) -> void:
 	if cells.size != Vector2i.ZERO:
 		return
+	_replay_chunks.clear()
+	set_process(false)
 	explored.clear()
 	_castles.clear()
 	_next_castle_sample = 0

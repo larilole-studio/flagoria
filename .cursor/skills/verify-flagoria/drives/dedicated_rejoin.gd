@@ -6,11 +6,24 @@ func exercise() -> bool:
 	step("join the open server through the relay")
 	if not await start_server("") or not await join_server(""):
 		return fail_row("open server join failed")
+	var chart := current_scene.get_node("CanvasLayer1/MapChart") as MapChart
+	if not await wait_until(func() -> bool: return chart.explored.explored_count() > 0, 4.0):
+		return fail_row("the open match did not explore the starting terrain")
 	if not await _resume_open_match():
 		return false
 	if not await wait_until(match_visible, START_TIMEOUT_S) or not await dismiss_away_summary():
 		return fail_row("automatically rejoined match did not open")
 	await snapshot("rejoined")
+	step("walk on the restored spawn terrain")
+	var start: Vector2 = hero().position
+	var moved := false
+	for action in ["ui_down", "ui_right", "ui_left", "ui_up"]:
+		await hold(action, 12)
+		if hero().position.distance_to(start) >= 2.0:
+			moved = true
+			break
+	if not moved:
+		return fail_row("movement did not resume on the restored terrain")
 	if (
 		not await leave_match()
 		or not await wait_until(func() -> bool: return players().is_empty(), 8.0)

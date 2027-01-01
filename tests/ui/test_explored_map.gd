@@ -161,3 +161,70 @@ func _test_building_alert_refresh() -> int:
 	else:
 		printerr("FAIL building_alert_refresh: repeat hits stacked or did not refresh")
 	return 0 if ok else 1
+
+
+func _test_rejoin_ground_replay() -> int:
+	print("-- test_rejoin_ground_replay")
+	var scene := mount_main_scene()
+	var world: TileMap = scene.get_node("World/worldMap")
+	world.apply_map_params(_spawn_params(42, 0.003))
+	var spawn: Vector2i = world.resolve_player_spawn()
+	var hero := add_combat_actor(scene, world.map_to_local(spawn))
+	var chart: MapChart = scene.get_node("CanvasLayer1/MapChart")
+	var bits := PackedByteArray()
+	bits.resize(ExploredMap.CHUNK_BYTES)
+	bits.fill(255)
+	var chunks := {}
+	for x in range(10, 18):
+		for y in range(-2, 2):
+			chunks[Vector2i(x, y)] = bits
+	var far := Vector2i(575, -33)
+	chart.restore_rejoin_chart(chunks)
+	var ok: bool = chart.explored.is_explored(far) and not world.is_drawn(far)
+	if not ok:
+		printerr("FAIL rejoin ground: distant tiles painted synchronously")
+	else:
+		chart.prepare_rejoin_spawn(hero)
+		var sea: Array = world.sea_cells()
+		ok = world.is_drawn(spawn) and not sea.is_empty() and not world.is_drawn(far)
+		if ok:
+			await physics_frame
+			var point := PhysicsPointQueryParameters2D.new()
+			point.collision_mask = hero.collision_mask
+			point.position = world.to_global(world.map_to_local(sea[0]))
+			var hits := world.get_world_2d().direct_space_state.intersect_point(point)
+			ok = hits.any(func(hit: Dictionary) -> bool: return hit["collider"] == world)
+		var walk := {
+			Vector2i.RIGHT: "ui_right",
+			Vector2i.LEFT: "ui_left",
+			Vector2i.DOWN: "ui_down",
+			Vector2i.UP: "ui_up",
+		}
+		var moved := false
+		for direction: Vector2i in walk:
+			if not world.is_clear_ground(spawn + direction):
+				continue
+			var start := hero.position
+			Input.action_press(walk[direction])
+			var move_deadline := Time.get_ticks_msec() + 250
+			while hero.position == start and Time.get_ticks_msec() < move_deadline:
+				await physics_frame
+			Input.action_release(walk[direction])
+			moved = hero.position != start
+			break
+		ok = ok and moved and not world.is_drawn(far)
+		var deadline := Time.get_ticks_msec() + 20000
+		var replayed := func() -> bool:
+			return chunks.keys().all(
+				func(chunk: Vector2i) -> bool: return world.is_drawn(chunk * 32 + Vector2i(31, 31))
+			)
+		while ok and not replayed.call() and Time.get_ticks_msec() < deadline:
+			await process_frame
+		ok = ok and replayed.call() and not world.is_drawn(Vector2i(560, 64))
+		if not ok:
+			printerr("FAIL rejoin ground: spawn priority or saved terrain coverage differed")
+	scene.queue_free()
+	await process_frame
+	if ok:
+		print("PASS rejoin ground replay")
+	return int(not ok)
