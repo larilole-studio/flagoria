@@ -92,13 +92,13 @@ func _capture_popups() -> bool:
 		return fail_row("phone viewport changed size")
 	if (
 		not await _open(CASTLE_POPUP, _castle)
-		or not Bounds.check(self, current_scene.get_node(CASTLE_POPUP), 4)
+		or not Bounds.check(self, current_scene.get_node(CASTLE_POPUP), 5)
 	):
 		return false
 	await snapshot("phone-castle")
 	if (
 		not await _open(TOWER_POPUP, _tower)
-		or not Bounds.check(self, current_scene.get_node(TOWER_POPUP), 1)
+		or not Bounds.check(self, current_scene.get_node(TOWER_POPUP), 2)
 	):
 		return false
 	await snapshot("phone-tower")

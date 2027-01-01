@@ -146,9 +146,16 @@ func _check_shortage(
 func _check_dismissal(map: TileMap, anchor: Vector2i) -> bool:
 	var popup: WorldTooltip = current_scene.get_node(TRAIN_POPUP)
 	var before := hero().global_position
-	var outside := (
-		root.get_final_transform() * (root.get_visible_rect().get_center() + Vector2(90, 0))
-	)
+	var interaction: Interaction = current_scene.get_node(INTERACTION)
+	var view := root.get_visible_rect()
+	var outside := Vector2.INF
+	for offset in [Vector2(90, -36), Vector2(-90, -36), Vector2(90, 36), Vector2(-90, 36)]:
+		var point: Vector2 = view.get_center() + offset
+		if view.has_point(point) and not interaction.touch_on_hud(point):
+			outside = root.get_final_transform() * point
+			break
+	if not outside.is_finite():
+		return _fail("train_soldier: no map point clear of the HUD")
 	var gate := to_window(map, map.map_to_local(anchor))
 	for mouse in [true, false]:
 		var pointer := "click" if mouse else "tap"

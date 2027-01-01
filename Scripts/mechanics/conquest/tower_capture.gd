@@ -358,6 +358,10 @@ func _local_blocked_castle() -> int:
 	return 0
 
 
+func castle_ids() -> Array[int]:
+	return _castle_ids.duplicate()
+
+
 func _update_siege_notice() -> bool:
 	var id := 0
 	var message := ""

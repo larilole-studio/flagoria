@@ -48,6 +48,7 @@ func _ready() -> void:
 	_level.name = "Level"
 	_level.add_theme_color_override("font_color", WorldTooltip.ACCENT)
 	heading.add_child(_level)
+	_panel.add_guide_action(heading, _open_guide)
 	rows.add_child(HSeparator.new())
 	_info = _resource_row(rows, "Rate")
 	_next = _resource_row(rows, "Quote")
@@ -257,6 +258,12 @@ func _process(_delta: float) -> void:
 static func _rate(sticker: String, per_minute: float, prefix := "") -> Array:
 	var digits := ("%.1f" % per_minute).trim_suffix(".0")
 	return ResourceAmounts.resource_amount(sticker, "%s%s/min" % [prefix, digits])
+
+
+func _open_guide() -> void:
+	var entry: Dictionary = _requests.placement(_selected)
+	var page := &"sieges" if SiegeWindows.is_home(entry) else StringName(entry.get("name", ""))
+	_menu.open_contextual_guide(page)
 
 
 func _request_selected() -> void:
