@@ -114,7 +114,10 @@ func _run() -> void:
 			)
 		if has_option("--invite"):
 			_enter_invite(main)
-		await join_game(main)
+		var appearance := (
+			{"color": "gold", "emblem": "diamond"} if has_option("--home-appearance") else {}
+		)
+		await HostListen.join_when_host_listening(main, probe_port, probe_out, appearance)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
 		# The kill snapshot must not ride ahead of the map: totals_received
@@ -481,13 +484,16 @@ func _write(main: Node, world: Node) -> void:
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
 		var castle_owners := {}
+		var castle_appearance := {}
 		var unclaimed_homes := 0
+		var sessions := main.get_node("PlayerSessions")
 		for entry: Dictionary in map.placed_structures().values():
 			if not entry.get("start_castle", false):
 				continue
 			var gate: Vector2i = entry.anchor + StartCastle.GATE_FRONT
 			var at := map.map_to_local(gate)
 			castle_owners[str(at)] = str(entry["owner"])
+			castle_appearance[str(at)] = sessions.appearance_for(entry["owner"])
 			if entry["owner"] == 0:
 				unclaimed_homes += 1
 			var owner := str(entry.get("home_owner", 0))
@@ -500,6 +506,7 @@ func _write(main: Node, world: Node) -> void:
 		state["traders"] = traders
 		state["homes"] = homes
 		state["castle_owners"] = castle_owners
+		state["castle_appearance"] = castle_appearance
 		state["unclaimed_homes"] = unclaimed_homes
 		state["silent"] = not multiplayer_poll
 	if has_option("--profile"):
