@@ -9,14 +9,16 @@ const RETURNING_NAME := "--name=Returning Player"
 
 func _test_dedicated_session_smoke() -> int:
 	print("-- test_dedicated_session_smoke")
-	return (
-		await _check_unplanned_home_respawns()
-		+ await _run_session(false)
-		+ await _run_session(true)
-	)
+	return await _run_session(false)
 
 
-func _check_unplanned_home_respawns() -> int:
+func _test_dedicated_websocket_session_smoke() -> int:
+	print("-- test_dedicated_websocket_session_smoke")
+	return await _run_session(true)
+
+
+func _test_dedicated_websocket_home_respawns() -> int:
+	print("-- test_dedicated_websocket_home_respawns")
 	var port := _free_tcp_port()
 	if port == 0:
 		return 1

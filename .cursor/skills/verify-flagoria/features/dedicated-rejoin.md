@@ -30,6 +30,6 @@ for the restored match. On a protected server, review `disconnected` and
 Multiplayer fallback with a prefilled address and blank password.
 Time cost: about 20–35 seconds for the displayed drive.
 
-The WebSocket round of `test_dedicated_session_smoke` pauses a full-world client’s
+`test_dedicated_websocket_session_smoke` pauses a full-world client’s
 network polling, then uses the same profile to reclaim its home while the old
 connection still holds the seat. A third player claims the seat after release.

@@ -96,6 +96,8 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
 
 REQUIRED_SESSION_SCENARIOS = {
     "test_dedicated_session_smoke",
+    "test_dedicated_websocket_session_smoke",
+    "test_dedicated_websocket_home_respawns",
     "test_dedicated_manual_rejoin",
     "test_websocket_map_join_budget",
     "test_dedicated_websocket_held_upgrade",

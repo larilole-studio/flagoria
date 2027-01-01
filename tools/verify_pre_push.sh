@@ -46,12 +46,13 @@ read -r -a drives <<< "$(sed -n 's/^drives=//p' "$scratch/picks")"
 
 echo "Godot version: $("$GODOT" --version)"
 skipped="$(python3 tools/stress_netcode.py --list)"
+session_tests=(dedicated_session_smoke dedicated_websocket_session_smoke dedicated_websocket_home_respawns dedicated_manual_rejoin)
 echo "Scenarios skipped by CI-mode verify (dedicated session checks run separately):"
-printf '%s\n' "$skipped" dedicated_session_smoke dedicated_manual_rejoin
+printf '%s\n' "$skipped" "${session_tests[@]}"
 
 XDG_CONFIG_HOME="$scratch/verify-config" XDG_DATA_HOME="$scratch/verify-data" \
 XDG_CACHE_HOME="$scratch/verify-cache" FLAGORIA_CI_VERIFY=1 ./tools/verify.sh
-python3 tools/stress_netcode.py -n 1 -j 1 --timeout 60 --only=dedicated_session_smoke,dedicated_manual_rejoin
+python3 tools/stress_netcode.py -n 1 -j 1 --timeout 60 --only="$(printf '%s\n' "${session_tests[@]}" | paste -sd ,)"
 
 failed=0
 for name in "${drives[@]}"; do
