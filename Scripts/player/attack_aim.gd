@@ -368,6 +368,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var structures := player.get_node_or_null("../StructureRequests") as StructureRequests
 			if structures != null and structures.targets_wall_gate(button.position):
 				return
+			var land := player.get_node_or_null("../LandScore") as LandScore
+			if land != null and land.targets_defense(button.position):
+				return
 			_start_aim()
 			_pointer = button.position
 			queue_redraw()

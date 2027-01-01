@@ -23,7 +23,7 @@ func exercise() -> bool:
 	step("open the castle and tower on the first touch with Sword selected")
 	var castle_opens := await _open(CASTLE_POPUP, _castle)
 	var tower_opens := await _open(TOWER_POPUP, _tower)
-	if not castle_opens or not tower_opens:
+	if not castle_opens or not tower_opens or not await _check_range_gesture():
 		return false
 	step("buy two upgrades for each structure through the popups")
 	for level in [1, 2]:
@@ -36,7 +36,11 @@ func exercise() -> bool:
 		return false
 	if not await _rejoin() or not await _repeat_taps(12):
 		return false
-	return await _capture_popups() and read_server().get("errors", []).is_empty()
+	return (
+		await _capture_popups()
+		and await _check_pinch()
+		and read_server().get("errors", []).is_empty()
+	)
 
 
 func _prepare() -> bool:
@@ -97,7 +101,7 @@ func _capture_popups() -> bool:
 		or not Bounds.check(self, current_scene.get_node(TOWER_POPUP), 1)
 	):
 		return false
-	await snapshot("phone-tower-range")
+	await snapshot("phone-tower")
 	return true
 
 
@@ -151,9 +155,114 @@ func _open(path: String, cell: Vector2i) -> bool:
 	if not popup.is_visible_in_tree() or not popup.get_node("Rows/Upgrade").is_visible_in_tree():
 		return fail_row("one touch at %s did not open %s" % [cell, path.get_file()])
 	var land: LandScore = current_scene.get_node("World/LandScore")
-	if path == TOWER_POPUP and land.selected_firing_range() <= 0.0:
-		return fail_row("tower popup opened without its range")
+	if land.selected_tower >= 0:
+		return fail_row("a quick tap changed the range selection")
 	return true
+
+
+func _check_range_gesture() -> bool:
+	if not await _dismiss():
+		return false
+	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var land: LandScore = current_scene.get_node("World/LandScore")
+	var tower_id := int(map.structure_placement_at(_tower)["id"])
+	var castle_id := int(map.structure_placement_at(_castle)["id"])
+	var tower_popup: WorldTooltip = current_scene.get_node(TOWER_POPUP)
+	var castle_popup: WorldTooltip = current_scene.get_node(CASTLE_POPUP)
+	step("touch and mouse holds toggle the tower and castle ranges")
+	var shown_while_held := func() -> void:
+		await create_timer(0.55).timeout
+		if land.selected_tower == tower_id:
+			await snapshot("phone-tower-range-on")
+	await tap_cell(_tower, shown_while_held)
+	if (
+		land.selected_tower != tower_id
+		or land.selected_firing_range() <= 0.0
+		or tower_popup.is_visible_in_tree()
+	):
+		return fail_row("a touch hold did not display the tower range")
+	await _mouse_hold(map, _tower)
+	if land.selected_tower != -1:
+		return fail_row("a mouse hold did not hide the tower range")
+	await snapshot("phone-tower-range-off")
+	await _mouse_hold(map, _castle)
+	if land.selected_tower != castle_id or castle_popup.is_visible_in_tree():
+		return fail_row("a mouse hold did not display the castle range")
+	await snapshot("phone-castle-range-on")
+	await tap_cell(_castle, func() -> void: await create_timer(0.55).timeout)
+	if land.selected_tower != -1:
+		return fail_row("a touch hold did not hide the castle range")
+	await snapshot("phone-castle-range-off")
+
+	step("drag from the tower and back before letting go")
+	var at := to_window(map, map.map_to_local(_tower))
+	await tap_cell(_tower, func() -> void: await _drag_and_hold(at))
+	return (
+		(land.selected_tower == -1 and not tower_popup.is_visible_in_tree())
+		or fail_row("returning a dragged finger to the tower triggered an action")
+	)
+
+
+func _check_pinch() -> bool:
+	if not await _dismiss():
+		return false
+	step("pinch with one finger starting on the tower")
+	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var at := to_window(map, map.map_to_local(_tower))
+	var camera := hero().get_node("Camera2D") as Camera2D
+	var zoom_before := camera.zoom
+	await tap_cell(_tower, func() -> void: await _pinch_and_hold(at))
+	var land: LandScore = current_scene.get_node("World/LandScore")
+	var popup: WorldTooltip = current_scene.get_node(TOWER_POPUP)
+	if camera.zoom.is_equal_approx(zoom_before):
+		return fail_row("the pinch did not zoom the camera")
+	return (
+		(land.selected_tower == -1 and not popup.is_visible_in_tree())
+		or fail_row("a pinch on the tower triggered a structure action")
+	)
+
+
+func _drag_and_hold(at: Vector2) -> void:
+	for point in [at + Vector2(0, 40), at]:
+		var drag := InputEventScreenDrag.new()
+		drag.position = point
+		Input.parse_input_event(drag)
+		await process_frame
+	await create_timer(0.55).timeout
+
+
+func _pinch_and_hold(at: Vector2) -> void:
+	var second := InputEventScreenTouch.new()
+	second.index = 1
+	second.position = at + Vector2(0, -40)
+	second.pressed = true
+	Input.parse_input_event(second)
+	await process_frame
+	var drag := InputEventScreenDrag.new()
+	drag.index = second.index
+	drag.position = second.position + Vector2(0, -24)
+	Input.parse_input_event(drag)
+	await create_timer(0.55).timeout
+	var release := InputEventScreenTouch.new()
+	release.index = second.index
+	release.position = drag.position
+	Input.parse_input_event(release)
+	await process_frame
+
+
+func _mouse_hold(map: TileMap, cell: Vector2i) -> void:
+	var at := to_window(map, map.map_to_local(cell))
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.global_position = at
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
+		if pressed:
+			await create_timer(0.55).timeout
+	await process_frame
 
 
 func _zoom_out() -> void:
@@ -235,7 +344,7 @@ func _buy(path: String, cell: Vector2i, level: int) -> bool:
 
 func _repeat_taps(count: int) -> bool:
 	for turn in count:
-		var castle_tap := _castle + Vector2i(0, -5 if turn % 2 else 0)
+		var castle_tap := _castle + Vector2i(0, -4 if turn % 2 else 0)
 		var tower_offset: Vector2i = [Vector2i.ZERO, Vector2i.UP, Vector2i(0, -3)][turn % 3]
 		if (
 			not await _open(CASTLE_POPUP, castle_tap)

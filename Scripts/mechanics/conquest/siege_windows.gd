@@ -1,12 +1,16 @@
 class_name SiegeWindows
 extends Node
 
+signal notification_received(message: String)
+
 const OwnedState := preload("res://Scripts/net/owned_state.gd")
 const WINDOW_SECONDS := 1800.0
 const PERIMETER_RADIUS := 12
 const RAID_BUDGET := 12
+const PERIMETER_MINIMUM_HP := 1
 
 var _deadlines: Dictionary[String, float] = {}
+var _participants: Dictionary[String, Dictionary] = {}
 var _raid_damage: Dictionary[int, int] = {}
 
 @onready var _map: TileMap = $"../worldMap"
@@ -16,6 +20,14 @@ var _raid_damage: Dictionary[int, int] = {}
 
 func _ready() -> void:
 	_map._structures.flags_removed.connect(_close_removed_castles)
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	var now := _now()
+	for key: String in _participants.keys():
+		if _deadlines[key] <= now:
+			close(WorldSave.parse_cell(key))
 
 
 func remaining(anchor: Vector2i) -> float:
@@ -66,7 +78,7 @@ func host_declare(placement_id: int, owner: int) -> bool:
 	return declare_on_attack(placement)
 
 
-func declare_on_attack(placement: Dictionary) -> bool:
+func declare_on_attack(placement: Dictionary, attacker := 0) -> bool:
 	if (
 		not multiplayer.is_server()
 		or placement.get("name") != "castle"
@@ -75,10 +87,18 @@ func declare_on_attack(placement: Dictionary) -> bool:
 		or is_active(placement["anchor"])
 	):
 		return false
-	var key := WorldSave.cell_key(placement["anchor"])
+	var anchor: Vector2i = placement["anchor"]
+	var key := WorldSave.cell_key(anchor)
+	if _participants.has(key):
+		close(anchor)
 	_deadlines[key] = _now() + WINDOW_SECONDS
 	if not multiplayer.get_peers().is_empty():
 		_receive_window.rpc(key, WINDOW_SECONDS)
+	if attacker != 0 and is_home(placement):
+		var participants := {"owner": placement["owner"], "attacker": attacker}
+		_participants[key] = participants
+		set_process(true)
+		_notify_participants(participants, anchor, "started")
 	return true
 
 
@@ -88,6 +108,38 @@ func close(anchor: Vector2i) -> void:
 	var key := WorldSave.cell_key(anchor)
 	if _deadlines.erase(key) and not multiplayer.get_peers().is_empty():
 		_receive_window.rpc(key, 0.0)
+	if _participants.has(key):
+		var participants: Dictionary = _participants[key]
+		_participants.erase(key)
+		set_process(not _participants.is_empty())
+		_notify_participants(participants, anchor, "ended")
+
+
+func _notify_participants(participants: Dictionary, anchor: Vector2i, transition: String) -> void:
+	_notify_peer(participants["owner"], "Siege %s at your home castle." % transition)
+	_notify_peer(
+		participants["attacker"],
+		"Siege %s at home castle (%d, %d)." % [transition, anchor.x, anchor.y]
+	)
+
+
+func _notify_peer(peer: int, message: String) -> void:
+	if peer == multiplayer.get_unique_id():
+		_receive_notification(message)
+	elif multiplayer.get_peers().has(peer):
+		_receive_notification.rpc_id(peer, message)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_notification(message: String) -> void:
+	notification_received.emit(message)
+
+
+func rebind_participant(from: int, to: int) -> void:
+	for participants: Dictionary in _participants.values():
+		for role: String in participants:
+			if participants[role] == from:
+				participants[role] = to
 
 
 func _close_removed_castles() -> void:
@@ -113,7 +165,7 @@ func perimeter_damage(owner: int, cell: Vector2i, requested: int, hp: int) -> in
 		if absi(offset.x) + absi(offset.y) > PERIMETER_RADIUS:
 			continue
 		var used: int = _raid_damage.get(owner, 0)
-		var minimum := 0 if is_active(placement["anchor"]) else 1
+		var minimum := 0 if is_active(placement["anchor"]) else PERIMETER_MINIMUM_HP
 		var amount := mini(requested, mini(maxi(0, hp - minimum), RAID_BUDGET - used))
 		if amount > 0:
 			_raid_damage[owner] = used + amount
@@ -136,6 +188,8 @@ func save_state() -> Dictionary:
 
 func restore(state: Dictionary) -> void:
 	_deadlines.clear()
+	_participants.clear()
+	set_process(false)
 	_raid_damage.clear()
 	var deadlines: Variant = state.get("deadlines")
 	if deadlines is Dictionary:
