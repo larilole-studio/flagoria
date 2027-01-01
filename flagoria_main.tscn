@@ -1,4 +1,4 @@
-[gd_scene load_steps=60 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=61 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://Scripts/ui/production_upgrade_popup.gd" id="730_production_popup"]
 [ext_resource type="Script" path="res://Scripts/ui/foundation_finish_popup.gd" id="1220_foundation_popup"]
@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://Scripts/mechanics/conquest/flags_held_points.gd" id="18_flags_held"]
 [ext_resource type="Script" path="res://Scripts/ui/map_chart.gd" id="16_chart"]
 [ext_resource type="Script" path="res://Scripts/ui/building_alerts.gd" id="16_alerts"]
+[ext_resource type="Script" path="res://Scripts/ui/siege_notification.gd" id="siege_notification"]
 [ext_resource type="Script" path="res://Scripts/ui/parchment_map.gd" id="16_parchment"]
 [ext_resource type="Script" path="res://Scripts/mechanics/run/run_control.gd" id="19_run"]
 [ext_resource type="Script" path="res://Scripts/ui/hud_tool_row.gd" id="20_hud_row"]
@@ -234,6 +235,28 @@ script = ExtResource("16_alerts")
 [node name="ParchmentMap" type="Control" parent="CanvasLayer1"]
 visible = false
 script = ExtResource("16_parchment")
+
+[node name="SiegeNotification" type="Label" parent="CanvasLayer1"]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -117.0
+offset_top = 49.0
+offset_right = 117.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme = ExtResource("6_menu")
+theme_override_colors/font_color = Color(1, 0.91, 0.67, 1)
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_biome_overlay")
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+script = ExtResource("siege_notification")
+
+[node name="Dismiss" type="Timer" parent="CanvasLayer1/SiegeNotification"]
+wait_time = 5.0
+one_shot = true
 
 [node name="PlayerSessions" type="Node" parent="."]
 script = ExtResource("4_sessions")
@@ -476,9 +499,9 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = -45.0
+offset_top = -60.0
 offset_right = 82.0
-offset_bottom = -15.0
+offset_bottom = -30.0
 focus_neighbor_bottom = NodePath("../MultiplayerButton")
 theme_type_variation = &"StartPrimary"
 text = "Singleplayer"
@@ -490,9 +513,9 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = -9.0
+offset_top = -24.0
 offset_right = 82.0
-offset_bottom = 15.0
+offset_bottom = 0.0
 focus_neighbor_top = NodePath("../WorldsButton")
 focus_neighbor_bottom = NodePath("../SettingsButton")
 theme_type_variation = &"StartSecondary"
@@ -505,12 +528,27 @@ anchor_top = 0.56
 anchor_right = 0.5
 anchor_bottom = 0.56
 offset_left = -82.0
-offset_top = 21.0
+offset_top = 6.0
 offset_right = 82.0
-offset_bottom = 45.0
+offset_bottom = 30.0
 focus_neighbor_top = NodePath("../MultiplayerButton")
+focus_neighbor_bottom = NodePath("../PlayerGuideButton")
 theme_type_variation = &"StartSecondary"
 text = "Settings"
+
+[node name="PlayerGuideButton" type="Button" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.56
+anchor_right = 0.5
+anchor_bottom = 0.56
+offset_left = -82.0
+offset_top = 36.0
+offset_right = 82.0
+offset_bottom = 60.0
+focus_neighbor_top = NodePath("../SettingsButton")
+theme_type_variation = &"StartSecondary"
+text = "Player Guide"
 
 [node name="Footer" type="Panel" parent="CanvasLayer2/MainMenu/RootLayout/Controls"]
 layout_mode = 1
@@ -564,7 +602,7 @@ script = ExtResource("5_saved_servers")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="Title" type="Label" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
 layout_mode = 2
@@ -573,13 +611,16 @@ theme_override_font_sizes/font_size = 24
 text = "Join Server"
 horizontal_alignment = 1
 
+[node name="BuiltInServers" type="HBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
+layout_mode = 2
+
 [node name="SavedTitle" type="Label" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Saved servers"
 
 [node name="SavedScroll" type="ScrollContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 size_flags_vertical = 3
 follow_focus = true
@@ -640,7 +681,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 max_length = 32
 theme_override_font_sizes/font_size = 14
-placeholder_text = "Invite code (optional)"
+placeholder_text = "Invite code"
 accessibility_name = "Invite code"
 
 [node name="Actions" type="HBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
@@ -822,6 +863,7 @@ layer = 10
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/WorldsButton" to="CanvasLayer2/MainMenu" method="_on_worlds_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/JoinButton" to="CanvasLayer2/MainMenu" method="_on_join_button_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/SettingsButton" to="CanvasLayer2/MainMenu" method="_on_settings_pressed"]
+[connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/PlayerGuideButton" to="CanvasLayer2/MainMenu" method="open_player_guide"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/SettingsPanel/SettingsLayout/BackButton" to="CanvasLayer2/MainMenu" method="_on_settings_back_pressed"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/RootLayout/Controls/MultiplayerButton" to="CanvasLayer2/MainMenu" method="show_multiplayer"]
 [connection signal="pressed" from="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer/Actions/BackButton" to="CanvasLayer2/MainMenu" method="_on_multiplayer_back_pressed"]
@@ -830,3 +872,6 @@ layer = 10
 [connection signal="interact_requested" from="CanvasLayer1/HudToolRow" to="World/Interaction" method="set_interact_enabled"]
 [connection signal="mode_changed" from="World/Interaction" to="CanvasLayer1/HudToolRow" method="follow_mode"]
 [connection signal="owner_alert" from="World/BuildingHealth" to="CanvasLayer1/BuildingAlerts" method="record_alert"]
+[connection signal="notification_received" from="World/SiegeWindows" to="CanvasLayer1/SiegeNotification" method="present"]
+[connection signal="chart_cleared" from="CanvasLayer1/MapChart" to="CanvasLayer1/SiegeNotification" method="clear"]
+[connection signal="timeout" from="CanvasLayer1/SiegeNotification/Dismiss" to="CanvasLayer1/SiegeNotification" method="clear"]

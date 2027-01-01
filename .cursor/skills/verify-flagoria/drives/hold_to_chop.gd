@@ -119,6 +119,7 @@ func _touch_and_mouse_walk(
 
 
 func _paint_grove(map: TileMap) -> Array[Vector2i]:
+	current_scene.get_node("World/TowerCapture").set_physics_process(false)
 	map.replace_structures([])
 	map.set_process(false)
 	var origin := map.local_to_map(map.to_local(hero().global_position))
@@ -130,9 +131,9 @@ func _paint_grove(map: TileMap) -> Array[Vector2i]:
 			map.erase_cell(GROUND_DECOR_LAYER, cell)
 	var trees: Array[Vector2i] = []
 	for offset in [
-		Vector2i(4, -2),
-		Vector2i(12, 1),
-		Vector2i(20, -2),
+		Vector2i(6, -2),
+		Vector2i(14, 1),
+		Vector2i(22, -2),
 		Vector2i(29, 1),
 		Vector2i(35, -2),
 		Vector2i(43, 1),

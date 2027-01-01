@@ -101,6 +101,8 @@ func _ready() -> void:
 	_panel.register_action(_siege)
 	_panel.hide()
 	get_parent().add_child.call_deferred(_panel)
+	var land: LandScore = $"../../World/LandScore"
+	land.defense_tapped.connect(_inspect_defense)
 
 
 static func _resource_row(rows: Container, row_name: String) -> RichTextLabel:
@@ -118,7 +120,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _interaction.touch_on_hud(event.position):
 			return
 		var entry := StructureTap.placement_at(_map, _interaction.to_world(event.position))
-		_selected = entry["id"] if _can_inspect(entry) else 0
+		if entry.get("name") != BuildCosts.CASTLE:
+			_selected = entry["id"] if _can_inspect(entry) else 0
+
+
+func _inspect_defense(entry: Dictionary) -> void:
+	_selected = entry["id"] if _can_inspect(entry) else 0
 
 
 func _can_inspect(entry: Dictionary) -> bool:

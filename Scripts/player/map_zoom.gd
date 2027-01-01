@@ -79,6 +79,10 @@ func is_default() -> bool:
 	return is_equal_approx(factor, 1.0)
 
 
+func is_pinching() -> bool:
+	return not _pinching.is_empty()
+
+
 func _on_touch(event: InputEventScreenTouch) -> bool:
 	if not event.pressed or event.canceled:
 		_map_touches.erase(event.index)
@@ -110,13 +114,8 @@ func _targets_structure_action(event: InputEventScreenTouch) -> bool:
 		return false
 	if requests.targets_wall_gate(event.position):
 		return true
-	if requests.interaction.build.tracks_pointer():
-		return false
-	var entry := StructureTap.placement_at(
-		requests.map, requests.interaction.to_world(event.position)
-	)
-	var kind: String = entry.get("name", "")
-	return kind == BuildCosts.CASTLE or DefenseStats.TYPES.has(kind)
+	var land := camera.get_node_or_null("../../LandScore") as LandScore
+	return land != null and land.targets_defense(event.position)
 
 
 func _on_drag(event: InputEventScreenDrag) -> bool:
