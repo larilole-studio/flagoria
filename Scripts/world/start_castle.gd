@@ -71,6 +71,26 @@ static func belongs_to(entry: Dictionary, owner: int) -> bool:
 	)
 
 
+static func respawn_front(map: _WorldMap, peer_id: int, seat: Variant) -> Variant:
+	if peer_id <= 0:
+		return seat
+	var placements := map.placed_structures()
+	var other_id := 0
+	for id: int in placements:
+		var entry: Dictionary = placements[id]
+		if entry.get("name") != BuildCosts.CASTLE:
+			continue
+		var owned: bool = entry.get("owner") == peer_id
+		if belongs_to(entry, peer_id):
+			if owned:
+				return _gate_front(map, id, entry)
+			if seat == null:
+				seat = _gate_front(map, id, entry)
+		elif owned and other_id == 0:
+			other_id = id
+	return seat if other_id == 0 else _gate_front(map, other_id, placements[other_id])
+
+
 static func place_for_peer(map: _WorldMap, owner: int) -> Variant:
 	## Place `owner`'s castle outside the shared spawn disk. Returns the
 	## anchor, or null when this peer already has a home or none fits.
@@ -95,13 +115,17 @@ static func clear_saved_position(map: _WorldMap, at: Vector2) -> Vector2:
 	var entry := map.structure_placement_at(map.local_to_map(at))
 	if entry.get("name") != "castle":
 		return at
-	var angle := FootprintOrientation.angle_rad(int(entry.get("rotation", 0)))
-	var outside := Vector2(GATE_FRONT).rotated(angle)
-	var gate: Vector2i = map._structures.towers()[entry["id"]][0]
-	var front := gate + Vector2i(outside.round())
+	var front := _gate_front(map, entry["id"], entry)
 	if not map.predicted_clear(front):
 		front = map.resolve_player_spawn()
 	return WORLD_CELL_QUERIES.standing_position(map, front)
+
+
+static func _gate_front(map: _WorldMap, id: int, entry: Dictionary) -> Vector2i:
+	var angle := FootprintOrientation.angle_rad(int(entry.get("rotation", 0)))
+	var outside := Vector2(GATE_FRONT).rotated(angle)
+	var gate: Vector2i = map._structures.towers()[id][0]
+	return gate + Vector2i(outside.round())
 
 
 static func find_anchor(map: _WorldMap, castle: Structure, origin: Vector2i, keep := -1) -> Variant:
