@@ -6,6 +6,12 @@ const CATEGORIES := [&"Getting started", &"Building", &"Combat & castles", &"Res
 
 
 static func pages() -> Dictionary:
+	var minutes := SiegeWindows.WINDOW_SECONDS / 60.0
+	var duration := (
+		"%d-minute" % int(minutes)
+		if minutes == floorf(minutes)
+		else "%s-second" % str(SiegeWindows.WINDOW_SECONDS)
+	)
 	return {
 		&"sieges":
 		{
@@ -14,7 +20,7 @@ static func pages() -> Dictionary:
 			"body":
 			(
 				(
-					"An attack on a home castle automatically starts a %s-minute siege window "
+					"An attack on a home castle automatically starts a %s siege window "
 					+ "if its owner is online. Further attacks do not reset the timer.\n\n"
 					+ "Disconnecting does not end an active siege. Attackers can still capture "
 					+ "the castle until the window expires. Outside an active siege, an offline "
@@ -25,7 +31,7 @@ static func pages() -> Dictionary:
 					+ "owner rejoins."
 				)
 				% [
-					String.num(SiegeWindows.WINDOW_SECONDS / 60.0, 2),
+					duration,
 					SiegeWindows.PERIMETER_RADIUS,
 					SiegeWindows.RAID_BUDGET,
 					SiegeWindows.PERIMETER_MINIMUM_HP,
