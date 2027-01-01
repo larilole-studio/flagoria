@@ -86,7 +86,7 @@ func _capture_popups() -> bool:
 		return fail_row("phone viewport changed size")
 	if (
 		not await _open(CASTLE_POPUP, _castle)
-		or not Bounds.check(self, current_scene.get_node(CASTLE_POPUP), 4)
+		or not Bounds.check(self, current_scene.get_node(CASTLE_POPUP), 3)
 	):
 		return false
 	await snapshot("phone-castle")
@@ -160,8 +160,8 @@ func _dismiss() -> bool:
 	var popups: Array[Control] = [
 		current_scene.get_node(CASTLE_POPUP), current_scene.get_node(TOWER_POPUP)
 	]
-	var center := WalkCells.cell_at(map, hero())
-	for y in [7, 6, 5, 4, 8]:
+	var center := _castle + Vector2i(0, 3)
+	for y in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
 		for x in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
 			var cell := center + Vector2i(x, y)
 			var screen := map.get_global_transform_with_canvas() * map.map_to_local(cell)
