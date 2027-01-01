@@ -78,7 +78,7 @@ static func respawn_front(map: _WorldMap, peer_id: int, seat: Variant) -> Varian
 	for entry: Dictionary in map.placed_structures().values():
 		if entry.get("name") != BuildCosts.CASTLE:
 			continue
-		var owned := entry.get("owner") == peer_id
+		var owned: bool = entry.get("owner") == peer_id
 		if belongs_to(entry, peer_id):
 			if owned:
 				return _gate_front(map, entry)
