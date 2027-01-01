@@ -15,10 +15,13 @@ static var enabled := true
 @export var cities_path := NodePath("../Cities")
 
 var selected_tower := -1
+var recounts := 0
 var _press: InputEventScreenTouch
 var _pressed_id := -1
 var _hold_deadline_ms := 0
 var _seen := {}
+var _cached_counts := {}
+var _cache_token := ""
 @onready var _map: TileMap = get_node_or_null(map_path)
 @onready var _cities: Cities = get_node_or_null(cities_path)
 @onready var _interaction: Interaction = get_node_or_null("../Interaction")
@@ -79,6 +82,10 @@ func covered_counts() -> Dictionary:
 	var out := {}
 	if _map == null or _cities == null or _map._structures == null:
 		return out
+	var token := _score_token()
+	if token != "" and token == _cache_token:
+		return _cached_counts.duplicate()
+	recounts += 1
 	var towers: Dictionary = _map._structures.towers()
 	var placed: Dictionary = _map._structures.placements()
 	var origins := {}
@@ -106,7 +113,15 @@ func covered_counts() -> Dictionary:
 	var counts := {}
 	for owner in out:
 		counts[int(owner)] = int(out[owner].size())
+	_cached_counts = counts.duplicate()
+	_cache_token = token
 	return counts
+
+
+func _score_token() -> String:
+	if _cities == null:
+		return ""
+	return "%d:%d:%d" % [range_cells, _cities._stamp, _cities.cities.size()]
 
 
 func select_cell(cell: Vector2i) -> int:
