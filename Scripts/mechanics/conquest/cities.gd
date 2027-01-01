@@ -27,6 +27,8 @@ const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 
 ## tower id -> {"walls": Dictionary cell->true, "interior": Dictionary cell->true}
 var cities: Dictionary = {}
+var presentation := true
+var draws := 0
 var _stone_trim_cells := {}
 var _trim_by_color := {"blue": TRIM_BLUE, "red": TRIM_RED}
 @onready var _map: TileMap = get_node_or_null("../worldMap")
@@ -38,7 +40,7 @@ func _ready() -> void:
 	z_index = 9  # under capture bars (10), over walls
 	var sessions := PlayerAppearance.sessions_for(self)
 	if sessions != null:
-		sessions.appearances_changed.connect(queue_redraw)
+		sessions.appearances_changed.connect(_redraw)
 	for tile_name: String in TileCatalog.TILES:
 		if tile_name.begins_with("WALL_") or tile_name.begins_with("ARCHER_POST_STONE_"):
 			_stone_trim_cells[TileCatalog.TILES[tile_name]["atlas"]] = true
@@ -51,7 +53,7 @@ func _physics_process(_delta: float) -> void:
 	var changed := tick()
 	# Redraw whenever cities exist so a capture retints without geometry change.
 	if changed or not cities.is_empty():
-		queue_redraw()
+		_redraw()
 
 
 func on_world_cleared() -> void:
@@ -59,7 +61,7 @@ func on_world_cleared() -> void:
 	## keep stale wall cells or skip rebuild when the geometry stamp matches.
 	cities.clear()
 	_stamp = 0
-	queue_redraw()
+	_redraw()
 
 
 func refresh_after_structure_restore() -> void:
@@ -67,7 +69,7 @@ func refresh_after_structure_restore() -> void:
 	## boundaries so owner tint matches a fresh host start (#525).
 	_stamp = 0
 	rebuild()
-	queue_redraw()
+	_redraw()
 
 
 func tick() -> bool:
@@ -190,7 +192,7 @@ func receive_cities(entries: Array) -> void:
 				interior[cell] = true
 		cities[int(entry[0])] = {"walls": walls, "interior": interior}
 	_stamp = _geometry_stamp()
-	queue_redraw()
+	_redraw()
 
 
 func _city_from_tower(flags: Array) -> Dictionary:
@@ -288,8 +290,14 @@ func _trim_atlas(color: String) -> Texture2D:
 	return _trim_by_color[color]
 
 
+func _redraw() -> void:
+	if presentation:
+		queue_redraw()
+
+
 func _draw() -> void:
-	if _map == null:
+	draws += 1
+	if not presentation or _map == null:
 		return
 	var placed: Dictionary = _map.placed_structures()
 	var sites = RuinedSites.for_map(_map)

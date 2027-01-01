@@ -27,6 +27,8 @@ class Pot:
 		return (now - phase_started) * 0.001
 
 
+var presentation := true
+var draws := 0
 var _pots: Dictionary[int, Pot] = {}
 var _cooldown_until: Dictionary[int, int] = {}
 var _next_id := 0
@@ -178,10 +180,14 @@ func _process(_delta: float) -> void:
 			Phase.BLAST:
 				if age >= BombShot.TIMING.blast_seconds:
 					_pots.erase(id)
-	queue_redraw()
+	if presentation:
+		queue_redraw()
 
 
 func _draw() -> void:
+	draws += 1
+	if not presentation:
+		return
 	var now := Time.get_ticks_msec()
 	for pot in _pots.values():
 		var point := to_local(pot.end)

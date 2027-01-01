@@ -2,6 +2,9 @@
 
 Drive: not player-facing
 Source: Scripts/net/player_invites.gd
+Source: Scripts/net/dedicated_server.gd
+Source: Scripts/mechanics/combat/bomb_throws.gd
+Source: Scripts/mechanics/conquest/cities.gd
 
 `-- --server [--port N] [--params <file>] [--save-file=<path>]` boots a headless host with no local player that clients join through the normal Join path.
 
@@ -9,6 +12,7 @@ Source: Scripts/net/player_invites.gd
 
 - `ds-port` port parsing (`test_server_port_from_args`).
 - `ds-join` a client joins a headless server and gets the map params and its own player.
+- `ds-client-presentation` a dedicated host skips chart ticks, parchment updates, bomb redraws and city redraws, while bomb phases, city rebuilds and saved exploration stay on the host (`test_dedicated_client_presentation`). Two clients still chart, show bombs and keep city simulation; after a server restart the returning client restores the saved chart (`test_dedicated_presentation_peers`).
 - `ds-params` `--params <file>` hosts the map in that save (#193); a joining client gets exactly its params, and a missing file stops the server with exit 1 before it listens. A byte copy of a current gzip save loads the same way, and version 1 and 2 files still load (`test_params_mount_copy`). Without a configured save path, `--params` restores the full world.
 - `ds-persistence` `--save-file=<path>` restores the world before considering `--params`. A joining client sees the saved wall even with a leftover temp file. A corrupt save stops startup (`test_dedicated_server_save_path`). The server autosaves there every 60 seconds and saves again on SIGTERM.
 - `ds-world-restart` `test_dedicated_world_restart` starts with an empty save location, has a client cut trees and place a wall, observes the autosave, then checks the cuts and wall from a new server process after SIGTERM.
@@ -32,7 +36,7 @@ Source: Scripts/net/player_invites.gd
 
 ## Driving it with verify-flagoria helpers
 
-- **Proof.** Each header `-- test_server_port_from_args`, `-- test_dedicated_server_join`, `-- test_server_params_from_args`, `-- test_dedicated_server_params_file`, `-- test_params_mount_copy`, `-- test_server_quit`, `-- test_dedicated_session_smoke` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.` `test_dedicated_session_smoke` is the CI move proof. [Join an address with an optional port](./join-port.md) clicks Join for one client and checks server seeds and rendered ground. [Dedicated cut-and-hit round](./dedicated-play-round.md) checks actions across two clients. Time cost: `server_quit` ~4–8 s in verify, and about that for each netcode-stress run. `params_mount_copy` adds four short headless processes.
+- **Proof.** Each header `-- test_server_port_from_args`, `-- test_dedicated_server_join`, `-- test_server_params_from_args`, `-- test_dedicated_server_params_file`, `-- test_params_mount_copy`, `-- test_server_quit`, `-- test_dedicated_client_presentation`, `-- test_dedicated_session_smoke` appears in the log, no `FAIL` line follows it, and the run ends with `All tests passed.` and `Verification passed.` `test_dedicated_session_smoke` is the CI move proof. [Join an address with an optional port](./join-port.md) clicks Join for one client and checks server seeds and rendered ground. [Dedicated cut-and-hit round](./dedicated-play-round.md) checks actions across two clients. Time cost: `server_quit` ~4–8 s in verify, and about that for each netcode-stress run. `params_mount_copy` adds four short headless processes. `dedicated_client_presentation` adds about 1 s in verify. `dedicated_presentation_peers` is a nightly process scenario, about 20 s.
 
 ## Gotchas
 
