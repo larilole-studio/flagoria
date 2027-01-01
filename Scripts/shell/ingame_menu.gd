@@ -99,19 +99,29 @@ func open() -> void:
 
 
 func open_player_guide(page_id: StringName = &"") -> void:
-	if _page != Page.ROOT:
-		return
+	if _page == Page.ROOT:
+		_open_guide(page_id)
+
+
+func open_contextual_guide(page_id: StringName = &"") -> void:
+	if _page == Page.CLOSED:
+		_open_guide(page_id)
+
+
+func _open_guide(page_id: StringName) -> void:
+	var return_page := _page
 	_show_page(Page.GUIDE)
 	_guide = PlayerGuide.new()
 	add_child(_guide)
-	_guide.closed.connect(_close_player_guide)
+	_guide.closed.connect(_close_player_guide.bind(return_page))
 	if page_id != &"":
 		_guide.open_page(page_id)
 
 
-func _close_player_guide() -> void:
-	_show_page(Page.ROOT)
-	player_guide_button.grab_focus()
+func _close_player_guide(return_page: Page) -> void:
+	_show_page(return_page)
+	if return_page == Page.ROOT:
+		player_guide_button.grab_focus()
 
 
 func _show_page(page: int) -> void:

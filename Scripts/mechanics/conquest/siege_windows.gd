@@ -53,6 +53,11 @@ func home_protected(placement: Dictionary) -> bool:
 	)
 
 
+static func in_perimeter(anchor: Vector2i, cell: Vector2i) -> bool:
+	var offset := cell - anchor
+	return absi(offset.x) + absi(offset.y) <= PERIMETER_RADIUS
+
+
 func declare(placement_id: int) -> void:
 	if multiplayer.is_server():
 		host_declare(placement_id, multiplayer.get_unique_id())
@@ -161,8 +166,7 @@ func perimeter_damage(owner: int, cell: Vector2i, requested: int, hp: int) -> in
 	for placement: Dictionary in _map.placed_structures().values():
 		if not is_home(placement) or placement["owner"] != owner:
 			continue
-		var offset: Vector2i = cell - placement["anchor"]
-		if absi(offset.x) + absi(offset.y) > PERIMETER_RADIUS:
+		if not in_perimeter(placement["anchor"], cell):
 			continue
 		var used: int = _raid_damage.get(owner, 0)
 		var minimum := 0 if is_active(placement["anchor"]) else PERIMETER_MINIMUM_HP

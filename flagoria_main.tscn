@@ -1,4 +1,4 @@
-[gd_scene load_steps=61 format=3 uid="uid://cxtnu53ko1bon"]
+[gd_scene load_steps=62 format=3 uid="uid://cxtnu53ko1bon"]
 
 [ext_resource type="Script" path="res://Scripts/ui/production_upgrade_popup.gd" id="730_production_popup"]
 [ext_resource type="Script" path="res://Scripts/ui/foundation_finish_popup.gd" id="1220_foundation_popup"]
@@ -33,6 +33,7 @@
 [ext_resource type="Script" path="res://Scripts/ui/map_chart.gd" id="16_chart"]
 [ext_resource type="Script" path="res://Scripts/ui/building_alerts.gd" id="16_alerts"]
 [ext_resource type="Script" path="res://Scripts/ui/siege_notification.gd" id="siege_notification"]
+[ext_resource type="Script" path="res://Scripts/ui/siege_tips.gd" id="siege_tips"]
 [ext_resource type="Script" path="res://Scripts/ui/parchment_map.gd" id="16_parchment"]
 [ext_resource type="Script" path="res://Scripts/mechanics/run/run_control.gd" id="19_run"]
 [ext_resource type="Script" path="res://Scripts/ui/hud_tool_row.gd" id="20_hud_row"]
@@ -214,6 +215,37 @@ script = ExtResource("20_hud_row")
 script = ExtResource("20_soldier_controls")
 
 [node name="TraderPanel" parent="CanvasLayer1" instance=ExtResource("29_trader_panel")]
+
+[node name="SiegeTips" type="PanelContainer" parent="CanvasLayer1"]
+visible = false
+custom_minimum_size = Vector2(206, 0)
+theme = ExtResource("6_menu")
+theme_type_variation = &"KeyboardPanel"
+script = ExtResource("siege_tips")
+
+[node name="Rows" type="VBoxContainer" parent="CanvasLayer1/SiegeTips"]
+layout_mode = 2
+
+[node name="TipMessage" type="Label" parent="CanvasLayer1/SiegeTips/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="CanvasLayer1/SiegeTips/Rows"]
+layout_mode = 2
+alignment = 1
+
+[node name="TipGuide" type="Button" parent="CanvasLayer1/SiegeTips/Rows/Actions"]
+custom_minimum_size = Vector2(70, 24)
+layout_mode = 2
+focus_mode = 0
+text = "Sieges"
+
+[node name="TipDismiss" type="Button" parent="CanvasLayer1/SiegeTips/Rows/Actions"]
+custom_minimum_size = Vector2(70, 24)
+layout_mode = 2
+focus_mode = 0
+text = "Dismiss"
 
 [node name="InGameMenu" parent="CanvasLayer1" instance=ExtResource("9_ingame_menu")]
 
@@ -871,4 +903,5 @@ layer = 10
 [connection signal="owner_alert" from="World/BuildingHealth" to="CanvasLayer1/BuildingAlerts" method="record_alert"]
 [connection signal="notification_received" from="World/SiegeWindows" to="CanvasLayer1/SiegeNotification" method="present"]
 [connection signal="chart_cleared" from="CanvasLayer1/MapChart" to="CanvasLayer1/SiegeNotification" method="clear"]
+[connection signal="chart_cleared" from="CanvasLayer1/MapChart" to="CanvasLayer1/SiegeTips" method="clear"]
 [connection signal="timeout" from="CanvasLayer1/SiegeNotification/Dismiss" to="CanvasLayer1/SiegeNotification" method="clear"]
