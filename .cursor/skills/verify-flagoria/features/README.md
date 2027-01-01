@@ -135,6 +135,7 @@
 - [Ballista upgrade](./build-ballista.md) — tower conversion
 - [Team cloth badges](./team-cloth-badges.md) — ownership markers
 - [Upgrade a tower in place](./defense-upgrades.md) — in-place upgrades
+- [Tap castle and tower upgrades](./defense-popup-taps.md) — dedicated-client touch targets
 - [Twin-Tier Garrison Watchtowers](./twin-tier-garrison.md) — tower variants
 - [Build castle](./build-castle.md) — castle placement
 - [Castle Warp](./castle-travel.md) — earned travel between owned keeps
@@ -196,6 +197,7 @@
 - [Castle conquest points](./castle-conquest-points.md) — capture rewards
 - [Ruin campaign](./ruin-campaign.md) — three dawns of ruin and city holdings
 - [Points scoreboard](./points-scoreboard.md) — Scores menu
+- [Multiplayer scoreboard](./multiplayer-scoreboard.md) — hold or pin the Scores overlay
 - [Starting castle](./start-castle.md) — opening stronghold
 - [Early ruins](./early-ruins.md) — early discoveries
 - [Abandoned citadels](./abandoned-citadels.md) — ruined strongholds

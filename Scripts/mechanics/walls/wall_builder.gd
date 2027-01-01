@@ -283,8 +283,7 @@ func resolve() -> void:
 	## Repaint every cell whose piece or cap list changed, including a corner
 	## that flips when a loop closes far from the edited cell.
 	var all := _union()
-	var outside := WallSolver.outside(all)
-	var solved := WallSolver.solve(all, outside)
+	var solved := WallSolver.solve(all)
 	var capmap := WallSolver.caps(all)
 	var rings := _enclosure_walls()
 	_resolve_abutments(all, rings)

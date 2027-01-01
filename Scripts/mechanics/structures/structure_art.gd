@@ -90,12 +90,14 @@ func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void
 	_attach(id, castle_position(_map, top_left, turns), FootprintOrientation.angle_rad(turns))
 	update_owner(id, owner, "castle")
 	_castles[id] = _sprites[id]
+	_sprites[id].set_meta(StructureTap.PLACEMENT_ID, id)
 
 
 func _attach_tower(id: int, top_left: Vector2i) -> void:
 	# The camera always sees the upright tower. The marker shows the plot's facing.
 	_attach(id, tower_position(_map, top_left), 0.0)
 	_tower_origins[id] = top_left
+	_sprites[id].set_meta(StructureTap.PLACEMENT_ID, id)
 
 
 func _attach(id: int, at: Vector2, angle: float) -> void:

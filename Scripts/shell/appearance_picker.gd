@@ -2,31 +2,11 @@ extends HBoxContainer
 
 signal choice_changed(choice: Dictionary)
 
-
-class ClothPreview:
-	extends Control
-	var cloth := Color.WHITE
-	var ink := Color.BLACK
-	var mask := 0
-
-	func _draw() -> void:
-		var pixel := floorf(minf(size.x, size.y) / (PlayerAppearance.GRID_SIZE + 2))
-		var extent := Vector2.ONE * pixel * (PlayerAppearance.GRID_SIZE + 2)
-		var at := ((size - extent) / 2.0).floor()
-		draw_rect(Rect2(at, extent), cloth.darkened(0.35))
-		draw_rect(Rect2(at + Vector2.ONE * pixel, extent - Vector2.ONE * pixel * 2.0), cloth)
-		for y in PlayerAppearance.GRID_SIZE:
-			for x in PlayerAppearance.GRID_SIZE:
-				if mask & (1 << (y * PlayerAppearance.GRID_SIZE + x)):
-					var point := at + Vector2(x + 1, y + 1) * pixel
-					draw_rect(Rect2(point, Vector2.ONE * pixel), ink)
-
-
 var _color := 0
 var _emblem := 0
 var _custom := 0
-var _swatch := ClothPreview.new()
-var _preview := ClothPreview.new()
+var _swatch := PlayerAppearance.Badge.new()
+var _preview := PlayerAppearance.Badge.new()
 var _editor := ColorRect.new()
 var _open := Button.new()
 var _grid := GridContainer.new()
@@ -226,7 +206,4 @@ func _update_preview() -> void:
 	_fill.bg_color = ink
 	_blank.bg_color = cloth
 	for preview in [_swatch, _preview]:
-		preview.cloth = cloth
-		preview.ink = ink
-		preview.mask = PlayerAppearance.emblem_mask(selected["emblem"])
-		preview.queue_redraw()
+		preview.show_appearance(selected)

@@ -3,6 +3,7 @@ extends Resource
 ## Tunable generation inputs. New games use make_world_defaults(); legacy inputs use make_defaults().
 
 const MAX_STARTING_PLAYERS := 8
+const MAX_RUIN_SITES := 24
 const ANY_SPAWN_BIOME := -1
 const SIZE_LABELS := ["Small", "Medium", "Big"]
 const ISLAND_SIZE_LABELS := ["Small", "Medium", "Big", "Home Island"]
@@ -32,6 +33,9 @@ const BIOME_FREQUENCIES := [0.006, 0.003, 0.002]
 @export_storage var cay_trees: bool = true
 # Saves without this flag keep their original stone placement.
 @export_storage var terrain_stones: bool = false
+@export_storage var ruin_site_count: int = 0:
+	set(value):
+		ruin_site_count = clampi(value, 0, MAX_RUIN_SITES)
 
 # Seeds (0 means "pick a random seed when applied", matching prior randi() behaviour)
 @export_group("Seeds")
@@ -433,6 +437,8 @@ func to_dict() -> Dictionary:
 	}
 	for prop in exported_properties():
 		data[prop["name"]] = get(prop["name"])
+	if ruin_site_count > 0:
+		data["ruin_site_count"] = ruin_site_count
 	return data
 
 
@@ -448,5 +454,9 @@ func from_dict(data: Dictionary) -> void:
 				and cells.all(func(value): return value is int or value is float)
 			):
 				set(key, Array(cells.map(func(value): return int(value)), TYPE_INT, "", null))
-		elif data.has(key):
+		elif key != "ruin_site_count" and data.has(key):
 			set(key, data[key])
+	var count: Variant = data.get("ruin_site_count", 0)
+	ruin_site_count = 0
+	if (count is int or count is float) and is_finite(float(count)):
+		ruin_site_count = int(clampf(float(count), 0.0, MAX_RUIN_SITES))

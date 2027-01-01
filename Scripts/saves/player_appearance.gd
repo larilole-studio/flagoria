@@ -25,6 +25,33 @@ const PRESET_MASKS := {
 }
 
 
+class Badge:
+	extends Control
+	var cloth := Color.WHITE
+	var ink := Color.BLACK
+	var mask := 0
+
+	func show_appearance(appearance: Dictionary) -> void:
+		cloth = PlayerAppearance.cloth(appearance["color"])[1]
+		ink = (
+			Color("#252031") if cloth.srgb_to_linear().get_luminance() > 0.30 else Color("#fff5db")
+		)
+		mask = PlayerAppearance.emblem_mask(appearance["emblem"])
+		queue_redraw()
+
+	func _draw() -> void:
+		var pixel := floorf(minf(size.x, size.y) / (PlayerAppearance.GRID_SIZE + 2))
+		var extent := Vector2.ONE * pixel * (PlayerAppearance.GRID_SIZE + 2)
+		var at := ((size - extent) / 2.0).floor()
+		draw_rect(Rect2(at, extent), cloth.darkened(0.35))
+		draw_rect(Rect2(at + Vector2.ONE * pixel, extent - Vector2.ONE * pixel * 2.0), cloth)
+		for y in PlayerAppearance.GRID_SIZE:
+			for x in PlayerAppearance.GRID_SIZE:
+				if mask & (1 << (y * PlayerAppearance.GRID_SIZE + x)):
+					var point := at + Vector2(x + 1, y + 1) * pixel
+					draw_rect(Rect2(point, Vector2.ONE * pixel), ink)
+
+
 static func validated(value: Variant) -> Dictionary:
 	if not value is Dictionary:
 		return {}
