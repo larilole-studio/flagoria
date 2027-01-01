@@ -29,9 +29,14 @@ func run() -> void:
 		return
 	await snapshot("in-front-constrained")
 	step("walk past gate")
-	var gate_front := hero().global_position
-	await hold("ui_right", 36)
-	if hero().global_position.x < gate_front.x + 12.0 or not _in_front():
+	var past_gate_x := hero().global_position.x + 16.0
+	Input.action_press("ui_right")
+	for tick in 36:
+		await physics_frame
+		if hero().global_position.x >= past_gate_x:
+			break
+	Input.action_release("ui_right")
+	if hero().global_position.x < past_gate_x or not _in_front():
 		printerr("hero_wall: expected to walk past the gate in front of the castle")
 		done(false)
 		return
