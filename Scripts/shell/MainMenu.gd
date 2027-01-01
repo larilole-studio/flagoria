@@ -22,6 +22,7 @@ enum Page {
 const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
 const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
+const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
 const PlayerProfile = preload("res://Scripts/shell/player_profile.gd")
@@ -152,6 +153,7 @@ func join_appearance() -> Dictionary:
 
 
 func _on_join_button_pressed():
+	multiplayer_panel.remember_custom_address()
 	if (
 		not join_invite_code.text.strip_edges().is_empty()
 		and %JoinName.text.strip_edges().is_empty()
@@ -290,11 +292,16 @@ func show_multiplayer() -> void:
 	multiplayer_panel.refresh_servers()
 	var rows := multiplayer_panel.get_node("VBoxContainer")
 	for path in [
-		"SavedTitle", "SavedScroll", "JoinName", "Actions/PasteButton", "Actions/DeleteButton"
+		"BuiltInServers",
+		"SavedTitle",
+		"SavedScroll",
+		"JoinName",
+		"Actions/PasteButton",
+		"Actions/DeleteButton",
 	]:
 		rows.get_node(path).visible = not _rejoining
 	address_entry.visible = not _rejoining
-	join_invite_code.visible = not _rejoining
+	multiplayer_panel.refresh_invite()
 	password_entry.placeholder_text = ("Server password" if _rejoining else "Password (optional)")
 	multiplayer_back.text = "Cancel" if _rejoining else "Back"
 	_show_page(Page.MULTIPLAYER)
@@ -303,6 +310,7 @@ func show_multiplayer() -> void:
 
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
+	multiplayer_panel.remember_custom_address()
 	password_entry.clear()
 	_rejoining = false
 	join_name_entry.text = player_profile.username
@@ -452,4 +460,6 @@ func _cancel_join() -> void:
 
 func show_address_error(message: String) -> void:
 	_resuming = false
+	if message == JoinHandshake.INVITE_REQUIRED_MESSAGE:
+		multiplayer_panel.require_invite_for_address()
 	MenuJoinFlow.show_address_error(self, message)

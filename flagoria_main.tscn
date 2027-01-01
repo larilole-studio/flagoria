@@ -573,6 +573,9 @@ theme_override_font_sizes/font_size = 24
 text = "Join Server"
 horizontal_alignment = 1
 
+[node name="BuiltInServers" type="HBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
+layout_mode = 2
+
 [node name="SavedTitle" type="Label" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
@@ -640,7 +643,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 max_length = 32
 theme_override_font_sizes/font_size = 14
-placeholder_text = "Invite code (optional)"
+placeholder_text = "Invite code"
 accessibility_name = "Invite code"
 
 [node name="Actions" type="HBoxContainer" parent="CanvasLayer2/MainMenu/MultiplayerPanel/VBoxContainer"]
