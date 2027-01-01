@@ -121,6 +121,10 @@ func tower_front_y(id: int) -> float:
 	return sprite.position.y + sprite.texture.get_height() - TOWER_BOTTOM_PADDING
 
 
+func tower_roof_lift(id: int) -> int:
+	return _sprites[id].texture.get_height() - TOWER_BLUE.get_height()
+
+
 func set_tower_level(id: int, level: int, previous: int) -> void:
 	var sprite: Sprite2D = _sprites.get(id)
 	if sprite != null:

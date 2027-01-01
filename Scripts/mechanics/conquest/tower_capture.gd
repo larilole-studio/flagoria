@@ -406,6 +406,7 @@ func _draw() -> void:
 		if _map._structures.placement_details(id).get("name") == StructureArt.TOWER:
 			# Clear the roof and leave space below for the building health bar.
 			at += ROOF_FLAG_OFFSET
+			at.y -= _map._structures.tower_roof_lift(id)
 		var part: float = progress[id]["progress"] / CAPTURE_TIME
 		draw_rect(Rect2(at - Vector2.ONE, BAR_SIZE + Vector2(2, 2)), BAR_BACK)
 		draw_rect(
@@ -438,6 +439,7 @@ func _draw_flags() -> void:
 			# The tower sprite hides the collision tile. Stamp it on the finial.
 			if _map._structures.placement_details(id).get("name") == StructureArt.TOWER:
 				at += ROOF_FLAG_OFFSET
+				at.y -= _map._structures.tower_roof_lift(id)
 				var tile: Vector2i = _map._structures.object_at(cell)
 				_flags.draw_texture_rect_region(
 					FLAG_ATLAS,

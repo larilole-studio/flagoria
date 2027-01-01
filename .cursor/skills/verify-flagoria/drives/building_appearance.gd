@@ -49,6 +49,7 @@ func run() -> void:
 		done(false)
 		return
 	root.get_node("DayNight").seek_phase("day")
+	camera.position.y -= 24
 	await snapshot("day-upgraded-flags")
 	done(true)
 

@@ -99,6 +99,10 @@ func front_y_at(cell: Vector2i, kind: StringName) -> float:
 	return INF
 
 
+func tower_roof_lift(id: int) -> int:
+	return _art.tower_roof_lift(id)
+
+
 func placements() -> Dictionary:
 	return _placed.duplicate(true)
 
