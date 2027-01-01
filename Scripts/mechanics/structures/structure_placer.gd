@@ -341,21 +341,8 @@ func to_sync(include_identity := false, ids := []) -> Array:
 	return StructureSaves.sync_rows(_placed, include_identity, ids)
 
 
-func replace_from_host(list: Array, wall_rows: Variant = null) -> int:
-	clear()
-	return restore_rows(list, wall_rows)
-
-
-func restore_rows(list: Array, wall_rows: Variant = null, solve_walls := true) -> int:
-	var changed := StructureSaves.apply_sync_rows(self, list)
-	if solve_walls:
-		if wall_rows == null:
-			_map._walls.resolve()
-		else:
-			_map._walls.replace_from_host(wall_rows, true)
-	for bounds in changed:
-		_map.ground_changed.emit(bounds)
-	return _placed.size()
+func replace_from_host(list: Array, wall_rows: Variant = null, append := false) -> int:
+	return StructureSaves.apply_sync_rows(self, list, wall_rows, append)
 
 
 static func load_named(structure_name: String) -> Structure:

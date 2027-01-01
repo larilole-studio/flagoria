@@ -4,15 +4,11 @@ signal names_changed
 signal appearances_changed
 signal join_rejected(message: String)
 
-enum JoinPart { ALL, SUMMARY, CHART }
-
 const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
-const PeerSend := preload("res://Scripts/net/peer_send.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const PlayerInvites = preload("res://Scripts/net/player_invites.gd")
 const SessionAuth = preload("res://Scripts/net/session_auth.gd")
-const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
@@ -34,7 +30,6 @@ var _pending_appearances: Dictionary[int, Dictionary] = {}
 var _owners: Dictionary[int, int] = {}
 var _peer_charts: Dictionary[int, ExploredMap] = {}
 var _joining_chart := {}
-var _outgoing_charts: Dictionary[int, Array] = {}
 var _next_owner := OwnedState.FIRST_DORMANT_OWNER
 var _reserve_seconds := -1
 var _seat_profiles: Dictionary[int, String] = {}
@@ -95,7 +90,6 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	_auth.service()
 	_expire_seats()
-	_service_charts()
 
 
 func _admit_peer(
@@ -229,7 +223,6 @@ func load_progress(save: WorldSave) -> void:
 	_seat_profiles.clear()
 	_peer_charts.clear()
 	_joining_chart.clear()
-	_outgoing_charts.clear()
 	_progress_slots.clear()
 	_next_owner = OwnedState.FIRST_DORMANT_OWNER
 	island_homes.clear()
@@ -386,22 +379,10 @@ func initial_position(peer_id: int, fallback: Vector2, host_progress: Dictionary
 	return fallback
 
 
-func sync_to_peer(peer_id: int, part := JoinPart.ALL) -> void:
+func sync_to_peer(peer_id: int) -> void:
 	var record := progress_for(peer_id)
 	if record.is_empty():
 		return
-	var charted: Variant = record.get("charted")
-	if part != JoinPart.CHART:
-		_sync_progress(peer_id, record)
-		if charted is Dictionary and not charted.is_empty():
-			var chart: ExploredMap = _peer_charts.get(peer_id, ExploredMap.new())
-			chart.merge_chunks(PlayerSave.decode_chart(charted))
-			_peer_charts[peer_id] = chart
-	if part != JoinPart.SUMMARY and charted is Dictionary and not charted.is_empty():
-		_send_chart(peer_id, charted)
-
-
-func _sync_progress(peer_id: int, record: Dictionary) -> void:
 	var producers := _world.get_node("ProductionUpgrades") as ProductionUpgrades
 	var collected := producers.take_stockpile(peer_id)
 	_inventory.record_peer_credit(peer_id, collected)
@@ -412,6 +393,11 @@ func _sync_progress(peer_id: int, record: Dictionary) -> void:
 		)
 		_receive_away_summary.rpc_id(peer_id, report)
 	PlayerSave.apply_points(get_parent(), peer_id, record)
+	var charted: Variant = record.get("charted")
+	if charted is Dictionary and not charted.is_empty():
+		var chart: ExploredMap = _peer_charts.get(peer_id, ExploredMap.new())
+		chart.merge_chunks(PlayerSave.decode_chart(charted))
+		_peer_charts[peer_id] = chart
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -424,48 +410,6 @@ func _receive_away_summary(report: Dictionary) -> void:
 @rpc("authority", "reliable", "call_remote")
 func _receive_inventory(balance: Vector2i) -> void:
 	_inventory.restore_balance(balance)
-
-
-func _send_chart(peer_id: int, charted: Dictionary) -> void:
-	var parts: Array[Dictionary] = []
-	var part := {}
-	for chunk in charted:
-		part[chunk] = charted[chunk]
-		if part.size() == CHART_CHUNKS_PER_MESSAGE:
-			parts.append(part)
-			part = {}
-	parts.append(part)
-	if PeerSend.websocket(multiplayer.multiplayer_peer) != null:
-		_outgoing_charts[peer_id] = parts
-	else:
-		for i in parts.size():
-			_receive_chart.rpc_id(peer_id, parts[i], i == parts.size() - 1)
-
-
-func _service_charts() -> void:
-	if _outgoing_charts.is_empty():
-		return
-	var transport := PeerSend.websocket(multiplayer.multiplayer_peer)
-	if transport == null:
-		_outgoing_charts.clear()
-		return
-	for peer_id: int in _outgoing_charts.keys():
-		if not PeerSend.is_open(multiplayer, peer_id):
-			_outgoing_charts.erase(peer_id)
-			continue
-		var socket := transport.get_peer(peer_id)
-		var parts: Array = _outgoing_charts[peer_id]
-		var complete := parts.size() == 1
-		var size := var_to_bytes(parts[0]).size() + 256
-		if (
-			socket.get_current_outbound_buffered_amount() + size + 16 * 1024
-			> socket.outbound_buffer_size
-		):
-			continue
-		if rpc_id(peer_id, &"_receive_chart", parts[0], complete) == OK:
-			parts.pop_front()
-			if complete:
-				_outgoing_charts.erase(peer_id)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -553,7 +497,6 @@ func _forget_peer(peer_id: int) -> void:
 	_identities.erase(peer_id)
 	_owners.erase(peer_id)
 	_peer_charts.erase(peer_id)
-	_outgoing_charts.erase(peer_id)
 
 
 func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:

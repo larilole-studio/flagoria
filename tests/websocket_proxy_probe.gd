@@ -63,7 +63,7 @@ func _run() -> void:
 					or own == null
 					or main.world_params == null
 					or not map.player_spawned
-					or map.join_input_pending
+					or map.get_meta(&"join_input_pending", false)
 				)
 			):
 				_hud_before_map = true

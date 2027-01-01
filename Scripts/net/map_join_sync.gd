@@ -4,7 +4,6 @@ enum Packet { BEGIN = 1, PART, FINISH, ACK, SPAWN_READY, STRUCTURES }
 
 const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 const PeerSend := preload("res://Scripts/net/peer_send.gd")
-const PlayerSessions := preload("res://Scripts/net/player_sessions.gd")
 const FRAME_AND_COMMAND_BYTES := 5
 const MAP_PACKET_TYPE_BYTES := 1
 const OVERHEAD_BYTES := FRAME_AND_COMMAND_BYTES + MAP_PACKET_TYPE_BYTES
@@ -13,6 +12,7 @@ const LIVE_RESERVE_BYTES := 16 * 1024
 const UDP_CUT_ROWS := 500
 const SPAWN_RADIUS := 24
 const STRUCTURES_PER_PACKET := 2
+const CHART_CHUNKS_PER_MESSAGE := 128
 
 
 class Transfer:
@@ -35,6 +35,7 @@ class Transfer:
 
 var client_complete := false
 var _pending: Dictionary[int, Transfer] = {}
+var _charts: Dictionary[int, Array] = {}
 var _incoming := PackedByteArray()
 var _receiving := false
 var _admission_ack := false
@@ -96,8 +97,7 @@ func _edits(game: Node, spawn_area := Rect2i()) -> Array:
 	var cuts: Dictionary = world.object_changes()
 	var structures: Array = world.structures_for_sync(true)
 	var bridges: Array = world.bridges_for_sync()
-	var walls: Array = game.get_node("World/StructureRequests").wall_snapshot()
-	var solved: Dictionary = world.solved_free_walls()
+	var walls: Array = game.get_node("World/StructureRequests").wall_snapshot(true)
 	if spawn_area.has_area():
 		var nearby := {}
 		for chunk in cuts:
@@ -118,9 +118,9 @@ func _edits(game: Node, spawn_area := Rect2i()) -> Array:
 		)
 		walls[0] = walls[0].filter(func(row: Array) -> bool: return spawn_area.has_point(row[0]))
 		walls[1] = walls[1].filter(func(row: Array) -> bool: return anchors.has_point(row[0]))
-		for cell: Vector2i in solved.keys():
-			if not spawn_area.has_point(cell):
-				solved.erase(cell)
+	var solved := {}
+	for row: Array in walls[0]:
+		solved[row[0]] = row.pop_back()
 	walls.append(solved)
 	return [cuts, structures, bridges, walls, spawn_area]
 
@@ -131,23 +131,24 @@ func receive(sender: int, message: PackedByteArray, game: Node) -> void:
 		return
 	var world = game.get_node("World/worldMap")
 	if message[0] == Packet.STRUCTURES:
-		world.restore_join_structures(edits)
+		world.replace_structures(edits, null, true)
 		return
 	world.replace_object_changes(edits[0])
 	world.replace_bridges(edits[2])
-	world.restore_join_structures(edits[1])
+	world.replace_structures(edits[1], null, true)
 	game.get_node("World/StructureRequests").install_wall_snapshot(edits[3])
 	if message[0] == Packet.SPAWN_READY:
-		world.join_spawn_area = edits[4].grow(-2)
+		world.set_meta(&"join_spawn_area", edits[4].grow(-2))
 		client_complete = true
 		_admission_ack = true
 	else:
-		world.join_spawn_area = Rect2i()
+		world.remove_meta(&"join_spawn_area")
 		_receiving = false
 
 
 func _sync_after_map(peer_id: int, game: Node) -> void:
 	game.get_node("PlayerSessions").sync_to_peer(peer_id)
+	_send_chart(peer_id, game.get_node("PlayerSessions"), false)
 	game.get_node("PlayerSessions").publish_roster()
 	_sync_world_details(peer_id, game)
 
@@ -172,20 +173,26 @@ func _enqueue(peer_id: int, edits: Array, now: float, area := Rect2i(), ids := [
 
 func forget(peer_id: int) -> void:
 	_pending.erase(peer_id)
+	_charts.erase(peer_id)
 
 
-func reset_client(receiving := false) -> void:
+func reset_client(game: Node, receiving := false) -> void:
 	client_complete = false
 	_incoming.clear()
 	_receiving = receiving
 	_admission_ack = false
 	_playable_frame = 0
+	var world := game.get_node_or_null("World/worldMap")
+	if world != null:
+		world.remove_meta(&"join_spawn_area")
+		if not receiving:
+			world.remove_meta(&"join_input_pending")
 
 
 func service(game: Node) -> void:
 	if _admission_ack:
 		var world := game.get_node("World/worldMap")
-		if world.join_input_pending:
+		if world.get_meta(&"join_input_pending", false):
 			return
 		if _playable_frame == 0:
 			_playable_frame = Engine.get_physics_frames() + 1
@@ -193,14 +200,16 @@ func service(game: Node) -> void:
 			var client_api := game.multiplayer as SceneMultiplayer
 			_admission_ack = client_api.send_bytes(PackedByteArray([Packet.ACK]), 1) != OK
 		return
-	if _pending.is_empty():
+	if _pending.is_empty() and _charts.is_empty():
 		return
 	var api := game.multiplayer as SceneMultiplayer
 	var server_peer := api.multiplayer_peer as PeerSend.WebSocketServerPeer
 	var transport := PeerSend.websocket(api.multiplayer_peer)
 	if transport == null:
 		_pending.clear()
+		_charts.clear()
 		return
+	_service_charts(game.get_node("PlayerSessions"), transport, api)
 	var play_time: float = game.get_node("World/worldMap").play_time
 	for peer_id: int in _pending.keys():
 		var transfer := _pending[peer_id]
@@ -248,7 +257,7 @@ func service(game: Node) -> void:
 				forget(peer_id)
 				if kind == Packet.SPAWN_READY:
 					var sessions := game.get_node("PlayerSessions")
-					sessions.sync_to_peer(peer_id, PlayerSessions.JoinPart.SUMMARY)
+					sessions.sync_to_peer(peer_id)
 					sessions.publish_roster()
 					game.get_node("World/TowerCapture").sync_ruins_to_peer(peer_id)
 					game.rpc_id(peer_id, "receive_join_complete")
@@ -263,8 +272,7 @@ func service(game: Node) -> void:
 				else:
 					_sync_world_details(peer_id, game)
 					game.get_node("World/TowerGuns").sync_to_peer(peer_id)
-					var sessions := game.get_node("PlayerSessions")
-					sessions.sync_to_peer(peer_id, PlayerSessions.JoinPart.CHART)
+					_send_chart(peer_id, game.get_node("PlayerSessions"), true)
 			continue
 		var kind := Packet.BEGIN if transfer.offset == 0 else Packet.PART
 		var message := PackedByteArray([kind])
@@ -274,6 +282,47 @@ func service(game: Node) -> void:
 				server_peer.map_join_message_sent.emit(headroom)
 			transfer.offset += size
 			transfer.awaiting_ack = true
+
+
+func _send_chart(peer_id: int, sessions: Node, stream: bool) -> void:
+	var charted: Variant = sessions.progress_for(peer_id).get("charted")
+	if not charted is Dictionary or charted.is_empty():
+		return
+	var parts: Array[Dictionary] = []
+	var part := {}
+	for chunk in charted:
+		part[chunk] = charted[chunk]
+		if part.size() == CHART_CHUNKS_PER_MESSAGE:
+			parts.append(part)
+			part = {}
+	parts.append(part)
+	if stream:
+		_charts[peer_id] = parts
+	else:
+		for i in parts.size():
+			sessions.rpc_id(peer_id, &"_receive_chart", parts[i], i == parts.size() - 1)
+
+
+func _service_charts(
+	sessions: Node, transport: WebSocketMultiplayerPeer, api: SceneMultiplayer
+) -> void:
+	for peer_id: int in _charts.keys():
+		if not PeerSend.is_open(api, peer_id):
+			_charts.erase(peer_id)
+			continue
+		var socket := transport.get_peer(peer_id)
+		var parts: Array = _charts[peer_id]
+		var complete := parts.size() == 1
+		var size := var_to_bytes(parts[0]).size() + 256
+		if (
+			socket.get_current_outbound_buffered_amount() + size + LIVE_RESERVE_BYTES
+			> socket.outbound_buffer_size
+		):
+			continue
+		if sessions.rpc_id(peer_id, &"_receive_chart", parts[0], complete) == OK:
+			parts.pop_front()
+			if complete:
+				_charts.erase(peer_id)
 
 
 func _receive(api: SceneMultiplayer, sender: int, message: PackedByteArray) -> Array:

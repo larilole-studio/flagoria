@@ -224,11 +224,12 @@ func _rebind_owner(from: int, to: int) -> bool:
 	return changed
 
 
-func snapshot() -> Array:
+func snapshot(include_atlas := false) -> Array:
 	var rows: Array = []
 	for cell: Vector2i in _wall_cells:
 		var entry: Dictionary = _wall_cells[cell]
-		rows.append([cell, entry["owner"], entry["gate"], hp(cell), entry["level"]])
+		var row := [cell, entry["owner"], entry["gate"], hp(cell), entry["level"]]
+		rows.append(row + [piece(cell)] if include_atlas else row)
 	return rows
 
 

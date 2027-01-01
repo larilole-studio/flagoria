@@ -390,14 +390,14 @@ func _publish(hit: Array = []) -> void:
 		cities.tick()
 
 
-func wall_snapshot() -> Array:
+func wall_snapshot(include_atlas := false) -> Array:
 	## Wall state rows and solved auto junctions [cell, tile name].
 	var autos: Array = []
 	for cell: Vector2i in map.auto_structure_cells():
 		var name := WallBuilder.atlas_wall_name(map.structure_object_at(cell))
 		if name != "":
 			autos.append([cell, name])
-	return [map.free_wall_cells(true), autos]
+	return [map.free_wall_cells(true, include_atlas), autos]
 
 
 @rpc("any_peer", "reliable", "call_remote")
@@ -486,8 +486,7 @@ func apply_wall_state(snapshot: Array, hit: Array) -> void:
 
 func install_wall_snapshot(snapshot: Array, placements: Variant = null) -> void:
 	if placements == null:
-		var solved: Variant = snapshot[2] if snapshot.size() > 2 else null
-		map.replace_wall_cells_from_host(snapshot[0], solved)
+		map.replace_wall_cells_from_host(snapshot[0], snapshot[2] if snapshot.size() > 2 else null)
 	else:
 		map.replace_structures(placements, snapshot[0])
 	for entry in snapshot[1]:

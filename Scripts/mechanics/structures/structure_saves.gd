@@ -47,9 +47,14 @@ static func sync_rows(placements: Dictionary, include_identity: bool, selected :
 	return out
 
 
-static func apply_sync_rows(placer: StructurePlacer, list: Array) -> Array[Rect2i]:
+static func apply_sync_rows(
+	placer: StructurePlacer, list: Array, wall_rows: Variant = null, append := false
+) -> int:
 	## Restore authoritative join or save rows before chunks draw.
+	if not append:
+		placer.clear()
 	var changed: Array[Rect2i] = []
+	var blueprints := {}
 	for entry in list:
 		if (
 			not entry is Array
@@ -62,9 +67,12 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> Array[Rect2
 		entry = normalize_tower_row(entry)
 		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
 		var id := int(entry[4]) if entry.size() >= 5 else 0
-		if id > 0 and placer._placed.has(id):
+		if append and id > 0 and placer._placed.has(id):
 			continue
-		var structure := StructurePlacer.load_named(entry[0])
+		var name: String = entry[0]
+		if not blueprints.has(name):
+			blueprints[name] = StructurePlacer.load_named(name)
+		var structure: Structure = blueprints[name]
 		if structure != null:
 			var placed_id := placer._write(structure, entry[2], entry[1], turns, id, false)
 			var placed := Structure.rotated(structure, turns)
@@ -86,7 +94,16 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> Array[Rect2
 						)
 					):
 						placer.set_building_hp(placed_id, hp)
-	return changed
+	if wall_rows != null:
+		placer._map._walls.replace_from_host(wall_rows, true)
+	elif not append:
+		placer._map._walls.resolve()
+	if not changed.is_empty() and not placer._map.get_used_rect().has_area():
+		placer._map.ground_changed.emit(changed[0])
+	else:
+		for bounds in changed:
+			placer._map.ground_changed.emit(bounds)
+	return placer._placed.size()
 
 
 static func to_changes(map: _WorldMap) -> Dictionary[String, Dictionary]:

@@ -18,8 +18,6 @@ var chunk_width: int = 32
 var chunk_height: int = 32
 var chunk_refresh_frames: int = 15
 var player_spawned = false
-var join_input_pending := false
-var join_spawn_area := Rect2i()
 var spawn_point = Vector2i(0, 0)
 
 # Cached thresholds from MapGenParams (defaults match prior hardcoded values)
@@ -326,8 +324,8 @@ func has_wall(cell: Vector2i) -> bool:
 	return _walls.has_wall(cell)
 
 
-func free_wall_cells(include_state := false) -> Array:
-	return _walls.snapshot() if include_state else _walls.free_cells()
+func free_wall_cells(include_state := false, include_atlas := false) -> Array:
+	return _walls.snapshot(include_atlas) if include_state else _walls.free_cells()
 
 
 func upgrade_wall_cell(cell: Vector2i) -> bool:
@@ -352,13 +350,6 @@ func erase_wall_cells(cells: Array[Vector2i]) -> bool:
 
 func replace_wall_cells_from_host(cells: Array, solved: Variant = null) -> void:
 	_walls.replace_from_host(cells, solved != null, solved)
-
-
-func solved_free_walls() -> Dictionary:
-	var solved := {}
-	for cell: Vector2i in _walls.free_cells():
-		solved[cell] = _walls.piece(cell)
-	return solved
 
 
 func auto_structure_cells() -> Array:
@@ -425,12 +416,8 @@ func structures_for_sync(include_identity := false, ids := []) -> Array:
 	return _structures.to_sync(include_identity, ids)
 
 
-func replace_structures(list: Array, wall_rows: Variant = null) -> int:
-	return _structures.replace_from_host(list, wall_rows)
-
-
-func restore_join_structures(list: Array) -> void:
-	_structures.restore_rows(list, null, false)
+func replace_structures(list: Array, wall_rows: Variant = null, append := false) -> int:
+	return _structures.replace_from_host(list, wall_rows, append)
 
 
 func bridges_for_sync() -> Array:
