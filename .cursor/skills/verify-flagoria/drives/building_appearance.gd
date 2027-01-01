@@ -44,6 +44,12 @@ func run() -> void:
 				done(false)
 				return
 			await snapshot("%s-rotations-%d-%d" % [phase, turns, turns + 1])
+	step("compare the roof pennants and flags at tiers two and three")
+	if not _place_upgraded(map, center):
+		done(false)
+		return
+	root.get_node("DayNight").seek_phase("day")
+	await snapshot("day-upgraded-flags")
 	done(true)
 
 
@@ -54,4 +60,15 @@ func _place(map: TileMap, center: Vector2i, turns: int) -> bool:
 		placements.append(
 			[BUILDINGS[index], OTHER_OWNER, center + Vector2i(COLUMNS[index], 3), turns + 1]
 		)
+	return map.replace_structures(placements) == placements.size()
+
+
+func _place_upgraded(map: TileMap, center: Vector2i) -> bool:
+	var placements: Array = []
+	for column in 2:
+		var kind: String = BUILDINGS[column]
+		var upper := center + Vector2i(COLUMNS[column], -5)
+		var lower := center + Vector2i(COLUMNS[column], 3)
+		placements.append([kind, 1, upper, 0, 0, false, 1000, 5])
+		placements.append([kind, OTHER_OWNER, lower, 0, 0, false, 1000, 10])
 	return map.replace_structures(placements) == placements.size()

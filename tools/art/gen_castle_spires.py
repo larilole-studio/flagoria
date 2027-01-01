@@ -52,32 +52,31 @@ def spire(draw, x, tip, eave, width, tall):
 
 
 def pennant(draw, x, y, grand):
-    fly = 25 if grand else 20
-    drop = 11 if grand else 8
+    fly = 27 if grand else 21
+    fold = 15 if grand else 13
+    tip_depth = 16 if grand else 13
     rect(draw, x - 1, y + 1, x + 1, y + 17, INK)
     draw.line((x, y + 1, x, y + 16), fill=GOLD)
     draw.point((x, y), fill=GOLD_LIGHT)
     draw.polygon(
         [
             (x + 1, y + 2),
-            (x + 6, y + 2),
-            (x + fly // 2, y + 5),
+            (x + 10, y + 2),
+            (x + fold, y + 5),
             (x + fly, y + 4),
             (x + fly - 5, y + 8),
-            (x + fly, y + drop + 3),
-            (x + fly // 2, y + drop + 4),
-            (x + 6, y + drop),
-            (x + 1, y + drop),
+            (x + fly, y + tip_depth),
+            (x + fold, y + tip_depth + 1),
+            (x + 10, y + 12),
+            (x + 1, y + 12),
         ],
         fill=BLUE,
         outline=INK,
     )
     draw.line(
-        [(x + 2, y + 3), (x + 6, y + 3), (x + fly // 2, y + 6), (x + fly - 2, y + 5)],
+        [(x + 2, y + 3), (x + 10, y + 3), (x + fold, y + 6), (x + fly - 2, y + 5)],
         fill=BLUE_LIGHT,
     )
-    draw.line((x + 5, y + 4, x + 5, y + drop - 1), fill=GOLD)
-    draw.line((x + 3, y + 6, x + 7, y + 6), fill=GOLD_LIGHT)
 
 
 def armored_gate(draw, sill, grand):

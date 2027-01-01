@@ -2,7 +2,6 @@ extends RefCounted
 ## Owner cloth textures, emblems and palette variants for structure sprites.
 
 const CLOTH_SHADER := preload("res://art/structures/owner_cloth.gdshader")
-const CASTLE_EMBLEM := Vector2(60, 73)
 
 const BADGE_ROWS := [
 	".IIIIIIII.",
@@ -33,23 +32,12 @@ class ClothEmblem:
 					draw_rect(Rect2(x, y, 1, 1), ink)
 
 
-static func update_badge(
-	kind: String, appearance: Dictionary, sprite: Node2D, mount: Vector2, embedded := false
-) -> void:
+static func update_badge(appearance: Dictionary, sprite: Node2D, mount: Vector2) -> void:
 	var badge := sprite.get_node_or_null("TeamClothBadge") as Sprite2D
-	var emblem := sprite.get_node_or_null("OwnerEmblem") as ClothEmblem
-	if appearance.is_empty() or embedded:
+	if appearance.is_empty():
 		if badge != null:
 			badge.hide()
-	if appearance.is_empty():
-		if emblem != null:
-			emblem.hide()
 		return
-	if kind == "castle" or embedded:
-		_update_emblem(sprite, CASTLE_EMBLEM if kind == "castle" else mount, appearance)
-		return
-	if emblem != null:
-		emblem.hide()
 	if badge == null:
 		badge = Sprite2D.new()
 		badge.name = "TeamClothBadge"
@@ -59,12 +47,14 @@ static func update_badge(
 	badge.position = mount
 	badge.texture = _badge_texture(appearance["color"])
 	badge.show()
-	_update_emblem(badge, Vector2.ONE, appearance)
+	update_emblem(badge, Vector2.ONE, appearance)
 
 
-static func _update_emblem(parent: Node2D, at: Vector2, appearance: Dictionary) -> void:
+static func update_emblem(
+	parent: Node2D, at: Vector2, appearance: Dictionary, cloth_shade := 1
+) -> void:
 	var emblem := parent.get_node_or_null("OwnerEmblem") as ClothEmblem
-	var mask := PlayerAppearance.emblem_mask(appearance["emblem"])
+	var mask := PlayerAppearance.emblem_mask(appearance.get("emblem", "none"))
 	if mask <= 0:
 		if emblem != null:
 			emblem.hide()
@@ -72,11 +62,11 @@ static func _update_emblem(parent: Node2D, at: Vector2, appearance: Dictionary) 
 	if emblem == null:
 		emblem = ClothEmblem.new()
 		emblem.name = "OwnerEmblem"
-		emblem.position = at
 		parent.add_child(emblem)
+	emblem.position = at
 	emblem.mask = mask
 	var ramp := PlayerAppearance.cloth(appearance["color"])
-	var base: Color = ramp[1]
+	var base: Color = ramp[cloth_shade]
 	emblem.ink = (
 		Color("#252031") if base.srgb_to_linear().get_luminance() > 0.30 else Color("#fff5db")
 	)
