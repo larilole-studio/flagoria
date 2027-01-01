@@ -48,6 +48,7 @@ func _test_home_siege_status_sync() -> int:
 
 	if client.multiplayer_peer != null:
 		client.multiplayer_peer.close()
+	client.multiplayer_peer = OfflineMultiplayerPeer.new()
 	passed = await wait_until(func() -> bool: return server.get_peers().is_empty(), 3000) and passed
 	host_sieges.perimeter_damage(DORMANT, HOME + Vector2i.DOWN, 4, 10)
 	passed = await _connect_and_wait(client, port, replicated, 8) and passed

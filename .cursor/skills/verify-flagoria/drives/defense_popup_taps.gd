@@ -205,15 +205,35 @@ func _buy(path: String, cell: Vector2i, level: int) -> bool:
 
 
 func _repeat_taps(count: int) -> bool:
+	var castle_roof: Variant = _roof_cell(_castle)
+	var tower_roof: Variant = _roof_cell(_tower)
+	if castle_roof == null or tower_roof == null:
+		return fail_row("both buildings need a visible roof tap target outside their footprint")
 	for turn in count:
-		var castle_tap := _castle + Vector2i(0, -5 if turn % 2 else 0)
-		var tower_offset: Vector2i = [Vector2i.ZERO, Vector2i.UP, Vector2i(0, -3)][turn % 3]
-		if (
-			not await _open(CASTLE_POPUP, castle_tap)
-			or not await _open(TOWER_POPUP, _tower + tower_offset)
-		):
+		var castle_tap: Vector2i = castle_roof if turn % 2 else _castle
+		var tower_tap: Vector2i = tower_roof if turn % 2 else _tower
+		if not await _open(CASTLE_POPUP, castle_tap) or not await _open(TOWER_POPUP, tower_tap):
 			return false
 	return true
+
+
+func _roof_cell(anchor: Vector2i) -> Variant:
+	var map: TileMap = current_scene.get_node(WORLD_MAP)
+	var interaction: Interaction = current_scene.get_node(INTERACTION)
+	var placement_id: int = map.structure_placement_at(anchor)["id"]
+	for y in range(-1, -8, -1):
+		for x in [0, -1, 1, -2, 2]:
+			var cell := anchor + Vector2i(x, y)
+			var local := map.map_to_local(cell)
+			var screen := map.get_global_transform_with_canvas() * local
+			if (
+				root.get_visible_rect().has_point(screen)
+				and not interaction.touch_on_hud(screen)
+				and map.structure_placement_at(cell).is_empty()
+				and StructureTap.placement_at(map, map.to_global(local)).get("id") == placement_id
+			):
+				return cell
+	return null
 
 
 func _fight() -> bool:
