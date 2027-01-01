@@ -50,8 +50,8 @@ TESTS = ROOT / "tests"
 RUNNER = TESTS / "run_tests.gd"
 LOG_DIR = ROOT / "artifacts" / "out" / "stress"
 NET_MARKERS = ("ENetMultiplayerPeer", "OS.create_process(")
-# The profile row starts peers for restart coverage and runs once in regular CI.
-VERIFY_ONLY_SCENARIOS = {"_test_device_profile_restart"}
+# Restart coverage starts its own peers and runs once in regular CI.
+VERIFY_ONLY_SCENARIOS = {"_test_device_profile_restart", "_test_dedicated_home_respawns"}
 # These scenarios share a host fixture with dedicated CLI checks that
 # belong in regular verify.
 NIGHTLY_FIXTURE_SCENARIOS = (

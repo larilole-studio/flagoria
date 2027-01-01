@@ -3,9 +3,14 @@ extends "res://tests/helpers/dedicated_session_fixture.gd"
 const MOVE_DISTANCE := 4.0
 
 
+func _test_dedicated_home_respawns() -> int:
+	print("-- test_dedicated_home_respawns")
+	return await _check_home_respawns()
+
+
 func _test_dedicated_session_smoke() -> int:
 	print("-- test_dedicated_session_smoke")
-	return await _check_home_respawns() + await _run_session(false) + await _run_session(true)
+	return await _run_session(false) + await _run_session(true)
 
 
 func _test_dedicated_websocket_pvp() -> int:
