@@ -55,7 +55,7 @@ func fight() -> bool:
 	if not await move_into_contact(health):
 		return _fail("could not stay in contact with the mob")
 	await snapshot("zero-health")
-	step("watch the host respawn the fighter")
+	step("watch the fighter respawn at their home castle")
 	if not await wait_until(func() -> bool: return health.respawn_count == 1, 5.0):
 		return _fail("fighter did not respawn")
 	await snapshot("respawn")
