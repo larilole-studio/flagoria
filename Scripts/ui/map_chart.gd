@@ -131,16 +131,11 @@ func reveal_around(cell: Vector2i) -> void:
 		var chunk := ExploredMap.chunk_of(c)
 		var img: Image = _images.get(chunk)
 		if img == null:
-			img = _blank_image()
-			_images[chunk] = img
+			continue
 		_paint_cell(img, c)
 		dirty[chunk] = true
 	for chunk in dirty:
-		var tex: ImageTexture = _textures.get(chunk)
-		if tex:
-			tex.update(_images[chunk])
-		else:
-			_textures[chunk] = ImageTexture.create_from_image(_images[chunk])
+		_textures[chunk].update(_images[chunk])
 	cells_revealed.emit(cell)
 
 
@@ -153,10 +148,9 @@ func restore_chart(chunks: Dictionary, merge := false) -> void:
 	for bucket in [_textures, _images, _terrain]:
 		bucket.clear()
 	_last_sample = Vector2i.MAX
-	for chunk in explored.chunks():
-		var img := render_chunk(chunk)
-		_images[chunk] = img
-		_textures[chunk] = ImageTexture.create_from_image(img)
+	if not merge:
+		for chunk in explored.chunks():
+			chunk_texture(chunk)
 	chart_changed.emit()
 
 
@@ -176,7 +170,13 @@ func local_player() -> Node2D:
 
 
 func chunk_texture(chunk: Vector2i) -> ImageTexture:
-	return _textures.get(chunk)
+	var texture: ImageTexture = _textures.get(chunk)
+	if texture == null and not explored.chunk_bits(chunk).is_empty():
+		var image := render_chunk(chunk)
+		texture = ImageTexture.create_from_image(image)
+		_images[chunk] = image
+		_textures[chunk] = texture
+	return texture
 
 
 func chunk_image(chunk: Vector2i) -> Image:
