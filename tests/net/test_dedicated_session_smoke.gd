@@ -10,7 +10,12 @@ func _test_dedicated_home_respawns() -> int:
 
 func _test_dedicated_session_smoke() -> int:
 	print("-- test_dedicated_session_smoke")
-	return await _run_session(false) + await _run_session(true)
+	return await _run_session(false)
+
+
+func _test_dedicated_websocket_session_smoke() -> int:
+	print("-- test_dedicated_websocket_session_smoke")
+	return await _run_session(true)
 
 
 func _test_dedicated_websocket_pvp() -> int:

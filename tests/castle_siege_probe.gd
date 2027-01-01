@@ -6,6 +6,9 @@ const FLAG := CASTLE
 
 var _saw_alert := false
 var _paid := false
+var _friendly_blocked := false
+var _expired := false
+var _notices: Array[String] = []
 
 
 func _run() -> void:
@@ -17,6 +20,8 @@ func _run() -> void:
 	var map: WorldMap = main.get_node("World/worldMap")
 	var buildings: BuildingHealth = main.get_node("World/BuildingHealth")
 	var alerts: BuildingAlerts = main.get_node("CanvasLayer1/BuildingAlerts")
+	var sieges: Node = main.get_node("World/SiegeWindows")
+	sieges.connect("notification_received", func(message: String) -> void: _notices.append(message))
 	var flags: FlagsHeldPoints = main.get_node("FlagsHeldPoints")
 	main.get_node("Discovery").set_physics_process(false)
 	flags.set_physics_process(false)
@@ -37,6 +42,8 @@ func _run() -> void:
 		park_mobs(main)
 		host_listening()
 	else:
+		main.get_node("PlayerSessions").key_path_override = option("--profile")
+		main.get_node("%JoinName").text = option("--name")
 		await join_game(main)
 	var budget := WaitBudget.new(45000)
 	var path := probe_out + ".siege"
@@ -49,22 +56,30 @@ func _run() -> void:
 				if FileAccess.file_exists(path)
 				else ""
 			)
+			if command == "leave":
+				main.quit_game()
+				return
 			me.set_physics_process(false)
 			var at := FLAG + Vector2i(0, 6)
-			if command in ["damage", "breach"]:
+			var target_hp := int(command) if command.is_valid_int() else -1
+			if target_hp >= 0:
 				at = FLAG + Vector2i.DOWN
 			elif command == "capture":
 				at = FLAG + Vector2i.DOWN
 			me.position = map.map_to_local(at)
-			if command in ["damage", "breach"]:
+			if target_hp >= 0:
 				me.position.y += 4.0
+			if host and command == "friendly" and not _friendly_blocked:
+				_friendly_blocked = not buildings.host_damage(1, 10, 1)
+			if host and command == "expire" and not _expired:
+				root.get_node("DayNight").match_seconds += 1801.0
+				_expired = true
 			if host and command == "pay" and not _paid:
 				LandScore.enabled = false
 				flags.tick()
 				LandScore.enabled = true
 				_paid = true
-			if not host and not has_option("--watch") and command in ["damage", "breach"]:
-				var target_hp := 50 if command == "damage" else 0
+			if not host and not has_option("--watch") and target_hp >= 0:
 				if buildings.hp(1) > target_hp and not me.sword_active():
 					var remote: Array = host_snapshot().get("peers", {}).get(str(me.name), [])
 					if (
@@ -95,6 +110,9 @@ func _write(main: Node, buildings: BuildingHealth, map: WorldMap, present: bool)
 			"hp": buildings.hp(id),
 			"gate": [gate.x, gate.y],
 			"alert": _saw_alert,
+			"friendly_blocked": _friendly_blocked,
+			"siege_active": main.get_node("World/SiegeWindows").is_active(CASTLE),
+			"siege_notices": _notices,
 			"peers": peer_positions(main),
 			"land": land.covered_counts(),
 			"board": board.sorted_rows(),
