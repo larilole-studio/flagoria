@@ -36,8 +36,6 @@ var _map: _WorldMap
 var _abutments: Dictionary[Vector2i, int] = {}
 var _abutment_trim: Dictionary[Vector2i, Vector2i] = {}
 var _abutment_art: Node2D
-var _diagonal_joins: Array[Array] = []
-var _diagonal_art: Node2D
 
 
 func _init(map: _WorldMap) -> void:
@@ -101,7 +99,7 @@ func clear() -> void:
 	_abutment_trim.clear()
 	var empty: Dictionary[Vector2i, int] = {}
 	_refresh_abutment_art(empty)
-	_refresh_diagonal_joins({})
+	WallJoinArt.sync_diagonals(_map, {}, {})
 
 
 func erase_cells(cells: Array[Vector2i]) -> bool:
@@ -291,7 +289,7 @@ func resolve() -> void:
 	var capmap := WallSolver.caps(all)
 	var rings := _enclosure_walls()
 	_resolve_abutments(all, rings)
-	_refresh_diagonal_joins(all)
+	WallJoinArt.sync_diagonals(_map, all, _wall_cells)
 	_map._structures.sync_wall_art(all)
 	for cell: Vector2i in _wall_cells:
 		var name: String = solved.get(cell, "PALISADE_POST")
@@ -400,66 +398,6 @@ func _draw_abutments() -> void:
 			_abutment_art.draw_rect(Rect2(at, Vector2(16, 8)), ABUTMENT_STONE)
 			_abutment_art.draw_rect(Rect2(at, Vector2(16, 3)), ABUTMENT_LIGHT)
 			_abutment_art.draw_rect(Rect2(at + Vector2(6, 0), Vector2(1, 8)), ABUTMENT_MORTAR)
-
-
-func _refresh_diagonal_joins(walls: Dictionary) -> void:
-	var joins: Array[Array] = []
-	for cell: Vector2i in walls:
-		var wall: Dictionary = walls[cell]
-		if not _takes_diagonal_join(wall):
-			continue
-		for x in [-1, 1]:
-			var other := cell + Vector2i(x, 1)
-			var neighbor: Dictionary = walls.get(other, {})
-			if not (_wall_cells.has(cell) or _wall_cells.has(other)):
-				continue
-			if not _takes_diagonal_join(neighbor):
-				continue
-			if walls.has(cell + Vector2i(x, 0)) or walls.has(cell + Vector2i.DOWN):
-				continue
-			joins.append(
-				[
-					cell,
-					other,
-					wall["family"] == WallSolver.STONE,
-					neighbor["family"] == WallSolver.STONE
-				]
-			)
-	if joins == _diagonal_joins:
-		return
-	_diagonal_joins = joins
-	if joins.is_empty():
-		_map.remove_child(_diagonal_art)
-		_diagonal_art.queue_free()
-		_diagonal_art = null
-		return
-	if _diagonal_art == null:
-		_diagonal_art = Node2D.new()
-		_diagonal_art.name = "WallDiagonalJoins"
-		_diagonal_art.draw.connect(_draw_diagonal_joins)
-		_map.add_child(_diagonal_art)
-	_diagonal_art.queue_redraw()
-
-
-static func _takes_diagonal_join(wall: Dictionary) -> bool:
-	var family: String = wall.get("family", "")
-	return (
-		(family == WallSolver.PALISADE or family == WallSolver.STONE)
-		and not wall.get("gate", false)
-		and not wall.get("hide_collar", false)
-	)
-
-
-func _draw_diagonal_joins() -> void:
-	for join in _diagonal_joins:
-		var start := _map.map_to_local(join[0]) + Vector2(0, -2)
-		var end := _map.map_to_local(join[1]) + Vector2(0, -2)
-		if join[2] == join[3]:
-			WallJoinArt.draw_join(_diagonal_art, start, end, join[2])
-		else:
-			var middle := (start + end) / 2.0
-			WallJoinArt.draw_join(_diagonal_art, start, middle, join[2])
-			WallJoinArt.draw_join(_diagonal_art, middle, end, join[3])
 
 
 func _union() -> Dictionary:
