@@ -318,9 +318,7 @@ func _test_cut_save_late_join() -> int:
 			)
 			fail += 1
 	if scene:
-		scene.session_peer.close()
-		scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-		scene.queue_free()
+		close_joined_test_scene(scene)
 	await stop_probes([probe], 5000)
 	_remove_dir(dir)
 	DirAccess.remove_absolute(saved["path"])

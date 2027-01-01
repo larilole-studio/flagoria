@@ -970,6 +970,13 @@ func publish_probe_command(path: String, text: String) -> bool:
 	return DirAccess.rename_absolute(tmp, path) == OK
 
 
+func close_joined_test_scene(scene: Node) -> void:
+	scene.session_peer.close()
+	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	scene.queue_free()
+	MapGen.reset_to_defaults()
+
+
 func open_rpc_test_scene(api: MultiplayerAPI) -> Node:
 	var scene = load("res://flagoria_main.tscn").instantiate()
 	root.add_child(scene)
