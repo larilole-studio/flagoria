@@ -5,6 +5,7 @@ const STARTUP_MS := 35000
 const SYNC_MS := 8000
 const MOVE_DISTANCE := 4.0
 const RETURNING_NAME := "--name=Returning Player"
+const HOME_APPEARANCE := {"color": "gold", "emblem": "diamond"}
 
 
 func _test_dedicated_session_smoke() -> int:
@@ -362,7 +363,7 @@ func _run_session(websocket: bool) -> int:
 	)
 	var traders: Dictionary = read.call(0).get("traders", {})
 	if ok:
-		launch.call(["--profile=" + profile])
+		launch.call(["--profile=" + profile, "--home-appearance"])
 		ok = await wait_until(_roster_agrees.bind(read, [1, 2]), STARTUP_MS)
 	if ok:
 		ok = await wait_until(_homes_agree.bind(read), SYNC_MS)
@@ -380,16 +381,22 @@ func _run_session(websocket: bool) -> int:
 	if ok and websocket:
 		ok = await _reject_when_homes_reserved(port) and await _buy_at_both_homes(read, probes)
 	if ok:
+		var actor: String = read.call(2)["id"]
+		var home: Array = read.call(0)["homes"][actor]
 		ok = await _move_and_build(read, probes, websocket)
+		if ok and not _restored_home(read, actor, home, [0, 2], websocket):
+			printerr("FAIL dedicated session: builder did not get the fixture home appearance")
+			ok = false
 		if ok:
 			ok = await _rejoin(read, launch, probes, profile, websocket)
 		if ok and not await wait_until(_traders_agree.bind(read, traders, [1, 3]), SYNC_MS):
 			printerr("FAIL dedicated session: rejoin changed the traders")
 			ok = false
 		if ok:
-			ok = await _reclaim(read, launch, probes, profile)
-		if ok:
-			ok = await _restart(read, launch, probes, dir, profile, websocket)
+			var path := dir.path_join("world.flagoria")
+			ok = await _reclaim(read, launch, probes, profile, path, home, websocket)
+			if ok:
+				ok = await _restart(read, launch, probes, path, profile, home, websocket)
 	else:
 		printerr("FAIL dedicated session: opening did not sync")
 	for index in probes.size():
@@ -459,19 +466,8 @@ func _check_lifecycle_before_restart(
 	var accepted: Array[String] = []
 	for index in range(1, probes.size()):
 		accepted.append(read.call(index)["id"])
-	if (
-		not await _leave(read, probes, probes.size() - 1)
-		or not publish_probe_command(probes[1]["out"] + ".leave", "")
-	):
+	if not await _leave(read, probes, probes.size() - 1):
 		printerr("FAIL dedicated lifecycle log: could not close remaining sessions")
-		return false
-	if not await wait_until(
-		func() -> bool:
-			var state: Dictionary = read.call(0)
-			return state.has("players") and state["players"].is_empty(),
-		SYNC_MS
-	):
-		printerr("FAIL dedicated lifecycle log: peers did not disconnect before restart")
 		return false
 	return _session_log_matches(path, accepted, int(websocket), "no starting island available")
 
@@ -550,6 +546,23 @@ func _owns_home(read: Callable, peer: String, viewers: Array) -> bool:
 	var key := str(Vector2(gate[0], gate[1]))
 	for viewer in viewers:
 		if read.call(viewer).get("castle_owners", {}).get(key) != peer:
+			return false
+	return true
+
+
+func _restored_home(
+	read: Callable, peer: String, home: Array, viewers: Array, websocket: bool
+) -> bool:
+	if not _owns_home(read, peer, viewers):
+		return false
+	var key := str(Vector2(home[0], home[1]))
+	for viewer in viewers:
+		var state: Dictionary = read.call(viewer)
+		if (
+			state.get("homes", {}).get(peer) != home
+			or state.get("castle_appearance", {}).get(key) != HOME_APPEARANCE
+			or (websocket and state.get("built_wall", [null, null, null])[2] != peer)
+		):
 			return false
 	return true
 
@@ -708,7 +721,11 @@ func _leave(read: Callable, probes: Array[Dictionary], index: int) -> bool:
 			return (
 				not OS.is_process_running(probes[index]["pid"])
 				and not read.call(0).get("players", {}).has(peer)
-				and not read.call(1).get("players", {}).has(peer)
+				and (
+					index == 1
+					or probes[1]["pid"] == -1
+					or not read.call(1).get("players", {}).has(peer)
+				)
 			),
 		SYNC_MS
 	)
@@ -717,10 +734,17 @@ func _leave(read: Callable, probes: Array[Dictionary], index: int) -> bool:
 	return gone
 
 
-func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profile: String) -> bool:
+func _reclaim(
+	read: Callable,
+	launch: Callable,
+	probes: Array[Dictionary],
+	profile: String,
+	path: String,
+	home: Array,
+	websocket: bool
+) -> bool:
 	var returning: String = read.call(3)["id"]
 	var saved_position := _position(read, 0, returning)
-	var home: Array = read.call(0)["homes"][returning]
 	var released := func() -> bool:
 		return (
 			read.call(0).get("unclaimed_homes", 0) == 1
@@ -749,33 +773,15 @@ func _reclaim(read: Callable, launch: Callable, probes: Array[Dictionary], profi
 	if not await _leave(read, probes, 4) or not await wait_until(released, 2000):
 		printerr("FAIL dedicated session: guest seat was not released on disconnect")
 		return false
-	launch.call(["--profile=" + profile, RETURNING_NAME])
-	if not await wait_until(
-		func() -> bool:
-			var owner: String = read.call(5).get("id", "")
-			return (
-				_roster_agrees(read, [1, 5])
-				and _positions_agree(read, owner, [0, 1, 5], saved_position)
-			),
-		STARTUP_MS
+	# Both homes must be free so choosing the first seat cannot mask lost home affinity.
+	if (
+		not await _leave(read, probes, 1)
+		or not await wait_until(
+			func() -> bool: return read.call(0).get("unclaimed_homes", 0) == 2, 14000
+		)
 	):
-		printerr("FAIL dedicated session: expired reservation lost profile position")
+		printerr("FAIL dedicated session: both home reservations did not expire")
 		return false
-	return true
-
-
-func _restart(
-	read: Callable,
-	launch: Callable,
-	probes: Array[Dictionary],
-	dir: String,
-	profile: String,
-	websocket: bool
-) -> bool:
-	var previous: int = probes.size() - 1
-	var returning: String = read.call(previous)["id"]
-	var position := _position(read, 0, returning)
-	var path := dir.path_join("world.flagoria")
 	var checkpoint: String = probes[0]["out"] + ".checkpoint"
 	if (
 		not publish_probe_command(checkpoint, path)
@@ -785,8 +791,39 @@ func _restart(
 			SYNC_MS
 		)
 	):
-		printerr("FAIL dedicated identity: world checkpoint was not saved")
+		printerr("FAIL dedicated identity: expired home checkpoint was not saved")
 		return false
+	launch.call(["--profile=" + profile, RETURNING_NAME])
+	if not await wait_until(_roster_agrees.bind(read, [5]), STARTUP_MS):
+		printerr("FAIL dedicated session: builder did not rejoin after seat expiry")
+		return false
+	var owner: String = read.call(5)["id"]
+	if not await wait_until(
+		func() -> bool:
+			return (
+				_positions_agree(read, owner, [0, 5], saved_position)
+				and _restored_home(read, owner, home, [0, 5], websocket)
+			),
+		SYNC_MS
+	):
+		printerr("FAIL dedicated session: returning player did not reclaim the expired home")
+		return false
+	return true
+
+
+func _restart(
+	read: Callable,
+	launch: Callable,
+	probes: Array[Dictionary],
+	path: String,
+	profile: String,
+	home: Array,
+	websocket: bool
+) -> bool:
+	var previous: int = probes.size() - 1
+	var returning: String = read.call(previous)["id"]
+	var position := _position(read, 0, returning)
+	var dir := path.get_base_dir()
 	if not await _check_lifecycle_before_restart(
 		read, probes, dir.path_join("server.log"), websocket
 	):
@@ -823,10 +860,11 @@ func _restart(
 				id.to_int() > 1
 				and read.call(host).get("players", {}).size() == 1
 				and _positions_agree(read, id, [host, owner], position)
+				and _restored_home(read, id, home, [host, owner], websocket)
 			),
 		STARTUP_MS
 	):
-		printerr("FAIL dedicated identity: the original key did not restore progress after restart")
+		printerr("FAIL dedicated identity: the original key did not reclaim the home after restart")
 		return false
 	return true
 
