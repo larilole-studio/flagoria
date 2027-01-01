@@ -101,6 +101,7 @@ func _test_map_settings_covers_params() -> int:
 	## Settings available to the host must also reach clients in the map inputs.
 	print("-- test_map_settings_covers_params")
 	var params := MapGenParams.make_defaults()
+	params.ruin_site_count = 21
 	var data := params.to_dict()
 	var panel = PANEL_SCENE.instantiate()
 	root.add_child(panel)
@@ -132,7 +133,9 @@ func _test_map_settings_covers_params() -> int:
 			continue
 		var key: String = prop["name"]
 		# Internal generation options are serialized for peers without a panel control.
-		var needs_control := key not in ["boundary_falloff_tiles", "terrain_stones"]
+		var needs_control := (
+			key not in ["boundary_falloff_tiles", "terrain_stones", "ruin_site_count"]
+		)
 		if (
 			not data.has(key)
 			or (
