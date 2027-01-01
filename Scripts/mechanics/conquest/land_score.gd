@@ -3,12 +3,12 @@ extends Node2D
 
 signal defense_tapped(entry: Dictionary)
 
-static var range_cells := 5
-static var enabled := true
-
 const RING := Color(0.98, 0.86, 0.32, 0.95)
 const RING_FILL := Color(0.98, 0.86, 0.32, 0.16)
 const RANGE_HOLD_MS := 400
+
+static var range_cells := 5
+static var enabled := true
 
 @export var points_path := NodePath("../../Points")
 @export var map_path := NodePath("../worldMap")

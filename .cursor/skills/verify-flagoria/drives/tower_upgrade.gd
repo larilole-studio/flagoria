@@ -110,7 +110,7 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 	var ground_tapped := await _tap_ground_outside_popup(map, popup, ground)
 	await snapshot("level-2-ground-tap")
 	var ground_closed := ground_tapped and _selection_closed(popup)
-	await hold_cell(anchor + Vector2i.UP)
+	await tap_cell(anchor + Vector2i.UP, func() -> void: await create_timer(0.55).timeout)
 	await tap_cell(anchor + Vector2i.UP)
 
 	step("upgrade to Ballista and check its longer range")

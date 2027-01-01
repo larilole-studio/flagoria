@@ -22,9 +22,7 @@ func exercise() -> bool:
 	step("open the castle and tower on the first touch with Sword selected")
 	var castle_opens := await _open(CASTLE_POPUP, _castle)
 	var tower_opens := await _open(TOWER_POPUP, _tower)
-	if not castle_opens or not tower_opens:
-		return false
-	if not await _check_range_gesture():
+	if not castle_opens or not tower_opens or not await _check_range_gesture():
 		return false
 	step("buy two upgrades for each structure through the popups")
 	for level in [1, 2]:
@@ -189,7 +187,7 @@ func _check_range_gesture() -> bool:
 	if land.selected_tower != castle_id or castle_popup.is_visible_in_tree():
 		return fail_row("a mouse hold did not display the castle range")
 	await snapshot("phone-castle-range-on")
-	await hold_cell(_castle)
+	await tap_cell(_castle, func() -> void: await create_timer(0.55).timeout)
 	if land.selected_tower != -1:
 		return fail_row("a touch hold did not hide the castle range")
 	await snapshot("phone-castle-range-off")

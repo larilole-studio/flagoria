@@ -25,7 +25,7 @@ func run() -> void:
 		printerr("land_score: no castle flag")
 		done(false)
 		return
-	await hold_cell(flag)
+	await tap_cell(flag, func() -> void: await create_timer(0.55).timeout)
 	var selected := await wait_until(func() -> bool: return land.selected_tower > 0, 3.0)
 	await snapshot("ring")
 	var radius := land.ring_radius_px()
