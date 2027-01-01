@@ -178,11 +178,15 @@ func report() -> Dictionary:
 	}
 
 
+func _physics_process(delta: float) -> void:
+	if _running and multiplayer.is_server() and not _following:
+		match_seconds += delta
+
+
 func _process(delta: float) -> void:
 	if not _running:
 		return
 	if multiplayer.is_server() and not _following:
-		match_seconds += delta
 		var previous_phase := phase()
 		tick(delta)
 		_sync_wait += delta

@@ -50,35 +50,51 @@ static func claimable_home(
 
 
 static func expired_reservations(
-	reservations: Dictionary, claims: Dictionary, offline: Dictionary
+	reservations: Dictionary, claims: Dictionary, offline: Dictionary, match_seconds: float
 ) -> Array[int]:
-	var now := Time.get_unix_time_from_system()
-	var claimed := claims.values()
 	var expired: Array[int] = []
+	if reservations.is_empty():
+		return expired
+	var claimed := claims.values()
 	for owner: int in reservations:
 		var record: Dictionary = offline[reservations[owner]]
-		if owner not in claimed and now >= float(record["seat_until"]):
+		if owner not in claimed and match_seconds >= float(record["seat_match_deadline"]):
 			expired.append(owner)
 	return expired
 
 
-static func seat_deadline(reserve_seconds: int) -> float:
-	return Time.get_unix_time_from_system() + reserve_seconds
-
-
 static func restore_reservations(
-	offline: Dictionary, first_slot: int, count: int, deadline: float
+	offline: Dictionary, save: WorldSave, first_slot: int, hold: int
 ) -> Dictionary[int, String]:
 	var reservations: Dictionary[int, String] = {}
+	var unix_now := Time.get_unix_time_from_system()
+	var match_seconds := save.match_seconds
+	var count := save.island_homes.size()
 	for slot: String in offline:
 		var record: Variant = offline[slot]
 		if record is Dictionary:
 			var owner := int(record.get("owner", 0))
 			var index := owner - FIRST_DORMANT_OWNER
 			if first_slot <= index and index < count:
-				record["seat_until"] = minf(float(record.get("seat_until", deadline)), deadline)
+				var remaining := float(record.get("seat_hold_remaining", hold))
+				if not record.has("seat_hold_remaining") and record.has("seat_until"):
+					remaining = float(record["seat_until"]) - unix_now
+				record.erase("seat_until")
+				record.erase("seat_hold_remaining")
+				record["seat_match_deadline"] = match_seconds + clampf(remaining, 0.0, hold)
 				reservations[owner] = slot
 	return reservations
+
+
+static func save_progress(
+	offline: Dictionary, reservations: Dictionary, match_seconds: float
+) -> Dictionary:
+	var progress := offline.duplicate(true)
+	for slot in reservations.values():
+		var record: Dictionary = progress[slot]
+		record["seat_hold_remaining"] = maxf(0.0, record["seat_match_deadline"] - match_seconds)
+		record.erase("seat_match_deadline")
+	return progress
 
 
 static func progress_slot(

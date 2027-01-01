@@ -120,9 +120,10 @@ What the boot does (`start_dedicated_server` in `flagoria_main.gd`):
 A port outside 1 to 65535, a port that cannot be bound, or an invalid file selected for startup logs an error and exits `1`. A launch without `--server` behaves as before.
 
 On maps with planned player homes, a signed profile reserves its seat for 300
-seconds after leaving. Set `FLAGORIA_SEAT_RESERVATION_SECONDS` to an integer
-from 0 to 86400 to change the grace period. A value of 0 releases the seat
-on disconnect. Guests without a profile release their seat immediately.
+match seconds after leaving. The remaining grace period is saved with the world
+and resumes when the server restarts. Set `FLAGORIA_SEAT_RESERVATION_SECONDS`
+to an integer from 0 to 86400 to change the grace period. A value of 0 releases
+the seat on disconnect. Guests without a profile release their seat immediately.
 When the reservation expires, the starter castle becomes available to the
 next player. The signed profile retains character progress and property
 outside the starter castle and can return when a seat is available.
