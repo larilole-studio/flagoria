@@ -98,18 +98,28 @@ func _build_path(path: Array[Vector2i]) -> bool:
 func _stand_near(target: Vector2i, path: Array[Vector2i]) -> bool:
 	var actor := hero() as CharacterBody2D
 	var here := Walk.cell_at(_map, actor)
-	if here not in path and _interaction.in_reach(target):
+	if here not in path and _can_reach_wall(target):
 		return true
-	for side in WallSolver.STEPS:
-		var stand := target + side
-		if stand in path or not _clear_land(stand):
-			continue
-		if Walk.route(_map, here, stand, 1).is_empty():
-			continue
-		if await Walk.follow(self, _map, actor, stand) and _interaction.in_reach(target):
-			return true
+	for distance in [1, 2]:
+		for side in WallSolver.STEPS:
+			var stand := target + side * distance
+			if stand in path or not _clear_land(stand):
+				continue
+			if Walk.route(_map, here, stand, 1).is_empty():
+				continue
+			if await Walk.follow(self, _map, actor, stand) and _can_reach_wall(target):
+				return true
+			here = Walk.cell_at(_map, actor)
 	printerr("castle_wall_joins: no stand in reach of ", target, " from ", here)
 	return false
+
+
+func _can_reach_wall(target: Vector2i) -> bool:
+	return (
+		_interaction.in_reach(target)
+		and not _map.player_on_cell(target)
+		and not _map.mob_on_cell(target)
+	)
 
 
 func _drag(from: Vector2i, to: Vector2i) -> bool:
