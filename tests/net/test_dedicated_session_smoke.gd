@@ -353,7 +353,7 @@ func _run_session(websocket: bool) -> int:
 			)
 		)
 	var read := read_probe_at.bind(probes)
-	launch.call(["--dedicated", "--seat-hold=7"])
+	launch.call(["--dedicated", "--seat-hold=2"])
 	launch.call(["--profile=" + dir.path_join("observer.key")])
 	var ok := await wait_until(
 		func() -> bool:
