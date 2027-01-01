@@ -319,15 +319,16 @@ func receive_map_params(
 		return  # only the host sends the map; the rpc mode already refuses others
 	if PeerSend.websocket(session_peer) != null:
 		_map_join.reset_client(self, true)
-	var params = MapGenParams.new()
-	params.from_dict(data)
+	world_params = MapGenParams.new()
+	world_params.from_dict(data)
 	$CanvasLayer1/InGameMenu.set_server_version(str(data.get("server_build", "")).left(80))
-	world_params = params
-	get_node("/root/MapGen").params = params.duplicate_params()
-	_apply_params_to_world(params)
+	get_node("/root/MapGen").params = world_params.duplicate_params()
+	_apply_params_to_world(world_params)
 	get_node("World/worldMap").replace_object_changes(cuts)  # the host's set, before the chunks are drawn again
 	if not walls.is_empty():
 		$World/StructureRequests.install_wall_snapshot(walls, placements)
+	elif not placements.is_empty():
+		$World/worldMap.replace_structures(placements)
 	get_node("World/worldMap").replace_bridges(bridges)  # plank bridges (#297)
 	_own_spot = spot
 	_apply_player_spots(spots)  # other players' server spots (#352), before any draw
