@@ -19,8 +19,6 @@ extends Node2D
 ## tick does not deep-copy placements()/towers(); players are gathered once
 ## per tick instead of scanning World children per tower (#378).
 
-enum SiegeEncounter { PROTECTED_PERIMETER = 1, OWN_HOME_UNDER_SIEGE = 2 }
-
 const CAPTURE_TIME := 5.0  ## s for one side alone to take a tower
 const CAPTURE_RADIUS := 32.0  ## px (2 cells) from the flag cell's centre
 const CAPTURE_CUE := preload("res://art/audio/sfx/world/tower_capture_01.wav")
@@ -360,29 +358,8 @@ func _local_blocked_castle() -> int:
 	return 0
 
 
-func siege_encounters(player: Node2D, wanted: int) -> int:
-	if _sieges == null or not is_instance_valid(player) or not Mob.is_alive(player):
-		return 0
-	var peer_id := multiplayer.get_unique_id()
-	var cell := _map.local_to_map(_map.to_local(player.global_position))
-	var encountered := 0
-	for castle_id in _castle_ids:
-		var castle: Dictionary = _map._structures.placement_details(castle_id)
-		if not SiegeWindows.is_home(castle):
-			continue
-		var anchor: Vector2i = castle["anchor"]
-		if castle["owner"] == peer_id:
-			if wanted & SiegeEncounter.OWN_HOME_UNDER_SIEGE and _sieges.is_active(anchor):
-				encountered |= SiegeEncounter.OWN_HOME_UNDER_SIEGE
-		elif (
-			wanted & SiegeEncounter.PROTECTED_PERIMETER
-			and SiegeWindows.in_perimeter(anchor, cell)
-			and _sieges.home_protected(castle)
-		):
-			encountered |= SiegeEncounter.PROTECTED_PERIMETER
-		if encountered == wanted:
-			break
-	return encountered
+func castle_ids() -> Array[int]:
+	return _castle_ids.duplicate()
 
 
 func _update_siege_notice() -> bool:

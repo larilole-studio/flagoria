@@ -1,7 +1,7 @@
 extends PanelContainer
 
-const PROTECTED := TowerCapture.SiegeEncounter.PROTECTED_PERIMETER
-const OWN_HOME := TowerCapture.SiegeEncounter.OWN_HOME_UNDER_SIEGE
+const PROTECTED := SiegeWindows.Encounter.PROTECTED_PERIMETER
+const OWN_HOME := SiegeWindows.Encounter.OWN_HOME_UNDER_SIEGE
 const ALL := PROTECTED | OWN_HOME
 
 var save_path := "user://siege_tips.cfg"
@@ -12,7 +12,7 @@ var _active := false
 @onready var _menu := $"../InGameMenu"
 @onready var _map: ParchmentMap = $"../ParchmentMap"
 @onready var _layout := get_node("/root/HudLayout")
-@onready var _capture: TowerCapture = $"../../World/TowerCapture"
+@onready var _sieges: SiegeWindows = $"../../World/SiegeWindows"
 @onready var _interaction: Interaction = $"../../World/Interaction"
 @onready var _message: Label = $Rows/TipMessage
 @onready var _guide: Button = $Rows/Actions/TipGuide
@@ -34,7 +34,7 @@ func _process(_delta: float) -> void:
 		return
 	var wanted := ALL & ~(_seen | _pending)
 	if wanted != 0:
-		_pending |= _capture.siege_encounters(_interaction.player, wanted)
+		_pending |= _sieges.encounters(_interaction.player, wanted)
 	var can_show: bool = (
 		not _menu.is_open() and not _map.is_open() and not HudLayoutVisual.blocks_hud_actions()
 	)

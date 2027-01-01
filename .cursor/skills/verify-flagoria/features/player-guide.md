@@ -12,6 +12,7 @@ Source: Scripts/ui/wall_upgrade_popup.gd
 Source: Scripts/mechanics/defense/defense_upgrades.gd
 Source: Scripts/ui/siege_tips.gd
 Source: Scripts/mechanics/conquest/tower_capture.gd
+Source: Scripts/mechanics/conquest/siege_windows.gd
 
 ## Player path
 
