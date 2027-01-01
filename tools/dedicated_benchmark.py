@@ -226,8 +226,11 @@ async def benchmark(args, directory):
                 *peer, "--max-fps", "60", "--", "play", str(directory), str(i), endpoint],
                 godot_env(directory / f"peer{i}",
                           FLAGORIA_BENCHMARK_POSE=str(int(args.transport == "websocket")))))
-        await wait_for(lambda: all((directory / f"ready{i}").exists()
-                                   for i in range(args.players)), processes, 75, "all joins")
+            await wait_for(lambda: (directory / f"ready{i}").exists(),
+                           processes, 75, f"peer {i} to join")
+            if i + 1 < args.players:
+                # Give the shared loopback address time to replenish an admission attempt.
+                await asyncio.sleep(1)
         start = math.ceil(time.time()) + 1
         schedule = directory / "schedule"
         schedule.write_text(f"{start} {args.seconds}")
