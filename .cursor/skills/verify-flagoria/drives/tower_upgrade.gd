@@ -86,7 +86,7 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 		return false
 	if (
 		shortage.is_visible_in_tree()
-		or not Bounds.check(self, popup, 1)
+		or not Bounds.check(self, popup, 2)
 		or not _check_quote(popup, button, "10 + 8", "Upgrade to level 2, 10 wood and 8 stone")
 	):
 		return false
@@ -101,7 +101,7 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 		map.structure_placement_at(anchor).get("upgrade_level") != 1
 		or BuildCosts.balance(inventory) != before - Vector2i(10, 8)
 		or not _check_quote(popup, button, "20 + 16", "Upgrade to level 3, 20 wood and 16 stone")
-		or not Bounds.check(self, popup, 1)
+		or not Bounds.check(self, popup, 2)
 	):
 		return false
 	await snapshot("tower-level-2")
@@ -110,6 +110,7 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 	var ground_tapped := await _tap_ground_outside_popup(map, popup, ground)
 	await snapshot("level-2-ground-tap")
 	var ground_closed := ground_tapped and _selection_closed(popup)
+	await tap_cell(anchor + Vector2i.UP, func() -> void: await create_timer(0.55).timeout)
 	await tap_cell(anchor + Vector2i.UP)
 
 	step("upgrade to Ballista and check its longer range")
@@ -119,7 +120,7 @@ func _upgrade(map: TileMap, mobs: MobSpawner, anchor: Vector2i, ground: Vector2i
 		or BuildCosts.balance(inventory) != before - Vector2i(30, 24)
 		or not _check_quote(popup, button, "30 + 24", "Upgrade to level 4, 30 wood and 24 stone")
 		or land.selected_firing_range() != 128.0
-		or not Bounds.check(self, popup, 1)
+		or not Bounds.check(self, popup, 2)
 	):
 		return false
 	await snapshot("ballista-level-3")
@@ -258,14 +259,14 @@ func _check_layouts(popup: WorldTooltip) -> bool:
 		root.size = window
 		await process_frame
 		await process_frame
-		if root.size != window or not Bounds.check(self, popup, 1):
+		if root.size != window or not Bounds.check(self, popup, 2):
 			printerr("tower upgrade: popup bounds failed at %s" % window)
 			fits = false
 			break
 		var viewport := popup.get_viewport_rect()
 		for corner in [viewport.position, viewport.end]:
 			popup.place_at(corner)
-			fits = Bounds.check(self, popup, 1) and fits
+			fits = Bounds.check(self, popup, 2) and fits
 	root.size = original
 	await process_frame
 	await process_frame
