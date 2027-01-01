@@ -164,7 +164,7 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and event.index != _press.index:
 			_press = null
 		elif not event.pressed and event.index == _press.index:
-			var pending := (
+			var pending: bool = (
 				_hold_deadline_ms > 0
 				and not event.canceled
 				and event.position.distance_to(_press.position) <= Interaction.DRAG_START
