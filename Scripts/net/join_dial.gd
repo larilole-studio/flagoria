@@ -132,6 +132,7 @@ func open(main: Node) -> void:
 		JoinEnetTimeout.apply_dial_timeout(peer)
 	var world = main.get_node("World/worldMap")
 	world.player_spawned = true
+	world.join_input_pending = true
 
 
 func _ensure_signals(main: Node, mp: MultiplayerAPI) -> void:
@@ -252,6 +253,7 @@ func on_rejected(message: String, main: Node) -> void:
 
 func _finish_join(main: Node) -> void:
 	abandon()
+	main.get_node("World/worldMap").join_input_pending = false
 	_invite_code = ""
 	_admitted_peer_id = main.multiplayer.get_unique_id()
 	SavedServers.remember(resolved_address(main))

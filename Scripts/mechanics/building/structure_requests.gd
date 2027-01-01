@@ -486,7 +486,8 @@ func apply_wall_state(snapshot: Array, hit: Array) -> void:
 
 func install_wall_snapshot(snapshot: Array, placements: Variant = null) -> void:
 	if placements == null:
-		map.replace_wall_cells_from_host(snapshot[0])
+		var solved: Variant = snapshot[2] if snapshot.size() > 2 else null
+		map.replace_wall_cells_from_host(snapshot[0], solved)
 	else:
 		map.replace_structures(placements, snapshot[0])
 	for entry in snapshot[1]:

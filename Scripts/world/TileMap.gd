@@ -18,6 +18,8 @@ var chunk_width: int = 32
 var chunk_height: int = 32
 var chunk_refresh_frames: int = 15
 var player_spawned = false
+var join_input_pending := false
+var join_spawn_area := Rect2i()
 var spawn_point = Vector2i(0, 0)
 
 # Cached thresholds from MapGenParams (defaults match prior hardcoded values)
@@ -348,8 +350,15 @@ func erase_wall_cells(cells: Array[Vector2i]) -> bool:
 	return multiplayer.is_server() and _walls.erase_cells(cells)
 
 
-func replace_wall_cells_from_host(cells: Array) -> void:
-	_walls.replace_from_host(cells)
+func replace_wall_cells_from_host(cells: Array, solved: Variant = null) -> void:
+	_walls.replace_from_host(cells, solved != null, solved)
+
+
+func solved_free_walls() -> Dictionary:
+	var solved := {}
+	for cell: Vector2i in _walls.free_cells():
+		solved[cell] = _walls.piece(cell)
+	return solved
 
 
 func auto_structure_cells() -> Array:
@@ -412,12 +421,16 @@ func set_castle_spawn(front: Vector2i) -> void:
 	spawn_point = front
 
 
-func structures_for_sync(include_identity := false) -> Array:
-	return _structures.to_sync(include_identity)
+func structures_for_sync(include_identity := false, ids := []) -> Array:
+	return _structures.to_sync(include_identity, ids)
 
 
 func replace_structures(list: Array, wall_rows: Variant = null) -> int:
 	return _structures.replace_from_host(list, wall_rows)
+
+
+func restore_join_structures(list: Array) -> void:
+	_structures.restore_rows(list, null, false)
 
 
 func bridges_for_sync() -> Array:

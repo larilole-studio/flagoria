@@ -462,6 +462,8 @@ func _close_join_peer() -> void:
 	var world = get_node_or_null("World/worldMap")
 	if world:
 		world.player_spawned = false
+		world.join_input_pending = false
+		world.join_spawn_area = Rect2i()
 
 
 func _on_server_disconnected() -> void:

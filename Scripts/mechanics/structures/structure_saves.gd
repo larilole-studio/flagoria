@@ -13,11 +13,15 @@ const PALISADE := "palisade"
 const STONE_WALL := "stone"
 
 
-static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
+static func sync_rows(placements: Dictionary, include_identity: bool, selected := []) -> Array:
 	var out := []
-	var ids := placements.keys()
-	ids.sort()
+	var ids: Array = selected
+	if ids.is_empty():
+		ids = placements.keys()
+		ids.sort()
 	for id in ids:
+		if not placements.has(id):
+			continue
 		var placement: Dictionary = placements[id]
 		var turns := int(placement.get("rotation", 0))
 		var row := [placement["name"], placement["owner"], placement["anchor"]]
@@ -57,9 +61,11 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> Array[Rect2
 			continue
 		entry = normalize_tower_row(entry)
 		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
+		var id := int(entry[4]) if entry.size() >= 5 else 0
+		if id > 0 and placer._placed.has(id):
+			continue
 		var structure := StructurePlacer.load_named(entry[0])
 		if structure != null:
-			var id := int(entry[4]) if entry.size() >= 5 else 0
 			var placed_id := placer._write(structure, entry[2], entry[1], turns, id, false)
 			var placed := Structure.rotated(structure, turns)
 			changed.append(Rect2i(entry[2] - placed.anchor, placed.size))

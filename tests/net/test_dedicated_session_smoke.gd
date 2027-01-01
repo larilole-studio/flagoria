@@ -710,7 +710,7 @@ func _test_websocket_map_join_budget() -> int:
 		spawn_probe(
 			PROBE,
 			dir.path_join("observer.json"),
-			args + ["--profile=" + dir.path_join("observer.key")]
+			args + ["--measure-join", "--profile=" + dir.path_join("observer.key")]
 		),
 		spawn_probe(
 			PROBE, dir.path_join("actor.json"), args + ["--profile=" + dir.path_join("actor.key")]
@@ -754,6 +754,34 @@ func _test_websocket_map_join_budget() -> int:
 			printerr("FAIL WebSocket map join: observer did not see movement during the pause")
 	if probes.size() == 4:
 		publish_probe_command(probes[3]["out"] + ".resume", "")
+		var playable := await wait_until(
+			func() -> bool:
+				var joiner: Dictionary = read.call(3)
+				return (
+					joiner.get("map_playable", false)
+					and joiner.get("map_digest") != read.call(0).get("map_digest")
+				),
+			SYNC_MS
+		)
+		if playable:
+			var joiner: String = read.call(3)["id"]
+			var start := _position(read, 3, joiner)
+			var walk: String = probes[3]["out"] + ".walk"
+			playable = (
+				start.is_finite()
+				and publish_probe_command(walk, "ui_right")
+				and await wait_until(
+					func() -> bool:
+						var position := _position(read, 3, joiner)
+						return position.is_finite() and position.distance_to(start) >= MOVE_DISTANCE,
+					1500
+				)
+			)
+			DirAccess.remove_absolute(walk)
+		if not playable:
+			printerr("FAIL WebSocket map join: input was unavailable during background restore")
+		ok = ok and playable
+		publish_probe_command(probes[3]["out"] + ".finish", "")
 		var complete := await wait_until(
 			func() -> bool:
 				var host: Dictionary = read.call(0)
@@ -794,7 +822,89 @@ func _test_websocket_map_join_budget() -> int:
 		for index in probes.size():
 			var state: Dictionary = read.call(index)
 			print("Map join peer %d: %s" % [index, state])
+	var fresh_msec: int = read.call(1).get("join_movement_msec", -1)
+	print("WebSocket fresh join movement: %d ms" % fresh_msec)
+	if fresh_msec < 0 or fresh_msec > 1000:
+		printerr("FAIL WebSocket fresh join movement: %d ms (budget 1000 ms)" % fresh_msec)
+		ok = false
+	var saved := await _checkpoint_join_budget(probes[0], dir)
 	await stop_probes(probes, 5000)
+	if saved:
+		ok = await _returning_join_budget(dir, args) and ok
+	else:
+		ok = false
 	_remove_dir(dir)
 	print("%s WebSocket map join budget" % ("PASS" if ok else "FAIL"))
 	return int(not ok)
+
+
+func _checkpoint_join_budget(host: Dictionary, dir: String) -> bool:
+	var path := dir.path_join("returning.flagoria")
+	var checkpoint: String = host["out"] + ".checkpoint"
+	if not publish_probe_command(checkpoint, path):
+		return false
+	if not await wait_until(
+		func() -> bool:
+			return not FileAccess.file_exists(checkpoint) and FileAccess.file_exists(path),
+		SYNC_MS
+	):
+		return false
+	var world: WorldSave = MapSave.load_world(path)["world"]
+	if world == null or world.client_progress.is_empty():
+		return false
+	var chart := ExploredMap.new()
+	var explored := {}
+	var bits := PackedByteArray()
+	bits.resize(128)
+	bits.fill(255)
+	for y in range(-6, 6):
+		for x in range(-6, 6):
+			explored[Vector2i(x, y)] = bits
+	chart.replace_chunks(explored)
+	var charted := PlayerSave.encode_chart(chart)
+	for record: Dictionary in world.client_progress.values():
+		record["charted"] = charted
+	return MapSave.save_world_to_path(world, path)["error"].is_empty()
+
+
+func _returning_join_budget(dir: String, args: Array) -> bool:
+	DirAccess.remove_absolute(dir.path_join("host_pending"))
+	DirAccess.remove_absolute(dir.path_join("host_listening"))
+	var probes: Array[Dictionary] = [
+		spawn_probe(
+			PROBE,
+			dir.path_join("restart.json"),
+			(
+				args
+				+ [
+					"--dedicated",
+					"--load-world=" + dir.path_join("returning.flagoria"),
+				]
+			)
+		),
+		spawn_probe(
+			PROBE,
+			dir.path_join("returning.json"),
+			(
+				args
+				+ [
+					"--measure-join",
+					"--profile=" + dir.path_join("observer.key"),
+				]
+			)
+		),
+	]
+	var read := read_probe_at.bind(probes)
+	var restored := await wait_until(
+		func() -> bool:
+			var state: Dictionary = read.call(1)
+			return (
+				state.get("saved_chart_restored", false)
+				and state.get("join_movement_msec", -1) >= 0
+			),
+		STARTUP_MS
+	)
+	var elapsed: int = read.call(1).get("join_movement_msec", -1)
+	print("WebSocket returning join movement: %d ms, saved chart restored=%s" % [elapsed, restored])
+	await stop_probes(probes, 5000)
+	return restored and elapsed <= 1000

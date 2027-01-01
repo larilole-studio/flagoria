@@ -66,8 +66,17 @@ static func _move_with_building_exits(player: CharacterBody2D, delta: float) -> 
 	if map == null or not map.has_method("is_hero_exit"):
 		player.move_and_slide()
 		return
+	if map.join_input_pending:
+		player.velocity = Vector2.ZERO
+		return
 	var feet: CollisionShape2D = player.get("body_shape")
 	var motion := player.velocity * delta
+	if map.join_spawn_area.has_area():
+		var origin := map.local_to_map(map.to_local(player.global_position))
+		var target := map.local_to_map(map.to_local(player.global_position + motion))
+		if map.join_spawn_area.has_point(origin) and not map.join_spawn_area.has_point(target):
+			player.velocity = Vector2.ZERO
+			return
 	var bounds := feet.global_transform * feet.shape.get_rect()
 	var sweep := bounds.merge(Rect2(bounds.position + motion, bounds.size)).grow(player.safe_margin)
 	var peer_id := player.get_multiplayer_authority()
