@@ -721,13 +721,15 @@ func _reclaim(
 	var returning: String = read.call(3)["id"]
 	var saved_position := _position(read, 0, returning)
 	var home: Array = read.call(0)["homes"][returning]
-	var released := func() -> bool:
-		return (
-			read.call(0).get("unclaimed_homes", 0) == 1
-			and read.call(1).get("unclaimed_homes", 0) == 1
-		)
-	if not await _leave(read, probes, 3) or not await wait_until(released, 14000):
-		printerr("FAIL dedicated session: disconnected seat was not released")
+	var first_home: Array = read.call(0)["homes"][read.call(1)["id"]]
+	var released := func() -> bool: return read.call(0).get("unclaimed_homes", 0) == 2
+	# Expire both reservations together so a first-free lookup cannot pass by chance.
+	if (
+		not await _leave(read, probes, 1)
+		or not await _leave(read, probes, 3)
+		or not await wait_until(released, 14000)
+	):
+		printerr("FAIL dedicated session: both home reservations did not expire")
 		return false
 	var guest_profile := profile.get_base_dir().path_join("visitor.key")
 	if DirAccess.make_dir_absolute(guest_profile + ".lock") != OK:
@@ -738,24 +740,16 @@ func _reclaim(
 		func() -> bool:
 			var visitor: String = read.call(4).get("id", "")
 			return (
-				_roster_agrees(read, [1, 4])
-				and read.call(0).get("homes", {}).get(visitor) == home
-				and read.call(4).get("homes", {}).get(visitor) == home
+				_roster_agrees(read, [4])
+				and read.call(0).get("homes", {}).get(visitor) == first_home
+				and read.call(4).get("homes", {}).get(visitor) == first_home
 			),
 		STARTUP_MS
 	):
 		printerr("FAIL dedicated session: newcomer did not take the reclaimed seat")
 		return false
-	# Both homes must be free so choosing the first seat cannot mask lost home affinity.
-	if (
-		not await _leave(read, probes, 4)
-		or not await wait_until(released, 2000)
-		or not await _leave(read, probes, 1)
-		or not await wait_until(
-			func() -> bool: return read.call(0).get("unclaimed_homes", 0) == 2, 14000
-		)
-	):
-		printerr("FAIL dedicated session: guest and observer homes were not released")
+	if not await _leave(read, probes, 4) or not await wait_until(released, 2000):
+		printerr("FAIL dedicated session: guest home was not released")
 		return false
 	var path := profile.get_base_dir().path_join("world.flagoria")
 	var checkpoint: String = probes[0]["out"] + ".checkpoint"
