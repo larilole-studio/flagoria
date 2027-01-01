@@ -48,7 +48,8 @@ func run() -> void:
 	step("keep the popup open while the owner goes offline and the siege expires")
 	var dormant := OwnedState.FIRST_DORMANT_OWNER
 	OwnedState.rebind_world(world, 1, dormant)
-	sieges.restore({"deadlines": {WorldSave.cell_key(anchor): DayNight.match_seconds + 0.5}})
+	var clock := root.get_node("DayNight")
+	sieges.restore({"deadlines": {WorldSave.cell_key(anchor): clock.match_seconds + 0.5}})
 	if (
 		not await _status_is(status, "Under siege: 00:01 left, castle can be captured")
 		or not await _status_is(status, FULL)
