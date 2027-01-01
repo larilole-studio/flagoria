@@ -57,7 +57,7 @@ func _ready() -> void:
 	_panel.hide()
 	$"../../CanvasLayer1".add_child.call_deferred(_panel)
 	_button.pressed.connect(_request_shown_level)
-	_land.defense_tapped.connect(_select_tower)
+	_land.defense_tapped.connect(inspect_structure)
 
 
 static func _resource_row(rows: VBoxContainer, row_name: String) -> RichTextLabel:
@@ -86,7 +86,7 @@ func _input(event: InputEvent) -> void:
 		_selected_id = -1
 
 
-func _select_tower(entry: Dictionary) -> void:
+func inspect_structure(entry: Dictionary) -> void:
 	_selected_id = entry["id"] if DefenseStats.TYPES.has(entry["name"]) else -1
 
 
