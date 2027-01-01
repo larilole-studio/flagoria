@@ -139,14 +139,25 @@ func _build_tower(map: TileMap) -> bool:
 	return true
 
 
-func _open(path: String, cell: Vector2i) -> bool:
+func _open(path: String, cell: Vector2i, offset := Vector2.ZERO) -> bool:
 	var popup: WorldTooltip = current_scene.get_node(path)
 	var land: LandScore = current_scene.get_node("World/LandScore")
 	if not await _dismiss():
 		return false
 	if popup.is_visible_in_tree() or land.selected_tower >= 0:
 		return fail_row("clear ground did not dismiss %s and its range" % path.get_file())
-	await tap_cell(cell)
+	if offset == Vector2.ZERO:
+		await tap_cell(cell)
+	else:
+		var map: TileMap = current_scene.get_node(WORLD_MAP)
+		var at := to_window(map, map.map_to_local(cell) + offset)
+		for pressed in [true, false]:
+			var touch := InputEventScreenTouch.new()
+			touch.pressed = pressed
+			touch.position = at
+			Input.parse_input_event(touch)
+			await process_frame
+			await process_frame
 	if not popup.is_visible_in_tree() or not popup.get_node("Rows/Upgrade").is_visible_in_tree():
 		return fail_row("one touch at %s did not open %s" % [cell, path.get_file()])
 	if path == TOWER_POPUP and land.selected_firing_range() <= 0.0:
@@ -205,34 +216,38 @@ func _buy(path: String, cell: Vector2i, level: int) -> bool:
 
 
 func _repeat_taps(count: int) -> bool:
-	var castle_roof: Variant = _roof_cell(_castle)
-	var tower_roof: Variant = _roof_cell(_tower)
+	var castle_roof: Variant = _roof_offset(_castle)
+	var tower_roof: Variant = _roof_offset(_tower)
 	if castle_roof == null or tower_roof == null:
 		return fail_row("both buildings need a visible roof tap target outside their footprint")
 	for turn in count:
-		var castle_tap: Vector2i = castle_roof if turn % 2 else _castle
-		var tower_tap: Vector2i = tower_roof if turn % 2 else _tower
-		if not await _open(CASTLE_POPUP, castle_tap) or not await _open(TOWER_POPUP, tower_tap):
+		var castle_offset: Vector2 = castle_roof if turn % 2 else Vector2.ZERO
+		var tower_offset: Vector2 = tower_roof if turn % 2 else Vector2.ZERO
+		if (
+			not await _open(CASTLE_POPUP, _castle, castle_offset)
+			or not await _open(TOWER_POPUP, _tower, tower_offset)
+		):
 			return false
 	return true
 
 
-func _roof_cell(anchor: Vector2i) -> Variant:
+func _roof_offset(anchor: Vector2i) -> Variant:
 	var map: TileMap = current_scene.get_node(WORLD_MAP)
 	var interaction: Interaction = current_scene.get_node(INTERACTION)
 	var placement_id: int = map.structure_placement_at(anchor)["id"]
-	for y in range(-1, -8, -1):
-		for x in [0, -1, 1, -2, 2]:
-			var cell := anchor + Vector2i(x, y)
-			var local := map.map_to_local(cell)
+	var center := map.map_to_local(anchor)
+	for y in range(-4, -112, -4):
+		for x in range(-40, 41, 4):
+			var offset := Vector2(x, y)
+			var local := center + offset
 			var screen := map.get_global_transform_with_canvas() * local
 			if (
 				root.get_visible_rect().has_point(screen)
 				and not interaction.touch_on_hud(screen)
-				and map.structure_placement_at(cell).is_empty()
+				and map.structure_placement_at(map.local_to_map(local)).is_empty()
 				and StructureTap.placement_at(map, map.to_global(local)).get("id") == placement_id
 			):
-				return cell
+				return offset
 	return null
 
 
