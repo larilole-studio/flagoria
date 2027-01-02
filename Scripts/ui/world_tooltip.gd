@@ -29,6 +29,17 @@ func register_action(button: BaseButton) -> void:
 	button.add_to_group(&"world_tooltip_actions")
 
 
+func add_guide_action(heading: Container, open_guide: Callable) -> void:
+	var help := Button.new()
+	help.name = "GuideHelp"
+	help.text = "?"
+	help.accessibility_name = "Open Player Guide"
+	help.custom_minimum_size = Vector2(24, 24)
+	help.pressed.connect(open_guide)
+	heading.add_child(help)
+	register_action(help)
+
+
 func place_at(target: Vector2, beside := false, avoid := Rect2()) -> void:
 	if not is_inside_tree():
 		return

@@ -23,16 +23,23 @@ async def upgrade_head(reader):
 
 
 async def relay(reader, writer, seed):
-    jitter = random.Random(seed)
+    jitter = random.Random(seed) if seed is not None else None
     while data := await reader.read(16384):
-        await asyncio.sleep(jitter.uniform(0.020, 0.050))
+        if jitter is not None:
+            await asyncio.sleep(jitter.uniform(0.020, 0.050))
         writer.write(data)
         await writer.drain()
     writer.write_eof()
     await writer.drain()
 
 
-async def proxy(client_in, client_out, server_port, connection):
+async def hold_upgrade(control):
+    (control / "upgrade-pending").touch()
+    while not (control / "release-upgrade").exists():
+        await asyncio.sleep(0.01)
+
+
+async def proxy(client_in, client_out, server_port, connection, control):
     server_out = None
     try:
         start, request = await upgrade_head(client_in)
@@ -41,21 +48,26 @@ async def proxy(client_in, client_out, server_port, connection):
         server_in, server_out = await asyncio.wait_for(
             asyncio.open_connection(HOST, server_port), HEADER_TIMEOUT
         )
-        await asyncio.sleep(0.080)
+        if control is None:
+            await asyncio.sleep(0.080)
         server_out.write(request)
         await server_out.drain()
         start, response = await upgrade_head(server_in)
         if start.split()[:2] != [b"HTTP/1.1", b"101"]:
             raise ValueError("expected HTTP/1.1 101 Switching Protocols")
-        # Hold the response while any early upstream frames remain buffered.
-        await asyncio.sleep(0.080)
+        # Connection 1 builds the world, 2 times out, and 3 completes admission.
+        if control is not None and connection == 3:
+            await asyncio.wait_for(hold_upgrade(control), HEADER_TIMEOUT)
+        elif control is None:
+            await asyncio.sleep(0.080)
         client_out.write(response)
         await client_out.drain()
         print(f"WebSocket proxy: connection {connection} upgraded", flush=True)
 
+        seed = 2 * connection if control is None else None
         flows = (
-            asyncio.create_task(relay(client_in, server_out, 2 * connection)),
-            asyncio.create_task(relay(server_in, client_out, 2 * connection + 1)),
+            asyncio.create_task(relay(client_in, server_out, seed)),
+            asyncio.create_task(relay(server_in, client_out, seed + 1 if seed is not None else None)),
         )
         try:
             await asyncio.gather(*flows)
@@ -70,15 +82,17 @@ async def proxy(client_in, client_out, server_port, connection):
             flush=True,
         )
     finally:
+        if control is not None:
+            (control / f"closed-{connection}").touch()
         client_out.close()
         if server_out is not None:
             server_out.close()
 
 
-async def main(server_port, ready_path):
+async def main(server_port, ready_path, control):
     connections = count(1)
     listener = await asyncio.start_server(
-        lambda reader, writer: proxy(reader, writer, server_port, next(connections)),
+        lambda reader, writer: proxy(reader, writer, server_port, next(connections), control),
         HOST,
         0,
     )
@@ -91,4 +105,5 @@ async def main(server_port, ready_path):
 
 
 if __name__ == "__main__":
-    asyncio.run(main(int(sys.argv[1]), Path(sys.argv[2])))
+    control = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    asyncio.run(main(int(sys.argv[1]), Path(sys.argv[2]), control))

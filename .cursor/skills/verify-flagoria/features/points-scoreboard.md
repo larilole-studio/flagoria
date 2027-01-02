@@ -1,6 +1,7 @@
 # Points scoreboard
 
 Drive: drives/points_scoreboard.gd
+Also driven by: drives/multiplayer_scoreboard.gd
 Source: Scripts/ui/scoreboard_panel.gd
 Source: Scripts/ui/score_hud.gd
 
@@ -13,7 +14,7 @@ Menu → Scores opens the scoreboard with every connected player's point total. 
 
 ## How to get to it (user POV)
 
-- Start or join a world, open Menu, choose Scores, and read every player's total (colour swatch, `You` or `Player N` / display name).
+- Start or join a world, open Menu, choose Scores, and read every player's total (appearance badge, `You` or `Player N` / display name).
 
 ## Driving it with verify-flagoria helpers
 
@@ -27,4 +28,4 @@ Time cost: about 2.5 s for the three `test_points_scoreboard_*` cases; the four-
 
 ## Gotchas
 
-- Offline play lists only peer 1. Stale totals for disconnected peer ids stay in `Points` but do not appear while they are offline.
+- Offline play lists only peer 1. Multiplayer also shows recent players with their score when they left, as described in [Multiplayer scoreboard](./multiplayer-scoreboard.md).

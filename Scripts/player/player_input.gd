@@ -1,6 +1,8 @@
 extends RefCounted
 ## Reads movement controls and applies the walk, run and joystick speed rules.
 
+const CAP_ACCELERATION_RATE := 8.0
+
 
 static func keyboard_axis() -> Vector2:
 	return Vector2(
@@ -50,8 +52,11 @@ static func move_player(player, delta) -> void:
 		else:
 			player.velocity = Vector2.ZERO
 	else:  # moving the player
-		player.velocity += (player.input * player.ACCEL * scale * delta)
-		player.velocity = player.velocity.limit_length(max_speed)
+		var target_velocity: Vector2 = player.input * max_speed
+		var capped_velocity: Vector2 = player.velocity.limit_length(max_speed)
+		player.velocity = capped_velocity.move_toward(
+			target_velocity, CAP_ACCELERATION_RATE * max_speed * delta
+		)
 
 	_move_with_building_exits(player, delta)
 

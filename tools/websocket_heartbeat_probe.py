@@ -8,109 +8,131 @@ from contextlib import AsyncExitStack, closing, suppress
 import json
 import os
 from pathlib import Path
-import signal
 import socket
 import tempfile
 import time
 
+CLIENT_INTERVAL = 1.0
+SERVER_INTERVAL = 2.0
+IO_WATCHDOG = 12
+STARTUP_WATCHDOG = 35
+PING, PONG = 9, 10
 
-async def until(predicate, seconds, failure):
-    deadline = time.monotonic() + seconds
-    while True:
-        result = predicate()
-        if result:
-            return result
-        if time.monotonic() >= deadline:
-            raise AssertionError(failure)
-        await asyncio.sleep(0.05)
+
+class Events(asyncio.Event):
+    async def until(self, condition, failure, seconds=IO_WATCHDOG):
+        try:
+            async with asyncio.timeout(seconds):
+                while not (result := condition()):
+                    self.clear()
+                    await self.wait()
+                return result
+        except TimeoutError:
+            raise AssertionError(failure) from None
 
 
 class Relay:
-    def __init__(self):
+    def __init__(self, events):
+        self.events = events
         self.quiet = False
+        self.armed = False
         self.blackhole = False
-        self.cut_on_client_ping = False
-        self.frames = Counter()
-        self.eof = set()
-        self.activity = [0.0, 0.0]
+        self.pending = set()
+        self.pongs = Counter()
+        self.dropped_ping = {}
+        self.eof = {}
 
     async def pump(self, reader, writer, direction):
         try:
             writer.write(await reader.readuntil(b"\r\n\r\n"))
             await writer.drain()
-            self.activity[direction] = time.monotonic()
             while True:
-                idle_left = 100 - (time.monotonic() - self.activity[direction])
-                timeout = None if self.blackhole else max(0, idle_left)
-                header = await asyncio.wait_for(reader.readexactly(2), timeout)
+                header = await reader.readexactly(2)
                 opcode = header[0] & 15
                 length = header[1] & 127
                 extension = await reader.readexactly({126: 2, 127: 8}.get(length, 0))
                 if extension:
                     length = int.from_bytes(extension, "big")
                 body = await reader.readexactly(length + (4 if header[1] & 128 else 0))
-                self.frames[direction, opcode] += 1
-                if self.cut_on_client_ping and direction == 0 and opcode == 9:
+                if self.armed and direction == 0 and opcode == PING and 1 not in self.pending:
                     self.blackhole = True
-                if self.blackhole or (self.quiet and opcode < 8):
+                if self.blackhole:
+                    if opcode == PING:
+                        self.dropped_ping.setdefault(direction, time.monotonic())
+                        self.events.set()
                     continue
+                if self.quiet and opcode < 8:
+                    continue
+                # Update before drain so the opposite pump sees the frame in flight.
+                if opcode == PING:
+                    self.pending.add(direction)
+                elif opcode == PONG:
+                    self.pending.discard(1 - direction)
+                    if self.quiet:
+                        self.pongs[1 - direction] += 1
                 writer.write(header + extension + body)
                 await writer.drain()
-                self.activity[direction] = time.monotonic()
-        except asyncio.TimeoutError:
-            # Keep draining TCP during the outage. Only the idle timer may
-            # close either side of the healthy relay.
-            if self.blackhole:
-                raise AssertionError("relay idle timer fired during blackhole")
-            writer.close()
-            raise AssertionError("relay hit its 100-second idle timer")
+                self.events.set()
         except (asyncio.IncompleteReadError, ConnectionResetError):
-            self.eof.add(direction)
+            self.eof[direction] = time.monotonic()
+            self.events.set()
 
     async def connect(self, client_reader, client_writer, port):
-        server_reader, server_writer = await asyncio.open_connection("127.0.0.1", port)
         try:
-            async with asyncio.TaskGroup() as tasks:
-                tasks.create_task(self.pump(client_reader, server_writer, 0))
-                tasks.create_task(self.pump(server_reader, client_writer, 1))
+            server_reader, server_writer = await asyncio.open_connection("127.0.0.1", port)
+            try:
+                async with asyncio.TaskGroup() as tasks:
+                    tasks.create_task(self.pump(client_reader, server_writer, 0))
+                    tasks.create_task(self.pump(server_reader, client_writer, 1))
+                # Keep both relay sockets open until teardown, even after an
+                # endpoint closes. Never propagate TCP EOF to the opposite peer.
+                await asyncio.Future()
+            finally:
+                server_writer.close()
         finally:
-            server_writer.close()
             client_writer.close()
 
 
-def snapshot(path):
-    try:
-        return json.loads(path.read_text())
-    except FileNotFoundError:
-        return {}
-
-
-async def probe(stack, work, name, port, *args):
+async def probe(stack, work, name, port, interval, events, *args):
     output = work / f"{name}.json"
     env = os.environ.copy()
     env["FLAGORIA_SERVER_REQUIRE_INVITE"] = "0"
     for key in ("DATA", "CONFIG", "CACHE"):
         env[f"XDG_{key}_HOME"] = str(work / name / key.lower())
-    with (work / f"{name}.log").open("w") as log:
-        process = await asyncio.create_subprocess_exec(
-            env.get("GODOT", "godot"), "--headless", "--path", ".", "--max-fps", "30",
-            "--script", "res://tests/late_join_probe.gd", "--", "--websocket", "--heartbeat",
-            f"--port={port}", f"--out={output}", *args, env=env, stdout=log, stderr=log,
-        )
+    process = await asyncio.create_subprocess_exec(
+        env.get("GODOT", "godot"), "--headless", "--path", ".", "--max-fps", "60",
+        "--script", "res://tests/late_join_probe.gd", "--", "--websocket",
+        f"--heartbeat={interval}", f"--port={port}", f"--out={output}", *args,
+        env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+    )
+    reports = {}
+
+    async def read_reports():
+        with (work / f"{name}.log").open("wb") as log:
+            async for line in process.stdout:
+                log.write(line)
+                if line.startswith(b"HEARTBEAT "):
+                    report = json.loads(line.removeprefix(b"HEARTBEAT "))
+                    reports[report["event"]] = report["data"]
+                    reports["errors"] = report["errors"]
+                    events.set()
+
+    reader = asyncio.create_task(read_reports())
 
     async def stop():
         if process.returncode is None:
             with suppress(ProcessLookupError):
                 process.kill()
+        await reader
         await process.wait()
 
     stack.push_async_callback(stop)
-    return process, output
+    return reports, output
 
 
-async def session(work, upstream, host, suspended, idle):
+async def session(work, upstream, host, suspended, events):
     name = "suspended" if suspended else "foreground"
-    relay = Relay()
+    relay = Relay(events)
     links = []
 
     def accept(reader, writer):
@@ -120,69 +142,68 @@ async def session(work, upstream, host, suspended, idle):
         listener = await asyncio.start_server(accept, "127.0.0.1", 0)
         await stack.enter_async_context(listener)
         port = listener.sockets[0].getsockname()[1]
-        client, output = await probe(stack, work, name, port)
+        client, output = await probe(stack, work, name, port, CLIENT_INTERVAL, events)
         try:
             def admitted():
-                peer_id = snapshot(output).get("id", "0")
-                if int(peer_id) > 1 and all(
-                    peer_id in snapshot(path).get("players", {}) for path in (output, host)
+                peer = client.get("ready", {}).get("id", 0)
+                if peer > 1 and all(
+                    str(peer) in state.get("players", ()) and socket_id in state.get("intervals", {})
+                    for state, socket_id in (
+                        (client.get("state", {}), "1"), (host.get("state", {}), str(peer))
+                    )
                 ):
-                    return peer_id
+                    return peer
 
-            peer = await until(admitted, 35, f"{name}: client never joined")
+            peer = await events.until(admitted, f"{name}: client never joined", STARTUP_WATCHDOG)
             assert len(links) == 1, f"{name}: unexpected relay reconnect"
-            if idle:
-                relay.quiet = True
-                started = time.monotonic()
+            assert client["state"]["intervals"]["1"] == 25, client
+            assert host["state"]["intervals"][str(peer)] == 25, host
+            relay.quiet = True
 
-                def stayed_connected():
-                    assert admitted() == peer and not relay.eof, "quiet session disconnected"
-                    if links[0].done():
-                        links[0].result()
-                    return time.monotonic() - started >= 120
+            def quiet_heartbeat():
+                assert admitted() == peer and not relay.eof, f"{name}: quiet session disconnected"
+                return all(relay.pongs[direction] >= 2 for direction in (0, 1))
 
-                await until(stayed_connected, 121, "quiet session observation expired")
-                assert all(relay.frames[direction, op] for direction in (0, 1) for op in (9, 10)), (
-                    f"expected ping and pong in both directions, observed {relay.frames}"
+            await events.until(quiet_heartbeat, f"{name}: missing quiet ping/pong: {relay.pongs}")
+            relay.armed = True
+            await events.until(lambda: relay.blackhole, f"{name}: no client ping to drop")
+            if suspended:
+                Path(f"{output}.silence").touch()
+                paused = await events.until(lambda: client.get("paused"), "client did not pause")
+                assert paused["open"] and 0 not in relay.eof, "client socket closed before suspension"
+
+            def server_cleared():
+                state = host["state"]
+                return peer not in state["live"] and str(peer) not in state["players"]
+
+            await events.until(server_cleared, f"{name}: server retained the player or peer")
+            if suspended:
+                assert 0 not in relay.eof, "client socket closed while suspended"
+                # With no outstanding server ping at cutoff, the server's longer
+                # interval makes its cleanup an event past the client's deadline.
+                assert time.monotonic() > relay.dropped_ping[0] + CLIENT_INTERVAL
+                Path(f"{output}.resume").touch()
+                first_poll = await events.until(
+                    lambda: client.get("first_poll"), "client did not poll on resume"
                 )
-                print(f"PASS quiet WebSocket survived 120 s with a 100 s idle timer ({relay.frames})")
+                assert first_poll == {"was_open": True, "closed": True}, (
+                    f"first eligible poll did not close the open client socket: {first_poll}"
+                )
 
-            assert not relay.eof, f"{name}: relay closed before blackhole"
-            if suspended:
-                relay.cut_on_client_ping = True
-                await until(lambda: relay.blackhole, 100, "client did not send a ping")
-            else:
-                relay.blackhole = True
-            started = time.monotonic()
-            if suspended:
-                client.send_signal(signal.SIGSTOP)
-                try:
-                    resume_at = time.monotonic() + 26
-                    await until(lambda: time.monotonic() >= resume_at, 27, "suspension expired")
-                    assert 0 not in relay.eof, "client socket closed while suspended"
-                finally:
-                    client.send_signal(signal.SIGCONT)
-                await until(lambda: snapshot(output).get("rejoin_offered"), 3,
-                            "client did not offer Rejoin on resume")
-
-            def cleared():
-                server_state = snapshot(host)
-                return (snapshot(output).get("rejoin_offered") and server_state.get("id") == "1"
-                        and peer not in server_state["players"]
-                        and int(peer) not in server_state["live_peers"])
-
-            await until(cleared, max(0, 55 - (time.monotonic() - started)),
-                        f"{name}: client and server did not clear the session within 55 s")
-            elapsed = time.monotonic() - started
-            assert elapsed <= 55, f"{name}: cleanup took {elapsed:.1f} s"
-            if links[0].done():
-                links[0].result()
-            assert not snapshot(output).get("errors"), snapshot(output)
-            print(f"PASS {name} WebSocket cleared after {elapsed:.1f} s")
+            rejoin = await events.until(lambda: client.get("rejoin"), f"{name}: no Rejoin result")
+            assert rejoin["offered"] and not client["errors"], client
+            await events.until(lambda: len(relay.eof) == 2, f"{name}: endpoint sockets still open")
+            for direction, interval in enumerate((CLIENT_INTERVAL, SERVER_INTERVAL)):
+                assert direction in relay.dropped_ping, f"{name}: socket closed before a dropped ping"
+                elapsed = relay.eof[direction] - relay.dropped_ping[direction]
+                # Relay timestamps trail the native poll by scheduling/loopback latency.
+                assert elapsed >= interval - 0.1, f"{name}: socket closed early ({elapsed:.3f}s)"
+            assert len(links) == 1 and not links[0].done(), f"{name}: relay ended or reconnected"
+            print(f"PASS {name}: both native intervals 25 s, quiet ping/pong and silent cleanup")
         except Exception:
-            print(f"{name} relay frames: {relay.frames}, closed sides: {relay.eof}")
-            print(f"{name} client: {snapshot(output)}")
-            print(f"{name} host players: {snapshot(host).get('players')}")
+            print(f"{name} relay: {relay.pongs=}, {relay.dropped_ping=}, {relay.eof=}")
+            print(f"{name} client: {client}")
+            print(f"{name} host: {host}")
             raise
         finally:
             for link in links:
@@ -191,26 +212,36 @@ async def session(work, upstream, host, suspended, idle):
 
 
 async def main(outage_only):
+    started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="websocket-heartbeat-") as temp:
         work = Path(temp)
         with closing(socket.socket()) as port_picker:
             port_picker.bind(("127.0.0.1", 0))
             port = port_picker.getsockname()[1]
+        events = Events()
         try:
             async with AsyncExitStack() as stack:
-                _, host = await probe(stack, work, "host", port, "--dedicated", "--island-homes")
-                await until(lambda: snapshot(host).get("id") == "1", 35, "server never started")
-                scenarios = [session(work, port, host, False, not outage_only)]
-                if not outage_only:
-                    scenarios.append(session(work, port, host, True, False))
-                results = await asyncio.gather(*scenarios, return_exceptions=True)
-                failures = [result for result in results if isinstance(result, Exception)]
-                if failures:
-                    raise ExceptionGroup("WebSocket heartbeat scenarios failed", failures)
+                host, _ = await probe(
+                    stack, work, "host", port, SERVER_INTERVAL, events, "--dedicated", "--island-homes"
+                )
+                await events.until(
+                    lambda: host.get("ready", {}).get("id") == 1,
+                    "server never started",
+                    STARTUP_WATCHDOG,
+                )
+                async with asyncio.TaskGroup() as cases:
+                    cases.create_task(session(work, port, host, False, events))
+                    if not outage_only:
+                        cases.create_task(session(work, port, host, True, events))
         except BaseException:
             for log in sorted(work.glob("*.log")):
                 print(f"--- {log.name}\n{log.read_text()[-4000:]}")
             raise
+    summary = f"WebSocket heartbeat fixture took {time.monotonic() - started:.1f} s."
+    print(summary)
+    if path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(path, "a") as step_summary:
+            print(summary, file=step_summary)
 
 
 if __name__ == "__main__":

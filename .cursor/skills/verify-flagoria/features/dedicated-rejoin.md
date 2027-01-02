@@ -3,6 +3,7 @@
 Drive: drives/dedicated_rejoin.gd
 Source: flagoria_main.gd
 Source: Scripts/net/join_dial.gd
+Source: Scripts/net/owned_state.gd
 Source: Scripts/shell/menu_join_flow.gd
 Source: Scripts/shell/MainMenu.gd
 
@@ -30,6 +31,10 @@ for the restored match. On a protected server, review `disconnected` and
 Multiplayer fallback with a prefilled address and blank password.
 Time cost: about 20–35 seconds for the displayed drive.
 
-The WebSocket round of `test_dedicated_session_smoke` pauses a full-world client’s
+`test_dedicated_websocket_session_smoke` pauses a full-world client’s
 network polling, then uses the same profile to reclaim its home while the old
 connection still holds the seat. A third player claims the seat after release.
+Once both reservations expire, the UDP and WebSocket rounds check that the
+verified builder gets the same available castle, owner color, and flag on the
+running server and after restarting from the expired save. The WebSocket round
+also checks that the original wall belongs to the returning builder.

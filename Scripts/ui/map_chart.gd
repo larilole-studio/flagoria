@@ -66,6 +66,7 @@ var facing := "Down"
 var _textures := {}  ## chunk (Vector2i) -> ImageTexture
 var _images := {}  ## chunk (Vector2i) -> Image behind its texture
 var _terrain := {}  ## chunk (Vector2i) -> PackedByteArray, a Kind per cell, see _cell_info
+var _defer_chunk_images := false
 var _castles: Dictionary[Vector2i, int] = {}
 var _next_castle_sample := 0
 var _frames := 0
@@ -118,29 +119,40 @@ func reveal_around(cell: Vector2i) -> void:
 	var fresh := explored.reveal_cells(cell)
 	if fresh.is_empty():
 		return
-	# A new cell's own pixels, plus the coast line of the explored land beside it.
-	var paint := {}
+	var fresh_set := {}
 	for c in fresh:
-		paint[c] = true
-		for d in _SIDES:
-			paint[c + d] = true
+		fresh_set[c] = true
 	var dirty := {}
-	for c: Vector2i in paint:
-		if not explored.is_explored(c):
-			continue
+	for c in fresh:
 		var chunk := ExploredMap.chunk_of(c)
 		var img: Image = _images.get(chunk)
-		if img == null:
+		if img == null and not _defer_chunk_images:
 			img = _blank_image()
 			_images[chunk] = img
-		_paint_cell(img, c)
-		dirty[chunk] = true
+		if img != null:
+			dirty[chunk] = img
+			if not _paint_cell(img, c):
+				continue
+		for side: Vector2i in _SIDES:
+			var neighbour: Vector2i = c + side
+			if fresh_set.has(neighbour):
+				continue
+			var neighbour_chunk := ExploredMap.chunk_of(neighbour)
+			var neighbour_img: Image = _images.get(neighbour_chunk)
+			if (
+				neighbour_img != null
+				and explored.is_explored(neighbour)
+				and (img != null or _is_water(c))
+				and not _is_water(neighbour)
+			):
+				_ink_edge(neighbour_img, _local_pixel(neighbour), -side)
+				dirty[neighbour_chunk] = neighbour_img
 	for chunk in dirty:
 		var tex: ImageTexture = _textures.get(chunk)
 		if tex:
-			tex.update(_images[chunk])
+			tex.update(dirty[chunk])
 		else:
-			_textures[chunk] = ImageTexture.create_from_image(_images[chunk])
+			_textures[chunk] = ImageTexture.create_from_image(dirty[chunk])
 	cells_revealed.emit(cell)
 
 
@@ -152,11 +164,11 @@ func restore_chart(chunks: Dictionary, merge := false) -> void:
 		explored.replace_chunks(chunks)
 	for bucket in [_textures, _images, _terrain]:
 		bucket.clear()
+	_defer_chunk_images = merge
 	_last_sample = Vector2i.MAX
-	for chunk in explored.chunks():
-		var img := render_chunk(chunk)
-		_images[chunk] = img
-		_textures[chunk] = ImageTexture.create_from_image(img)
+	if not merge:
+		for chunk in explored.chunks():
+			chunk_texture(chunk)
 	chart_changed.emit()
 
 
@@ -176,7 +188,13 @@ func local_player() -> Node2D:
 
 
 func chunk_texture(chunk: Vector2i) -> ImageTexture:
-	return _textures.get(chunk)
+	var texture: ImageTexture = _textures.get(chunk)
+	if texture == null and not explored.chunk_bits(chunk).is_empty():
+		var image := render_chunk(chunk)
+		texture = ImageTexture.create_from_image(image)
+		_images[chunk] = image
+		_textures[chunk] = texture
+	return texture
 
 
 func chunk_image(chunk: Vector2i) -> Image:
@@ -198,21 +216,36 @@ func render_chunk(chunk: Vector2i) -> Image:
 	return img
 
 
-func _paint_cell(img: Image, cell: Vector2i) -> void:
+func _paint_cell(img: Image, cell: Vector2i) -> bool:
 	var info := _cell_info(cell, true)
 	var kind := (info & _KIND_BITS) - 1
 	var shore := info & _SHORE != 0
-	var local := (
-		Vector2i(posmod(cell.x, ExploredMap.CHUNK), posmod(cell.y, ExploredMap.CHUNK)) * CELL_PX
-	)
-	for sy in CELL_PX:
-		for sx in CELL_PX:
-			var colour := kind_colour(
-				kind, shore, cell, cell.x * CELL_PX + sx, cell.y * CELL_PX + sy
-			)
-			if kind != Kind.WATER and _coast(cell, sx, sy):
-				colour = INK
-			img.set_pixel(local.x + sx, local.y + sy, colour)
+	var local := _local_pixel(cell)
+	var world := cell * CELL_PX
+	if kind == Kind.SWAMP or kind == Kind.TREE or kind == Kind.FLOWER:
+		for sy in CELL_PX:
+			for sx in CELL_PX:
+				var colour := kind_colour(kind, shore, cell, world.x + sx, world.y + sy)
+				img.set_pixel(local.x + sx, local.y + sy, colour)
+	else:
+		var colour := kind_colour(kind, shore, cell, world.x, world.y)
+		img.fill_rect(Rect2i(local, Vector2i.ONE * CELL_PX), colour)
+	if kind != Kind.WATER:
+		for side: Vector2i in _SIDES:
+			var neighbour := cell + side
+			if explored.is_explored(neighbour) and _is_water(neighbour):
+				_ink_edge(img, local, side)
+	return kind == Kind.WATER
+
+
+static func _local_pixel(cell: Vector2i) -> Vector2i:
+	return Vector2i(posmod(cell.x, ExploredMap.CHUNK), posmod(cell.y, ExploredMap.CHUNK)) * CELL_PX
+
+
+func _ink_edge(img: Image, local: Vector2i, side: Vector2i) -> void:
+	var corner := local + side.max(Vector2i.ZERO) * (CELL_PX - 1)
+	var size := Vector2i.ONE * CELL_PX - side.abs() * (CELL_PX - 1)
+	img.fill_rect(Rect2i(corner, size), INK)
 
 
 func _cell_info(cell: Vector2i, need_shore: bool = false) -> int:
@@ -226,16 +259,15 @@ func _cell_info(cell: Vector2i, need_shore: bool = false) -> int:
 		posmod(cell.y, ExploredMap.CHUNK) * ExploredMap.CHUNK + posmod(cell.x, ExploredMap.CHUNK)
 	)
 	var info := bytes[i]
-	var changed := false
 	if info == 0:
 		info = kind_of(_map().predict_cell(cell)) + 1
-		changed = true
-	if need_shore and info & _SHORE_KNOWN == 0:
+		bytes[i] = info
+		_terrain[chunk] = bytes
+	if need_shore and info == Kind.WATER + 1:
 		info |= _SHORE_KNOWN
-		if info & _KIND_BITS == Kind.WATER + 1 and _touches_land(cell):
+		if _touches_land(cell):
 			info |= _SHORE
-		changed = true
-	if changed:
+		bytes = _terrain[chunk]
 		bytes[i] = info
 		_terrain[chunk] = bytes
 	return info
@@ -399,6 +431,7 @@ func _on_ground_changed(cells: Rect2i) -> void:
 	_textures.clear()
 	_images.clear()
 	_terrain.clear()
+	_defer_chunk_images = false
 	_last_sample = Vector2i.MAX
 	chart_cleared.emit()
 	chart_changed.emit()
@@ -416,16 +449,6 @@ func _cell_of(player: Node2D) -> Vector2i:
 func _touches_land(cell: Vector2i) -> bool:
 	for d in _NEIGHBOURS:
 		if not _is_water(cell + d):
-			return true
-	return false
-
-
-func _coast(cell: Vector2i, sx: int, sy: int) -> bool:
-	## True when this land pixel sits on an edge shared with explored water.
-	var side := [Vector2i(-1 if sx == 0 else 1, 0), Vector2i(0, -1 if sy == 0 else 1)]
-	for d: Vector2i in side:
-		var n := cell + d
-		if explored.is_explored(n) and _is_water(n):
 			return true
 	return false
 

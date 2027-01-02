@@ -25,10 +25,6 @@ func _test_parchment_opens_from_hud() -> int:
 
 
 func _test_map_chart_incremental_render() -> int:
-	## Painting only the newly revealed cells (and the ring around them) gives
-	## the same chunk images, pixel for pixel, as drawing each chunk from
-	## scratch, across chunk edges and coast lines, and reuses each chunk's
-	## texture.
 	print("-- test_map_chart_incremental_render")
 	var fail := 0
 	var scene = load("res://flagoria_main.tscn").instantiate()
@@ -39,15 +35,30 @@ func _test_map_chart_incremental_render() -> int:
 	await process_frame
 	var chart: MapChart = scene.get_node("CanvasLayer1/MapChart")
 	chart.set_physics_process(false)
-	var cell := Vector2i(-40, -40)
-	var first_tex: ImageTexture = null
-	for leg in [Vector2i(3, 0), Vector2i(0, 3), Vector2i(-2, 1), Vector2i(1, -3)]:
+	var start := Vector2i(-48, -48)
+	var cell := start
+	chart.reveal_around(cell)
+	var start_chunk := ExploredMap.chunk_of(start)
+	var first_tex := chart.chunk_texture(start_chunk)
+	var uploads: Array[Vector2i] = []
+	first_tex.changed.connect(func(): uploads.append(start_chunk))
+	var walk := Vector2i(3, 0)
+	cell += walk
+	chart.reveal_around(cell)
+	if uploads != [start_chunk] or chart.explored.chunks() != [start_chunk]:
+		printerr("FAIL map_chart_incremental_render: one-chunk reveal must upload exactly once")
+		fail += 1
+	uploads.clear()
+	var before_revisit := chart.chunk_image(start_chunk).get_data()
+	chart.reveal_around(start)
+	if not uploads.is_empty() or chart.chunk_image(start_chunk).get_data() != before_revisit:
+		printerr("FAIL map_chart_incremental_render: revisiting changed the image or texture")
+		fail += 1
+	for leg in [walk, Vector2i(0, 3), Vector2i(-2, 1), Vector2i(1, -3)]:
 		for i in 25:
 			chart.reveal_around(cell)
-			if first_tex == null:
-				first_tex = chart.chunk_texture(ExploredMap.chunk_of(cell))
 			cell += leg
-	if chart.chunk_texture(ExploredMap.chunk_of(Vector2i(-40, -40))) != first_tex:
+	if chart.chunk_texture(start_chunk) != first_tex:
 		printerr("FAIL map_chart_incremental_render: a chunk texture was replaced, not updated")
 		fail += 1
 	var ink := 0
@@ -73,10 +84,76 @@ func _test_map_chart_incremental_render() -> int:
 			)
 		)
 		fail += 1
+	scene.world_params.island_radius = 80
+	world.apply_map_params(scene.world_params)
+	chart.restore_chart({})
+	chart.reveal_around(Vector2i(1013, 16))
+	var offshore := Vector2i(31, 0)
+	var offshore_texture := chart.chunk_texture(offshore)
+	offshore_texture.changed.connect(func(): uploads.append(offshore))
+	uploads.clear()
+	chart.reveal_around(Vector2i(1034, 16))
+	if not uploads.is_empty() or chart.chunk_texture(Vector2i(32, 0)) == null:
+		printerr(
+			"FAIL map_chart_incremental_render: revealing offshore water uploaded its neighbour"
+		)
+		fail += 1
 	scene.queue_free()
 	await process_frame
 	if fail == 0:
 		print("PASS test_map_chart_incremental_render")
+	return fail
+
+
+func _test_map_chart_rejoin_renders_on_demand() -> int:
+	print("-- test_map_chart_rejoin_renders_on_demand")
+	var scene := mount_main_scene()
+	var chart: MapChart = scene.get_node("CanvasLayer1/MapChart")
+	chart.set_physics_process(false)
+	var full := PackedByteArray()
+	full.resize(ExploredMap.CHUNK_BYTES)
+	full.fill(255)
+	var chunks := {}
+	for x in range(-16, 16):
+		chunks[Vector2i(x, -2)] = full
+	var nearby := Vector2i(16, -16)
+	chart.reveal_around(nearby)
+	chart.restore_chart(chunks, true)
+	var fail := 0
+	if chart.explored.explored_count() != 33085:
+		printerr("FAIL chart restore: saved or locally revealed cells were lost")
+		fail += 1
+	if chunks.keys().any(func(chunk): return chart.chunk_image(chunk) != null):
+		printerr("FAIL chart restore: painted saved chunks before the chart requested them")
+		fail += 1
+	var requested := Vector2i(0, -2)
+	var texture := chart.chunk_texture(requested)
+	var image := chart.chunk_image(requested)
+	if texture == null or image == null or image.get_pixel(0, 0).a != 1.0:
+		printerr("FAIL chart restore: requested chunk did not show saved ground")
+		fail += 1
+	if chart.chunk_image(Vector2i(-16, -2)) != null or chart.chunk_texture(Vector2i(0, 0)) != null:
+		printerr("FAIL chart restore: unrequested or unexplored ground was painted")
+		fail += 1
+	var local_chunk := ExploredMap.chunk_of(nearby)
+	var local_texture := chart.chunk_texture(local_chunk)
+	var local_image := chart.chunk_image(local_chunk)
+	var edge := Vector2i(54, 32)
+	if local_image == null or local_image.get_pixelv(edge).a != 0.0:
+		printerr("FAIL chart restore: unrevealed ground was not transparent")
+		fail += 1
+	chart.reveal_around(nearby + Vector2i(2, 0))
+	if (
+		chart.chunk_texture(local_chunk) != local_texture
+		or local_image == null
+		or local_image.get_pixelv(edge).a != 1.0
+	):
+		printerr("FAIL chart restore: later reveal did not update the existing texture")
+		fail += 1
+	scene.queue_free()
+	await process_frame
+	if fail == 0:
+		print("PASS test_map_chart_rejoin_renders_on_demand")
 	return fail
 
 

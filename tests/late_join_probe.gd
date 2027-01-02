@@ -55,10 +55,10 @@ func _run() -> void:
 		)
 	var websocket := has_option("--websocket")
 	if mode == "host":
-		if host_game(main, _session_params()) == OK:
+		if host_game(main, _session_params(main)) == OK:
 			host_listening()
 	elif mode == "dedicated":
-		var params := _session_params()
+		var params := _session_params(main)
 		if has_option("--island-homes"):
 			params.starting_players = 2
 		OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
@@ -81,6 +81,8 @@ func _run() -> void:
 				quit(1)
 				return
 			result = main.start_dedicated_server(probe_port, params, saved)
+		elif has_option("--fresh-world"):
+			result = main.start_dedicated_server(probe_port, params, null, true)
 		else:
 			result = host_dedicated(main, params)
 		if result == OK:
@@ -97,6 +99,8 @@ func _run() -> void:
 		if has_option("--appearance"):
 			var choice := option("--appearance").split(",")
 			appearance = {"color": choice[0], "emblem": choice[1]}
+		elif has_option("--home-appearance"):
+			appearance = {"color": "gold", "emblem": "diamond"}
 		main.get_node("%JoinName").text = option("--name")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
@@ -130,6 +134,9 @@ func _run() -> void:
 		)
 	if _join_result != "refused":
 		_id = main.multiplayer.get_unique_id()
+	if has_option("--heartbeat"):
+		await _run_heartbeat(main, mode == "dedicated")
+		return
 	var invites: Node = main.get_node("PlayerSessions/PlayerInvites")
 	if has_option("--invite-fixture"):
 		invites.invite_issued.connect(
@@ -138,17 +145,20 @@ func _run() -> void:
 	var wall_path := probe_out.get_base_dir().path_join("wall-target")
 	var build_requested := false
 	var trade_stage := ""
-	var heartbeat := has_option("--heartbeat")
-	var budget := WaitBudget.new(240000 if heartbeat else 90000)
+	var budget := WaitBudget.new(90000)
 	var fixture_admin := mode == "dedicated" and has_option("--fixture-admin")
 	var sessions = main.get_node("PlayerSessions")
 	var checkpoint := probe_out + ".checkpoint"
+	var home_owners := probe_out + ".home-owners"
 	var invite_request := probe_out + ".invite"
+	var defense_raid := probe_out + ".defense-raid"
 	while game_active(main, budget):
 		if fixture_admin:
 			for peer_id in main.multiplayer.get_peers():
 				if world.has_node(str(peer_id)) and not sessions.is_admin(peer_id):
 					sessions.set_admin(peer_id, true)
+			if FileAccess.file_exists(defense_raid):
+				_spawn_defense_raider(world, defense_raid)
 		if has_option("--invite-fixture") and FileAccess.file_exists(invite_request):
 			invites.request_issue_invite(FileAccess.get_file_as_string(invite_request), 0)
 			DirAccess.remove_absolute(invite_request)
@@ -158,6 +168,10 @@ func _run() -> void:
 			if not result["error"].is_empty():
 				push_error(result["error"])
 			DirAccess.remove_absolute(checkpoint)
+		if mode == "dedicated" and FileAccess.file_exists(home_owners):
+			var owners: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(home_owners))
+			_set_home_owners(world, owners)
+			DirAccess.remove_absolute(home_owners)
 		if FileAccess.file_exists(probe_out + ".leave"):
 			_write(main, world)
 			main.quit_game()
@@ -218,22 +232,82 @@ func _run() -> void:
 		if snapshot_due(main):
 			_write(main, world)
 		await process_frame
-	if heartbeat and mode == "join" and (not is_instance_valid(main) or not main.is_inside_tree()):
-		var rejoin_offered := await wait_for_state(
-			func() -> bool:
-				if current_scene == null:
-					return false
-				var retry := (
-					current_scene.get_node("CanvasLayer2/MainMenu/JoinOverlay/Rows/Actions/Retry")
-					as Button
-				)
-				return retry.is_visible_in_tree() and retry.text == "Rejoin",
-			3000
-		)
-		write_result({"rejoin_offered": rejoin_offered}, true)
-		quit(int(not rejoin_offered))
-		return
 	finish(main, func() -> void: _write(main, world))
+
+
+func _run_heartbeat(main: Node, hosting: bool) -> void:
+	var budget := WaitBudget.new(90000)
+	var interval := option("--heartbeat").to_float()
+	var native_intervals := {}
+	var last_state := {}
+	var client_socket: WebSocketPeer
+	_heartbeat_event("ready", {"id": _id})
+	while game_active(main, budget):
+		var api := main.multiplayer
+		var live := api.get_peers()
+		var players := peer_positions(main).keys()
+		for peer_id: int in live:
+			if native_intervals.has(str(peer_id)):
+				continue
+			if hosting:
+				if str(peer_id) not in players:
+					continue
+			elif peer_id != 1 or not main.get_node("CanvasLayer1").visible:
+				continue
+			var socket := PeerSend.websocket(api.multiplayer_peer).get_peer(peer_id)
+			native_intervals[str(peer_id)] = socket.heartbeat_interval
+			socket.heartbeat_interval = interval
+			if not hosting:
+				client_socket = socket
+		var state := {
+			"live": Array(live), "players": players, "intervals": native_intervals.duplicate()
+		}
+		if state != last_state:
+			_heartbeat_event("state", state)
+			last_state = state
+		if client_socket and FileAccess.file_exists(probe_out + ".silence"):
+			if multiplayer_poll:
+				multiplayer_poll = false
+				_heartbeat_event(
+					"paused", {"open": client_socket.get_ready_state() == WebSocketPeer.STATE_OPEN}
+				)
+			if FileAccess.file_exists(probe_out + ".resume"):
+				var was_open := client_socket.get_ready_state() == WebSocketPeer.STATE_OPEN
+				api.poll()
+				_heartbeat_event(
+					"first_poll",
+					{
+						"was_open": was_open,
+						"closed": client_socket.get_ready_state() == WebSocketPeer.STATE_CLOSED,
+					}
+				)
+				break
+		await process_frame
+	if hosting:
+		quit(1)
+		return
+
+	var rejoin_offered := await wait_for_state(
+		func() -> bool:
+			if current_scene == null:
+				return false
+			var retry := (
+				current_scene.get_node_or_null(
+					"CanvasLayer2/MainMenu/JoinOverlay/Rows/Actions/Retry"
+				)
+				as Button
+			)
+			return retry != null and retry.is_visible_in_tree() and retry.text == "Rejoin",
+		3000
+	)
+	_heartbeat_event("rejoin", {"offered": rejoin_offered})
+	quit(int(not rejoin_offered))
+
+
+func _heartbeat_event(event: String, data: Dictionary) -> void:
+	print(
+		"HEARTBEAT ", JSON.stringify({"event": event, "data": data, "errors": _errors.snapshot()})
+	)
 
 
 func _limit_pvp_observer(main: Node) -> void:
@@ -330,8 +404,45 @@ func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
 			return
 
 
-func _session_params() -> MapGenParams:
-	var params: MapGenParams = root.get_node("MapGen").params.duplicate_params()
+func _set_home_owners(world: Node, owners: Dictionary) -> void:
+	var map := world.get_node("worldMap") as TileMap
+	var placements: Dictionary = map.placed_structures()
+	# Set up captured castles while keeping the profile-to-home assignments intact.
+	for placement: Dictionary in placements.values():
+		var home := str(placement.get("home_owner", 0))
+		if placement.get("start_castle", false) and owners.has(home):
+			placement["owner"] = int(owners[home])
+	map.replace_structures(StructureSaves.sync_rows(placements, true))
+	var capture := world.get_node("TowerCapture") as TowerCapture
+	for peer: int in world.multiplayer.get_peers():
+		capture.sync_to_peer(peer)
+
+
+func _spawn_defense_raider(world: Node, command: String) -> void:
+	var coords := FileAccess.get_file_as_string(command).split_floats(",")
+	DirAccess.remove_absolute(command)
+	if coords.size() != 2:
+		return
+	var mobs: MobSpawner = world.get_node("Mobs")
+	var map: TileMap = world.get_node("worldMap")
+	var cell := Vector2i(int(coords[0]), int(coords[1]))
+	var pos := mobs.to_local(map.to_global(map.map_to_local(cell)))
+	var raider := (
+		mobs.spawner.spawn(
+			{"name": "DefensePopupRaider", "type": MobCatalog.SLIME, "pos": pos, "seed": 11}
+		)
+		as Mob
+	)
+	if raider != null:
+		raider.hp = 1
+
+
+func _session_params(main: Node) -> MapGenParams:
+	var params: MapGenParams
+	if has_option("--players"):
+		params = main.get_script().server_params_from_args(OS.get_cmdline_user_args())["params"]
+	else:
+		params = root.get_node("MapGen").params.duplicate_params()
 	params.altitude_seed = 11
 	params.moisture_seed = 11
 	params.temperature_seed = 11
@@ -399,19 +510,20 @@ func _write(main: Node, world: Node) -> void:
 		"host_points": points.total_of(1) if points else 0,
 		"points_before_map": _points_before_map,
 	}
-	if has_option("--heartbeat"):
-		state["live_peers"] = Array(main.multiplayer.get_peers())
 	if has_option("--island-homes") or has_option("--report-homes"):
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
 		var castle_owners := {}
+		var castle_appearance := {}
 		var unclaimed_homes := 0
+		var sessions := main.get_node("PlayerSessions")
 		for entry: Dictionary in map.placed_structures().values():
 			if not entry.get("start_castle", false):
 				continue
 			var gate: Vector2i = entry.anchor + StartCastle.GATE_FRONT
 			var at := map.map_to_local(gate)
 			castle_owners[str(at)] = str(entry["owner"])
+			castle_appearance[str(at)] = sessions.appearance_for(entry["owner"])
 			if entry["owner"] == 0:
 				unclaimed_homes += 1
 			var owner := str(entry.get("home_owner", 0))
@@ -424,6 +536,7 @@ func _write(main: Node, world: Node) -> void:
 		state["traders"] = traders
 		state["homes"] = homes
 		state["castle_owners"] = castle_owners
+		state["castle_appearance"] = castle_appearance
 		state["unclaimed_homes"] = unclaimed_homes
 		state["silent"] = not multiplayer_poll
 	if has_option("--profile"):

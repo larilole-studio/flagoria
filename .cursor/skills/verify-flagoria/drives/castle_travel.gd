@@ -72,7 +72,7 @@ func _level_and_visit() -> bool:
 	await click(POPUP + "/Rows/Upgrade")
 	if not await _show_routes() or not await _status_contains("on foot"):
 		return false
-	if not await _check_travel_bounds(6):
+	if not await _check_travel_bounds(7):
 		return false
 	await snapshot("warp-unvisited-refusal")
 	step("walk to the other castle and back")
@@ -128,7 +128,7 @@ func _check_destination_refusals() -> bool:
 	if not await _status_contains("during a siege"):
 		return false
 	await snapshot("warp-siege-refusal")
-	return await _check_travel_bounds(5)
+	return await _check_travel_bounds(6)
 
 
 func _check_travel_bounds(actions: int) -> bool:

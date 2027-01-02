@@ -5,6 +5,7 @@ const EARLY := "early"
 const ABANDONED := "abandoned"
 const VERSION := 1
 const ANCHOR_LIMIT := 384
+const OVERRIDE_ANCHOR_LIMIT := 2048
 const GRID := 16
 const APRON := 2
 const SPAWN_BUFFER := 72
@@ -34,7 +35,6 @@ static func plan(
 	var result := {"sites": sites, "probed": 0, "rejected": rejected}
 	if not enabled:
 		return result
-
 	var extent := params.archipelago_world_extent
 	var target := 2
 	if extent > 0 and extent <= 512:
@@ -58,13 +58,16 @@ static func plan(
 			preferred.append(anchor)
 		else:
 			fallback.append(anchor)
-
 	var castle := StructurePlacer.load_named("castle")
 	var tower := null if shells_only else StructurePlacer.load_named("tower_wood")
 	if castle == null or (tower == null and not shells_only):
 		rejected["blueprint"] = 1
 		return result
-	var remaining := {ABANDONED: 0 if shells_only else target, EARLY: target * 2}
+	var requested := params.ruin_site_count
+	var count := requested if requested > 0 else target * 3
+	var abandoned := int(count / 3.0)
+	var early := count if shells_only and requested > 0 else count - abandoned
+	var remaining := {ABANDONED: 0 if shells_only else abandoned, EARLY: early}
 	for pool in [preferred, fallback]:
 		for anchor: Vector2i in pool:
 			result["probed"] += 1
@@ -159,9 +162,10 @@ static func _anchors(
 	for i in mini(32, home.size()):
 		out.append(_sample(home, rng))
 	# Sample gentler island centers first and alternate distance bands.
-	_append_bands(out, near_islands, far_islands, rng, 320)
-	_append_bands(out, near, far, rng, ANCHOR_LIMIT)
-	while out.size() < ANCHOR_LIMIT and not home.is_empty():
+	var limit := OVERRIDE_ANCHOR_LIMIT if params.ruin_site_count > 0 else ANCHOR_LIMIT
+	_append_bands(out, near_islands, far_islands, rng, limit - 64)
+	_append_bands(out, near, far, rng, limit)
+	while out.size() < limit and not home.is_empty():
 		out.append(_sample(home, rng))
 	return out
 
@@ -319,7 +323,6 @@ static func _plot_rejection(
 	for site: Dictionary in sites:
 		if plot.grow(SITE_SPACING).intersects(site["plot"]):
 			return "spacing"
-
 	# Reject rough or wet plots on a small lattice before traversing the apron.
 	var low := INF
 	var high := -INF
@@ -334,7 +337,6 @@ static func _plot_rejection(
 				high = maxf(high, altitude)
 				if high - low > ALTITUDE_SPREAD:
 					return "altitude"
-
 	var biomes := [0, 0, 0, 0]
 	for y in range(apron.position.y, apron.end.y):
 		for x in range(apron.position.x, apron.end.x):
@@ -394,10 +396,9 @@ static func _inside_access(map, site: Dictionary, occupied: Dictionary) -> bool:
 	var facing := _turn(Vector2i.DOWN, pieces[0]["rotation"])
 	var across := _turn(Vector2i.RIGHT, pieces[0]["rotation"])
 	var destination: Vector2i = site["castle_flag"] + facing
-	var entrance: Vector2i = site["approach"]
 	# Protect the approach in a straight line and two clear cells of each
 	# courtyard row. The registered neutral perimeter gate can be traversed.
-	var cell := entrance
+	var cell: Vector2i = site["approach"]
 	while cell != destination - facing:
 		if not _walkable(map, cell, site["gate"], occupied):
 			return false
@@ -407,7 +408,6 @@ static func _inside_access(map, site: Dictionary, occupied: Dictionary) -> bool:
 		cell -= facing
 	if pieces.size() == 1:
 		return true
-
 	var queue: Array[Vector2i] = [destination]
 	var visited := {destination: true}
 	var head := 0

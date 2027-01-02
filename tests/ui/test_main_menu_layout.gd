@@ -216,7 +216,7 @@ func check_root_layout(top: Control) -> int:
 		if child is Button:
 			buttons.append(child)
 			labels.append(child.text)
-	if labels != ["Singleplayer", "Multiplayer", "Settings"]:
+	if labels != ["Singleplayer", "Multiplayer", "Settings", "Player Guide"]:
 		printerr("FAIL main menu: unexpected root buttons %s" % [labels])
 		return 1
 
