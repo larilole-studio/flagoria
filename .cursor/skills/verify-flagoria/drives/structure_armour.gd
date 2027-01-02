@@ -38,7 +38,7 @@ func run() -> void:
 		done(false)
 		return
 	await snapshot("citadel-upgrade")
-	if not await _buy_at(map, player, barracks, "Barracks", 2, 1):
+	if not await _buy_at(map, player, barracks, "Barracks", 2, 2):
 		done(false)
 		return
 	step("forge a shield heart at the upgraded Barracks")
@@ -69,9 +69,9 @@ func _buy_castle_tiers(
 	map: TileMap, player: CharacterBody2D, keep: Vector2i, citadel: Vector2i
 ) -> bool:
 	return (
-		await _buy_at(map, player, keep, "Castle", 6, 2)
+		await _buy_at(map, player, keep, "Castle", 6, 3)
 		and CastleProgression.tier_perks(map.structure_placement_at(keep)) == Vector2i(1, 0)
-		and await _buy_at(map, player, citadel, "Castle", 11, 2)
+		and await _buy_at(map, player, citadel, "Castle", 11, 3)
 		and CastleProgression.tier_perks(map.structure_placement_at(citadel)) == Vector2i(1, 1)
 	)
 
