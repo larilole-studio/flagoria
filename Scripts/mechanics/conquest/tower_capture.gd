@@ -32,6 +32,7 @@ const BAR_OFFSET := Vector2(-8, -14)  ## px from the flag cell's centre
 const BAR_BACK := Color(0.08, 0.07, 0.12, 0.85)
 const FLAG_ATLAS := preload("res://art/flagoria/flagoria_tiles_v4.png")
 const ROOF_FLAG_OFFSET := Vector2(0, -StructureArt.TOWER_ELEVATION - 30)
+const TALL_TOWER := preload("res://art/structures/tower_garrison_3_blue.png")
 const FLAG_OUTLINE := Color("#2a2238")
 const FLAG_POLE := Color("#b06f3c")
 const MOB_COLOUR := Color("#9c54c4")
@@ -412,9 +413,10 @@ func _draw() -> void:
 		if not _towers.has(id):
 			continue
 		var at := to_local(_centre(_towers[id][0])) + BAR_OFFSET
-		if _map._structures.placement_details(id).get("name") == StructureArt.TOWER:
+		var placed: Dictionary = _map._structures.placement_details(id)
+		if placed.get("name") == StructureArt.TOWER:
 			# Clear the roof and leave space below for the building health bar.
-			at += ROOF_FLAG_OFFSET
+			at += _roof_flag_offset(placed.get("upgrade_level", 0))
 		var part: float = progress[id]["progress"] / CAPTURE_TIME
 		draw_rect(Rect2(at - Vector2.ONE, BAR_SIZE + Vector2(2, 2)), BAR_BACK)
 		draw_rect(
@@ -428,6 +430,11 @@ func _side_colour(side: int) -> Color:
 	return PlayerAppearance.cloth(PlayerAppearance.for_node(self, side)["color"])[1]
 
 
+func _roof_flag_offset(upgrade: int) -> Vector2:
+	var lift := TALL_TOWER.get_height() - StructureArt.TOWER_BLUE.get_height()
+	return ROOF_FLAG_OFFSET - Vector2(0, lift if DefenseStats.tier(upgrade) == 3 else 0)
+
+
 func _draw_flags() -> void:
 	for id: int in _towers:
 		if _ruins.is_occupied(id):
@@ -437,7 +444,8 @@ func _draw_flags() -> void:
 			continue
 		if id in _castle_ids and not _breached.has(id):
 			continue
-		var owner: int = _map._structures.owner_of(id)
+		var placed: Dictionary = _map._structures.placement_details(id)
+		var owner: int = placed.get("owner", 0)
 		for cell: Vector2i in _towers[id]:
 			var at := to_local(_centre(cell))
 			if _breached.has(id):
@@ -445,8 +453,8 @@ func _draw_flags() -> void:
 					_draw_dropped_flag(at, owner)
 				continue
 			# The tower sprite hides the collision tile. Stamp it on the finial.
-			if _map._structures.placement_details(id).get("name") == StructureArt.TOWER:
-				at += ROOF_FLAG_OFFSET
+			if placed.get("name") == StructureArt.TOWER:
+				at += _roof_flag_offset(placed.get("upgrade_level", 0))
 				var tile: Vector2i = _map._structures.object_at(cell)
 				_flags.draw_texture_rect_region(
 					FLAG_ATLAS,

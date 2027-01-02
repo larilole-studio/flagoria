@@ -10,6 +10,7 @@ const DIAGONALS: Array[Vector2i] = [
 ]
 
 const CASTLE_ART := ["castle_a", "castle_spire_2", "castle_spire_3"]
+const CASTLE_PENNANT_EMBLEMS := [Vector2(58, 28), Vector2(57, 14), Vector2(57, 5)]
 const FOUNDATION := preload("res://art/structures/castle_foundation.png")
 const CASTLE_ELEVATION := Vector2(0, 48)
 const CASTLE_SIZE := Vector2i(7, 5)
@@ -41,7 +42,6 @@ const TOWER_ELEVATION := 16.0
 const TOWER_BOTTOM_PADDING := 3.0
 const TOWER_BLUE := preload("res://art/structures/tower_blue.png")
 const TOWER_ART := ["tower", "tower_garrison_2", "tower_garrison_3"]
-const TOWER_BADGE_MOUNTS := [Vector2(17, 34), Vector2(20, 32), Vector2(29, 41)]
 
 const OwnerCloth := preload("res://Scripts/mechanics/structures/structure_owner_cloth.gd")
 
@@ -208,7 +208,7 @@ func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSp
 			if kind == "mine"
 			else MILL_BADGE - SawmillAnim.FOOTPRINT_CENTER
 		)
-		OwnerCloth.update_badge(kind, appearance, production, mount)
+		OwnerCloth.update_badge(appearance, production, mount)
 		return
 	var sprite := _sprites[id]
 	var color: String = appearance.get("color", "")
@@ -217,14 +217,13 @@ func _apply_appearance(id: int, owner: int, kind: String, production: AnimatedSp
 	var upgrade: int = _upgrades.get(id, 0)
 	if kind == "castle":
 		texture = castle_texture(art_owner, upgrade)
-		OwnerCloth.update_badge(kind, appearance, sprite, Vector2.ZERO)
+		var tier := BuildingLevels.castle_tier(upgrade)
+		OwnerCloth.update_emblem(sprite, CASTLE_PENNANT_EMBLEMS[tier - 1], appearance, 0)
 	elif kind == "barracks" and BuildingLevels.can_forge(kind, upgrade):
 		var team := "neutral" if art_owner <= 0 else ("blue" if art_owner == 1 else "red")
 		texture = load("res://art/structures/barracks_armour_%s.png" % team) as Texture2D
 	elif DefenseStats.TYPES.has(kind):
-		var tier := DefenseStats.tier(upgrade)
 		texture = tower_texture(art_owner, upgrade)
-		OwnerCloth.update_badge(kind, appearance, sprite, TOWER_BADGE_MOUNTS[tier - 1], tier == 3)
 		sprite.position = tower_position(_map, _tower_origins[id])
 		sprite.position.y -= texture.get_height() - TOWER_BLUE.get_height()
 	sprite.material = OwnerCloth.material_for(color)

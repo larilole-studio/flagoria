@@ -87,14 +87,13 @@ def textile(draw, x, y, *, banner=False):
 def flag(draw, x, y):
     rect(draw, x - 1, y + 1, x + 1, y + 12, INK)
     draw.line((x, y + 2, x, y + 11), fill=WOOD_LIGHT)
-    draw.polygon([(x + 1, y + 2), (x + 6, y + 2), (x + 10, y + 4),
-                  (x + 18, y + 4), (x + 14, y + 7), (x + 17, y + 10),
-                  (x + 10, y + 10), (x + 5, y + 8), (x + 1, y + 8)],
+    draw.polygon([(x + 1, y + 2), (x + 10, y + 2), (x + 13, y + 4),
+                  (x + 20, y + 4), (x + 16, y + 8), (x + 19, y + 13),
+                  (x + 13, y + 14), (x + 10, y + 12), (x + 1, y + 12)],
                  fill=BLUE, outline=INK)
-    draw.line([(x + 2, y + 3), (x + 6, y + 3), (x + 10, y + 5),
-               (x + 15, y + 5)], fill=BLUE_LIGHT)
+    draw.line([(x + 2, y + 3), (x + 10, y + 3), (x + 13, y + 5),
+               (x + 17, y + 5)], fill=BLUE_LIGHT)
     draw.line((x + 2, y + 4, x + 6, y + 4), fill=BLUE_LIGHT)
-    draw.line((x + 2, y + 3, x + 2, y + 5), fill=GOLD)
     draw.point((x, y), fill=GOLD_LIGHT)
     draw.point((x, y + 1), fill=GOLD)
 
