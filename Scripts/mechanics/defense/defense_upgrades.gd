@@ -13,6 +13,7 @@ var _gain: Label
 var _shortage: RichTextLabel
 var _refusal: Label
 var _button: Button
+var _selected_id := -1
 var _shown_id := 0
 var _shown_upgrade := 0
 @onready var _map: TileMap = $"../worldMap"
@@ -30,9 +31,13 @@ func _ready() -> void:
 	rows.name = "Rows"
 	rows.custom_minimum_size.x = 128
 	_panel.add_child(rows)
+	var heading := HBoxContainer.new()
+	rows.add_child(heading)
 	_title = Label.new()
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.add_theme_font_size_override("font_size", 13)
-	rows.add_child(_title)
+	heading.add_child(_title)
+	_panel.add_guide_action(heading, _open_guide)
 	rows.add_child(HSeparator.new())
 	_stats = Label.new()
 	_stats.name = "Stats"
@@ -56,6 +61,7 @@ func _ready() -> void:
 	_panel.hide()
 	$"../../CanvasLayer1".add_child.call_deferred(_panel)
 	_button.pressed.connect(_request_shown_level)
+	_land.defense_tapped.connect(inspect_structure)
 
 
 static func _resource_row(rows: VBoxContainer, row_name: String) -> RichTextLabel:
@@ -81,13 +87,18 @@ func _input(event: InputEvent) -> void:
 			_panel.get_global_transform_with_canvas().affine_inverse() * event.position
 		)
 	):
-		_land.clear_selection()
+		_selected_id = -1
+
+
+func inspect_structure(entry: Dictionary) -> void:
+	_selected_id = entry["id"] if DefenseStats.TYPES.has(entry["name"]) else -1
 
 
 func _process(_delta: float) -> void:
 	if _menu.is_open() or HudLayoutVisual.blocks_hud_actions():
+		_selected_id = -1
 		_land.clear_selection()
-	var id := _land.selected_tower
+	var id := _selected_id
 	var entry: Dictionary = _map._structures.placement_details(id)
 	var kind: String = entry.get("name", "")
 	if (
@@ -120,6 +131,11 @@ func _process(_delta: float) -> void:
 	_panel.show()
 	var at := _map.map_to_local(entry["anchor"]) - Vector2(0, 48)
 	_panel.place_at(_map.get_global_transform_with_canvas() * at)
+
+
+func _open_guide() -> void:
+	var entry: Dictionary = _map._structures.placement_details(_shown_id)
+	_menu.open_contextual_guide(StringName(entry.get("name", "")))
 
 
 func _quote(kind: String, next: int) -> void:

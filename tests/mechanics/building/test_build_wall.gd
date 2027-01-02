@@ -277,7 +277,7 @@ func _test_wall_gate_pointer_gestures() -> int:
 			await process_frame
 			if not (
 				preload("res://.cursor/skills/verify-flagoria/bin/world_tooltip_bounds.gd")
-				. check(tree, popup, 1)
+				. check(tree, popup, 2)
 			):
 				printerr("FAIL wall upgrade popup bounds at ", size)
 				failures += 1

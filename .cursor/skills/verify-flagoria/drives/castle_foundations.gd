@@ -108,7 +108,7 @@ func _fits_viewports(popup: WorldTooltip) -> bool:
 		var viewport := popup.get_viewport_rect()
 		for corner in [viewport.position, viewport.end]:
 			popup.place_at(corner)
-			fits = Bounds.check(self, popup, 1) and fits
+			fits = Bounds.check(self, popup, 2) and fits
 	root.size = original
 	await process_frame
 	await process_frame

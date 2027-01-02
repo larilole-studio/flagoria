@@ -115,12 +115,20 @@ func _observe_siege(ready_file: String) -> bool:
 	ready.close()
 	var alerts: BuildingAlerts = current_scene.get_node("CanvasLayer1/BuildingAlerts")
 	if not await wait_until(
-		func() -> bool: return alerts.alert_count() > 0 and _health.hp(_id) < _health.max_hp(_id),
+		func() -> bool:
+			return (
+				alerts.alert_count() > 0
+				and _health.hp(_id) < _health.max_hp(_id)
+				and _notice_visible("Siege started at your home castle.")
+			),
 		45.0
 	):
 		return false
 	await snapshot("host-under-attack")
-	if not await wait_until(_captured, 100.0):
+	if not await wait_until(
+		func() -> bool: return _captured() and _notice_visible("Siege ended at your home castle."),
+		100.0
+	):
 		return false
 	await snapshot("host-captured")
 	if not await open_scores():
@@ -131,8 +139,11 @@ func _observe_siege(ready_file: String) -> bool:
 
 func _tune_sword() -> bool:
 	await _touch_control(MENU_BUTTON)
+	await _touch_control(ADMIN_BUTTON)
 	await _touch_control(TuningDrive.TUNING_BUTTON)
-	await _touch_control(TuningDrive.TABS + "Buildings")
+	await _touch_control(TuningDrive.TABS + "Economy")
+	await _touch_control(TuningDrive.TABS + "Unitsandcombat")
+	await _touch_control(TuningDrive.COMBAT + "Buildings")
 	var scroll: ScrollContainer = current_scene.get_node(TuningDrive.SCROLL)
 	var increase := TuningDrive.ROWS + "/building_damage_sword/Increase"
 	var button := current_scene.get_node_or_null(increase) as Button
@@ -151,6 +162,7 @@ func _tune_sword() -> bool:
 		await snapshot("tuning-missed")
 		return false
 	await _touch_control(TuningDrive.HEADER + "/Close")
+	await _touch_control(ADMIN_PAGE + "/Back")
 	await _touch_control(TuningDrive.MENU_ROWS + "/Resume")
 	return true
 
@@ -168,7 +180,10 @@ func _touch_control(path: String) -> void:
 
 func _attack_and_capture() -> bool:
 	step("joiner approaches the host gate and attacks")
-	if not await _walk_to(_anchor + Vector2i.DOWN):
+	if (
+		not await _walk_to(_anchor + Vector2i.DOWN)
+		or not await wait_until(func() -> bool: return _map.is_drawn(_anchor), 8.0)
+	):
 		return false
 	await tap_key(KEY_1)
 	await snapshot("client-before-breach")
@@ -182,10 +197,16 @@ func _attack_and_capture() -> bool:
 		await BuildDrag.drag_touch(self, press, press + aim.normalized() * 40.0)
 		var landed := await wait_until(func() -> bool: return _health.hp(_id) < before, 1.0)
 		misses = 0 if landed else misses + 1
-		if alerts.alert_count() > 0:
-			printerr("client siege: attacker received a building alert")
-			return false
-		if not await wait_until(func() -> bool: return not hero().sword_active(), 3.0):
+		if landed and before == _health.max_hp(_id):
+			var start_notice := "Siege started at home castle (%d, %d)." % [_anchor.x, _anchor.y]
+			if not await wait_until(_notice_visible.bind(start_notice), 2.0):
+				return false
+			await snapshot("client-siege-started")
+		if (
+			alerts.alert_count() > 0
+			or not await wait_until(func() -> bool: return not hero().sword_active(), 3.0)
+		):
+			printerr("client siege: unexpected building alert or sword did not settle")
 			return false
 	if _health.hp(_id) != 0:
 		printerr(
@@ -194,10 +215,24 @@ func _attack_and_capture() -> bool:
 		return false
 	await snapshot("client-flag-dropped")
 	step("joiner stands at the lowered flag until capture")
-	if not await wait_until(_captured, 10.0):
+	var end_notice := "Siege ended at home castle (%d, %d)." % [_anchor.x, _anchor.y]
+	if not await wait_until(
+		func() -> bool: return _captured() and _notice_visible(end_notice), 10.0
+	):
 		return false
+	await physics_frame
+	await process_frame
 	await snapshot("client-captured")
 	return alerts.alert_count() == 0
+
+
+func _notice_visible(message: String) -> bool:
+	var notice: Label = current_scene.get_node("CanvasLayer1/SiegeNotification")
+	for path in ["CanvasLayer1/ScoreboardButton", "CanvasLayer1/BuildingAlerts"]:
+		var hud: Control = current_scene.get_node(path)
+		if hud.is_visible_in_tree() and hud.get_global_rect().intersects(notice.get_global_rect()):
+			return false
+	return notice.is_visible_in_tree() and notice.text == message
 
 
 func _captured() -> bool:

@@ -22,8 +22,12 @@ func _ready() -> void:
 	rows.name = "Rows"
 	rows.custom_minimum_size.x = 100
 	add_child(rows)
+	var heading := HBoxContainer.new()
+	rows.add_child(heading)
 	_level_label = Label.new()
-	rows.add_child(_level_label)
+	_level_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(_level_label)
+	add_guide_action(heading, _open_guide)
 	_cost = ResourceAmounts.resource_line(11)
 	_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	rows.add_child(_cost)
@@ -91,6 +95,11 @@ func _process(_delta: float) -> void:
 			_shortage.show()
 	show()
 	place_at(_interaction.get_canvas_transform() * _interaction.cell_center(_selected))
+
+
+func _open_guide() -> void:
+	var state: Dictionary = _interaction.world_map.wall_state(_selected)
+	_menu.open_contextual_guide(&"gate" if state.get("gate", false) else &"wall")
 
 
 func _buy() -> void:

@@ -1,38 +1,38 @@
 class_name LandScore
 extends Node2D
-## Score is the land inside your city walls that a flag tower of yours
-## actually covers (#279). Each owned flag covers a disk of `range_cells`
-## (Euclidean, in cells). An interior cell counts once when it sits in a
-## city you own and inside that disk. Cells in the city but outside every
-## such disk do not count. The host applies the count through Points
-## (`set_land`, reason `land`), which replaces the flags-held timer while
-## `enabled` is true. A tap on a flag cell selects that tower and draws the
-## disk. Clients draw the ring locally; they do not award.
 
-## The default disk covers the starting castle plot from its gate. A wider
-## city needs another tower. Flags-held stays available when `enabled` is false.
+signal defense_tapped(entry: Dictionary)
+
+const RING := Color(0.98, 0.86, 0.32, 0.95)
+const RING_FILL := Color(0.98, 0.86, 0.32, 0.16)
+const RANGE_HOLD_MS := 400
+
 const DEFAULT_RANGE_CELLS := 5
 const DEFAULT_ENABLED := true
 
 static var range_cells := DEFAULT_RANGE_CELLS
 static var enabled := DEFAULT_ENABLED
 
-const RING := Color(0.98, 0.86, 0.32, 0.95)
-const RING_FILL := Color(0.98, 0.86, 0.32, 0.16)
-
 @export var points_path := NodePath("../../Points")
 @export var map_path := NodePath("../worldMap")
 @export var cities_path := NodePath("../Cities")
 
 var selected_tower := -1
-var _seen := {}  ## peer id -> true once land was applied, so a drop to 0 still syncs
+var recounts := 0
+var _press: InputEventScreenTouch
+var _pressed_id := -1
+var _hold_deadline_ms := 0
+var _seen := {}
+var _cached_counts := {}
+var _cache_token := ""
 @onready var _map: TileMap = get_node_or_null(map_path)
 @onready var _cities: Cities = get_node_or_null(cities_path)
 @onready var _interaction: Interaction = get_node_or_null("../Interaction")
+@onready var _menu := get_node_or_null("../../CanvasLayer1/InGameMenu")
 
 
 func _ready() -> void:
-	z_index = 12  # over the city tint, under nothing the player aims with
+	z_index = 12
 	if _map != null:
 		_map._structures.flags_removed.connect(_validate_selection)
 
@@ -43,9 +43,19 @@ func _physics_process(_delta: float) -> void:
 		queue_redraw()
 
 
+func _process(_delta: float) -> void:
+	if selected_tower >= 0 and _interaction != null and _interaction.build.tracks_pointer():
+		clear_selection()
+	if _press == null or _hold_deadline_ms == 0:
+		return
+	if _input_blocked():
+		_press = null
+	elif Time.get_ticks_msec() >= _hold_deadline_ms:
+		_hold_deadline_ms = 0
+		_activate_press(_press.position, true)
+
+
 func tick() -> void:
-	## Host: rebuild cities if they are stale, then set each player's land
-	## count. A client returns without awarding. Tests call this directly.
 	if not enabled or not multiplayer.is_server():
 		return
 	var points: Points = get_node_or_null(points_path)
@@ -72,11 +82,13 @@ func covered_of(peer_id: int) -> int:
 
 
 func covered_counts() -> Dictionary:
-	## peer id -> interior cells of that peer's cities inside one of their
-	## flag disks. A cell in two of their cities counts once.
 	var out := {}
 	if _map == null or _cities == null or _map._structures == null:
 		return out
+	var token := _score_token()
+	if token != "" and token == _cache_token:
+		return _cached_counts.duplicate()
+	recounts += 1
 	var towers: Dictionary = _map._structures.towers()
 	var placed: Dictionary = _map._structures.placements()
 	var origins := {}
@@ -104,12 +116,18 @@ func covered_counts() -> Dictionary:
 	var counts := {}
 	for owner in out:
 		counts[int(owner)] = int(out[owner].size())
+	_cached_counts = counts.duplicate()
+	_cache_token = token
 	return counts
 
 
+func _score_token() -> String:
+	if _cities == null:
+		return ""
+	return "%d:%d:%d" % [range_cells, _cities._stamp, _cities.cities.size()]
+
+
 func select_cell(cell: Vector2i) -> int:
-	## Select the flag tower on `cell`, or clear the ring when it is not a
-	## flag. Returns the tower id, or -1.
 	return _select_tower(_tower_at(cell))
 
 
@@ -150,25 +168,89 @@ func selected_firing_range() -> float:
 	return guns.firing_range(placement["name"], placement.get("upgrade_level", 0))
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	## An empty tap dismisses the selection and remains available to other handlers.
-	if _map == null or not event is InputEventScreenTouch or not event.pressed:
+func targets_defense(position: Vector2) -> bool:
+	return not _input_blocked() and not _defense_at(position).is_empty()
+
+
+func _input(event: InputEvent) -> void:
+	if _press == null:
 		return
-	if _interaction != null and _interaction.build.tracks_pointer():
+	if event is InputEventScreenDrag and event.index == _press.index:
+		if event.position.distance_to(_press.position) > Interaction.DRAG_START:
+			_hold_deadline_ms = 0
+	elif event is InputEventScreenTouch:
+		if event.pressed and event.index != _press.index:
+			_press = null
+		elif not event.pressed and event.index == _press.index:
+			var pending: bool = (
+				_hold_deadline_ms > 0
+				and not event.canceled
+				and event.position.distance_to(_press.position) <= Interaction.DRAG_START
+				and not _input_blocked()
+				and not _interaction.touch_on_hud(event.position)
+			)
+			var held := Time.get_ticks_msec() >= _hold_deadline_ms
+			_press = null
+			_hold_deadline_ms = 0
+			if pending and _activate_press(event.position, held):
+				get_viewport().set_input_as_handled()
+
+
+func _activate_press(position: Vector2, held: bool) -> bool:
+	var entry := _defense_at(position)
+	if entry.get("id", -1) != _pressed_id:
+		return false
+	if held:
+		_select_tower(-1 if selected_tower == _pressed_id else _pressed_id)
+	else:
+		defense_tapped.emit(entry)
+	return true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventScreenTouch or not event.pressed or event.canceled:
+		return
+	if _press != null or _input_blocked() or _interaction.touch_on_hud(event.position):
+		return
+	var entry := _defense_at(event.position)
+	if entry.is_empty():
 		clear_selection()
 		return
+	_press = event
+	_pressed_id = entry["id"]
+	_hold_deadline_ms = Time.get_ticks_msec() + RANGE_HOLD_MS
+	get_viewport().set_input_as_handled()
+
+
+func _input_blocked() -> bool:
 	if (
-		_interaction != null
-		and is_instance_valid(_interaction.player)
-		and _interaction.touch_on_hud(event.position)
+		_map == null
+		or _interaction == null
+		or not is_instance_valid(_interaction.player)
+		or _interaction.build.tracks_pointer()
+		or (_menu != null and _menu.is_open())
+		or HudLayoutVisual.blocks_hud_actions()
 	):
-		return
-	var world_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
+		return true
+	var parchment := get_tree().get_first_node_in_group(ParchmentMap.GROUP)
+	var zoom := _interaction.player.get_node_or_null("Camera2D/MapZoom")
+	return (parchment != null and parchment.is_open()) or (zoom != null and zoom.is_pinching())
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_press = null
+		_hold_deadline_ms = 0
+
+
+func _defense_at(position: Vector2) -> Dictionary:
+	var world_pos := _interaction.to_world(position)
 	var entry := StructureTap.placement_at(_map, world_pos)
+	var kind: String = entry.get("name", "")
+	if kind == BuildCosts.CASTLE or DefenseStats.TYPES.has(kind):
+		return entry
 	var cell := _map.local_to_map(_map.to_local(world_pos))
-	var id := int(entry["id"]) if DefenseStats.TYPES.has(entry.get("name", "")) else _tower_at(cell)
-	if _select_tower(id) >= 0:
-		get_viewport().set_input_as_handled()
+	return _map._structures.placement_details(_tower_at(cell))
 
 
 func _draw() -> void:
