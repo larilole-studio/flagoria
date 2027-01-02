@@ -275,3 +275,130 @@ func _test_tower_selection_clears_on_structure_replace() -> int:
 		)
 		return 1
 	return 0
+
+
+func _test_land_score_reuses_unchanged() -> int:
+	## Unchanged territory keeps the cached count across later physics frames.
+	print("-- test_land_score_reuses_unchanged")
+	var t := _setup_city()
+	if t.is_empty():
+		return 1
+	var old_range := LandScore.range_cells
+	var old_enabled := LandScore.enabled
+	LandScore.range_cells = 2
+	LandScore.enabled = true
+	var land: LandScore = t["land"]
+	land.set_physics_process(false)
+	land.tick()
+	var first := land.recounts
+	var scored: int = t["points"].total_of(1)
+	land.set_physics_process(true)
+	for _i in 8:
+		await physics_frame
+	var later := land.recounts
+	var still: int = t["points"].total_of(1)
+	t["scene"].queue_free()
+	LandScore.range_cells = old_range
+	LandScore.enabled = old_enabled
+	if first < 1 or later != first or scored != 10 or still != 10:
+		printerr(
+			(
+				"FAIL land_score_reuses_unchanged: recounts %d then %d, score %d then %d"
+				% [first, later, scored, still]
+			)
+		)
+		return 1
+	return 0
+
+
+func _capture_tower(world: TileMap, tower_id: int, owner: int) -> void:
+	var rows: Array = world.structures_for_sync(true)
+	for row in rows:
+		if row.size() >= 5 and int(row[4]) == tower_id:
+			row[1] = owner
+	world.replace_structures(rows)
+
+
+func _reload_saved_world(scene: Node, world: TileMap) -> bool:
+	scene.world_params = _spawn_params(42, 0.0)
+	var saved_result: Dictionary = scene.get_node("CanvasLayer1/InGameMenu").save_world()
+	if saved_result["error"] != "":
+		printerr("FAIL land_score_tracks_territory: save %s" % saved_result["error"])
+		return false
+	var loaded := MapSave.load_world(saved_result["path"])
+	DirAccess.remove_absolute(saved_result["path"])
+	if loaded["error"] != "":
+		printerr("FAIL land_score_tracks_territory: load %s" % loaded["error"])
+		return false
+	var saved: WorldSave = loaded["world"]
+	world.apply_map_params(saved.params)
+	world.restore_object_changes(saved.object_changes)
+	StructureSaves.restore(saved.structures, world)
+	scene.get_node("World/Cities").tick()
+	return true
+
+
+func _test_land_score_tracks_territory() -> int:
+	## Wall, flag, capture and save/load each match the fixture totals.
+	print("-- test_land_score_tracks_territory")
+	var t := _setup_city()
+	if t.is_empty():
+		return 1
+	var old_range := LandScore.range_cells
+	var old_enabled := LandScore.enabled
+	LandScore.range_cells = 2
+	LandScore.enabled = true
+	var land: LandScore = t["land"]
+	var points: Points = t["points"]
+	var world: TileMap = t["world"]
+	var requests: StructureRequests = t["scene"].get_node("World/StructureRequests")
+	land.set_physics_process(false)
+	var fail := 0
+	land.tick()
+	if points.total_of(1) != 10:
+		printerr("FAIL land_score_tracks_territory: fixture scored %d" % points.total_of(1))
+		fail += 1
+	if not _reload_saved_world(t["scene"], world):
+		fail += 1
+	else:
+		land.tick()
+		if land.covered_of(1) != 10:
+			printerr("FAIL land_score_tracks_territory: load scored %d" % land.covered_of(1))
+			fail += 1
+	var second: int = world.place_structure(
+		StructurePlacer.load_named("tower_wood"), SECOND_TOWER, 1
+	)
+	land.tick()
+	if second <= 0 or points.total_of(1) != 18:
+		printerr("FAIL land_score_tracks_territory: second flag scored %d" % points.total_of(1))
+		fail += 1
+	if second > 0 and not world.remove_structure(second):
+		printerr("FAIL land_score_tracks_territory: could not remove the second flag")
+		fail += 1
+	land.tick()
+	if points.total_of(1) != 10:
+		printerr("FAIL land_score_tracks_territory: removed flag scored %d" % points.total_of(1))
+		fail += 1
+	_capture_tower(world, t["id"], 2)
+	land.tick()
+	if points.total_of(1) != 0 or land.covered_of(2) != 10:
+		printerr(
+			(
+				"FAIL land_score_tracks_territory: capture scored %d and peer 2 covered %d"
+				% [points.total_of(1), land.covered_of(2)]
+			)
+		)
+		fail += 1
+	if not requests.host_erase_wall(ORIGIN + Vector2i.RIGHT):
+		printerr("FAIL land_score_tracks_territory: could not open the ring")
+		fail += 1
+	land.tick()
+	if land.covered_of(2) != 0:
+		printerr(
+			"FAIL land_score_tracks_territory: open ring still covered %d" % land.covered_of(2)
+		)
+		fail += 1
+	t["scene"].queue_free()
+	LandScore.range_cells = old_range
+	LandScore.enabled = old_enabled
+	return fail

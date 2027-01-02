@@ -80,83 +80,160 @@ func _test_mob_spitter_shots() -> int:
 
 func _test_mob_spitter_late_join() -> int:
 	print("-- test_mob_spitter_late_join")
+	var fail := 0
+	for transport in ["udp", "websocket"]:
+		var details := await _run_spit_interest(transport)
+		if not details.is_empty():
+			printerr("FAIL mob_spitter_late_join %s: %s" % [transport, details])
+			fail += 1
+	if fail == 0:
+		print("PASS test_mob_spitter_late_join")
+	return fail
+
+
+func _run_spit_interest(transport: String) -> String:
+	var websocket := transport == "websocket"
 	var port := _free_udp_port()
-	var host := ENetMultiplayerPeer.new()
-	var peer := ENetMultiplayerPeer.new()
+	if websocket:
+		var probe := TCPServer.new()
+		if probe.listen(0, "127.0.0.1") != OK:
+			return "could not reserve a TCP port"
+		port = probe.get_local_port()
+		probe.stop()
+	var host = WebSocketMultiplayerPeer.new() if websocket else ENetMultiplayerPeer.new()
 	if port == 0 or host.create_server(port) != OK:
-		printerr("FAIL mob_spitter_late_join could not listen")
-		return 1
+		return "could not listen"
 	var host_root := Node2D.new()
 	host_root.name = "SpitHost"
 	root.add_child(host_root)
 	var host_mobs := _wire_spawner(host_root, host)
-	var factory := host_mobs.get_node("MultiplayerSpawner") as MultiplayerSpawner
-	var mob := (
-		factory.spawn(
-			{"name": "spitter", "type": MobCatalog.SPITTER, "pos": Vector2.ZERO, "seed": 7}
-		)
-		as Spitter
+	var first := _start_spit_peer(websocket, port)
+	var late: MobSpawner
+	var details := "first peer did not connect"
+	if await _wait_spit_peer(host_root.multiplayer, first):
+		var first_hero := _add_spit_hero(host_root, first, Vector2.ZERO)
+		var far := Vector2(4096, 0)
+		# Spawn the distant pair first so receiving the nearer pair also
+		# proves the earlier reliable spawn packets did not leak through.
+		_spawn_spit_pair(host_mobs, "east", far, "Projectiles/spit_1")
+		_spawn_spit_pair(host_mobs, "west", Vector2.ZERO, "Projectiles/spit_2")
+		details = "first peer did not receive its nearby spitter and spit"
+		if await wait_until(_sees_spit_pair.bind(first, "west", "Projectiles/spit_2"), 5000):
+			if first.has_node("east") or first.has_node("Projectiles/spit_1"):
+				details = "first peer received distant actors"
+			else:
+				late = _start_spit_peer(websocket, port)
+				details = "late peer did not connect"
+				if await _wait_spit_peer(host_root.multiplayer, late):
+					_add_spit_hero(host_root, late, far)
+					details = await _check_spit_interest(first, late, first_hero, far)
+	var mounts: Array[Node] = [host_root, first.get_parent()]
+	if late != null:
+		mounts.append(late.get_parent())
+	for mount in mounts:
+		var path := mount.get_path()
+		var peer := mount.multiplayer.multiplayer_peer
+		mount.free()
+		peer.close()
+		tree.set_multiplayer(null, path)
+	return details
+
+
+func _start_spit_peer(websocket: bool, port: int) -> MobSpawner:
+	var at := Node2D.new()
+	root.add_child(at)
+	var peer: MultiplayerPeer
+	if websocket:
+		var socket := WebSocketMultiplayerPeer.new()
+		socket.create_client("ws://127.0.0.1:%d" % port)
+		peer = socket
+	else:
+		var enet := ENetMultiplayerPeer.new()
+		enet.create_client("127.0.0.1", port)
+		peer = enet
+	return _wire_spawner(at, peer)
+
+
+func _wait_spit_peer(host: MultiplayerAPI, mobs: MobSpawner) -> bool:
+	return await wait_until(
+		func() -> bool:
+			return (
+				(
+					mobs.multiplayer.multiplayer_peer.get_connection_status()
+					== MultiplayerPeer.CONNECTION_CONNECTED
+				)
+				and mobs.multiplayer.get_unique_id() in host.get_peers()
+			),
+		5000
 	)
+
+
+func _add_spit_hero(host: Node2D, client: MobSpawner, at: Vector2) -> CharacterBody2D:
+	var hero := CharacterBody2D.new()
+	hero.name = str(client.multiplayer.get_unique_id())
+	hero.position = at
+	host.add_child(hero)
+	return hero
+
+
+func _spawn_spit_pair(mobs: MobSpawner, label: String, at: Vector2, path: String) -> void:
+	var factory := mobs.get_node("MultiplayerSpawner") as MultiplayerSpawner
+	var data := {"name": label, "type": MobCatalog.SPITTER, "pos": at, "seed": 7}
+	var mob := factory.spawn(data) as Spitter
 	mob.set_physics_process(false)
 	mob.spit_winding = true
-	(host_mobs.get_node("Projectiles") as MobProjectiles).fire(Vector2(4, -6), Vector2(64, -6))
-	var shot_path := "Projectiles/spit_1"
-	var host_shot := host_mobs.get_node_or_null(shot_path) as MobSpitProjectile
-	var fail := 0
-	if host_shot == null:
-		printerr("FAIL mob_spitter_late_join host has no projectile")
-		fail += 1
-	else:
-		host_shot.set_physics_process(false)
-	var peer_root := Node2D.new()
-	peer_root.name = "SpitPeer"
-	root.add_child(peer_root)
-	if peer.create_client("127.0.0.1", port) != OK:
-		printerr("FAIL mob_spitter_late_join could not connect")
-		fail += 1
-	var peer_mobs := _wire_spawner(peer_root, peer)
-	var budget := WaitBudget.new(5000)
-	var replica: MobSpitProjectile
-	var peer_mob: Spitter
-	while budget.has_time():
-		replica = peer_mobs.get_node_or_null(shot_path) as MobSpitProjectile
-		peer_mob = peer_mobs.get_node_or_null("spitter") as Spitter
-		if replica != null and peer_mob != null and peer_mob.spit_winding:
-			break
-		await process_frame
-	if peer_mob == null or peer_mob.mob_type != MobCatalog.SPITTER or not peer_mob.spit_winding:
-		printerr("FAIL mob_spitter_late_join missing spitter or wind-up on joining peer")
-		fail += 1
-	if replica == null or replica.position.distance_to(Vector2(4, -6)) > 0.01:
-		printerr("FAIL mob_spitter_late_join joining peer did not see in-flight shot")
-		fail += 1
-	elif host_shot != null:
-		host_shot.set_physics_process(true)
-		budget = WaitBudget.new(5000)
-		var moved := false
-		while budget.has_time() and is_instance_valid(replica):
-			await process_frame
-			if is_instance_valid(replica) and replica.position.x > 12.0:
-				moved = true
-		if not moved or is_instance_valid(replica):
-			printerr("FAIL mob_spitter_late_join projectile did not move and expire on peer")
-			fail += 1
-	var peer_path := peer_root.get_path()
-	var host_path := host_root.get_path()
-	host_mobs.clear_mobs()
-	budget = WaitBudget.new(5000)
-	while budget.has_time() and is_instance_valid(peer_mob):
-		await process_frame
-	peer_root.queue_free()
-	host_root.queue_free()
-	await process_frame
-	peer.close()
-	host.close()
-	tree.set_multiplayer(null, peer_path)
-	tree.set_multiplayer(null, host_path)
-	if fail == 0:
-		print("PASS test_mob_spitter_late_join")
-	return fail
+	(mobs.get_node("Projectiles") as MobProjectiles).fire(at + Vector2(4, -6), at + Vector2(64, -6))
+	mobs.get_node(path).set_physics_process(false)
+
+
+func _sees_spit_pair(mobs: MobSpawner, label: String, path: String) -> bool:
+	var mob := mobs.get_node_or_null(label) as Spitter
+	return mob != null and mob.spit_winding and mobs.has_node(path)
+
+
+func _spit_pair_gone(mobs: MobSpawner, label: String, path: String) -> bool:
+	return not mobs.has_node(label) and not mobs.has_node(path)
+
+
+func _check_spit_interest(
+	first: MobSpawner, late: MobSpawner, hero: CharacterBody2D, far: Vector2
+) -> String:
+	var east_shot := "Projectiles/spit_1"
+	var west_shot := "Projectiles/spit_2"
+	if not await wait_until(_sees_spit_pair.bind(late, "east", east_shot), 5000):
+		return "late peer did not receive its nearby spitter and in-flight spit"
+	hero.position = far
+	if not await wait_until(_sees_spit_pair.bind(first, "east", east_shot), 5000):
+		return "approaching hero did not receive the spitter and spit"
+	if not await wait_until(_spit_pair_gone.bind(first, "west", west_shot), 5000):
+		return "moving away did not remove the first pair"
+	hero.position = Vector2.ZERO
+	if not await wait_until(_sees_spit_pair.bind(first, "west", west_shot), 5000):
+		return "returning hero did not receive the first pair again"
+	if not await wait_until(_spit_pair_gone.bind(first, "east", east_shot), 5000):
+		return "returning hero kept distant actors"
+	return await _check_late_spit_flight(late, hero.get_parent(), far)
+
+
+func _check_late_spit_flight(late: MobSpawner, host: Node, far: Vector2) -> String:
+	var east_shot := "Projectiles/spit_1"
+	if not _sees_spit_pair(late, "east", east_shot):
+		return "late peer lost nearby actors when the first hero left"
+	if late.has_node("west") or late.has_node("Projectiles/spit_2"):
+		return "late peer received distant actors after the first hero moved"
+	var shot := late.get_node(east_shot) as MobSpitProjectile
+	if not shot.position.is_equal_approx(far + Vector2(4, -6)):
+		return "late peer received an incorrect projectile position"
+	var host_shot := host.get_node("Mobs/" + east_shot) as MobSpitProjectile
+	host_shot.set_physics_process(true)
+	var moved := func() -> bool:
+		var current := late.get_node_or_null(east_shot) as MobSpitProjectile
+		return current != null and current.position.x > far.x + 12.0
+	if not await wait_until(moved, 5000):
+		return "late peer did not see spit move"
+	if not await wait_until(func() -> bool: return not late.has_node(east_shot), 5000):
+		return "late peer did not see spit expire"
+	return ""
 
 
 func _wire_spawner(at: Node2D, peer: MultiplayerPeer) -> MobSpawner:
