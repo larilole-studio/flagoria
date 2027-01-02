@@ -3,6 +3,8 @@ extends Node
 
 signal notification_received(message: String)
 
+enum Encounter { PROTECTED_PERIMETER = 1, OWN_HOME_UNDER_SIEGE = 2 }
+
 const OwnedState := preload("res://Scripts/net/owned_state.gd")
 const WINDOW_SECONDS := 1800.0
 const PERIMETER_RADIUS := 12
@@ -16,6 +18,7 @@ var _raid_damage: Dictionary[int, int] = {}
 @onready var _map: TileMap = $"../worldMap"
 @onready var _upgrades: Node = $"../ProductionUpgrades"
 @onready var _clock: Node = get_node("/root/DayNight")
+@onready var _capture := get_node_or_null("../TowerCapture")
 
 
 func _ready() -> void:
@@ -51,6 +54,36 @@ func home_protected(placement: Dictionary) -> bool:
 		and placement["owner"] >= OwnedState.FIRST_DORMANT_OWNER
 		and not is_active(placement["anchor"])
 	)
+
+
+static func in_perimeter(anchor: Vector2i, cell: Vector2i) -> bool:
+	var offset := cell - anchor
+	return absi(offset.x) + absi(offset.y) <= PERIMETER_RADIUS
+
+
+func encounters(player: Node2D, wanted: int) -> int:
+	if _capture == null or not is_instance_valid(player) or not Mob.is_alive(player):
+		return 0
+	var peer_id := multiplayer.get_unique_id()
+	var cell := _map.local_to_map(_map.to_local(player.global_position))
+	var encountered := 0
+	for castle_id: int in _capture.castle_ids():
+		var castle: Dictionary = _upgrades.placement(castle_id)
+		if not is_home(castle):
+			continue
+		var anchor: Vector2i = castle["anchor"]
+		if castle["owner"] == peer_id:
+			if wanted & Encounter.OWN_HOME_UNDER_SIEGE and is_active(anchor):
+				encountered |= Encounter.OWN_HOME_UNDER_SIEGE
+		elif (
+			wanted & Encounter.PROTECTED_PERIMETER
+			and in_perimeter(anchor, cell)
+			and home_protected(castle)
+		):
+			encountered |= Encounter.PROTECTED_PERIMETER
+		if encountered == wanted:
+			break
+	return encountered
 
 
 func declare(placement_id: int) -> void:
@@ -161,8 +194,7 @@ func perimeter_damage(owner: int, cell: Vector2i, requested: int, hp: int) -> in
 	for placement: Dictionary in _map.placed_structures().values():
 		if not is_home(placement) or placement["owner"] != owner:
 			continue
-		var offset: Vector2i = cell - placement["anchor"]
-		if absi(offset.x) + absi(offset.y) > PERIMETER_RADIUS:
+		if not in_perimeter(placement["anchor"], cell):
 			continue
 		var used: int = _raid_damage.get(owner, 0)
 		var minimum := 0 if is_active(placement["anchor"]) else PERIMETER_MINIMUM_HP

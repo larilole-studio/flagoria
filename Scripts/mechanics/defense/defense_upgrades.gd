@@ -31,9 +31,13 @@ func _ready() -> void:
 	rows.name = "Rows"
 	rows.custom_minimum_size.x = 128
 	_panel.add_child(rows)
+	var heading := HBoxContainer.new()
+	rows.add_child(heading)
 	_title = Label.new()
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.add_theme_font_size_override("font_size", 13)
-	rows.add_child(_title)
+	heading.add_child(_title)
+	_panel.add_guide_action(heading, _open_guide)
 	rows.add_child(HSeparator.new())
 	_stats = Label.new()
 	_stats.name = "Stats"
@@ -127,6 +131,11 @@ func _process(_delta: float) -> void:
 	_panel.show()
 	var at := _map.map_to_local(entry["anchor"]) - Vector2(0, 48)
 	_panel.place_at(_map.get_global_transform_with_canvas() * at)
+
+
+func _open_guide() -> void:
+	var entry: Dictionary = _map._structures.placement_details(_shown_id)
+	_menu.open_contextual_guide(StringName(entry.get("name", "")))
 
 
 func _quote(kind: String, next: int) -> void:

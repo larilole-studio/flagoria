@@ -17,7 +17,7 @@ static func collect(drive: DriveBase, target: Vector2i, label: String) -> bool:
 		printerr("stockpile: collect action unavailable")
 		return false
 	var popup: WorldTooltip = drive.current_scene.get_node(POPUP)
-	if not Bounds.check(drive, popup, 2):
+	if not Bounds.check(drive, popup, 3):
 		return false
 	await drive.snapshot(label)
 	await drive.click(COLLECT)
@@ -45,7 +45,7 @@ static func upgrade(
 	if _visible_text(shortage) != expected_shortage:
 		printerr("%s: unexpected shortage %s" % [kind, _visible_text(shortage)])
 		return false
-	if not Bounds.check(drive, popup, 2) or not _check_edges(drive, popup):
+	if not Bounds.check(drive, popup, 3) or not _check_edges(drive, popup):
 		return false
 	await drive.process_frame
 	await drive.snapshot("%s-shortage" % kind)
@@ -58,7 +58,7 @@ static func upgrade(
 	if not await drive.wait_until(func() -> bool: return not button.disabled, 3.0):
 		printerr("%s: adding resources did not enable the upgrade" % kind)
 		return false
-	if shortage.is_visible_in_tree() or not Bounds.check(drive, popup, 2):
+	if shortage.is_visible_in_tree() or not Bounds.check(drive, popup, 3):
 		return false
 	var rate: RichTextLabel = button.get_parent().get_node("Rate")
 	var quote: RichTextLabel = button.get_parent().get_node("Quote")
@@ -78,7 +78,7 @@ static func upgrade(
 				)
 			)
 			return false
-		if not Bounds.check(drive, popup, 2):
+		if not Bounds.check(drive, popup, 3):
 			return false
 		var balance := BuildCosts.balance(inventory)
 		await drive.click(UPGRADE)
@@ -101,7 +101,7 @@ static func upgrade(
 		if level_label.text != "Lv %d" % level:
 			printerr("%s: incorrect level in the tooltip after purchasing level %d" % [kind, level])
 			return false
-		if not Bounds.check(drive, popup, 2 if button.is_visible_in_tree() else 1):
+		if not Bounds.check(drive, popup, 3 if button.is_visible_in_tree() else 2):
 			return false
 		await drive.snapshot("%s-level-%s" % [kind, ["two", "three", "four"][i]])
 	return true
@@ -128,7 +128,7 @@ static func _check_mine_near_top(
 	var stop := InputEventAction.new()
 	stop.action = move.action
 	Input.parse_input_event(stop)
-	var ok := flipped and Bounds.check(drive, popup, 2)
+	var ok := flipped and Bounds.check(drive, popup, 3)
 	if ok:
 		await drive.snapshot("mine-shortage-near-top")
 	else:
@@ -149,7 +149,7 @@ static func _check_edges(drive: DriveBase, popup: WorldTooltip) -> bool:
 		Vector2(rect.position.x, rect.end.y)
 	]:
 		popup.place_at(corner)
-		if not Bounds.check(drive, popup, 2):
+		if not Bounds.check(drive, popup, 3):
 			return false
 		var bubble := popup.get_global_rect()
 		if (
