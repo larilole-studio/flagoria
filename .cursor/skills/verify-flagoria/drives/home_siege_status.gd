@@ -80,7 +80,7 @@ func _status_is(status: Label, expected: String) -> bool:
 func _bounds(popup: WorldTooltip) -> bool:
 	var original := root.size
 	var passed := true
-	var actions := 3 if popup.has_node("Rows/DeclareSiege") else 2
+	var actions := 4 if popup.has_node("Rows/DeclareSiege") else 3
 	for size in [Vector2i(1920, 1080), Vector2i(2400, 1080), Vector2i(1080, 1920), original]:
 		root.size = size
 		await process_frame
