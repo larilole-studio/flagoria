@@ -49,6 +49,7 @@ func boot(
 			return ERR_INVALID_PARAMETER
 	game.get_node("CanvasLayer2/MainMenu").hide()
 	game.get_node("/root/MusicPlayer").stop(0.0)
+	_disable_client_presentation(game)
 	var err := open_world(
 		game,
 		params if params != null else MapGen.params,
@@ -75,6 +76,13 @@ func boot(
 		game.get_tree().physics_frame.connect(_benchmark_metrics.begin_tick.bind(game))
 	print("Dedicated server listening on %s port %s" % [protocol, port])
 	return OK
+
+
+func _disable_client_presentation(game: Node) -> void:
+	game.get_node("CanvasLayer1/MapChart").set_physics_process(false)
+	game.get_node("CanvasLayer1/ParchmentMap").set_process(false)
+	(game.get_node("World/BombThrows") as BombThrows).presentation = false
+	(game.get_node("World/Cities") as Cities).presentation = false
 
 
 static func run_params_preflight(args: PackedStringArray, tree: SceneTree) -> bool:

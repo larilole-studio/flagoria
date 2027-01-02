@@ -51,7 +51,10 @@ RUNNER = TESTS / "run_tests.gd"
 LOG_DIR = ROOT / "artifacts" / "out" / "stress"
 NET_MARKERS = ("ENetMultiplayerPeer", "OS.create_process(")
 # Restart coverage starts its own peers and runs once in regular CI.
-VERIFY_ONLY_SCENARIOS = {"_test_device_profile_restart"}
+VERIFY_ONLY_SCENARIOS = {
+    "_test_device_profile_restart",
+    "_test_dedicated_client_presentation",
+}
 # These scenarios share a host fixture with dedicated CLI checks that
 # belong in regular verify.
 NIGHTLY_FIXTURE_SCENARIOS = (
@@ -529,6 +532,13 @@ def self_test() -> int:
 
     profile_probe = ["func _test_device_profile_restart():\n\tOS.create_process("]
     check(not net_scenarios(profile_probe), "device profile row should run in regular CI")
+    presentation_probe = [
+        "func _test_dedicated_client_presentation():\n\tvar peer := ENetMultiplayerPeer.new()"
+    ]
+    check(
+        not net_scenarios(presentation_probe),
+        "dedicated client presentation row should run in regular CI",
+    )
     real = nightly_scenarios(test_sources())
     check(REQUIRED_SESSION_SCENARIOS.isdisjoint(real), "required session check included in nightly scenarios")
     for scenario in NIGHTLY_FIXTURE_SCENARIOS:
