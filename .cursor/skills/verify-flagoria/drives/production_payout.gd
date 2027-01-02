@@ -92,7 +92,7 @@ func _check_popup(direct: bool) -> bool:
 			),
 		3.0
 	)
-	if not shown or root.size != PHONE or not Bounds.check(self, popup, 1 if direct else 2):
+	if not shown or root.size != PHONE or not Bounds.check(self, popup, 2 if direct else 3):
 		printerr("production payout: wrong popup layout for ", label)
 		return false
 	return true
