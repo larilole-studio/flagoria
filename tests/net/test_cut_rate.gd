@@ -58,16 +58,15 @@ func _host_scene(api: FakeApi) -> Dictionary:
 	return {"scene": scene, "world": world, "interaction": interaction, "cells": cells, "now": now}
 
 
-func _cut_by(api: FakeApi, s: Dictionary, peer: int, cell: Vector2i) -> bool:
-	## `peer` asks the host to cut `cell`; true when the plant was cut and
-	## the peer was sent its yields.
+func _starts_cut(api: FakeApi, s: Dictionary, peer: int, cell: Vector2i) -> bool:
+	## An accepted request broadcasts the start of the timed harvest.
 	api.sent.clear()
 	api.sender = peer
 	s["interaction"].request_cut(cell)
-	var yields := api.sent.filter(
-		func(r: Array) -> bool: return r[0] == peer and str(r[1]) == "receive_yields"
+	return api.sent.any(
+		func(r: Array) -> bool:
+			return str(r[1]) == "apply_harvest_pose" and r[2][0] == peer and r[2][1] == cell
 	)
-	return s["world"].choppable(cell) == null and yields.size() == 1
 
 
 func _spam(api: FakeApi, s: Dictionary, peer: int, count: int) -> void:
@@ -109,7 +108,7 @@ func _run_rate_row(label: String) -> int:
 		var cell := cells[peer - 2]
 		_spam(api, session, 2, spam)
 		if row["refill"]:
-			if _cut_by(api, session, peer, cell) or session["world"].choppable(cell) == null:
+			if _starts_cut(api, session, peer, cell):
 				printerr(
 					(
 						"FAIL %s: after %d requests, peer %d's next request cut %s"
@@ -119,7 +118,7 @@ func _run_rate_row(label: String) -> int:
 				fail += 1
 			if script:
 				session["now"][0] += 1.0 / script.RATE
-		if not _cut_by(api, session, peer, cell):
+		if not _starts_cut(api, session, peer, cell):
 			printerr(
 				(
 					"FAIL %s: peer %d could not cut %s after peer 2 sent %d requests"

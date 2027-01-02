@@ -8,6 +8,7 @@ extends SceneTree
 ## order. A test name used twice fails the run.
 ## Exit 0 on success, 1 on failure or an unknown test name. A SCRIPT ERROR
 ## logged while a test runs, even inside a helper it goes on past, fails it.
+## Tests that leave shared match state non-default also fail.
 
 const TESTS_DIR := "res://tests"
 
@@ -123,6 +124,8 @@ func _run() -> void:
 	var failures := 0
 	var script_errors := _ScriptErrorCount.new()
 	OS.add_logger(script_errors)
+	var map_gen := root.get_node("MapGen")
+	var default_map_params := MapGenParams.make_world_defaults().to_dict()
 	for test_name in picked:
 		paused = false
 		var layout := root.get_node_or_null("HudLayout")
@@ -133,6 +136,12 @@ func _run() -> void:
 		# Let nodes the test queued for freeing leave the tree, so the next
 		# test's scene keeps its own name (for example /root/Flagoria).
 		await process_frame
+		var leaks := _reset_match_state(map_gen, default_map_params)
+		if not leaks.is_empty():
+			printerr(
+				"FAIL %s leaked match state: %s" % [test_name.trim_prefix("_"), ", ".join(leaks)]
+			)
+			failures += 1
 		var raised := script_errors.count() - before
 		if raised > 0:
 			printerr("FAIL %s logged %d SCRIPT ERROR(s)" % [test_name.trim_prefix("_"), raised])
@@ -144,6 +153,23 @@ func _run() -> void:
 	else:
 		print("Tests failed: %s" % failures)
 		quit(1)
+
+
+func _reset_match_state(map_gen: Node, default_map_params: Dictionary) -> PackedStringArray:
+	var leaks := PackedStringArray()
+	if map_gen.params == null or map_gen.params.to_dict() != default_map_params:
+		leaks.append("MapGen.params")
+	if not Tuning.overrides().is_empty():
+		leaks.append("Tuning overrides")
+	if LandScore.range_cells != LandScore.DEFAULT_RANGE_CELLS:
+		leaks.append("LandScore.range_cells")
+	if LandScore.enabled != LandScore.DEFAULT_ENABLED:
+		leaks.append("LandScore.enabled")
+	map_gen.reset_to_defaults()
+	LandScore.range_cells = LandScore.DEFAULT_RANGE_CELLS
+	LandScore.enabled = LandScore.DEFAULT_ENABLED
+	Tuning.reset_all()
+	return leaks
 
 
 func _find_test_files(dir: String) -> Array[String]:

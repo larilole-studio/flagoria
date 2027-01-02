@@ -28,6 +28,7 @@ func _test_castle_travel_two_players() -> int:
 		if peer != null:
 			peer.close()
 		set_multiplayer(null, path)
+	MapGen.reset_to_defaults()
 	clock.match_seconds = match_seconds
 	if not ok:
 		printerr("FAIL castle travel: validation, hero-only arrival, late join or saved cooldown")

@@ -7,8 +7,11 @@ const RING := Color(0.98, 0.86, 0.32, 0.95)
 const RING_FILL := Color(0.98, 0.86, 0.32, 0.16)
 const RANGE_HOLD_MS := 400
 
-static var range_cells := 5
-static var enabled := true
+const DEFAULT_RANGE_CELLS := 5
+const DEFAULT_ENABLED := true
+
+static var range_cells := DEFAULT_RANGE_CELLS
+static var enabled := DEFAULT_ENABLED
 
 @export var points_path := NodePath("../../Points")
 @export var map_path := NodePath("../worldMap")

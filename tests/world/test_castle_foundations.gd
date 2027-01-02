@@ -42,6 +42,7 @@ func _test_castle_foundation_finish() -> int:
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	await process_frame
+	MapGen.reset_to_defaults()
 	if not failure.is_empty():
 		printerr("FAIL foundation finish: ", failure)
 	return int(not failure.is_empty())

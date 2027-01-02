@@ -4,7 +4,6 @@
 2 _last_ms tests/combat/test_combat_sfx.gd
 1 _on_hurt_box_area_entered tests/combat/test_combat_sfx.gd
 2 _chop tests/cut_sync_probe.gd
-1 _cut tests/cut_sync_probe.gd
 1 _join_address tests/docker_publish_probe.gd
 2 _join_host tests/docker_publish_probe.gd
 2 _join_port tests/docker_publish_probe.gd

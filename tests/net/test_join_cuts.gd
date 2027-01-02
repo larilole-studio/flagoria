@@ -122,6 +122,7 @@ func _test_join_cuts_split() -> int:
 		)
 		fail += 1
 	await close_rpc_test_scene(client["scene"])
+	MapGen.reset_to_defaults()
 	if fail == 0:
 		print(
 			(
