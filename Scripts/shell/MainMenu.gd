@@ -16,12 +16,17 @@ enum Page {
 	MATCH,
 	CONNECTING,
 	JOIN_FAILED,
+	DISCONNECTED,
+	GUIDE,
 }
 
 const AppearancePicker = preload("res://Scripts/shell/appearance_picker.gd")
+const BuildVersion = preload("res://Scripts/shell/build_version.gd")
 const MenuVolume = preload("res://Scripts/shell/menu_volume.gd")
+const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
 const MenuJoinFlow = preload("res://Scripts/shell/menu_join_flow.gd")
 const MenuWorlds = preload("res://Scripts/shell/menu_worlds.gd")
+const PlayerGuide = preload("res://Scripts/shell/player_guide.gd")
 const PlayerProfile = preload("res://Scripts/shell/player_profile.gd")
 
 const ADDRESS_HOLD_MS := 500
@@ -34,13 +39,19 @@ var _address_touch := -1
 var _address_touch_at := Vector2.ZERO
 var _address_touch_started := 0
 var _page := Page.ROOT
+var _guide: PlayerGuide
 var _worlds := MenuWorlds.new(self)
 var _join_appearance := AppearancePicker.new()
+var _rejoining := false
+var _resuming := false
+var _rejoin_requires_password := false
 
 @onready var join_name_entry: LineEdit = %JoinName
 @onready var address_entry: LineEdit = %AddressEntry
 @onready var password_entry: LineEdit = %JoinPassword
+@onready var join_invite_code: LineEdit = %JoinInviteCode
 @onready var join_status: Label = $MultiplayerPanel/VBoxContainer/JoinStatus
+@onready var multiplayer_back: Button = $MultiplayerPanel/VBoxContainer/Actions/BackButton
 @onready var ux_layer = $/root/Flagoria/CanvasLayer1
 @onready var play_panel: Control = $RootLayout
 @onready var start_controls: Control = $RootLayout/Controls
@@ -57,13 +68,16 @@ var _join_appearance := AppearancePicker.new()
 @onready var sfx_volume: HSlider = %SettingsRows/SFXVolumeRow/SFXVolume
 @onready var music_value: Label = %SettingsRows/MusicVolumeRow/MusicValue
 @onready var sfx_value: Label = %SettingsRows/SFXVolumeRow/SFXValue
+@onready var show_coordinates: CheckButton = %SettingsRows/ShowCoordinates
 @onready var hud_editor: Control = ux_layer.get_node("InGameMenu/HudLayoutEdit")
+@onready var _game_settings := get_node("/root/GameSettings")
 
 
 func _ready() -> void:
+	$RootLayout/Controls/Version.text = "Build: " + BuildVersion.display()
 	join_cancel.pressed.connect(_cancel_join)
-	join_retry.pressed.connect(join_retry_requested.emit)
-	join_back.pressed.connect(_on_multiplayer_back_pressed)
+	join_retry.pressed.connect(_on_join_retry_pressed)
+	join_back.pressed.connect(_back_from_join_failure)
 	play_panel.resized.connect(_fit_start_screen)
 	_fit_start_screen()
 	var join_rows := multiplayer_panel.get_node("VBoxContainer")
@@ -74,6 +88,7 @@ func _ready() -> void:
 	var music = get_node("/root/MusicPlayer")
 	music.play(music.MENU_TRACK)
 	MenuVolume.bind_controls(self)
+	show_coordinates.toggled.connect(_game_settings.set_show_coordinates)
 	hud_editor.closed.connect(_on_hud_preview_closed)
 	letter_keyboard = preload("res://Scripts/ui/number_pad.tscn").instantiate()
 	letter_keyboard.name = "LetterKeyboard"
@@ -82,6 +97,7 @@ func _ready() -> void:
 		# The join address is typed on the in-game letter keyboard, not the OS one.
 		letter_keyboard.attach_text(address_entry)
 		letter_keyboard.attach_text(password_entry)
+		letter_keyboard.attach_text(join_invite_code)
 	address_entry.visibility_changed.connect(func() -> void: _address_touch = -1)
 	%PasteButton.pressed.connect(_paste_address)
 	visibility_changed.connect(letter_keyboard.close)
@@ -135,7 +151,18 @@ func bind_profile_editor(field: LineEdit, picker: AppearancePicker) -> void:
 	refresh.call()
 
 
+func join_appearance() -> Dictionary:
+	return _join_appearance.choice() if _rejoining or _resuming else player_profile.appearance
+
+
 func _on_join_button_pressed():
+	multiplayer_panel.remember_custom_address()
+	if (
+		not join_invite_code.text.strip_edges().is_empty()
+		and %JoinName.text.strip_edges().is_empty()
+	):
+		show_address_error("Enter the username the invite was issued for.")
+		return
 	MenuJoinFlow._on_join_button_pressed(self)
 
 
@@ -158,24 +185,49 @@ func show_gameplay_settings() -> void:
 
 
 func enter_match() -> void:
+	join_invite_code.clear()
+	_resuming = false
 	_show_page(Page.MATCH)
 	ux_layer.show()
 	var music = get_node("/root/MusicPlayer")
 	music.play(music.GAME_TRACK)
 
 
+func open_player_guide(page_id: StringName = &"") -> void:
+	if _page != Page.ROOT:
+		return
+	_show_page(Page.GUIDE)
+	_guide = PlayerGuide.new()
+	add_child(_guide)
+	_guide.closed.connect(_close_player_guide)
+	if page_id != &"":
+		_guide.open_page(page_id)
+
+
+func _close_player_guide() -> void:
+	_show_page(Page.ROOT)
+	start_controls.get_node("PlayerGuideButton").grab_focus()
+
+
 func _show_page(page: Page) -> void:
+	if _page == Page.GUIDE and page != Page.GUIDE:
+		_guide.queue_free()
+		_guide = null
 	_page = page
 	theme_type_variation = &"StartMenu" if page == Page.ROOT else &""
 	play_panel.visible = page == Page.ROOT
 	multiplayer_panel.visible = page == Page.MULTIPLAYER
 	settings_panel.visible = page == Page.SETTINGS
-	join_overlay.visible = page in [Page.CONNECTING, Page.JOIN_FAILED]
+	join_overlay.visible = page in [Page.CONNECTING, Page.JOIN_FAILED, Page.DISCONNECTED]
 	join_cancel.visible = page == Page.CONNECTING
 	join_reason.visible = page == Page.JOIN_FAILED
-	join_retry.visible = page == Page.JOIN_FAILED
-	join_back.visible = page == Page.JOIN_FAILED
-	visible = page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD] or join_overlay.visible
+	join_retry.visible = page in [Page.JOIN_FAILED, Page.DISCONNECTED]
+	join_retry.text = "Rejoin" if page == Page.DISCONNECTED else "Retry"
+	join_back.visible = join_retry.visible
+	visible = (
+		page in [Page.ROOT, Page.MULTIPLAYER, Page.SETTINGS, Page.HUD, Page.GUIDE]
+		or join_overlay.visible
+	)
 	_worlds.show_pages(page == Page.WORLDS, page == Page.GAMEPLAY)
 	if admin_panel != null:
 		admin_panel.visible = page in [Page.MAP_SETTINGS, Page.MATCH_MAP_SETTINGS]
@@ -196,6 +248,7 @@ func open_settings_over_match() -> bool:
 
 func _on_settings_pressed() -> void:
 	MenuVolume.refresh_controls(self)
+	show_coordinates.set_pressed_no_signal(_game_settings.show_coordinates)
 	_show_page(Page.SETTINGS)
 	music_volume.grab_focus()
 
@@ -261,14 +314,35 @@ func _paste_address() -> void:
 
 func show_multiplayer() -> void:
 	join_status.hide()
+	if _page == Page.ROOT:
+		multiplayer_panel.restore_custom_address()
 	multiplayer_panel.refresh_servers()
+	var rows := multiplayer_panel.get_node("VBoxContainer")
+	for path in [
+		"BuiltInServers",
+		"SavedTitle",
+		"SavedScroll",
+		"JoinName",
+		"Actions/PasteButton",
+		"Actions/DeleteButton",
+	]:
+		rows.get_node(path).visible = not _rejoining
+	address_entry.visible = not _rejoining
+	multiplayer_panel.refresh_invite()
+	password_entry.placeholder_text = ("Server password" if _rejoining else "Password (optional)")
+	multiplayer_back.text = "Cancel" if _rejoining else "Back"
 	_show_page(Page.MULTIPLAYER)
-	multiplayer_panel.get_node("VBoxContainer/Actions/BackButton").grab_focus()
+	multiplayer_back.grab_focus()
 
 
 func _on_multiplayer_back_pressed() -> void:
 	letter_keyboard.close()
+	multiplayer_panel.remember_custom_address()
 	password_entry.clear()
+	_rejoining = false
+	join_name_entry.text = player_profile.username
+	_join_appearance.apply_choice(player_profile.appearance)
+	join_invite_code.clear()
 	_show_page(Page.ROOT)
 	start_controls.get_node("MultiplayerButton").grab_focus()
 
@@ -281,6 +355,8 @@ func navigate_back() -> bool:
 		letter_keyboard.close()
 		return true
 	match _page:
+		Page.GUIDE:
+			_guide.navigate_back()
 		Page.MAP_SETTINGS, Page.MATCH_MAP_SETTINGS:
 			var pad := admin_panel.get_node("NumberPad") as NumberPad
 			if pad.is_visible_in_tree():
@@ -293,8 +369,10 @@ func navigate_back() -> bool:
 			_on_worlds_back_pressed()
 		Page.CONNECTING:
 			_cancel_join()
-		Page.MULTIPLAYER, Page.JOIN_FAILED:
+		Page.MULTIPLAYER, Page.DISCONNECTED:
 			_on_multiplayer_back_pressed()
+		Page.JOIN_FAILED:
+			_back_from_join_failure()
 		Page.SETTINGS:
 			_on_settings_back_pressed()
 		_:
@@ -339,32 +417,78 @@ func show_join_connecting(address: String) -> void:
 	letter_keyboard.close()
 	join_status.hide()
 	ux_layer.hide()
-	join_message.text = "Connecting to %s…" % address
+	join_message.text = ("Reconnecting to %s…" if _resuming else "Connecting to %s…") % address
 	_show_page(Page.CONNECTING)
 	join_cancel.grab_focus()
 
 
 func show_join_failed(address: String, transport: String, timed_out: bool) -> void:
-	join_message.text = "Could not join %s" % address
-	join_reason.text = (
+	var reason := (
 		"Could not reach the server over %s. The connection timed out." % transport
 		if timed_out
 		else "Could not reach the server over %s." % transport
 	)
+	if not join_invite_code.text.strip_edges().is_empty():
+		reason = "Check the server address, username, and invite code."
+	if _resuming:
+		show_address_error(reason)
+		return
+	join_message.text = "Could not join %s" % address
+	join_reason.text = reason
 	_show_page(Page.JOIN_FAILED)
 	join_retry.grab_focus()
 
 
+func rejoin_after_resume(details: Dictionary) -> void:
+	_prefill_rejoin(details)
+	_resuming = true
+	_on_join_button_pressed()
+
+
+func _prefill_rejoin(details: Dictionary) -> void:
+	address_entry.text = details["address"]
+	join_name_entry.text = details["username"]
+	_join_appearance.apply_choice(details["appearance"])
+
+
+func show_disconnected(details: Dictionary) -> void:
+	_prefill_rejoin(details)
+	_rejoin_requires_password = details["password_required"]
+	join_message.text = "Disconnected from %s" % address_entry.text
+	_show_page(Page.DISCONNECTED)
+	join_retry.grab_focus()
+
+
+func _on_join_retry_pressed() -> void:
+	if _page != Page.DISCONNECTED:
+		join_retry_requested.emit()
+		return
+	_rejoining = true
+	if _rejoin_requires_password:
+		show_address_error("Enter the password to rejoin %s." % address_entry.text)
+	else:
+		_on_join_button_pressed()
+
+
+func _back_from_join_failure() -> void:
+	if _page != Page.JOIN_FAILED or join_invite_code.text.is_empty():
+		_on_multiplayer_back_pressed()
+	else:
+		show_multiplayer()
+
+
 func _cancel_join() -> void:
+	_resuming = false
 	join_cancelled.emit()
-	password_entry.clear()
-	show_multiplayer()
-
-
-func show_password_rejected() -> void:
-	password_entry.clear()
-	show_address_error("Wrong password. Try again.")
+	if _rejoining:
+		_on_multiplayer_back_pressed()
+	else:
+		password_entry.clear()
+		show_multiplayer()
 
 
 func show_address_error(message: String) -> void:
+	_resuming = false
+	if message == JoinHandshake.INVITE_REQUIRED_MESSAGE:
+		multiplayer_panel.require_invite_for_address()
 	MenuJoinFlow.show_address_error(self, message)

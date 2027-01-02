@@ -38,10 +38,12 @@ var owner_appearances: Dictionary[int, Dictionary] = {}
 ## Host-owned position and resources keyed by username. Unnamed clients and
 ## older saves use the client public key fingerprint as the key.
 var client_progress: Dictionary = {}
+var username_bindings: Dictionary[String, String] = {}
 var production_stockpiles: Dictionary[int, Vector2i] = {}
 var siege_windows: Dictionary = {}
 var island_homes: Array[Vector2i] = []
 var admin_profiles: Array[String] = []
+var player_invites: Dictionary = {}
 ## Game version string of the build that last wrote the file. Empty when the
 ## file was migrated from an older version and has not been saved again.
 var game_version: String = ""
@@ -67,6 +69,30 @@ func _init(inputs: MapGenParams = null) -> void:
 	params = inputs
 
 
+func known_username_bindings() -> Dictionary[String, String]:
+	var bindings := username_bindings.duplicate()
+	for username in client_progress:
+		var legacy: Variant = client_progress[username]
+		if bindings.has(username) or not legacy is Dictionary:
+			continue
+		var fingerprint: Variant = legacy.get("identity")
+		if username != fingerprint and _is_username_binding(username, fingerprint):
+			bindings[username] = fingerprint.to_lower()
+	return bindings
+
+
+static func _is_username_binding(username: Variant, fingerprint: Variant) -> bool:
+	return (
+		username is String
+		and not username.is_empty()
+		and username == username.to_lower()
+		and fingerprint is String
+		and fingerprint.length() == 64
+		and fingerprint.is_valid_hex_number()
+		and fingerprint[0] in "0123456789abcdef"
+	)
+
+
 func world_to_dict() -> Dictionary:
 	var out := {}
 	for section in WORLD_SECTIONS:
@@ -84,6 +110,8 @@ func world_to_dict() -> Dictionary:
 		out["owner_appearances"] = owner_appearances
 	if not client_progress.is_empty():
 		out["client_progress"] = client_progress
+	if not username_bindings.is_empty():
+		out["username_bindings"] = username_bindings
 	if not production_stockpiles.is_empty():
 		var stockpiles := {}
 		for owner in production_stockpiles:
@@ -96,6 +124,8 @@ func world_to_dict() -> Dictionary:
 		out["island_homes"] = island_homes.map(cell_key)
 	if not admin_profiles.is_empty():
 		out["admin_profiles"] = admin_profiles
+	if not player_invites.is_empty():
+		out["player_invites"] = player_invites
 	if not soldier_training.is_empty():
 		out["soldier_training"] = soldier_training
 	if not soldier_armour_owners.is_empty():
@@ -142,6 +172,13 @@ func world_from_dict(data: Dictionary) -> String:
 	castle_travel = travel.duplicate(true) if travel is Dictionary else {}
 	var sieges: Variant = data.get("siege_windows")
 	siege_windows = sieges.duplicate(true) if sieges is Dictionary else {}
+	username_bindings.clear()
+	var bindings: Variant = data.get("username_bindings")
+	if bindings is Dictionary:
+		for username in bindings:
+			var fingerprint: Variant = bindings[username]
+			if _is_username_binding(username, fingerprint):
+				username_bindings[username] = fingerprint.to_lower()
 	production_stockpiles.clear()
 	var stockpiles: Variant = data.get("production_stockpiles")
 	if stockpiles is Dictionary:
@@ -178,6 +215,8 @@ func world_from_dict(data: Dictionary) -> String:
 		for profile in admins:
 			if profile is String and profile.length() == 64 and profile.is_valid_hex_number():
 				admin_profiles.append(profile)
+	var invites: Variant = data.get("player_invites")
+	player_invites = invites.duplicate(true) if invites is Dictionary else {}
 	var troops = data.get("soldiers", [])
 	if troops == null:
 		troops = []

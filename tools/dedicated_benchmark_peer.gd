@@ -1,6 +1,7 @@
 extends SceneTree
 
 const AttackAim = preload("res://Scripts/player/attack_aim.gd")
+const MotionMetrics := preload("res://Scripts/net/websocket_motion_metrics.gd")
 const SEED := 11
 const CYCLE_SECONDS := 6.0
 
@@ -23,6 +24,7 @@ func _make_fixture(dir: String, players: int) -> void:
 	params.moisture_seed = SEED
 	params.temperature_seed = SEED
 	params.items_seed = SEED
+	params.starting_players = players
 	params.biome_seed = SEED
 	var world := WorldSave.new(params)
 	for i in players:
@@ -46,7 +48,12 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 	await process_frame
 	var game := current_scene
 	game.get_node("PlayerSessions").key_path_override = dir.path_join("peer%d.key" % index)
+	game.get_node("%JoinName").text = "Benchmark %d" % (index + 1)
 	game.address_entry.text = endpoint
+	var pose_ages: Dictionary[int, Array] = {}
+	var world := game.get_node("World") as Node
+	if endpoint.begins_with("ws://"):
+		world.child_entered_tree.connect(_observe_pose.bind(pose_ages))
 	var dial := Time.get_ticks_usec()
 	game.add_player_joined()
 	var player: Node2D
@@ -70,13 +77,22 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 	var duration := window[1].to_float()
 	while Time.get_unix_time_from_system() < start:
 		await process_frame
+	pose_ages.clear()
 	var map := game.get_node("World/worldMap") as TileMap
 	var requests := game.get_node("World/StructureRequests") as StructureRequests
+	var peer_id: int = game.multiplayer.get_unique_id()
+	var refused: Dictionary[int, bool] = {}
+	requests.wall_placement_result.connect(
+		func(request_id: int, reason: String) -> void:
+			if not reason.is_empty():
+				refused[request_id] = true
+	)
 	var actions := ["ui_right", "ui_down", "ui_left", "ui_up"]
 	var previous := ""
 	var cycle := -1
-	var target := Vector2i.ZERO
-	var planned := false
+	var target := Vector2i.MAX
+	var attempted: Array[Vector2i] = []
+	var request_id := 0
 	var wall_hp := 0
 	var hit := false
 	var swing_at := 0.0
@@ -87,7 +103,9 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 		var next_cycle := int(elapsed / CYCLE_SECONDS)
 		if next_cycle != cycle:
 			cycle = next_cycle
-			planned = false
+			target = Vector2i.MAX
+			attempted.clear()
+			refused.clear()
 			wall_hp = 0
 			hit = false
 			swing_at = 0.0
@@ -99,10 +117,16 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 			if not action.is_empty():
 				Input.action_press(action)
 			previous = action
-		if phase >= 2.0 and not planned:
-			target = _place_wall(map, requests, player.global_position)
-			planned = target != Vector2i.MAX
-		if planned and wall_hp == 0 and map.has_wall(target):
+		if phase >= 2.0 and phase < 3.0 and (target == Vector2i.MAX or refused.erase(request_id)):
+			request_id += 1
+			target = _place_wall(map, requests, player.global_position, attempted, request_id)
+			if target != Vector2i.MAX:
+				attempted.append(target)
+		if (
+			wall_hp == 0
+			and target != Vector2i.MAX
+			and map.wall_state(target).get("owner", 0) == peer_id
+		):
 			wall_hp = map.wall_hp(target)
 			stats.walls_built += 1
 		if wall_hp > 0 and not hit and map.wall_hp(target) < wall_hp:
@@ -110,7 +134,7 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 			stats.walls_hit += 1
 		if phase >= 3.0 and phase >= swing_at:
 			var towards := Vector2.DOWN
-			if planned and not hit:
+			if wall_hp > 0 and not hit:
 				towards = map.to_global(map.map_to_local(target)) - player.global_position
 			player.attack_toward(AttackAim.direction_name(towards), towards.angle())
 			stats.swings += 1
@@ -120,6 +144,9 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 		await process_frame
 	if not previous.is_empty():
 		Input.action_release(previous)
+	if endpoint.begins_with("ws://"):
+		stats["peer_id"] = peer_id
+		stats["pose_ages_usec"] = pose_ages
 	_publish(dir.path_join("result%d" % index), stats)
 	while not FileAccess.file_exists(dir.path_join("stop")):
 		await process_frame
@@ -128,16 +155,32 @@ func _play(dir: String, index: int, endpoint: String) -> void:
 	quit()
 
 
-func _place_wall(map: TileMap, requests: StructureRequests, position: Vector2) -> Vector2i:
+func _observe_pose(node: Node, ages: Dictionary[int, Array]) -> void:
+	if node.has_signal("websocket_pose_applied"):
+		var id := str(node.name).to_int()
+		node.websocket_pose_applied.connect(
+			func(sample_usec: int) -> void:
+				var samples: Array = ages.get_or_add(id, [])
+				samples.append(MotionMetrics.now_usec() - sample_usec)
+		)
+
+
+func _place_wall(
+	map: TileMap,
+	requests: StructureRequests,
+	position: Vector2,
+	attempted: Array[Vector2i],
+	request_id: int
+) -> Vector2i:
 	var cell := map.local_to_map(map.to_local(position))
 	var placer := ConstructionPlacer.new(map)
 	for offset in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
 		var target: Vector2i = cell + offset
-		if map.has_wall(target):
+		if target in attempted:
 			continue
 		if not placer.can_place_geometry(BuildCosts.WALL_BLOCK, [target]).is_empty():
 			continue
-		if requests.place(BuildCosts.WALL_BLOCK, [target]):
+		if requests.place(BuildCosts.WALL_BLOCK, [target], 0, request_id):
 			return target
 	return Vector2i.MAX
 

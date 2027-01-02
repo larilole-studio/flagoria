@@ -19,6 +19,7 @@ signal total_changed(peer_id: int, total: int, amount: int, reason: String)
 ## The server's reply to a joining peer: every total so far, with no award.
 signal totals_received
 
+const PeerSend = preload("res://Scripts/net/peer_send.gd")
 const SERVER_ID := 1
 
 ## Fixed point values. Castle conquest uses gameplay tuning.
@@ -165,7 +166,7 @@ func _on_peer_connected(peer_id: int) -> void:
 func _send_join_snapshot(peer_id: int) -> void:
 	## Totals and the mob ids already paid, so a later copy of an old kill
 	## message does not add points on top of this snapshot.
-	if not multiplayer.is_server() or not multiplayer.get_peers().has(peer_id):
+	if not multiplayer.is_server() or not PeerSend.is_open(multiplayer, peer_id):
 		return
 	_receive_totals.rpc_id(peer_id, _totals.duplicate(), _kill_ids(), _conquests)
 

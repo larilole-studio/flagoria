@@ -11,18 +11,30 @@ func _test_island_spawn_matrix() -> int:
 	var map: TileMap = scene.get_node("World/worldMap")
 	var castle := StartCastle.structure()
 	var faults := 0
+	var previous := MapGen.params
 	for seed_value in [11, 42, 99]:
-		var params := _seeded_world(seed_value)
-		map.apply_map_params(params)
+		MapGen.params = _seeded_world(seed_value)
+		map.apply_map_params(MapGen.params)
 		var first := Planner.new(map, seed_value)
-		map.apply_map_params(params)
+		map.apply_map_params(MapGen.params)
 		var repeat := Planner.new(map, seed_value)
 		var islands := {}
-		for count in [2, 4, 6, 8]:
-			var anchors: Array[Vector2i] = repeat.plan(count)
+		for case in [
+			["--players=2", 2], ["--players=4", 4], ["--players=6", 6], ["--players=8", 8], ["", 8]
+		]:
+			var args := PackedStringArray(["--server"])
+			if case[0] != "":
+				args.append(case[0])
+			var params: MapGenParams = WorldPersistence.load_server_input(args)["params"]
+			var count: int = case[1]
+			if params == null or params.starting_players != count:
+				printerr("FAIL island spawns: expected ", count, " seats for ", args)
+				faults += 1
+				continue
+			var anchors: Array[Vector2i] = repeat.plan(params.starting_players)
 			if anchors.size() != count or anchors != first.plan(count):
 				printerr(
-					"FAIL island spawns: unstable slots for ", seed_value, "/", count, ": ", anchors
+					"FAIL island spawns: unstable slots for ", seed_value, "/", args, ": ", anchors
 				)
 				faults += 1
 			var occupied := {}
@@ -43,6 +55,7 @@ func _test_island_spawn_matrix() -> int:
 					printerr("FAIL island spawns: blocked gate at ", anchor)
 					faults += 1
 			faults += _check_spacing(anchors, 44.0, 540.0)
+	MapGen.params = previous
 	scene.queue_free()
 	return faults
 
@@ -119,9 +132,22 @@ func _test_island_spawn_reload() -> int:
 	var result: Dictionary = scene.save_world("island_spawn_reload")
 	scene.queue_free()
 	await process_frame
-	var saved: WorldSave = MapSave.load_world(result.path).get("world")
-	DirAccess.remove_absolute(result.path)
-	if saved == null or saved.island_homes.size() != 2 or saved.island_homes[0] != host_home:
+	MapGen.reset_to_defaults()
+	if result["error"] != "":
+		printerr("FAIL island spawns: could not save the world: ", result["error"])
+		return 1
+	var path := ProjectSettings.globalize_path(result["path"])
+	var input := WorldPersistence.load_server_input(
+		PackedStringArray(["--server", "--players=8", "--save-file=" + path])
+	)
+	var saved: WorldSave = input.get("world")
+	DirAccess.remove_absolute(path)
+	if (
+		saved == null
+		or saved.params.starting_players != 2
+		or saved.island_homes.size() != 2
+		or saved.island_homes[0] != host_home
+	):
 		printerr("FAIL island spawns: the save did not preserve the home slots")
 		return 1
 	var restored := mount_main_scene()
@@ -135,6 +161,7 @@ func _test_island_spawn_reload() -> int:
 		and restored_map.resolve_player_spawn() == host_home + Vector2i.DOWN
 	)
 	restored.queue_free()
+	MapGen.reset_to_defaults()
 	if not ok:
 		printerr("FAIL island spawns: restored host and late-join homes differ from the save")
 	return int(not ok)

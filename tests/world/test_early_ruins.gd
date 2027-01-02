@@ -149,3 +149,4 @@ func _close_host(scene: Node) -> void:
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	await process_frame
+	MapGen.reset_to_defaults()

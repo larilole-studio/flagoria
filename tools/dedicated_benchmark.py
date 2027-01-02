@@ -169,13 +169,15 @@ def run_server(stack, directory, args, port):
         proc, log = launch(stack, directory, "server", [
             DOCKER, "run", "--name", name, "-p", f"127.0.0.1:{port}:9786/{protocol}",
             "-e", "FLAGORIA_BENCHMARK=1", "-e", "FLAGORIA_SERVER_TRANSPORT=" + transport,
+            "-e", "FLAGORIA_SERVER_REQUIRE_INVITE=0",
             "-v", f'{directory / "world.json"}:/benchmark/world.json:ro',
             "--tmpfs", "/data:rw,uid=10001,gid=10001", "--entrypoint", "/bin/sh",
             args.image, "-ec", "cp /benchmark/world.json /data/world.json; exec ./docker/entrypoint.sh",
         ])
         return proc, log, name
     env = godot_env(directory / "server", FLAGORIA_SERVER_TRANSPORT=transport,
-                    FLAGORIA_BENCHMARK="1", FLAGORIA_SERVER_PASSWORD="", FLAGORIA_WEBSOCKET_BIND="")
+                    FLAGORIA_BENCHMARK="1", FLAGORIA_SERVER_PASSWORD="", FLAGORIA_WEBSOCKET_BIND="",
+                    FLAGORIA_SERVER_REQUIRE_INVITE="0")
     proc, log = launch(stack, directory, "server", [
         GODOT, "--headless", "--path", str(ROOT), "--", "--server", f"--port={port}",
         "--save-file=" + str(directory / "world.json")], env)
@@ -222,7 +224,8 @@ async def benchmark(args, directory):
             endpoint = ("ws://" if args.transport == "websocket" else "") + f"127.0.0.1:{listen}"
             processes.append(launch(stack, directory, f"peer{i}", [
                 *peer, "--max-fps", "60", "--", "play", str(directory), str(i), endpoint],
-                godot_env(directory / f"peer{i}")))
+                godot_env(directory / f"peer{i}",
+                          FLAGORIA_BENCHMARK_POSE=str(int(args.transport == "websocket")))))
         await wait_for(lambda: all((directory / f"ready{i}").exists()
                                    for i in range(args.players)), processes, 75, "all joins")
         start = math.ceil(time.time()) + 1
@@ -244,6 +247,8 @@ async def benchmark(args, directory):
                               5, "last server telemetry sample")
         peers = [json.loads((directory / f"result{i}").read_text()) | rates[i]
                  for i in range(args.players)]
+        if args.transport == "websocket":
+            add_motion_metrics(peers, rows, args.seconds)
         (directory / "stop").touch()
         errors = [log.stem for _, log in processes if ERROR.search(log.read_text())]
         ticks = [tick for row in rows for tick in row["physics_ms"]]
@@ -276,6 +281,31 @@ async def benchmark(args, directory):
         return result
 
 
+def add_motion_metrics(peers, rows, seconds):
+    for peer in peers:
+        peer_id = str(peer.pop("peer_id"))
+        rows_for_peer = [row["motion"].get(peer_id, {}) for row in rows]
+        pose_frames = sum(row.get("pose_frames", 0) for row in rows_for_peer)
+        sync_frames = sum(row.get("sync_frames", 0) for row in rows_for_peer)
+        byte_count = sum(row.get("bytes", 0) for row in rows_for_peer)
+        observers = peer.pop("pose_ages_usec")
+        ages = [age / 1000 for samples in observers.values() for age in samples]
+        if byte_count == 0 or (len(peers) > 1 and (
+            len(observers) != len(peers) - 1 or not ages or min(ages) < 0 or pose_frames == 0
+        )):
+            raise RuntimeError(f"Incomplete motion telemetry for peer {peer_id}")
+        peer["motion"] = {
+            "pose_frames": pose_frames,
+            "sync_frames": sync_frames,
+            "frames_s": (pose_frames + sync_frames) / seconds,
+            "bytes": byte_count,
+            "bytes_s": byte_count / seconds,
+            "applied_pose_samples": len(ages),
+            "applied_pose_p95_ms": percentile(ages, 0.95) if ages else None,
+            "applied_pose_max_ms": max(ages) if ages else None,
+        }
+
+
 def metrics(run):
     result = {
         "Tick p50 (ms)": run["tick_ms"]["p50"],
@@ -290,6 +320,14 @@ def metrics(run):
         "Peer receive mean (B/s)": sum(p["server_to_peer_bytes_s"] for p in run["peers"]) / run["players"],
         "Entities max": max(sum(row["entities"].values()) for row in run["samples"]),
     }
+    if all("motion" in peer for peer in run["peers"]):
+        motion = [peer["motion"] for peer in run["peers"]]
+        result["Motion frames/s per peer (mean)"] = sum(row["frames_s"] for row in motion) / len(motion)
+        result["Motion bytes/s per peer (mean)"] = sum(row["bytes_s"] for row in motion) / len(motion)
+        if run["players"] > 1:
+            result["Applied pose age p95 (slowest peer, ms)"] = max(
+                row["applied_pose_p95_ms"] for row in motion)
+            result["Applied pose age max (ms)"] = max(row["applied_pose_max_ms"] for row in motion)
     if "container" in run:
         result.update({
             "Container working set peak (MiB)": run["container"]["working_set_peak_kib"] / 1024,
@@ -312,7 +350,7 @@ def markdown(run, previous=None):
     baseline = metrics(previous)
     return "\n".join([title, "", "| Metric | Before | After | Change |", "|---|---:|---:|---:|",
                       *(f"| {key} | {baseline[key]:.2f} | {value:.2f} | {value - baseline[key]:+.2f} |"
-                        for key, value in values.items()), ""])
+                        for key, value in values.items() if key in baseline), ""])
 
 
 def main():
@@ -334,9 +372,11 @@ def main():
     if args.seconds < 6:
         parser.error("--seconds must be at least 6")
     args.commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    args.godot_version = subprocess.check_output([GODOT, "--version"], text=True).strip()
-    with tempfile.TemporaryDirectory(prefix="flagoria-bench-") as directory:
-        result = asyncio.run(benchmark(args, Path(directory)))
+    with tempfile.TemporaryDirectory(prefix="flagoria-bench-") as scratch:
+        directory = Path(scratch)
+        args.godot_version = subprocess.check_output(
+            [GODOT, "--version"], env=godot_env(directory / "version"), text=True).strip()
+        result = asyncio.run(benchmark(args, directory))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     summary = markdown(result)

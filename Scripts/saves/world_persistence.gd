@@ -42,12 +42,22 @@ static func load_server_input(args: PackedStringArray) -> Dictionary:
 			if path == "":
 				return {"params": null, "error": "--params needs a map save file"}
 	if path == "":
-		var players := 2
+		var players := MapGenParams.MAX_STARTING_PLAYERS
 		for arg in args:
 			if arg.begins_with("--players="):
 				var value := arg.trim_prefix("--players=")
-				if not value.is_valid_int() or value.to_int() < 1 or value.to_int() > 8:
-					return {"params": null, "error": "--players must be a number from 1 to 8"}
+				if (
+					not value.is_valid_int()
+					or value.to_int() not in range(1, MapGenParams.MAX_STARTING_PLAYERS + 1)
+				):
+					return {
+						"params": null,
+						"error":
+						(
+							"--players must be a number from 1 to %d"
+							% MapGenParams.MAX_STARTING_PLAYERS
+						)
+					}
 				players = value.to_int()
 		var params := MapGen.params.duplicate_params()
 		params.starting_players = players

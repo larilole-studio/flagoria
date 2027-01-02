@@ -55,7 +55,7 @@ func _test_join_port_button() -> int:
 	var udp := PacketPeerUDP.new()
 	if udp.bind(0, "127.0.0.1") != OK:
 		printerr("FAIL join_port_button: could not reserve an unanswered UDP endpoint")
-		_drop_scene(scene)
+		close_joined_test_scene(scene)
 		await process_frame
 		return fail + 1
 	var port := udp.get_local_port()
@@ -65,7 +65,7 @@ func _test_join_port_button() -> int:
 	var overlay := menu.get_node_or_null("JoinOverlay") as Control
 	if overlay == null or not overlay.is_visible_in_tree() or hud.visible:
 		printerr("FAIL join_port_button: unanswered join did not show a connecting overlay")
-		_drop_scene(scene)
+		close_joined_test_scene(scene)
 		await process_frame
 		return fail + 1
 	var feedback: Label = overlay.get_node("Rows/Status")
@@ -146,7 +146,7 @@ func _test_join_port_button() -> int:
 	):
 		printerr("FAIL join_port_button: default retry gave join requests %s" % [requested])
 		fail += 1
-	_drop_scene(scene)
+	close_joined_test_scene(scene)
 	await process_frame
 
 	# Exercise address forms independently of DNS and of whether a host is listening.
@@ -199,12 +199,6 @@ func _test_join_port_button() -> int:
 	if fail == 0:
 		print("PASS test_join_port_button")
 	return fail
-
-
-func _drop_scene(scene) -> void:
-	scene.session_peer.close()
-	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	scene.queue_free()
 
 
 func _test_join_port_dedicated() -> int:
@@ -268,7 +262,7 @@ func _button_join(
 				break
 		if field.text != typed:
 			printerr("FAIL join_port_dedicated: saved row did not fill the address field")
-			_drop_scene(scene)
+			close_joined_test_scene(scene)
 			await process_frame
 			return 1
 	else:
@@ -294,7 +288,7 @@ func _button_join(
 			var params_ok: bool = (
 				scene.world_params != null and scene.world_params.altitude_seed != 0
 			)
-			if params_ok and client_id != 1 and world.has_node(str(client_id)):
+			if params_ok and client_id != 1 and world.has_node(str(client_id)) and hud.visible:
 				break
 			await process_frame
 		if not OS.is_process_running(pid):
@@ -316,6 +310,6 @@ func _button_join(
 		elif scene.get_node(ADDRESS).text != typed:
 			printerr("FAIL join_port_dedicated: Join rewrote '%s'" % typed)
 			fail += 1
-	_drop_scene(scene)
+	close_joined_test_scene(scene)
 	await process_frame
 	return fail

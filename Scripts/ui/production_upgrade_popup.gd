@@ -48,6 +48,7 @@ func _ready() -> void:
 	_level.name = "Level"
 	_level.add_theme_color_override("font_color", WorldTooltip.ACCENT)
 	heading.add_child(_level)
+	_panel.add_guide_action(heading, _open_guide)
 	rows.add_child(HSeparator.new())
 	_info = _resource_row(rows, "Rate")
 	_next = _resource_row(rows, "Quote")
@@ -101,6 +102,8 @@ func _ready() -> void:
 	_panel.register_action(_siege)
 	_panel.hide()
 	get_parent().add_child.call_deferred(_panel)
+	var land: LandScore = $"../../World/LandScore"
+	land.defense_tapped.connect(_inspect_defense)
 
 
 static func _resource_row(rows: Container, row_name: String) -> RichTextLabel:
@@ -117,20 +120,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and not event.pressed and not event.canceled:
 		if _interaction.touch_on_hud(event.position):
 			return
-		var anchor := _map.local_to_map(_map.to_local(_interaction.to_world(event.position)))
-		var entry: Dictionary = _map.structure_placement_at(anchor)
-		var kind: String = entry.get("name", "")
-		_selected = 0
-		if BuildingLevels.has_forge(kind):
-			if (
-				_interaction.mode != Interaction.Mode.INTERACT
-				or _interaction.build.tracks_pointer()
-			):
-				return
-			if entry.get("owner") != multiplayer.get_unique_id():
-				return
-		if BuildingLevels.supports(kind):
-			_selected = entry["id"]
+		var entry := StructureTap.placement_at(_map, _interaction.to_world(event.position))
+		if entry.get("name") != BuildCosts.CASTLE:
+			_selected = entry["id"] if _can_inspect(entry) else 0
+
+
+func _inspect_defense(entry: Dictionary) -> void:
+	_selected = entry["id"] if _can_inspect(entry) else 0
+
+
+func _can_inspect(entry: Dictionary) -> bool:
+	var kind: String = entry.get("name", "")
+	if not BuildingLevels.has_forge(kind):
+		return BuildingLevels.supports(kind)
+	return (
+		entry.get("owner") == multiplayer.get_unique_id()
+		and not _interaction.build.tracks_pointer()
+		and (kind == BuildCosts.CASTLE or _interaction.mode == Interaction.Mode.INTERACT)
+	)
 
 
 func shows_barracks_at(anchor: Vector2i) -> bool:
@@ -141,19 +148,15 @@ func shows_barracks_at(anchor: Vector2i) -> bool:
 
 
 func _process(_delta: float) -> void:
-	if _selected <= 0:
-		_travel.present(0)
-		_panel.hide()
-		return
 	var entry: Dictionary = _requests.placement(_selected)
-	var kind := str(entry.get("name", ""))
-	var peer_id := multiplayer.get_unique_id()
-	if BuildingLevels.has_forge(kind) and _interaction.mode != Interaction.Mode.INTERACT:
+	if not _can_inspect(entry):
 		_selected = 0
 		_travel.present(0)
 		_panel.hide()
 		return
-	if not BuildingLevels.supports(kind) or not _requests.within_reach(entry, peer_id):
+	var kind: String = entry["name"]
+	var peer_id := multiplayer.get_unique_id()
+	if not _requests.within_reach(entry, peer_id):
 		_travel.present(0)
 		_panel.hide()
 		return
@@ -255,6 +258,12 @@ func _process(_delta: float) -> void:
 static func _rate(sticker: String, per_minute: float, prefix := "") -> Array:
 	var digits := ("%.1f" % per_minute).trim_suffix(".0")
 	return ResourceAmounts.resource_amount(sticker, "%s%s/min" % [prefix, digits])
+
+
+func _open_guide() -> void:
+	var entry: Dictionary = _requests.placement(_selected)
+	var page := &"sieges" if SiegeWindows.is_home(entry) else StringName(entry.get("name", ""))
+	_menu.open_contextual_guide(page)
 
 
 func _request_selected() -> void:

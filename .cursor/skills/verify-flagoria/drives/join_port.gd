@@ -8,14 +8,15 @@ extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 ## local MapGen fixture. World snapshots wait for those params, then for
 ## nearby ground cells drawn after that apply.
 
-const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
 const ADDRESS := MULTIPLAYER_VIEW + "/Actions/AddressEntry"
-const PASSWORD := MULTIPLAYER_VIEW + "/JoinPassword"
+const PASSWORD := MULTIPLAYER_VIEW + "/AccessCredentials/JoinPassword"
 const PASSWORD_FIXTURE := "invite only"
+const SERVER_COMMIT_FIXTURE := "abc12345"
 const STATUS := MULTIPLAYER_VIEW + "/JoinStatus"
 const JOIN_OVERLAY := "CanvasLayer2/MainMenu/JoinOverlay/Rows"
 const MENU := "CanvasLayer2/MainMenu"
-const MAIN_MENU_BUTTON := "CanvasLayer1/InGameMenu/Pause/Panel/Margin/VBox/MainMenu"
+const PAUSE_ROWS := MENU_PANEL + "/Panel/Margin/VBox"
+const MAIN_MENU_BUTTON := PAUSE_ROWS + "/MainMenu"
 ## 9x9 around the hero, the same square snapshot() records for foliage.
 const NEARBY_RADIUS := 4
 const NEARBY_CELLS := (NEARBY_RADIUS * 2 + 1) * (NEARBY_RADIUS * 2 + 1)
@@ -33,12 +34,16 @@ func run() -> void:
 	if change_scene_to_file(MAIN) != OK:
 		_end(false, "cannot load " + MAIN)
 		return
-	if not await wait_until(
-		func() -> bool: return current_scene != null and current_scene.has_node(JOIN_BUTTON),
-		START_TIMEOUT_S
-	):
-		_end(false, "no join button")
+	if not await wait_until(menu_root_visible, START_TIMEOUT_S):
+		_end(false, "main menu did not open")
 		return
+	print("VERIFY_READY pid=%d scene=%s" % [OS.get_process_id(), MAIN])
+	var main_version: Label = current_scene.get_node(MENU_ROOT + "/Version")
+	if not main_version.is_visible_in_tree() or not main_version.text.begins_with("Build: "):
+		_end(false, "main menu does not show the build version")
+		return
+	var build_text := main_version.text
+	await snapshot("main-menu-version")
 	await click(MULTIPLAYER_BUTTON)
 	if not await wait_until(
 		func() -> bool:
@@ -48,12 +53,9 @@ func run() -> void:
 	):
 		_end(false, "join button has no size")
 		return
-	print("VERIFY_READY pid=%d scene=%s" % [OS.get_process_id(), MAIN])
 
 	step("default")
-	var udp_host := OS.get_environment("FLAGORIA_VERIFY_UDP_HOST")
-	var default_address := "localhost" if udp_host.is_empty() else udp_host
-	if not await _type_address(default_address):
+	if not await _type_address("localhost"):
 		_end(false, "could not type the default-port address")
 		return
 	await snapshot("default-address")
@@ -67,17 +69,12 @@ func run() -> void:
 		return
 	await snapshot("joined-default")
 	var default_ok: bool = (
-		str(current_scene._join_host) == default_address
+		str(current_scene._join_host) == "localhost"
 		and int(current_scene._join_port) == 9786
 		and hero() != null
 		and _server_ground_ready(9786, local_altitude)
 	)
-	var udp_resolved := default_address if udp_host.is_empty() else udp_host + ":9786"
-	if not SavedServers.addresses().has(udp_resolved):
-		_end(false, "the working UDP address was not saved")
-		return
-	print("join_port: saved %s" % udp_resolved)
-	if not await _back_to_menu():
+	if not await _back_to_menu(build_text):
 		_end(false, "could not return to the menu after the default join")
 		return
 
@@ -105,7 +102,7 @@ func run() -> void:
 	await snapshot("invalid-address")
 
 	if not await _check_unreachable_domain():
-		_end(false, "an unreachable domain did not report both transports")
+		_end(false, "an unreachable domain did not show the failure screen")
 		return
 
 	step("join-9799")
@@ -133,9 +130,7 @@ func run() -> void:
 		_end(false, "could not start the WebSocket join")
 		return
 	step("join-websocket")
-	var secure_host := OS.get_environment("FLAGORIA_VERIFY_WSS_HOST")
-	var websocket_address := "ws://127.0.0.1:9800" if secure_host.is_empty() else secure_host
-	if not await _type_address(websocket_address):
+	if not await _type_address("ws://127.0.0.1:9800"):
 		_end(false, "could not enter the WebSocket address")
 		return
 	if not await _type_address("wrong", PASSWORD):
@@ -168,14 +163,7 @@ func run() -> void:
 	if await _await_server_ground(9800, local_altitude) == "":
 		return
 	await snapshot("joined-websocket")
-	var websocket_ok := current_scene.multiplayer.multiplayer_peer is WebSocketMultiplayerPeer
-	var resolved := websocket_address if secure_host.is_empty() else "wss://" + secure_host
-	var saved := SavedServers.addresses()
-	if saved.is_empty() or saved[0] != resolved:
-		_end(false, "the working WebSocket address was not saved")
-		return
-	print("join_port: saved %s" % resolved)
-	_end(default_ok and invalid_ok and explicit_ok and websocket_ok)
+	_end(default_ok and invalid_ok and explicit_ok)
 
 
 func _check_unreachable_domain() -> bool:
@@ -185,9 +173,6 @@ func _check_unreachable_domain() -> bool:
 	await click(JOIN_BUTTON)
 	var retry: Button = current_scene.get_node(JOIN_OVERLAY + "/Actions/Retry")
 	if not await wait_until(retry.is_visible_in_tree, 15.0):
-		return false
-	var reason: Label = current_scene.get_node(JOIN_OVERLAY + "/Reason")
-	if not reason.text.contains("WebSocket or UDP"):
 		return false
 	await snapshot("unreachable-domain")
 	await click(JOIN_OVERLAY + "/Actions/Back")
@@ -221,11 +206,20 @@ func _type_address(text: String, path := ADDRESS) -> bool:
 	return current_scene.get_node(path).text == text
 
 
-func _back_to_menu() -> bool:
+func _back_to_menu(build_text := "") -> bool:
 	await click(MENU_BUTTON)
 	var panel: Control = current_scene.get_node(MENU_PANEL)
 	if not await wait_until(func() -> bool: return panel.is_visible_in_tree(), 5.0):
 		return false
+	if not build_text.is_empty():
+		var build: Label = current_scene.get_node(PAUSE_ROWS + "/Version")
+		var server: Label = current_scene.get_node(PAUSE_ROWS + "/ServerVersion")
+		var server_text := "Server: dev (" + SERVER_COMMIT_FIXTURE + ")"
+		if not build.is_visible_in_tree() or build.text != build_text:
+			return false
+		if not server.is_visible_in_tree() or server.text != server_text:
+			return false
+		await snapshot("pause-menu-versions")
 	await click(MAIN_MENU_BUTTON)
 	if not await wait_until(menu_root_visible, 10.0):
 		return false
@@ -419,8 +413,12 @@ func _start_server(port: int, websocket := false) -> bool:
 		return false
 	var previous := OS.get_environment("FLAGORIA_SERVER_TRANSPORT")
 	var previous_password := OS.get_environment("FLAGORIA_SERVER_PASSWORD")
+	var previous_commit := OS.get_environment("FLAGORIA_BUILD_COMMIT")
+	OS.set_environment("FLAGORIA_BUILD_COMMIT", SERVER_COMMIT_FIXTURE)
 	OS.set_environment("FLAGORIA_SERVER_PASSWORD", PASSWORD_FIXTURE if websocket else "")
+	var previous_invite := OS.get_environment("FLAGORIA_SERVER_REQUIRE_INVITE")
 	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", "websocket" if websocket else "enet")
+	OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", "0")
 	var pid := (
 		OS
 		. create_process(
@@ -438,6 +436,8 @@ func _start_server(port: int, websocket := false) -> bool:
 	)
 	OS.set_environment("FLAGORIA_SERVER_TRANSPORT", previous)
 	OS.set_environment("FLAGORIA_SERVER_PASSWORD", previous_password)
+	OS.set_environment("FLAGORIA_BUILD_COMMIT", previous_commit)
+	OS.set_environment("FLAGORIA_SERVER_REQUIRE_INVITE", previous_invite)
 	if pid <= 0:
 		printerr("join_port: could not start the server on %d" % port)
 		return false

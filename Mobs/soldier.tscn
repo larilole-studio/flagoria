@@ -67,4 +67,5 @@ shape = SubResource("RectangleShape2D_hurt")
 script = ExtResource("2_sfx")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.05
 replication_config = SubResource("SceneReplicationConfig_soldier")

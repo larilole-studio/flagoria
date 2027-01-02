@@ -113,7 +113,9 @@ func _test_tower_arrow_flight() -> int:
 	passed = short.advance(0.1) and short.position == Vector2(34, 8) and passed
 	passed = not long.advance(0.2) and long.position == Vector2(34, 8) and passed
 	passed = long.advance(0.2) and long.position == Vector2(64, 8) and passed
-	passed = is_equal_approx(TowerGuns.TIMING.max_flight_seconds, 3.0) and passed
+	var capped := TowerGuns.Arrow.new(3, Vector2.ZERO, Vector2(600, 0))
+	passed = not capped.advance(4.0) and capped.position == Vector2(450, 0) and passed
+	passed = is_equal_approx(capped.elapsed, 3.0) and passed
 	passed = is_equal_approx(TowerGuns.TIMING.impact_seconds, 0.16) and passed
 	if not passed:
 		printerr("FAIL tower_arrow_flight: launch, travel, flight limit or impact timing")
@@ -202,6 +204,14 @@ func _test_upgraded_tower_fire() -> int:
 
 func _test_ballista_firing_stats() -> int:
 	print("-- test_ballista_firing_stats")
+	var balance: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://tests/fixtures/combat_balance.json")
+	)
+	var row: Variant = balance.get("wood_tower_level_3") if balance is Dictionary else null
+	var expected_range: Variant = row.get("firing_range_px") if row is Dictionary else null
+	if not (expected_range is float or expected_range is int) or expected_range <= 0.0:
+		printerr("FAIL ballista_firing_stats: invalid combat balance fixture firing range")
+		return 1
 	var t := _guns("ballista_firing_stats", DefenseStats.WOOD, 6)
 	if t.is_empty():
 		return 1
@@ -218,9 +228,10 @@ func _test_ballista_firing_stats() -> int:
 	var health: BuildingHealth = t["scene"].get_node("World/BuildingHealth")
 	await physics_frame
 	guns.tick(0.05)
+	var firing_range := guns.firing_range(DefenseStats.WOOD, 2)
 	var correct := (
 		guns.firing_range() == 80.0
-		and guns.firing_range(DefenseStats.WOOD, 2) == 128.0
+		and firing_range == float(expected_range)
 		and health.hp(t["id"]) == 104
 		and _health(enemy) == 6
 		and is_equal_approx(guns.cooldown_remaining(t["id"]), 2.4)
@@ -235,7 +246,12 @@ func _test_ballista_firing_stats() -> int:
 	correct = correct and _health(enemy) == 0
 	t["scene"].queue_free()
 	if not correct:
-		printerr("FAIL ballista_firing_stats: reach, damage, cooldown or maximum health")
+		printerr(
+			(
+				"FAIL ballista_firing_stats: reach, damage, cooldown or health (Lv 3 range %s, want %s)"
+				% [firing_range, expected_range]
+			)
+		)
 	return 0 if correct else 1
 
 
@@ -413,21 +429,22 @@ func _test_tower_guns() -> int:
 	if guns.arrows.size() != 1 or guns.arrows[0].position != t["centre"]:
 		printerr("FAIL tower_guns: bolt did not launch from the tower flag")
 		fail += 1
-	# The enemy moves away during the flight. A bolt aimed only at the original
-	# 40 px mark would arrive by 0.30 s, before this target can be reached.
 	guns.tick(0.10)
-	enemy.global_position = t["centre"] + dir * 56.0
-	guns.tick(0.20)
+	enemy.global_position += dir.orthogonal() * 24.0
+	guns.tick(0.32)
 	if _health(owner) != 6 or _health(enemy) != 6:
-		printerr("FAIL tower_guns: health changed before the bolt reached the moving enemy")
+		printerr("FAIL tower_guns: sidestepping enemy took damage")
 		fail += 1
-	guns.tick(0.08)
+	enemy.global_position = t["centre"] + dir * 40.0
+	await physics_frame
+	guns.tick(1.5)
+	guns.tick(0.30)
 	if _health(enemy) != 5 or guns.arrows.is_empty() or guns.arrows[0].in_flight():
-		printerr("FAIL tower_guns: moving enemy did not take damage on impact")
+		printerr("FAIL tower_guns: stationary enemy did not take damage on impact")
 		fail += 1
 	else:
 		if guns.arrows[0].position != enemy.global_position:
-			printerr("FAIL tower_guns: impact missed the moving enemy's position")
+			printerr("FAIL tower_guns: impact missed the stationary enemy's position")
 			fail += 1
 	guns.tick(0.2)
 	if _health(enemy) != 5 or not guns.arrows.is_empty():

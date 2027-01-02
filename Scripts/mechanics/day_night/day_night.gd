@@ -9,13 +9,13 @@ extends Node
 ## are sent the host's elapsed time.
 
 signal shadow_opacity_changed(opacity: float)
+signal clock_synchronized
 
+const PeerSend = preload("res://Scripts/net/peer_send.gd")
 const _NightLights := preload("res://Scripts/mechanics/day_night/night_lights.gd")
 
 const CYCLE_SECONDS := 600.0
-## How often the host repeats the elapsed time. A peer coasts between
-## messages, so it stays within one tint step of the host.
-const SYNC_SECONDS := 0.25
+const SYNC_SECONDS := 20.0
 const SHADOW_NIGHT_OPACITY := 0.25
 const SHADOW_WEIGHT_STEP := 1.0 / 64.0
 
@@ -107,8 +107,6 @@ func begin(params: MapGenParams, at: float, match_at := 0.0) -> void:
 	_running = true
 	_following = false
 	synced = true
-	_sync_wait = 0.0
-	_pending_peers.clear()
 	_apply_tint()
 	_broadcast()
 
@@ -185,12 +183,13 @@ func _process(delta: float) -> void:
 		return
 	if multiplayer.is_server() and not _following:
 		match_seconds += delta
+		var previous_phase := phase()
 		tick(delta)
-		_flush_pending()
 		_sync_wait += delta
-		if _sync_wait >= SYNC_SECONDS:
-			_sync_wait = 0.0
+		if enabled and (phase() != previous_phase or _sync_wait >= SYNC_SECONDS):
 			_broadcast()
+		else:
+			_flush_pending()
 	elif _following:
 		tick(delta)
 	else:
@@ -220,16 +219,19 @@ func _flush_pending() -> void:
 	var ids: Array[int] = []
 	ids.assign(_pending_peers)
 	_pending_peers.clear()
-	var connected := multiplayer.get_peers()
 	for id in ids:
-		if connected.has(id):
+		if PeerSend.is_open(multiplayer, id):
 			rpc_id(id, "receive_clock", elapsed, enabled)
 
 
 func _broadcast() -> void:
-	if not multiplayer.is_server() or multiplayer.get_peers().is_empty():
+	if not multiplayer.is_server():
 		return
-	rpc("receive_clock", elapsed, enabled)
+	_sync_wait = 0.0
+	_pending_peers.clear()
+	for id in multiplayer.get_peers():
+		if PeerSend.is_open(multiplayer, id):
+			rpc_id(id, "receive_clock", elapsed, enabled)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -242,6 +244,7 @@ func receive_clock(at: float, cycle_on: bool) -> void:
 	_following = true
 	synced = true
 	_apply_tint()
+	clock_synchronized.emit()
 
 
 func _apply_tint() -> void:

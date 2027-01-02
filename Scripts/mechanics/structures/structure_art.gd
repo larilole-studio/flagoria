@@ -5,6 +5,10 @@ const AttachmentLayout := preload(
 	"res://Scripts/mechanics/structures/structure_attachment_layout.gd"
 )
 
+const DIAGONALS: Array[Vector2i] = [
+	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)
+]
+
 const CASTLE_ART := ["castle_a", "castle_spire_2", "castle_spire_3"]
 const FOUNDATION := preload("res://art/structures/castle_foundation.png")
 const CASTLE_ELEVATION := Vector2(0, 48)
@@ -90,12 +94,14 @@ func _attach_castle(id: int, top_left: Vector2i, owner: int, turns: int) -> void
 	_attach(id, castle_position(_map, top_left, turns), FootprintOrientation.angle_rad(turns))
 	update_owner(id, owner, "castle")
 	_castles[id] = _sprites[id]
+	_sprites[id].set_meta(StructureTap.PLACEMENT_ID, id)
 
 
 func _attach_tower(id: int, top_left: Vector2i) -> void:
 	# The camera always sees the upright tower. The marker shows the plot's facing.
 	_attach(id, tower_position(_map, top_left), 0.0)
 	_tower_origins[id] = top_left
+	_sprites[id].set_meta(StructureTap.PLACEMENT_ID, id)
 
 
 func _attach(id: int, at: Vector2, angle: float) -> void:
@@ -261,112 +267,138 @@ static func tower_position(map: TileMap, top_left: Vector2i) -> Vector2:
 func sync_wall_joins(walls: Dictionary) -> void:
 	for id: int in _tower_origins:
 		var origin := _tower_origins[id]
-		var joins := []
-		for offset: Vector2i in WallSolver.RING_AT:
-			for side: String in WallSolver.RING_ARMS[WallSolver.RING_AT[offset]]:
-				var step := WallSolver.STEPS["NESW".find(side)]
-				var neighbor: Dictionary = walls.get(origin + offset + step, {})
-				if not neighbor.is_empty():
-					var stone: bool = neighbor["family"] == WallSolver.STONE
-					joins.append([offset, step, stone, neighbor.get("gate", false)])
 		var at := _map.map_to_local(origin) - Vector2(8, 8)
-		_update_joins(id, "TowerFoundation", Transform2D(0.0, at), joins, _draw_foundation)
+		var pose := Transform2D(0.0, at)
+		_update_joins(id, "TowerFoundation", pose, _tower_joins(origin, pose, walls))
 	for id: int in _castles:
-		var castle_transform := _castles[id].transform.translated_local(CASTLE_ELEVATION)
-		var joins := _castle_joins(castle_transform, walls)
+		var pose := _castles[id].transform.translated_local(CASTLE_ELEVATION)
 		_update_joins(
-			id,
-			"CastleAttachments",
-			castle_transform,
-			joins,
-			_draw_castle_joins,
-			_map.get_layer_z_index(1)
+			id, "CastleAttachments", pose, _castle_joins(pose, walls), _map.get_layer_z_index(1)
 		)
-
 	for id: int in _production:
 		var plot: Dictionary = _production[id]
-		var joins := _production_joins(plot, walls)
-		_update_joins(id, "ProductionAttachments", plot["pose"], joins, _draw_production_joins, -1)
+		_update_joins(id, "ProductionAttachments", plot["pose"], _production_joins(plot, walls), -1)
+
+
+func _tower_joins(origin: Vector2i, pose: Transform2D, walls: Dictionary) -> Array:
+	var joins := []
+	for offset: Vector2i in WallSolver.RING_AT:
+		for side: String in WallSolver.RING_ARMS[WallSolver.RING_AT[offset]]:
+			var step := WallSolver.STEPS["NESW".find(side)]
+			var wall: Dictionary = walls.get(origin + offset + step, {})
+			if not wall.is_empty():
+				joins.append(_tower_span(offset, step, wall))
+	for contact: Array in _corner_contacts(pose, Vector2i(3, 3), walls):
+		joins.append(_tower_span(contact[0], contact[1], contact[2]))
+	return joins
+
+
+static func _tower_span(offset: Vector2i, step: Vector2i, wall: Dictionary) -> Array:
+	var stone: bool = wall["family"] != WallSolver.PALISADE
+	var span := AttachmentLayout.foundation_span(offset, step, stone, wall.get("gate", false))
+	return [span[0], span[1], stone]
 
 
 func _production_joins(plot: Dictionary, walls: Dictionary) -> Array:
 	var joins := []
 	var pose: Transform2D = plot["pose"]
-	var mine: bool = plot["mine"]
-	var feet: Array = MINE_FEET if mine else MILL_FEET
+	var feet: Array = MINE_FEET if plot["mine"] else MILL_FEET
 	var shift: Vector2 = plot["art_shift"]
 	for side in WallSolver.STEPS.size():
 		var step := WallSolver.STEPS[side]
 		for index in feet[side].size():
 			var offset := AttachmentLayout.join_cell(step, index, PRODUCTION_SIZE)
-			var center := Vector2(offset * 16) + Vector2(8, 8)
-			var neighbor := _map.local_to_map(pose * (center + Vector2(step * 16)))
-			var wall: Dictionary = walls.get(neighbor, {})
+			var center := AttachmentLayout.cell_center(offset)
+			var wall := _neighbor_wall(pose, center, step, walls)
 			var family: String = wall.get("family", "")
 			if family != WallSolver.PALISADE and family != WallSolver.STONE:
 				continue
-			var footing: Vector2 = feet[side][index] + shift
-			var apron: bool = wall.get("gate", false) or (step == Vector2i.DOWN and index == 1)
-			var reach := 6 if family == WallSolver.STONE else 4
-			joins.append(
-				[
-					center + Vector2(step * (8 + reach)),
-					footing,
-					step,
-					mine,
-					apron,
-					side,
-					index,
-					reach,
-					neighbor
-				]
-			)
+			var stone := family == WallSolver.STONE
+			var reach := 6 if stone else 4
+			joins.append([feet[side][index] + shift, center + Vector2(step * (8 + reach)), stone])
+	for contact: Array in _corner_contacts(pose, PRODUCTION_SIZE, walls):
+		var offset: Vector2i = contact[0]
+		var step: Vector2i = contact[1]
+		var wall: Dictionary = contact[2]
+		var family: String = wall["family"]
+		if family != WallSolver.PALISADE and family != WallSolver.STONE:
+			continue
+		var side_x := 3 if step.x < 0 else 1
+		var side_y := 0 if step.y < 0 else 2
+		var foot_x: Vector2 = feet[side_x][offset.y]
+		var foot_y: Vector2 = feet[side_y][offset.x]
+		var end := AttachmentLayout.diagonal_end(
+			AttachmentLayout.cell_center(offset), step, wall.get("gate", false)
+		)
+		joins.append([((foot_x + foot_y) * 0.5 + shift).round(), end, family == WallSolver.STONE])
 	return joins
 
 
-static func _draw_production_joins(attachment: Node2D, joins: Array) -> void:
-	for join: Array in joins:
-		var end: Vector2 = join[0]
-		var footing: Vector2 = join[1]
-		var step: Vector2i = join[2]
-		var mine: bool = join[3]
-		var apron: bool = join[4]
-		var across := Vector2(-step.y, step.x) * (6.0 if apron else 3.0)
-		var outline := Color("#393747") if mine else Color("#49342c")
-		var face := Color("#858da0") if mine else Color("#a36b41")
-		var cap := Color("#b7b9c6") if mine else Color("#d6a369")
-		_draw_attachment_face(
-			attachment, footing - across, end - across, end + across, footing + across, outline
-		)
-		var inset := across * (0.83 if apron else 0.67)
-		_draw_attachment_face(
-			attachment, footing - inset, end - inset, end + inset, footing + inset, face
-		)
-		_draw_attachment_face(attachment, footing - inset, end - inset, end, footing, cap)
-
-
-func _castle_joins(plot: Transform2D, walls: Dictionary) -> Array:
+func _castle_joins(pose: Transform2D, walls: Dictionary) -> Array:
 	var joins := []
 	# Use the sprite's local axes so joins also follow legacy rotated plots.
 	for step in WallSolver.STEPS:
 		var side_length := CASTLE_SIZE.x if step.x == 0 else CASTLE_SIZE.y
 		for index in side_length:
 			var offset := AttachmentLayout.join_cell(step, index, CASTLE_SIZE)
-			var center := Vector2(offset * 16 + Vector2i(8, 8))
-			var neighbor := _map.local_to_map(plot * (center + Vector2(step * 16)))
-			var wall: Dictionary = walls.get(neighbor, {})
-			var family: String = wall.get("family", "")
-			if (
-				family == WallSolver.PALISADE
-				or (family == WallSolver.STONE and not wall.get("gate", false))
-			):
-				joins.append([center, step])
+			var center := AttachmentLayout.cell_center(offset)
+			var wall := _neighbor_wall(pose, center, step, walls)
+			if _can_join_castle(wall):
+				joins.append(_castle_span(center, step, wall))
+	for contact: Array in _corner_contacts(pose, CASTLE_SIZE, walls):
+		if _can_join_castle(contact[2]):
+			joins.append(
+				_castle_span(AttachmentLayout.cell_center(contact[0]), contact[1], contact[2])
+			)
 	return joins
 
 
-func _update_joins(
-	id: int, node_name: String, pose: Transform2D, joins: Array, draw_joins: Callable, z := 0
-) -> void:
+static func _can_join_castle(wall: Dictionary) -> bool:
+	var family: String = wall.get("family", "")
+	return (
+		family == WallSolver.PALISADE
+		or (family == WallSolver.STONE and not wall.get("gate", false))
+	)
+
+
+static func _castle_span(center: Vector2, step: Vector2i, wall: Dictionary) -> Array:
+	var footing := center
+	var end := center + Vector2(step * 9)
+	if step.x != 0 and step.y != 0:
+		footing = Vector2(25.0 if step.x < 0 else 87.0, 42.0 if step.y < 0 else 75.0)
+		end = AttachmentLayout.diagonal_end(center, step, wall.get("gate", false))
+	elif step.x != 0:
+		footing.x = 34.0 if step.x < 0 else 78.0
+	else:
+		footing.x = clampf(center.x, 25.0, 87.0)
+		footing.y = 42.0 if step.y < 0 else 75.0
+	return [footing, end, wall["family"] == WallSolver.STONE]
+
+
+func _corner_contacts(pose: Transform2D, size: Vector2i, walls: Dictionary) -> Array:
+	var contacts := []
+	for step in DIAGONALS:
+		var offset := Vector2i(0 if step.x < 0 else size.x - 1, 0 if step.y < 0 else size.y - 1)
+		var center := AttachmentLayout.cell_center(offset)
+		var wall := _neighbor_wall(pose, center, step, walls)
+		if wall.is_empty():
+			continue
+		if (
+			not _neighbor_wall(pose, center, Vector2i(step.x, 0), walls).is_empty()
+			or not _neighbor_wall(pose, center, Vector2i(0, step.y), walls).is_empty()
+		):
+			continue
+		contacts.append([offset, step, wall])
+	return contacts
+
+
+func _neighbor_wall(
+	pose: Transform2D, center: Vector2, step: Vector2i, walls: Dictionary
+) -> Dictionary:
+	return walls.get(_map.local_to_map(pose * (center + Vector2(step * 16))), {})
+
+
+func _update_joins(id: int, node_name: String, pose: Transform2D, joins: Array, z := 0) -> void:
 	if joins == _wall_joins.get(id, []):
 		return
 	_wall_joins[id] = joins
@@ -377,90 +409,16 @@ func _update_joins(
 	attachment.name = "%s%d" % [node_name, id]
 	attachment.transform = pose
 	attachment.z_index = z
-	attachment.draw.connect(draw_joins.bind(attachment, joins))
+	attachment.draw.connect(_draw_joins.bind(attachment, joins))
 	_map.add_child(attachment)
 	if _sprites.has(id):
 		_map.move_child(attachment, _sprites[id].get_index())
 	_attachments[id] = attachment
 
 
-static func _draw_castle_joins(attachment: Node2D, joins: Array) -> void:
+static func _draw_joins(attachment: Node2D, joins: Array) -> void:
 	for join: Array in joins:
-		var center: Vector2 = join[0]
-		var step: Vector2i = join[1]
-		var end := center + Vector2(step * 9)
-		var footing := center
-		# Tuck each footing into the elevated castle silhouette. The other end
-		# overlaps the visible wall by a pixel at the shared tile edge.
-		if step.x != 0:
-			footing.x = 34.0 if step.x < 0 else 78.0
-		else:
-			footing.x = clampf(center.x, 25.0, 87.0)
-			footing.y = 42.0 if step.y < 0 else 75.0
-		var across := Vector2(-step.y, step.x) * 4.0
-		_draw_attachment_face(
-			attachment,
-			footing - across,
-			end - across,
-			end + across,
-			footing + across,
-			Color("#363b50")
-		)
-		var inset := across * 0.75
-		_draw_attachment_face(
-			attachment, footing - inset, end - inset, end + inset, footing + inset, Color("#8c95a6")
-		)
-
-
-static func _draw_foundation(foundation: Node2D, joins: Array) -> void:
-	for join: Array in joins:
-		_draw_foundation_piece(foundation, join[0], join[1], join[2], join[2] and join[3])
-
-
-static func _draw_foundation_piece(
-	foundation: Node2D, offset: Vector2i, step: Vector2i, stone: bool, gate: bool
-) -> void:
-	var shape := AttachmentLayout.foundation_shape(offset, step, stone, gate)
-	var footing := shape[0]
-	var end := shape[1]
-	var across := shape[2]
-	var face := Vector2(0, 2) if step.x != 0 else Vector2(1, 0)
-	_draw_attachment_face(
-		foundation,
-		footing - across,
-		end - across,
-		end + across + face,
-		footing + across + face,
-		Color("#363b50")
-	)
-	_draw_attachment_face(
-		foundation,
-		footing - across + face,
-		end - across + face,
-		end + across,
-		footing + across,
-		Color("#a4a7b3")
-	)
-	_draw_attachment_face(
-		foundation, footing, end, end + across, footing + across, Color("#737b90")
-	)
-	if stone and step.y > 0:
-		for y in range(int(footing.y) + 4, int(end.y), 5):
-			var seam := Vector2(footing.x, y)
-			_draw_attachment_face(
-				foundation,
-				seam - across + face,
-				seam + across,
-				seam + across + Vector2.DOWN,
-				seam - across + face + Vector2.DOWN,
-				Color("#525970")
-			)
-
-
-static func _draw_attachment_face(
-	foundation: Node2D, a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color
-) -> void:
-	foundation.draw_colored_polygon(PackedVector2Array([a, b, c, d]), color)
+		WallJoinArt.draw_join(attachment, join[0], join[1], join[2])
 
 
 func erase(id: int) -> void:

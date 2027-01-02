@@ -7,6 +7,7 @@ extends Node
 ## Clients still cannot write: can_place reports multiplayer on for a raw
 ## structure place.
 signal wall_inspected(cell: Vector2i)
+signal wall_placement_result(request_id: int, refusal: String)
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 @export var map: _WorldMap
@@ -376,14 +377,15 @@ func publish_structure(structure_name: String, owner: int, anchor: Vector2i) -> 
 		apply_structure.rpc(structure_name, owner, anchor, 0, placement["id"], true)
 
 
-func sync_to_peer(peer_id: int) -> void:
+func sync_to_peer(peer_id: int, send_walls := true) -> void:
 	## Host: free-form walls and solved auto junction cells for a peer that
 	## just joined. Cities are sent by Cities.sync_to_peer after this.
 	if not multiplayer.is_server():
 		return
 	if _wall_publish_pending:
 		_publish()
-	apply_wall_state.rpc_id(peer_id, _wall_snapshot(), [])
+	if send_walls:
+		apply_wall_state.rpc_id(peer_id, wall_snapshot(), [])
 	# The placement list has already been sent on the same reliable channel.
 	map.mine_production.sync_phases(peer_id)
 	map.sawmill_production.sync_phases(peer_id)
@@ -394,12 +396,12 @@ func _publish(hit: Array = []) -> void:
 	## decision and leaves on the same reliable channel.
 	_wall_publish_pending = false
 	if not multiplayer.get_peers().is_empty():
-		apply_wall_state.rpc(_wall_snapshot(), hit)
+		apply_wall_state.rpc(wall_snapshot(), hit)
 	if cities != null:
 		cities.tick()
 
 
-func _wall_snapshot() -> Array:
+func wall_snapshot() -> Array:
 	## Wall state rows and solved auto junctions [cell, tile name].
 	var autos: Array = []
 	for cell: Vector2i in map.auto_structure_cells():
@@ -433,7 +435,10 @@ func request_place(kind: String, cells: Array, quarter_turns: int = 0, request_i
 
 @rpc("authority", "reliable", "call_remote")
 func _receive_wall_result(request_id: int, refusal: String) -> void:
-	if multiplayer.get_remote_sender_id() == 1 and interaction != null:
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+	wall_placement_result.emit(request_id, refusal)
+	if interaction != null:
 		interaction.build.wall.receive_wall_result(request_id, refusal)
 
 
@@ -488,6 +493,10 @@ func apply_wall_state(snapshot: Array, hit: Array) -> void:
 		return
 	if not hit.is_empty():
 		WallImpact.show_hit(map, hit[0], hit[1], hit[2])
+	install_wall_snapshot(snapshot)
+
+
+func install_wall_snapshot(snapshot: Array) -> void:
 	map.replace_wall_cells_from_host(snapshot[0])
 	for entry in snapshot[1]:
 		if (

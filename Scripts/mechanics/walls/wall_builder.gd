@@ -1,8 +1,6 @@
 class_name WallBuilder
 extends RefCounted
 ## Free-form palisades solved with structure walls and tower rings (#276, #414).
-## Pieces on layer 1. Each stone side draws its own CAP_COLLAR_* on the next
-## cap layer, in N, E, S, W order. Caps add no collision.
 
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
@@ -99,6 +97,7 @@ func clear() -> void:
 	_abutment_trim.clear()
 	var empty: Dictionary[Vector2i, int] = {}
 	_refresh_abutment_art(empty)
+	WallJoinArt.sync_diagonals(_map, {}, {})
 
 
 func erase_cells(cells: Array[Vector2i]) -> bool:
@@ -283,11 +282,11 @@ func resolve() -> void:
 	## Repaint every cell whose piece or cap list changed, including a corner
 	## that flips when a loop closes far from the edited cell.
 	var all := _union()
-	var outside := WallSolver.outside(all)
-	var solved := WallSolver.solve(all, outside)
+	var solved := WallSolver.solve(all)
 	var capmap := WallSolver.caps(all)
 	var rings := _enclosure_walls()
 	_resolve_abutments(all, rings)
+	WallJoinArt.sync_diagonals(_map, all, _wall_cells)
 	_map._structures.sync_wall_art(all)
 	for cell: Vector2i in _wall_cells:
 		var name: String = solved.get(cell, "PALISADE_POST")

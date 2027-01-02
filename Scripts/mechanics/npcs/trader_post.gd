@@ -1,12 +1,10 @@
 class_name TraderPost
 extends Node2D
-## One host-placed trader, replicated through the mob scene's spawn data.
 
 enum Offer { STONE, ONE_SHIELD, TWO_SHIELDS, BOMBS }
 
 const BOMB_BUNDLE := 3
 const BOMB_WOOD_PRICE := 5
-const TRADER_NAME := &"Trader"
 const ARMOUR_WOOD_PER_HEART := 5
 const NOT_ENOUGH_WOOD := "Not enough wood."
 const WOOD_PRICE := &"trader.wood_price"
@@ -20,7 +18,9 @@ const ResourceAmounts := preload("res://Scripts/ui/resource_amounts.gd")
 
 var _finger := -1
 var _start := Vector2.ZERO
-var _trade_pending := false
+var _pending_trader: StringName
+var _pressed_trader: Mob
+var _selected: Mob
 
 @onready var _map: TileMap = $"../worldMap"
 @onready var _interaction: Interaction = $"../Interaction"
@@ -34,13 +34,16 @@ func _ready() -> void:
 	_panel.armour_requested.connect(_buy)
 	_panel.bombs_requested.connect(_buy.bind(Offer.BOMBS))
 	_interaction.mode_changed.connect(func(_mode: Interaction.Mode) -> void: _panel.hide())
-	multiplayer.server_disconnected.connect(func() -> void: _trade_pending = false)
+	multiplayer.server_disconnected.connect(func() -> void: _pending_trader = &"")
 
 
 func spawn_near(origin: Vector2i) -> void:
-	if not multiplayer.is_server() or trader() != null:
+	if not multiplayer.is_server() or not WorldCellQueries.on_land(_map, origin):
 		return
-	var blocked := {}
+	var trader_name := "Trader_%d_%d" % [origin.x, origin.y]
+	if has_node(NodePath(trader_name)):
+		return
+	var blocked := Mob.cells_under(self)
 	for entry: Array in _map.structures_for_sync(true):
 		var structure := StructurePlacer.load_named(entry[0])
 		if structure != null:
@@ -53,9 +56,17 @@ func spawn_near(origin: Vector2i) -> void:
 	var preferred := int(Tuning.value(DISTANCE))
 	var best_distance := 0
 	var best := origin
-	for cell in SpawnFinder.reachable_clear_cells(
+	var reachable := SpawnFinder.reachable_clear_cells(
 		_map, origin, SpawnFinder.SPAWN_MIN_REACHABLE, blocked
-	):
+	)
+	if reachable.is_empty():
+		for step in SpawnFinder.SPAWN_STEPS:
+			reachable = SpawnFinder.reachable_clear_cells(
+				_map, origin + step, SpawnFinder.SPAWN_MIN_REACHABLE, blocked
+			)
+			if not reachable.is_empty():
+				break
+	for cell in reachable:
 		var offset := cell - origin
 		var distance := absi(offset.x) + absi(offset.y)
 		if distance > best_distance and distance <= preferred:
@@ -64,11 +75,14 @@ func spawn_near(origin: Vector2i) -> void:
 			if distance == preferred:
 				break
 	if best != origin and WorldCellQueries.on_land(_map, best):
-		$MultiplayerSpawner.spawn(_map.map_to_local(best))
+		$MultiplayerSpawner.spawn([trader_name, _map.map_to_local(best)])
 
 
 func trader() -> Mob:
-	return get_node_or_null(NodePath(TRADER_NAME)) as Mob
+	for child in get_children():
+		if child is Mob:
+			return child
+	return null
 
 
 static func offer() -> Vector2i:
@@ -78,8 +92,7 @@ static func offer() -> Vector2i:
 func host_trade(peer_id: int, trader_name: StringName, quoted: Vector2i) -> String:
 	if not multiplayer.is_server():
 		return "Trader unavailable."
-	var actor := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
-	if trader_name != TRADER_NAME or not _in_reach(actor, trader()):
+	if _actor_at_trader(peer_id, trader_name) == null:
 		return "Trader out of reach."
 	var price := offer()
 	if quoted != price:
@@ -93,11 +106,11 @@ func host_trade(peer_id: int, trader_name: StringName, quoted: Vector2i) -> Stri
 	return ""
 
 
-func host_buy_armour(peer_id: int, hearts: int) -> String:
+func host_buy_armour(peer_id: int, trader_name: StringName, hearts: int) -> String:
 	if not multiplayer.is_server() or hearts not in [1, 2]:
 		return "Armour offer unavailable."
-	var actor := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
-	if not _in_reach(actor, trader()):
+	var actor := _actor_at_trader(peer_id, trader_name)
+	if actor == null:
 		return "Trader out of reach."
 	var health := actor.get_node("Health") as PlayerHealth
 	if health.armour >= PlayerHealth.MAX_ARMOUR:
@@ -110,11 +123,11 @@ func host_buy_armour(peer_id: int, hearts: int) -> String:
 	return ""
 
 
-func host_buy_bombs(peer_id: int) -> String:
+func host_buy_bombs(peer_id: int, trader_name: StringName) -> String:
 	if not multiplayer.is_server():
 		return "Trader unavailable."
-	var actor := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
-	if not _in_reach(actor, trader()):
+	var actor := _actor_at_trader(peer_id, trader_name)
+	if actor == null:
 		return "Trader out of reach."
 	var health := actor.get_node("Health") as PlayerHealth
 	if health.bombs >= PlayerHealth.MAX_BOMBS:
@@ -123,6 +136,14 @@ func host_buy_bombs(peer_id: int) -> String:
 		return NOT_ENOUGH_WOOD
 	health.set_bombs(health.bombs + BOMB_BUNDLE)
 	return ""
+
+
+func _actor_at_trader(peer_id: int, trader_name: StringName) -> CharacterBody2D:
+	var actor := get_parent().get_node_or_null(str(peer_id)) as CharacterBody2D
+	var merchant := get_node_or_null(NodePath(trader_name)) as Mob
+	if merchant != null and merchant.get_parent() == self and _in_reach(actor, merchant):
+		return actor
+	return null
 
 
 func _spend_wood(peer_id: int, wood: int) -> bool:
@@ -134,36 +155,39 @@ func _spend_wood(peer_id: int, wood: int) -> bool:
 	return true
 
 
-func _host_purchase(peer: int, quoted: Vector2i, item: int) -> String:
+func _host_purchase(peer: int, trader_name: StringName, quoted: Vector2i, item: int) -> String:
 	match item:
 		Offer.STONE:
-			return host_trade(peer, TRADER_NAME, quoted)
+			return host_trade(peer, trader_name, quoted)
 		Offer.ONE_SHIELD, Offer.TWO_SHIELDS:
-			return host_buy_armour(peer, item)
+			return host_buy_armour(peer, trader_name, item)
 		Offer.BOMBS:
-			return host_buy_bombs(peer)
+			return host_buy_bombs(peer, trader_name)
 	return "Offer unavailable."
 
 
 func _buy(item: int) -> void:
+	if not _can_reach_visible_trader(_selected):
+		return
 	var quoted := _panel.quoted
+	var trader_name := _selected.name
 	if multiplayer.is_server():
 		var peer := multiplayer.get_unique_id()
-		_show_result(_host_purchase(peer, quoted, item), quoted.y, item)
-	elif not _trade_pending and Interaction.multiplayer_on(multiplayer):
-		if rpc_id(1, &"request_trade", quoted, item) == OK:
-			_trade_pending = true
+		_show_result(_host_purchase(peer, trader_name, quoted, item), quoted.y, item)
+	elif _pending_trader.is_empty() and Interaction.multiplayer_on(multiplayer):
+		if rpc_id(1, &"request_trade", trader_name, quoted, item) == OK:
+			_pending_trader = trader_name
 			_update_availability()
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func request_trade(quoted: Vector2i, item := Offer.STONE) -> void:
+func request_trade(trader_name: StringName, quoted: Vector2i, item := Offer.STONE) -> void:
 	if not multiplayer.is_server():
 		return
 	var peer := multiplayer.get_remote_sender_id()
 	var refusal := "Try again"
 	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.TRADE):
-		refusal = _host_purchase(peer, quoted, item)
+		refusal = _host_purchase(peer, trader_name, quoted, item)
 	elif not ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.REPLY):
 		return
 	var stone := quoted.y if item == Offer.STONE and refusal.is_empty() else 0
@@ -172,10 +196,11 @@ func request_trade(quoted: Vector2i, item := Offer.STONE) -> void:
 
 @rpc("authority", "reliable", "call_remote")
 func receive_trade(refusal: String, stone: int, item: int) -> void:
-	_trade_pending = false
+	var trader_name := _pending_trader
+	_pending_trader = &""
 	if stone > 0:
 		_inventory.add(Inventory.STONE, stone)
-	if _panel.visible:
+	if _panel.visible and is_instance_valid(_selected) and _selected.name == trader_name:
 		_show_result(refusal, stone, item)
 
 
@@ -207,27 +232,32 @@ func _show_result(refusal: String, stone: int, item: int) -> void:
 func _update_availability() -> void:
 	var health := _interaction.player.get_node("Health") as PlayerHealth
 	_panel.update_availability(
-		_inventory.count_of(Inventory.WOOD), _trade_pending, health.armour, health.bombs
+		_inventory.count_of(Inventory.WOOD),
+		not _pending_trader.is_empty(),
+		health.armour,
+		health.bombs
 	)
 
 
 func _process(_delta: float) -> void:
-	var merchant := trader()
-	var in_reach := _can_reach_visible_trader(merchant)
-	if merchant != null:
-		var hint := merchant.get_node("OfferHint") as RichTextLabel
-		hint.visible = in_reach and not _panel.visible
-		if hint.visible:
-			var price := offer()
-			if hint.get_meta(&"price", Vector2i(-1, -1)) != price:
-				ResourceAmounts.set_resource_line(hint, ResourceAmounts.trade_offer(price))
-				hint.set_meta(&"price", price)
-	if not in_reach:
+	if not _can_reach_visible_trader(_selected):
 		_panel.hide()
-	if not _panel.visible:
-		return
-	_update_availability()
-	_panel.place_at(merchant.get_global_transform_with_canvas() * TOOLTIP_ANCHOR)
+	for child in get_children():
+		if child is Mob:
+			_update_hint(child)
+	if _panel.visible:
+		_update_availability()
+		_panel.place_at(_selected.get_global_transform_with_canvas() * TOOLTIP_ANCHOR)
+
+
+func _update_hint(merchant: Mob) -> void:
+	var hint := merchant.get_node("OfferHint") as RichTextLabel
+	hint.visible = _can_reach_visible_trader(merchant) and not _panel.visible
+	if hint.visible:
+		var price := offer()
+		if hint.get_meta(&"price", Vector2i(-1, -1)) != price:
+			ResourceAmounts.set_resource_line(hint, ResourceAmounts.trade_offer(price))
+			hint.set_meta(&"price", price)
 
 
 func _input(event: InputEvent) -> void:
@@ -258,7 +288,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.pressed:
 		_finger = -1
-		if claims_pointer_at(event.position):
+		_pressed_trader = _trader_at(event.position)
+		if _pressed_trader != null:
 			_finger = event.index
 			_start = event.position
 			get_viewport().set_input_as_handled()
@@ -267,8 +298,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if (
 			not event.canceled
 			and event.position.distance_to(_start) <= Interaction.DRAG_START
-			and claims_pointer_at(event.position)
+			and is_instance_valid(_pressed_trader)
+			and _trader_at(event.position) == _pressed_trader
 		):
+			_selected = _pressed_trader
 			_panel.present(offer())
 			_update_availability()
 			_panel.show()
@@ -276,18 +309,28 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func claims_pointer_at(point: Vector2) -> bool:
-	var merchant := trader()
-	return (
-		_can_reach_visible_trader(merchant)
-		and not _interaction.build.tracks_pointer()
-		and not _interaction.touch_on_hud(point)
-		and PICK_BOX.has_point(merchant.to_local(_interaction.to_world(point)))
-	)
+	return _trader_at(point) != null
+
+
+func _trader_at(point: Vector2) -> Mob:
+	if (
+		not is_instance_valid(_interaction.player)
+		or _interaction.build.tracks_pointer()
+		or _interaction.touch_on_hud(point)
+	):
+		return null
+	var world_point := _interaction.to_world(point)
+	for child in get_children():
+		if child is Mob and _can_reach_visible_trader(child):
+			if PICK_BOX.has_point(child.to_local(world_point)):
+				return child
+	return null
 
 
 func _can_reach_visible_trader(merchant: Mob) -> bool:
 	return (
 		is_instance_valid(_interaction.player)
+		and is_instance_valid(merchant)
 		and _in_reach(_interaction.player, merchant)
 		and merchant.visible
 	)
@@ -305,10 +348,10 @@ static func _in_reach(actor: Node2D, merchant: Mob) -> bool:
 	)
 
 
-func _make_trader(at: Vector2) -> Node:
+func _make_trader(data: Array) -> Node:
 	var merchant: Mob = load(MobSpawner.MOB_SCENE_PATH).instantiate()
-	merchant.name = TRADER_NAME
-	merchant.setup(MobCatalog.TRADER, at, 0)
+	merchant.name = data[0]
+	merchant.setup(MobCatalog.TRADER, data[1], 0)
 	var label := Label.new()
 	label.text = "Trader"
 	label.position = Vector2(-24, -33)

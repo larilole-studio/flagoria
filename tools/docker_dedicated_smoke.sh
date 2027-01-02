@@ -3,6 +3,7 @@
 # SIGTERM and one-shot restart checks, and also joins the published UDP
 # port from host processes dialing 127.0.0.1 (not the compose DNS name).
 set -euo pipefail
+export FLAGORIA_SERVER_REQUIRE_INVITE=0
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -207,7 +208,7 @@ run_client() {
 echo "== default port, join on the compose network, SIGTERM =="
 FLAGORIA_PUBLISH=127.0.0.1:9786:9786 \
 	docker compose -p flagoria-ds-default up -d --no-build
-server_id="$(docker compose -p flagoria-ds-default ps -q)"
+server_id="$(docker compose -p flagoria-ds-default ps -q dedicated)"
 wait_log "$server_id" "Dedicated server listening on UDP port 9786"
 run_client flagoria-ds-default flagoria-ds-client -e FLAGORIA_WAIT_MENU=1
 wait_log flagoria-ds-client "DOCKER_JOINED"
@@ -238,11 +239,70 @@ if [ "$write_code" != 0 ] || [ ! -s "${workdir}/out/map.json" ]; then
 	docker logs flagoria-ds-write >&2 || true
 	exit 1
 fi
+
+echo "== invalid params fail before dedicated startup =="
+invalid_started="$SECONDS"
+printf 'not a map save\n' >"${workdir}/out/malformed.json"
+head -c 16 "${workdir}/out/map.json" >"${workdir}/out/truncated.json"
+printf '{"starting_players":8}\n' >"${workdir}/out/wrong-shape.json"
+for case in malformed truncated wrong-shape; do
+	project="flagoria-ds-params-${case}"
+	projects+=("$project")
+	case_dir="${workdir}/${case}"
+	mkdir -p "$case_dir/data"
+	chmod 777 "$case_dir/data"
+	cp "${workdir}/out/map.json" "$case_dir/data/world.json"
+	chmod 666 "$case_dir/data/world.json"
+	cat >"$case_dir/compose.yml" <<EOF
+services:
+  dedicated:
+    volumes:
+      - "${case_dir}/data:/data"
+EOF
+	compose=(docker compose -p "$project" -f docker-compose.yml -f "$case_dir/compose.yml")
+	export FLAGORIA_PARAMS_FILE="${workdir}/out/${case}.json"
+	if "${compose[@]}" up -d --no-build; then
+		echo "${case}: Compose accepted invalid params" >&2
+		exit 1
+	fi
+	preflight_id="$("${compose[@]}" ps -aq params-preflight)"
+	preflight_log="$(docker logs "$preflight_id" 2>&1)"
+	if [ "$(docker inspect -f '{{.State.ExitCode}} {{.RestartCount}}' "$preflight_id")" != "1 0" ] ||
+		[ "$(grep -c '^Dedicated params preflight failed:' <<<"$preflight_log")" != 1 ]; then
+		echo "${case}: expected one params failure and no restart" >&2
+		echo "$preflight_log" >&2
+		exit 1
+	fi
+	server_id="$("${compose[@]}" ps -aq dedicated)"
+	if [ -n "$server_id" ] &&
+		[ "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$server_id")" != "created 0" ]; then
+		echo "${case}: the restart-managed container started" >&2
+		docker logs "$server_id" >&2 || true
+		exit 1
+	fi
+	cmp "${workdir}/out/map.json" "$case_dir/data/world.json"
+	test "$(ls -A "$case_dir/data")" = world.json
+	unset FLAGORIA_PARAMS_FILE
+done
+echo "invalid params: three cases refused in $((SECONDS - invalid_started))s"
+
 FLAGORIA_PUBLISH=127.0.0.1:9799:9799 \
 FLAGORIA_SERVER_PORT=9799 \
 FLAGORIA_PARAMS_FILE="${workdir}/out/map.json" \
 	docker compose -p flagoria-ds-params up -d --no-build
-server_id="$(docker compose -p flagoria-ds-params ps -q)"
+server_id="$(docker compose -p flagoria-ds-params ps -q dedicated)"
+preflight_id="$(docker compose -p flagoria-ds-params ps -aq params-preflight)"
+docker logs "$preflight_id" 2>&1 | grep '^Dedicated params OK: seed 43701, starting players 1$'
+docker inspect "$preflight_id" | python3 -c '
+from datetime import datetime
+import json
+import sys
+
+state = json.load(sys.stdin)[0]["State"]
+started = datetime.fromisoformat(state["StartedAt"])
+finished = datetime.fromisoformat(state["FinishedAt"])
+print(f"valid mount preflight container runtime: {(finished - started).total_seconds():.3f}s")
+'
 wait_log "$server_id" "Dedicated server listening on UDP port 9799"
 run_client flagoria-ds-params flagoria-ds-params-client \
 	-e FLAGORIA_SERVER_PORT=9799 -e FLAGORIA_EXPECT_SEED=43701
@@ -285,7 +345,7 @@ echo "params mount: client received altitude seed 43701"
 echo "== published UDP, two host clients, movement, compose restart =="
 FLAGORIA_PUBLISH=127.0.0.1:9786:9786 \
 	docker compose -p flagoria-ds-publish up -d --no-build
-server_id="$(docker compose -p flagoria-ds-publish ps -q)"
+server_id="$(docker compose -p flagoria-ds-publish ps -q dedicated)"
 if ! wait_log "$server_id" "Dedicated server listening on UDP port 9786"; then
 	dump_failure "$server_id"
 	exit 1
@@ -353,7 +413,7 @@ host_pids=()
 before_listen="$(docker logs "$server_id" 2>&1 | grep -c 'Dedicated server listening on UDP port 9786' || true)"
 restart_started=$(date +%s)
 docker compose -p flagoria-ds-publish restart --timeout 15 dedicated
-server_id="$(docker compose -p flagoria-ds-publish ps -q)"
+server_id="$(docker compose -p flagoria-ds-publish ps -q dedicated)"
 heard=0
 while [ $(( $(date +%s) - restart_started )) -le 60 ]; do
 	count="$(docker logs "$server_id" 2>&1 | grep -c 'Dedicated server listening on UDP port 9786' || true)"
@@ -397,7 +457,7 @@ echo "== one crash restart, then a graceful stop =="
 FLAGORIA_PUBLISH=127.0.0.1:9787:9786 \
 FLAGORIA_CRASH_ONCE=1 \
 	docker compose -p flagoria-ds-restart up -d --no-build
-server_id="$(docker compose -p flagoria-ds-restart ps -q)"
+server_id="$(docker compose -p flagoria-ds-restart ps -q dedicated)"
 wait_log "$server_id" "Dedicated server listening on UDP port 9786"
 restarts="$(docker inspect -f '{{.RestartCount}}' "$server_id")"
 if [ "$restarts" -lt 1 ] || [ "$restarts" -gt 3 ]; then

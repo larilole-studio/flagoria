@@ -8,9 +8,10 @@ static func rebind_world(world: Node, from: int, to: int) -> bool:
 	var changed := WallBuilder.rebind_world_owner(world.get_node("worldMap"), from, to)
 	world.get_node("ProductionUpgrades").rebind_stockpile(from, to)
 	world.get_node("Soldiers").rebind_owner(from, to)
-	if from >= FIRST_DORMANT_OWNER and to < FIRST_DORMANT_OWNER:
-		var sieges := world.get_node_or_null("SiegeWindows")
-		if sieges != null:
+	var sieges := world.get_node_or_null("SiegeWindows")
+	if sieges != null:
+		sieges.rebind_participant(from, to)
+		if from >= FIRST_DORMANT_OWNER and to < FIRST_DORMANT_OWNER:
 			sieges.resume_owner(from)
 	return changed
 
@@ -22,11 +23,47 @@ static func available_home_owner(
 	for record in offline.values():
 		if record is Dictionary:
 			taken.append(int(record.get("owner", 0)))
+	return _first_available_home(taken, first_slot, count)
+
+
+static func _first_available_home(taken: Array, first_slot: int, count: int) -> int:
 	for slot in range(first_slot, count):
 		var owner := FIRST_DORMANT_OWNER + slot
 		if owner not in taken:
 			return owner
 	return 0
+
+
+static func claimable_home(
+	taken: Array, reserved: Dictionary, profile: String, preferred: int, first_slot: int, count: int
+) -> int:
+	var slot := preferred - FIRST_DORMANT_OWNER
+	if (
+		not profile.is_empty()
+		and first_slot <= slot
+		and slot < count
+		and preferred not in taken
+		and reserved.get(preferred, profile) == profile
+	):
+		return preferred
+	return _first_available_home(taken + reserved.keys(), first_slot, count)
+
+
+static func expired_reservations(
+	reservations: Dictionary, claims: Dictionary, offline: Dictionary
+) -> Array[int]:
+	var now := Time.get_unix_time_from_system()
+	var claimed := claims.values()
+	var expired: Array[int] = []
+	for owner: int in reservations:
+		var record: Dictionary = offline[reservations[owner]]
+		if owner not in claimed and now >= float(record["seat_until"]):
+			expired.append(owner)
+	return expired
+
+
+static func seat_deadline(reserve_seconds: int) -> float:
+	return Time.get_unix_time_from_system() + reserve_seconds
 
 
 static func restore_reservations(

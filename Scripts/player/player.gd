@@ -1,6 +1,10 @@
 extends CharacterBody2D
 
+signal websocket_pose_applied(sample_usec: int)
+
+const MotionMetrics := preload("res://Scripts/net/websocket_motion_metrics.gd")
 const PlayerCamera := preload("res://Scripts/player/player_camera.gd")
+const PeerSend := preload("res://Scripts/net/peer_send.gd")
 const PlayerCombat := preload("res://Scripts/player/player_combat.gd")
 const PlayerHud := preload("res://Scripts/player/player_hud.gd")
 const PlayerInput := preload("res://Scripts/player/player_input.gd")
@@ -13,8 +17,8 @@ const CLOTH_BASE := Color("#e0394c")
 # The walk frame is centered 8 px above the hero's feet.
 const STANDING_BODY_RECT := Rect2(-8, -16, 16, 16)
 
-const ACCEL = 120
-const FRICTION = 95
+const FRICTION = 2400
+const WEBSOCKET_POSE_INTERVAL := 0.05
 
 var input = Vector2.ZERO
 var owner_warps := 0
@@ -39,6 +43,11 @@ var _reported_position := Vector2.INF
 var _warp_hold := Vector2.INF
 var _warp_hold_until := 0
 var _warp_version := 0
+var _websocket_pose := false
+var _stamp_websocket_pose := false
+var _pose_elapsed := WEBSOCKET_POSE_INTERVAL
+var _remote_chop_time := 0.0
+var _remote_chop_direction := ""
 
 @onready var camera = $Camera2D
 @onready var joystick = get_node_or_null(^"/root/Flagoria/CanvasLayer1/player_joystick")  # none when the hero runs outside the game scene, as in tests
@@ -111,12 +120,24 @@ func _ready():
 	health.health_changed.connect(_apply_dead_state.unbind(2))
 	health.state_received.connect(_apply_dead_state.unbind(2))
 	animations.mixer_applied.connect(_turn_swing)
-	var sync := get_node_or_null("MultiplayerSynchronizer")
+	_websocket_pose = PeerSend.websocket(multiplayer.multiplayer_peer) != null
+	_stamp_websocket_pose = OS.get_environment("FLAGORIA_BENCHMARK_POSE") == "1"
+	var sync := get_node_or_null("MultiplayerSynchronizer") as MultiplayerSynchronizer
 	if sync:
 		sync.synchronized.connect(_on_synchronized)
+		if _websocket_pose and is_multiplayer_authority():
+			var config := sync.replication_config.duplicate() as SceneReplicationConfig
+			for property in config.get_properties():
+				config.property_set_replication_mode(
+					property, SceneReplicationConfig.REPLICATION_MODE_NEVER
+				)
+			sync.replication_config = config
+	_badge.name = "NameTag"
 	_badge.position.y = STANDING_BODY_RECT.position.y - 11
+	_badge.z_as_relative = false
+	_badge.z_index = 1
 	add_child(_badge)
-	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE)
+	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE, true)
 	_armour_trim.texture = ARMOUR_PICKUP
 	_armour_trim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_armour_trim.position = Vector2(5, -7)
@@ -141,7 +162,10 @@ func _ready():
 		interaction.bind(self)
 
 
-func _process(_delta):
+func _process(delta):
+	if not _remote_chop_direction.is_empty():
+		_remote_chop_time += delta
+		set_chop_pose(_remote_chop_direction, HarvestSync.pose_column(_remote_chop_time))
 	# Hidden while dead; blinks while invulnerable after a hit or a respawn.
 	sprite.visible = not health.is_dead() and not chop_sprite.visible
 	var faded := health.is_invulnerable() and (Time.get_ticks_msec() / BLINK_PERIOD_MS) % 2 == 1
@@ -150,6 +174,10 @@ func _process(_delta):
 	_armour_trim.visible = health.armour > 0
 	_armour_trim.modulate.a = sprite.modulate.a
 	_badge.modulate.a = 0.0 if health.is_dead() else sprite.modulate.a
+	if _badge.visible:
+		var tag_scale := Vector2.ONE / get_canvas_transform().get_scale()
+		if _badge.scale != tag_scale:
+			_badge.scale = tag_scale
 	var map := get_node_or_null("/root/Flagoria/World/worldMap") as TileMap
 	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
 
@@ -164,6 +192,12 @@ func set_chop_pose(direction: String, col: int) -> void:
 	sprite.visible = not health.is_dead() and not chop_sprite.visible
 
 
+func set_remote_chop(direction: String) -> void:
+	_remote_chop_direction = direction
+	_remote_chop_time = 0.0
+	set_chop_pose(direction, -1 if direction.is_empty() else 0)
+
+
 func _physics_process(delta):
 	if _respawn_ghost_ticks > 0:
 		_respawn_ghost_ticks -= 1
@@ -173,6 +207,20 @@ func _physics_process(delta):
 		if validate_remote_movement and _movement_pending:
 			_accept_remote_movement()
 		return
+	if _websocket_pose:
+		_pose_elapsed += delta
+		if _pose_elapsed >= WEBSOCKET_POSE_INTERVAL:
+			_pose_elapsed = fmod(_pose_elapsed, WEBSOCKET_POSE_INTERVAL)
+			if _stamp_websocket_pose:
+				_receive_websocket_pose.rpc(
+					position,
+					rotation,
+					owner_respawns,
+					owner_warps,
+					MotionMetrics.POSE_STAMP_TAG | MotionMetrics.now_usec()
+				)
+			else:
+				_receive_websocket_pose.rpc(position, rotation, owner_respawns, owner_warps)
 	if health.is_dead():
 		velocity = Vector2.ZERO
 		return
@@ -270,11 +318,9 @@ func updateAnimation(direction: String):
 
 
 func spawn_position() -> Vector2:
-	## Where this player respawns: a free spot near the map's land spawn, as
-	## on joining.
 	var main = get_node_or_null("/root/Flagoria")
 	if main and main.has_method("_land_spawn_position"):
-		return main._land_spawn_position(self)
+		return main._land_spawn_position(self, true)
 	return position
 
 
@@ -349,6 +395,21 @@ func apply_castle_warp(at: Vector2, version: int) -> void:
 	if validate_remote_movement:
 		_movement_pending = false
 		_movement.reset(Time.get_ticks_usec(), _remote_speed_limit())
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receive_websocket_pose(
+	at: Vector2, facing: float, respawns: int, warps: int, stamp := 0
+) -> void:
+	if not _websocket_pose or not at.is_finite() or not is_finite(facing):
+		return
+	_reported_position = at
+	rotation = facing
+	owner_respawns = respawns
+	owner_warps = warps
+	_on_synchronized()
+	if _stamp_websocket_pose and stamp > MotionMetrics.POSE_STAMP_TAG and position == at:
+		websocket_pose_applied.emit(stamp ^ MotionMetrics.POSE_STAMP_TAG)
 
 
 func _on_synchronized():

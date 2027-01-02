@@ -2,6 +2,7 @@ extends "res://tests/helpers/test_helpers.gd"
 
 const RuinFixture := preload("res://tests/helpers/ruin_fixture.gd")
 const Planner := preload("res://Scripts/world/ruined_kingdom_planner.gd")
+const RuinedSites := preload("res://Scripts/world/ruined_sites.gd")
 # Digests cover ordered plots, pieces, rotations, walls, gate and approach cells.
 const EXPECTED := {
 	"Small": "8ecb3be0d4f15d7f7baa71e895e477e6da9537821b0e484f1c6e2528dc74504d",
@@ -21,6 +22,58 @@ func _test_ruin_planner_disabled() -> int:
 	var result := Planner.plan(null, params, Vector2i.ZERO)
 	if not result.sites.is_empty() or result.probed != 0 or not result.rejected.is_empty():
 		printerr("FAIL ruined kingdoms: default planner queried the map")
+		return 1
+	return 0
+
+
+func _test_ruin_count_override() -> int:
+	var params := MapGenParams.make_world_defaults()
+	params.set_island_size(2)
+	(
+		params
+		. from_dict(
+			{
+				"altitude_seed": 43,
+				"moisture_seed": 44,
+				"temperature_seed": 45,
+				"items_seed": 46,
+				"biome_seed": 47,
+				"starting_players": 8,
+				"ruin_site_count": 21.0,
+				"island_radius": 0,
+				"boundary_falloff_tiles": 16,
+				"altitude_frequency": 0.002,
+				"moisture_frequency": 0.004,
+				"archipelago_island_radius": 66,
+				"archipelago_jitter": 0.16,
+				"island_falloff": 0.75,
+				"oceanic_island_density": 0.8,
+				"tree_min_chance": 0.55,
+				"bush_min_chance": 0.30,
+				"flower_min_chance": 0.55,
+				"pine_min_chance": 0.60,
+			}
+		)
+	)
+	var scene := mount_main_scene()
+	scene.prepare_world(params, false, null, true)
+	var map: TileMap = scene.get_node("World/worldMap")
+	var registry = RuinedSites.for_map(map)
+	var sites: Array = registry.snapshot()
+	var citadels := sites.filter(func(row): return row[1] == "abandoned")
+	registry.restore(sites)
+	var restored: Array = registry.snapshot()
+	var homes: Array[Vector2i] = scene.get_node("PlayerSessions").island_homes
+	scene.queue_free()
+	await process_frame
+	MapGen.reset_to_defaults()
+	if homes.size() != 8 or sites.size() != 21 or citadels.size() != 7 or restored != sites:
+		printerr(
+			(
+				"FAIL ruin count: %d homes, %d sites, %d citadels, %d restored"
+				% [homes.size(), sites.size(), citadels.size(), restored.size()]
+			)
+		)
 		return 1
 	return 0
 

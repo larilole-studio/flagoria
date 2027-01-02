@@ -6,7 +6,7 @@ Source: Scripts/mechanics/defense/defense_upgrades.gd
 Source: Scripts/mechanics/defense/defense_stats.gd
 Source: Scripts/mechanics/structures/building_levels.gd
 
-Select the flag on an owned tower to open its anchored upgrade tooltip. The level label is also visible on the tower. The tooltip shows the next price and any shortage with resource stickers. Upgrade stays visible and dimmed when the player cannot afford it. At Lv 15 the tooltip shows Max level. Tap outside the tooltip or open Buildings to dismiss both the tooltip and range ring. Tap the flag again to inspect the upgraded stats.
+Tap the flag, body or roof of an owned tower to open its anchored upgrade tooltip. Hold there for about 0.4 seconds to toggle the range ring. The level label is also visible on the tower. The tooltip shows the next price and any shortage with resource stickers. Upgrade stays visible and dimmed when the player cannot afford it. At Lv 15 the tooltip shows Max level. Tap clear ground to dismiss the tooltip and range ring. [Tap the tower again](./defense-popup-taps.md) to inspect the upgraded stats.
 
 | Level | Cost to reach | Range, damage, and max HP above Lv 1 |
 | --- | --- | --- |

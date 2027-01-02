@@ -5,3 +5,5 @@
 Scripts/world/tile_catalog.gd 646 gdformat baseline; shared data table mapping every tile name to its atlas coords; one entry per tile, little logic, stays whole by the docs/architecture.md rules
 Scripts/mechanics/trees/tree_sprouts.gd 526 gdformat baseline line wrapping
 Scripts/net/player_sessions.gd 520 player identity lifecycle and reservations
+Scripts/mechanics/building/structure_requests.gd 509 pending wall publication shares state with the placement RPCs and join snapshots
+Scripts/player/player.gd 513 movement acceptance shares the replicated body state and the respawn and warp lifecycle

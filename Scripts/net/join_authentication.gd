@@ -1,11 +1,14 @@
 extends RefCounted
 
+const DeviceKey = preload("res://Scripts/net/device_key.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const CHALLENGE_BYTES := 32
 const PASSWORD_PROOF_BYTES := 32
 const PASSWORD_REQUIRED := 1
 const PASSWORD_REJECTED := 2
+const AUTH_VERSION := 3
 const NAMED_PROOF := 0
+const INVITE_PROOF := 2
 
 var _crypto: Crypto
 var _server_password_key := PackedByteArray()
@@ -38,10 +41,22 @@ func new_challenge() -> PackedByteArray:
 	var challenge := _crypto.generate_random_bytes(CHALLENGE_BYTES)
 	if not _server_password_key.is_empty():
 		challenge.append(PASSWORD_REQUIRED)
-	return challenge
+	return challenge + PackedByteArray([AUTH_VERSION])
 
 
-func respond(api: SceneMultiplayer, peer_id: int, challenge: PackedByteArray) -> void:
+func respond(
+	api: SceneMultiplayer, peer_id: int, challenge: PackedByteArray, make_invite_proof: Callable
+) -> void:
+	if peer_id == 1:
+		if challenge == PackedByteArray([AUTH_VERSION]):
+			api.complete_auth(peer_id)
+			return
+	var versioned := (
+		challenge.size() in [CHALLENGE_BYTES + 1, CHALLENGE_BYTES + 2]
+		and challenge[-1] == AUTH_VERSION
+	)
+	if versioned:
+		challenge = challenge.slice(0, -1)
 	var protected := (
 		challenge.size() == CHALLENGE_BYTES + 1 and challenge[CHALLENGE_BYTES] == PASSWORD_REQUIRED
 	)
@@ -50,16 +65,17 @@ func respond(api: SceneMultiplayer, peer_id: int, challenge: PackedByteArray) ->
 		return
 	var proof := PackedByteArray([0])
 	if _key != null:
-		var signature := _crypto.sign(
-			HashingContext.HASH_SHA256, identity_digest(challenge, _join_name), _key
-		)
-		proof = _key.save_to_string(true).to_utf8_buffer()
-		proof.append_array(signature)
+		proof = DeviceKey.sign(_key, challenge, _join_name)
 	if not _join_name.is_empty():
 		var name_bytes := _join_name.to_utf8_buffer()
-		var named := PackedByteArray([NAMED_PROOF, name_bytes.size()])
+		var invite := PackedByteArray()
+		if versioned:
+			invite = make_invite_proof.call(challenge, _join_name)
+		var proof_kind := NAMED_PROOF if invite.is_empty() else INVITE_PROOF
+		var named := PackedByteArray([proof_kind, name_bytes.size()])
 		named.append_array(name_bytes)
 		named.append_array(proof)
+		named.append_array(invite)
 		proof = named
 	var response := JoinAppearance.wrap(proof, _join_appearance)
 	if protected:
@@ -67,7 +83,7 @@ func respond(api: SceneMultiplayer, peer_id: int, challenge: PackedByteArray) ->
 		var password_proof := _password_proof(password.sha256_buffer(), challenge)
 		password_proof.append_array(response)
 		response = password_proof
-	if api.send_auth(peer_id, response) == OK:
+	if api.send_auth(peer_id, response) == OK and not versioned:
 		api.complete_auth(peer_id)
 
 
@@ -76,7 +92,7 @@ func check_password(
 ) -> Variant:
 	if _server_password_key.is_empty():
 		return response
-	var expected := _password_proof(_server_password_key, challenge)
+	var expected := _password_proof(_server_password_key, challenge.slice(0, -1))
 	if (
 		response.size() <= PASSWORD_PROOF_BYTES
 		or not _crypto.constant_time_compare(expected, response.slice(0, PASSWORD_PROOF_BYTES))
@@ -88,7 +104,3 @@ func check_password(
 
 func _password_proof(key: PackedByteArray, challenge: PackedByteArray) -> PackedByteArray:
 	return _crypto.hmac_digest(HashingContext.HASH_SHA256, key, challenge)
-
-
-static func identity_digest(challenge: PackedByteArray, username: String) -> PackedByteArray:
-	return ("Flagoria resume 1:" + challenge.hex_encode() + username).sha256_buffer()

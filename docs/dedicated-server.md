@@ -155,6 +155,19 @@ A launch without `--save-file` can still load a full world from `--params`.
 `--save-as=world-name` still writes to `user://saves/world-name.json` on SIGTERM
 when no explicit save path is configured.
 
+For fresh generation, a seed can set the optional `params.ruin_site_count` field
+from 0 to 24. Zero and omitted values use the map-size defaults. A positive
+count requests roughly one abandoned citadel for every two early ruins.
+The host may place fewer if the seed lacks dry, accessible sites with enough
+room between the ruins and starter homes. Check the first checkpoint for the
+actual count in `world.ruined_sites.sites` before using a seed on a live server.
+
+The seed-42 example generates eight starter homes on separate land components,
+14 early ruins, and seven abandoned citadels on a 2,049 × 2,049 tile map. Use the
+gzip file with `--params` and a new `--save-file` to generate that world.
+[Seed-42 params](https://github.com/larilole-studio/flagoria/raw/42e6c1106406d36140a400af6ccc803e067f7cc1/ruins-1448/seed-42.json)
+· [Measured map overview](https://github.com/larilole-studio/flagoria/blob/42e6c1106406d36140a400af6ccc803e067f7cc1/ruins-1448/ruins-overview.png)
+
 Current limits of this boot, not open bugs to fix in this note:
 
 - The server has no local player and places no castle for it.
@@ -192,6 +205,19 @@ Idle dedicated hosting should be close to headless editor plus project. Two real
 ## 6. Docker
 
 [Docker dedicated server](docker-dedicated-server.md) is the container path: the official Godot 4.7.2 Linux editor, `--headless -- --server`, UDP `9786`, a read-only generation-params mount, and automatic restarts unless an operator stops the container. The Compose volume at `/data` keeps world changes when a container is recreated. The bare `godot -- --server` command in [Laptop dedicated server](laptop-dedicated-server.md) is still the path without Docker. `tools/docker_dedicated_smoke.sh` is the loopback build, join, params, and SIGTERM check.
+
+## Invite-only onboarding
+
+Dedicated servers require an invite for each new username by default. On an empty world,
+join locally with a username before exposing the listener or tunnel. That verified identity
+becomes the first admin. Open Menu → Players to create an invite for each new username.
+Returning devices enter their username without a code. To move progress to a new device,
+have the player leave and re-issue an invite for the same username.
+
+Set `FLAGORIA_SERVER_REQUIRE_INVITE=0` to admit new players without a code. Listen hosts
+allow open joins by default and can start the game with `FLAGORIA_SERVER_REQUIRE_INVITE=1`
+to require invites. Existing username bindings apply in both modes. Keep a configured save
+path for dedicated worlds that should retain their username bindings and invites after restart.
 
 ## Play through an HTTP tunnel
 

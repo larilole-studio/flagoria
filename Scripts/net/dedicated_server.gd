@@ -1,8 +1,11 @@
 extends RefCounted
 
 const AUTOSAVE_SECONDS := 60.0
+const HEADLESS_PROCESS_FPS := 60
 const BenchmarkMetrics := preload("res://Scripts/net/dedicated_benchmark_metrics.gd")
-const MAX_REMOTE_PEERS := 12
+const WebSocketServerPeer := preload("res://Scripts/net/websocket_server_peer.gd")
+const MAX_AUTHENTICATING := 4
+const MAX_REMOTE_CONNECTIONS := MapGenParams.MAX_STARTING_PLAYERS + MAX_AUTHENTICATING
 const WEBSOCKET_HANDSHAKE_SECONDS := 3.0
 const DEFAULT_RESERVATION_SECONDS := 300
 const MAX_RESERVATION_SECONDS := 86400
@@ -21,6 +24,11 @@ func boot(
 	if transport not in ["", "enet", "websocket"]:
 		push_error("dedicated server: FLAGORIA_SERVER_TRANSPORT must be enet or websocket")
 		return ERR_INVALID_PARAMETER
+	var invite_setting := OS.get_environment("FLAGORIA_SERVER_REQUIRE_INVITE")
+	if invite_setting not in ["", "0", "1"]:
+		push_error("dedicated server: FLAGORIA_SERVER_REQUIRE_INVITE must be 0 or 1")
+		return ERR_INVALID_PARAMETER
+	game.get_node("PlayerSessions/PlayerInvites").require_invite = invite_setting != "0"
 	var websocket := transport == "websocket"
 	var protocol := "WebSocket" if websocket else "UDP"
 	var reservation := OS.get_environment("FLAGORIA_SEAT_RESERVATION_SECONDS")
@@ -56,13 +64,49 @@ func boot(
 			"dedicated server: cannot listen on %s port %s (error %s)" % [protocol, port, err]
 		)
 		return err
+	if DisplayServer.get_name() == "headless" and Engine.max_fps == 0:
+		Engine.max_fps = HEADLESS_PROCESS_FPS
 	game.get_node("World/worldMap").resolve_player_spawn()
 	start()
 	if OS.get_environment("FLAGORIA_BENCHMARK") == "1":
 		_benchmark_metrics = BenchmarkMetrics.new()
+		if websocket:
+			game.session_peer.packet_sent.connect(_benchmark_metrics.motion.record)
 		game.get_tree().physics_frame.connect(_benchmark_metrics.begin_tick.bind(game))
 	print("Dedicated server listening on %s port %s" % [protocol, port])
 	return OK
+
+
+static func run_params_preflight(args: PackedStringArray, tree: SceneTree) -> bool:
+	for arg in args:
+		if arg.begins_with("--check-params="):
+			tree.quit(_check_params(arg.trim_prefix("--check-params=")))
+			return true
+	return false
+
+
+static func _check_params(path: String) -> int:
+	var loaded := WorldPersistence.load_server_input(PackedStringArray(["--params=" + path]))
+	var error: String = loaded["error"]
+	var params: MapGenParams = loaded["params"]
+	var max_players := MapGenParams.MAX_STARTING_PLAYERS
+	if error.is_empty() and (params.starting_players < 1 or params.starting_players > max_players):
+		error = "starting_players must be from 1 to %d" % max_players
+	if not error.is_empty():
+		printerr("Dedicated params preflight failed: " + error)
+		return 1
+	var seed := params.altitude_seed
+	var players := params.starting_players
+	print("Dedicated params OK: seed %s, starting players %s" % [seed, players])
+	return 0
+
+
+static func save_name_from_args(args: PackedStringArray, default_name: String) -> String:
+	var name := default_name
+	for arg in args:
+		if arg.begins_with("--save-as="):
+			name = arg.trim_prefix("--save-as=")
+	return name
 
 
 static func open_world(
@@ -90,9 +134,9 @@ static func listen(port: int, websocket: bool, limited: bool) -> Dictionary:
 		if limited:
 			peer.handshake_timeout = WEBSOCKET_HANDSHAKE_SECONDS
 		var error := peer.create_server(port, bind_address if not bind_address.is_empty() else "*")
-		return {"peer": peer, "error": error}
+		return {"peer": WebSocketServerPeer.new(peer) if error == OK else null, "error": error}
 	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_server(port, MAX_REMOTE_PEERS if limited else 32)
+	var error := peer.create_server(port, MAX_REMOTE_CONNECTIONS if limited else 32)
 	return {"peer": peer, "error": error}
 
 

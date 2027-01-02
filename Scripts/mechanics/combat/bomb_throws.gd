@@ -6,6 +6,7 @@ extends Node2D
 enum Phase { FLIGHT, FUSE, BLAST }
 
 const ORIGIN_LIMIT := 24.0
+const PHASE_EPSILON := 0.000001
 const POT_IDLE := preload("res://art/items/bomb/pot_idle.png")
 const POT_FUSE := preload("res://art/items/bomb/pot_fuse.png")
 const POT_SIZE := Vector2(16, 16)
@@ -21,19 +22,21 @@ class Pot:
 	var radius: float
 	var damage: int
 	var phase := Phase.FLIGHT
-	var phase_started := 0
+	var phase_started := 0.0
 
-	func age_at(now: int) -> float:
-		return (now - phase_started) * 0.001
+	func age_at(now: float) -> float:
+		return now - phase_started
 
 
 var _pots: Dictionary[int, Pot] = {}
 var _cooldown_until: Dictionary[int, int] = {}
 var _next_id := 0
+var _simulation_seconds := 0.0
 
 @onready var _map: WorldMap = $"../worldMap"
 @onready var _structures: StructureRequests = $"../StructureRequests"
 @onready var _buildings: BuildingHealth = $"../BuildingHealth"
+@onready var _draws := DisplayServer.get_name() != "headless"
 
 
 func _ready() -> void:
@@ -145,7 +148,7 @@ func show_throw(id: int, origin: Vector2, end: Vector2, travel: float, radius: f
 	pot.end = end
 	pot.travel = travel
 	pot.radius = radius
-	pot.phase_started = Time.get_ticks_msec()
+	pot.phase_started = _simulation_seconds
 	_pots[id] = pot
 
 
@@ -153,25 +156,25 @@ func show_throw(id: int, origin: Vector2, end: Vector2, travel: float, radius: f
 func show_landing(id: int) -> void:
 	if _pots.has(id):
 		_pots[id].phase = Phase.FUSE
-		_pots[id].phase_started = Time.get_ticks_msec()
+		_pots[id].phase_started = _simulation_seconds
 
 
 @rpc("authority", "call_local", "reliable")
 func show_blast(id: int, radius: float) -> void:
 	if _pots.has(id):
 		_pots[id].phase = Phase.BLAST
-		_pots[id].phase_started = Time.get_ticks_msec()
+		_pots[id].phase_started = _simulation_seconds
 		_pots[id].radius = radius
 
 
-func _process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_simulation_seconds += delta
 	if _pots.is_empty():
 		return
-	var now := Time.get_ticks_msec()
 	var host := multiplayer.is_server()
 	for id in _pots.keys():
 		var pot := _pots[id]
-		var age: float = pot.age_at(now)
+		var age: float = pot.age_at(_simulation_seconds) + PHASE_EPSILON
 		match pot.phase:
 			Phase.FLIGHT:
 				if host and pot.sender_id > 0 and age >= pot.travel:
@@ -183,14 +186,14 @@ func _process(_delta: float) -> void:
 			Phase.BLAST:
 				if age >= BombShot.TIMING.blast_seconds:
 					_pots.erase(id)
-	queue_redraw()
+	if _draws:
+		queue_redraw()
 
 
 func _draw() -> void:
-	var now := Time.get_ticks_msec()
 	for pot in _pots.values():
 		var point := to_local(pot.end)
-		var age: float = pot.age_at(now)
+		var age: float = pot.age_at(_simulation_seconds)
 		match pot.phase:
 			Phase.FLIGHT:
 				point = to_local(BombShot.arc_point(pot.origin, pot.end, age / pot.travel))

@@ -11,6 +11,8 @@ on:
       - .dockerignore
       - docker/**
       - tools/docker_dedicated_smoke.sh
+      - deploy/flagoria-update.py
+      - deploy/release-join-probe.gd
       - tests/docker_publish_probe.gd
       - .github/workflows/docker-dedicated.yml
       - addons/server_shutdown/**
@@ -24,6 +26,8 @@ on:
       - .dockerignore
       - docker/**
       - tools/docker_dedicated_smoke.sh
+      - deploy/flagoria-update.py
+      - deploy/release-join-probe.gd
       - tests/docker_publish_probe.gd
       - .github/workflows/docker-dedicated.yml
       - addons/server_shutdown/**
@@ -51,6 +55,25 @@ jobs:
 
       - name: Build and smoke
         run: ./tools/docker_dedicated_smoke.sh
+
+      - name: Check release admission and rollback identity
+        run: |
+          started=$SECONDS
+          candidate=v1.4.0-test.52
+          previous=v1.4.0-test.51
+          preflight=(python3 deploy/flagoria-update.py --preflight)
+          for version in '' dev "$previous"; do
+            if output=$(FLAGORIA_BUILD_VERSION="$version" "${preflight[@]}" "$candidate" 2>&1); then
+              echo "preflight unexpectedly admitted metadata '$version'" >&2
+              exit 1
+            fi
+            echo "$output"
+            [[ "$output" == *'Compose build version'* ]]
+          done
+          FLAGORIA_BUILD_VERSION="$candidate" "${preflight[@]}" "$candidate"
+          FLAGORIA_BUILD_VERSION="$previous" "${preflight[@]}" "$previous"
+          FLAGORIA_BUILD_VERSION=dev "${preflight[@]}" dev --allow-dev
+          echo "Release admission preflight: $((SECONDS - started))s" >> "$GITHUB_STEP_SUMMARY"
 
   job-times:
     name: Job times

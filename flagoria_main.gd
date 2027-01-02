@@ -2,16 +2,18 @@ extends Node2D
 
 const DedicatedServer = preload("res://Scripts/net/dedicated_server.gd")
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
+const PeerSend = preload("res://Scripts/net/peer_send.gd")
 const JoinDial = preload("res://Scripts/net/join_dial.gd")
-const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
+const MapJoinSync = preload("res://Scripts/net/map_join_sync.gd")
 const WorldOpening = preload("res://Scripts/world/world_opening.gd")
 const PORT = 9786
-## Most cuts in one join message (#354); see _sync_map_params_to_peer.
-const JOIN_CUTS_PER_MESSAGE := 500
+const REJOIN_HANDOFF := &"server_rejoin"
+const JOIN_CUTS_PER_MESSAGE := MapJoinSync.UDP_CUT_ROWS
 var session_peer = ENetMultiplayerPeer.new()
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
 var _dedicated_server := DedicatedServer.new()
 var _snapshots := ServerSnapshots.new()
+var _map_join := MapJoinSync.new()
 @onready var address_entry: LineEdit = %AddressEntry
 var world_params: MapGenParams
 ## The world save this match writes.
@@ -40,16 +42,29 @@ func _enter_tree() -> void:
 
 
 func _ready():
+	var args := OS.get_cmdline_user_args()
+	if DedicatedServer.run_params_preflight(args, get_tree()):
+		return
+	var api := multiplayer as SceneMultiplayer
+	if api != null:
+		api.peer_packet.connect(_map_join.receive.bind(self))
 	var menu = $CanvasLayer2/MainMenu
 	menu.new_player_joined.connect(add_player_joined)
 	menu.join_cancelled.connect(_cancel_join)
 	menu.join_retry_requested.connect(_start_join_attempt)
-	$PlayerSessions.join_password_rejected.connect(_on_join_password_rejected, CONNECT_DEFERRED)
+	$PlayerSessions.join_rejected.connect(_join_dial.on_rejected.bind(self), CONNECT_DEFERRED)
 	get_node("World").child_entered_tree.connect(_on_world_child_entered)
 	$QuitLayer/QuitPrompt.quit_confirmed.connect(quit_game)
 	$QuitLayer/QuitPrompt.navigate_back = $CanvasLayer2/MainMenu.navigate_back
+	var tree := get_tree()
+	if tree.has_meta(REJOIN_HANDOFF):
+		var details: Dictionary = tree.get_meta(REJOIN_HANDOFF)
+		tree.remove_meta(REJOIN_HANDOFF)
+		if details.get("automatic", false):
+			menu.rejoin_after_resume.call_deferred(details)
+		else:
+			menu.show_disconnected(details)
 
-	var args := OS.get_cmdline_user_args()
 	var server_port := server_port_from_args(args)
 	if server_port == -1:
 		push_error("dedicated server: --port must be a number from 1 to 65535")
@@ -61,9 +76,7 @@ func _ready():
 			get_tree().quit(1)
 		else:
 			_dedicated_server.save_path = loaded["save_path"]
-			for arg in args:
-				if arg.begins_with("--save-as="):
-					save_name = arg.trim_prefix("--save-as=")
+			save_name = DedicatedServer.save_name_from_args(args, save_name)
 			if (
 				start_dedicated_server(
 					server_port,
@@ -91,10 +104,15 @@ func start_dedicated_server(
 	return _dedicated_server.boot(self, port, params, saved_world, fresh_world)
 
 
+func _notification(what: int) -> void:
+	_join_dial.on_application_notification(what, self)
+
+
 func _process(delta: float) -> void:
 	_join_dial.service(self)
 	_dedicated_server.service(self, delta)
-	_snapshots.service(multiplayer, _complete_join)
+	_snapshots.service(multiplayer, _on_peer_connected)
+	_map_join.service(self)
 
 
 func start_singleplayer(params: MapGenParams, profile, fresh_world := false) -> void:
@@ -143,11 +161,18 @@ func prepare_world(
 
 
 func spawn_mobs() -> int:
-	## Server only: place mobs and the trader near the starting area.
 	var world = get_node("World/worldMap")
 	var origin: Vector2i = world.resolve_player_spawn()
 	var rate: float = get_node("/root/GameSettings").mob_rate
-	$World/Traders.spawn_near(origin)
+	var traders := $World/Traders as TraderPost
+	var gates: Array[Vector2i] = []
+	for entry: Dictionary in world.placed_structures().values():
+		if entry.get("start_castle", false):
+			gates.append(entry.anchor + StartCastle.GATE_FRONT)
+	if gates.is_empty() and $PlayerSessions.has_local_host:
+		gates.append(origin)
+	for gate in gates:
+		traders.spawn_near(gate)
 	return get_node("World/Mobs").spawn_for_world(world, origin, world_params.altitude_seed, rate)
 
 
@@ -186,15 +211,21 @@ func _apply_params_to_world(params: MapGenParams) -> void:
 		world.apply_map_params(params)
 
 
-func _land_spawn_position(for_player: Node = null) -> Vector2:
+func _land_spawn_position(for_player: Node = null, respawning := false) -> Vector2:
 	var world = $World/worldMap
 	var cell: Vector2i = world.resolve_player_spawn()
-	var at: Vector2 = world.map_to_local(cell)
 	if for_player != null:
-		var home: Variant = $PlayerSessions.home_spawn(int(str(for_player.name)))
-		if home is Vector2i:
-			cell = home
-		at = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
+		var peer_id := int(str(for_player.name))
+		var spawn: Variant = $PlayerSessions.home_spawn(peer_id)
+		if respawning:
+			spawn = StartCastle.respawn_front(world, peer_id, spawn)
+		if spawn is Vector2i:
+			cell = (
+				SpawnFinder.clear_spawn_origin(world, spawn, StartCastle.SEARCH_RADIUS)
+				if respawning
+				else spawn
+			)
+	var at: Vector2 = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
 	return at if WorldCellQueries.position_on_land(world, $World.to_global(at)) else Vector2.INF
 
 
@@ -246,15 +277,23 @@ func _on_world_child_entered(node: Node) -> void:
 		_place_own_player.call_deferred()
 
 
-func _complete_join(peer_id: int) -> void:
+func _on_peer_connected(peer_id: int) -> void:
+	if not PeerSend.is_open(multiplayer, peer_id):
+		return
 	$TuningSync.sync_to_peer(peer_id)
 	add_player(peer_id)
-	if has_node("World/" + str(peer_id)):
+	if has_node("World/%d" % peer_id) and PeerSend.is_open(multiplayer, peer_id):
 		_sync_map_params_to_peer(peer_id)
 
 
 func _sync_map_params_to_peer(peer_id: int) -> void:
-	ServerSnapshots.send_to_peer(self, peer_id, JOIN_CUTS_PER_MESSAGE)
+	_map_join.sync_to_peer(peer_id, self, _player_spots)
+
+
+@rpc("authority", "reliable", "call_remote")
+func receive_join_complete() -> void:
+	if PeerSend.websocket(session_peer) == null or _map_join.client_complete:
+		_join_dial.snapshot_received = true
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -269,8 +308,11 @@ func receive_map_params(
 ) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return  # only the host sends the map; the rpc mode already refuses others
+	if PeerSend.websocket(session_peer) != null:
+		_map_join.reset_client(true)
 	var params = MapGenParams.new()
 	params.from_dict(data)
+	$CanvasLayer1/InGameMenu.set_server_version(str(data.get("server_build", "")).left(80))
 	world_params = params
 	get_node("/root/MapGen").params = params.duplicate_params()
 	_apply_params_to_world(params)
@@ -315,7 +357,10 @@ func add_player(peer_id):
 		and mobs.opening_roster(world, origin, world_params.altitude_seed, rate)
 	)
 	var anchor: Variant = $PlayerSessions.place_starting_castle(int(peer_id))
+	if not $PlayerSessions.can_spawn_player(int(peer_id)):
+		return
 	if anchor is Vector2i:
+		$World/Traders.spawn_near(anchor + StartCastle.GATE_FRONT)
 		var requests := get_node_or_null("World/StructureRequests")
 		if requests != null:
 			requests.publish_structure(StartCastle.structure().name, int(peer_id), anchor)
@@ -373,29 +418,15 @@ func add_player_joined(port: int = PORT, appearance: Variant = null):
 
 
 func _start_join_attempt() -> void:
+	world_params = null
 	$CanvasLayer2/MainMenu.show_join_connecting(_join_address)
 	_join_dial.begin(self)
-
-
-func _on_join_connected() -> void:
-	if not _join_dial.on_connected():
-		return
-	SavedServers.remember(_join_dial.resolved_address(self))
-	$CanvasLayer2/MainMenu.password_entry.clear()
-	$CanvasLayer2/MainMenu.enter_match()
 
 
 func _on_connection_failed() -> void:
 	if _join_dial.defers_failure():
 		return
 	_on_join_failed()
-
-
-func _on_join_password_rejected() -> void:
-	if not _join_dial.defers_failure():
-		return
-	_cancel_join()
-	$CanvasLayer2/MainMenu.show_password_rejected()
 
 
 func _on_join_failed(timed_out := false) -> void:
@@ -416,6 +447,7 @@ func _fail_join_address(message: String) -> void:
 
 
 func _close_join_peer() -> void:
+	_map_join.reset_client()
 	session_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	var world = get_node_or_null("World/worldMap")
@@ -424,19 +456,17 @@ func _close_join_peer() -> void:
 
 
 func _on_server_disconnected() -> void:
-	if _join_dial.defers_failure():
-		return
-	## Host left mid-game: same return as the in-game Main menu button (#348).
-	leave_to_main_menu()
+	_join_dial.on_disconnected(self)
 
 
-func leave_to_main_menu() -> void:
-	## Leave the match for the main menu (the in-game menu's Main menu).
-	## Frees the port and resets world tuning before reloading the scene.
-	session_peer.close()
-	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+func leave_to_main_menu(rejoin := {}) -> void:
+	_cancel_join()
 	Tuning.reset_all()
-	get_tree().reload_current_scene()
+	var tree := get_tree()
+	if not rejoin.is_empty():
+		tree.set_meta(REJOIN_HANDOFF, rejoin)
+	if tree.reload_current_scene() != OK and not rejoin.is_empty():
+		tree.remove_meta(REJOIN_HANDOFF)
 
 
 func quit_game() -> void:
@@ -450,9 +480,12 @@ func quit_game() -> void:
 		get_tree().quit()
 
 
-func remove_player(peer_id):
+func remove_player(peer_id, rejoining := false):
 	_snapshots.forget(peer_id)
+	_map_join.forget(peer_id)
 	var player := get_node_or_null("/root/Flagoria/World/" + str(peer_id)) as Node2D
-	$PlayerSessions.remember_disconnect(peer_id, player)
+	$PlayerSessions.remember_disconnect(peer_id, player, rejoining)
 	if player:
+		if rejoining:
+			player.get_parent().remove_child(player)
 		player.queue_free()

@@ -6,20 +6,30 @@ extends RefCounted
 ## Re-dial every 1 s for 6 s, which still connects through a 4 s stall, and
 ## an unanswered join still returns inside the 8 s menu check.
 
+const SavedServers = preload("res://Scripts/shell/saved_servers.gd")
 const JoinAddress = preload("res://Scripts/net/join_address.gd")
 const JoinEnetTimeout = preload("res://Scripts/net/join_enet_timeout.gd")
 
 const BUDGET_MS := 6000
 const REDIAL_MS := 1000
+const RESUME_DISCONNECT_GRACE_MS := 60000
 
 var until := 0
 var redial_at := 0
 var closing := false
+var waiting_for_snapshot := false
+var snapshot_received := false
 var _using_websocket := false
 var _websocket_url := ""
 var _try_udp := false
 var _username := ""
+var _invite_code := ""
 var _appearance: Dictionary
+var _password_required := false
+var _admitted_peer_id := 0
+var _app_paused := false
+var _disconnected_while_paused := false
+var _resume_grace_until := 0
 
 
 func prepare(main: Node, parsed: Dictionary, appearance: Variant) -> void:
@@ -32,7 +42,9 @@ func prepare(main: Node, parsed: Dictionary, appearance: Variant) -> void:
 	var profile = menu.player_profile
 	profile.set_username(menu.join_name_entry.text)
 	_username = profile.username
-	_appearance = appearance if appearance is Dictionary else profile.appearance
+	var invite := main.get_node_or_null("%JoinInviteCode") as LineEdit
+	_invite_code = invite.text if invite != null else ""
+	_appearance = appearance if appearance is Dictionary else menu.join_appearance()
 
 
 func resolved_address(main: Node) -> String:
@@ -45,6 +57,17 @@ func resolved_address(main: Node) -> String:
 	return endpoint
 
 
+func _rejoin_details(main: Node, allow_udp: bool) -> Dictionary:
+	if _admitted_peer_id == 0 or (not _using_websocket and not allow_udp):
+		return {}
+	return {
+		"address": resolved_address(main),
+		"username": _username,
+		"appearance": main.get_node("PlayerSessions").appearance_for(_admitted_peer_id),
+		"password_required": _password_required,
+	}
+
+
 func transport_label() -> String:
 	if _try_udp:
 		return "WebSocket or UDP"
@@ -52,6 +75,7 @@ func transport_label() -> String:
 
 
 func begin(main: Node) -> void:
+	_resume_grace_until = 0
 	_start_transport(main, not _websocket_url.is_empty())
 
 
@@ -60,12 +84,16 @@ func _start_transport(main: Node, websocket: bool) -> void:
 	var menu := main.get_node("CanvasLayer2/MainMenu")
 	var identity_endpoint: String = _websocket_url if websocket else main._join_host
 	var identity_port: int = 443 if websocket and _try_udp else main._join_port
+	_admitted_peer_id = 0
 	main.get_node("PlayerSessions").configure_client(
 		identity_endpoint,
 		identity_port,
 		_username,
 		_appearance,
-		func() -> String: return menu.password_entry.text
+		func() -> String:
+			_password_required = true
+			return menu.password_entry.text,
+		_invite_code
 	)
 	var now := Time.get_ticks_msec()
 	until = now + BUDGET_MS
@@ -81,6 +109,7 @@ func open(main: Node) -> void:
 	if previous != null:
 		previous.close()
 	closing = false
+	_password_required = false
 	var peer: MultiplayerPeer
 	var err: Error
 	if not _using_websocket:
@@ -106,19 +135,53 @@ func open(main: Node) -> void:
 
 
 func _ensure_signals(main: Node, mp: MultiplayerAPI) -> void:
-	if not mp.connected_to_server.is_connected(main._on_join_connected):
-		mp.connected_to_server.connect(main._on_join_connected)
+	if not mp.connected_to_server.is_connected(on_connected):
+		mp.connected_to_server.connect(on_connected)
 	if not mp.connection_failed.is_connected(main._on_connection_failed):
 		mp.connection_failed.connect(main._on_connection_failed)
 	if not mp.server_disconnected.is_connected(main._on_server_disconnected):
 		mp.server_disconnected.connect(main._on_server_disconnected)
+	var scene_api := mp as SceneMultiplayer
+	var on_auth_failed := _on_authentication_failed.bind(main)
+	if not scene_api.peer_authentication_failed.is_connected(on_auth_failed):
+		scene_api.peer_authentication_failed.connect(on_auth_failed)
 
 
-func on_connected() -> bool:
+func _on_authentication_failed(peer_id: int, main: Node) -> void:
+	if peer_id == 1 and not closing and until != 0:
+		main._on_join_failed.call_deferred()
+
+
+func on_application_notification(what: int, main: Node) -> void:
+	if what == Node.NOTIFICATION_APPLICATION_PAUSED:
+		_app_paused = _admitted_peer_id != 0
+	elif what == Node.NOTIFICATION_APPLICATION_RESUMED and _app_paused:
+		_app_paused = false
+		_resume_grace_until = Time.get_ticks_msec() + RESUME_DISCONNECT_GRACE_MS
+		if _disconnected_while_paused:
+			_disconnected_while_paused = false
+			on_disconnected.call_deferred(main)
+
+
+func on_disconnected(main: Node) -> void:
+	if waiting_for_snapshot:
+		on_rejected("The server disconnected before the world finished loading.", main)
+	elif not defers_failure():
+		if _app_paused:
+			_disconnected_while_paused = true
+			return
+		var automatic := Time.get_ticks_msec() < _resume_grace_until
+		var details := _rejoin_details(main, automatic)
+		if automatic and not details.is_empty():
+			details["automatic"] = true
+		main.leave_to_main_menu(details)
+
+
+func on_connected() -> void:
 	if closing or until == 0:
-		return false
-	until = 0
-	return true
+		return
+	waiting_for_snapshot = true
+	until = Time.get_ticks_msec() + BUDGET_MS
 
 
 func service(main: Node) -> void:
@@ -127,6 +190,16 @@ func service(main: Node) -> void:
 	var mp := main.multiplayer as MultiplayerAPI
 	var peer := mp.multiplayer_peer
 	var now := Time.get_ticks_msec()
+	if waiting_for_snapshot:
+		if (
+			snapshot_received
+			and main.world_params != null
+			and main.has_node("World/%d" % mp.get_unique_id())
+		):
+			_finish_join(main)
+		elif now >= until:
+			on_rejected("The server took too long to send the world. Try joining again.", main)
+		return
 	if now >= until:
 		_fail_transport(main, true)
 		return
@@ -160,7 +233,28 @@ func defers_failure() -> bool:
 
 func abandon() -> void:
 	until = 0
+	waiting_for_snapshot = false
+	snapshot_received = false
 
 
 func set_closing(value: bool) -> void:
 	closing = value
+
+
+func on_rejected(message: String, main: Node) -> void:
+	if not defers_failure():
+		return
+	main._cancel_join()
+	var menu := main.get_node("CanvasLayer2/MainMenu")
+	menu.password_entry.clear()
+	menu.show_address_error(message)
+
+
+func _finish_join(main: Node) -> void:
+	abandon()
+	_invite_code = ""
+	_admitted_peer_id = main.multiplayer.get_unique_id()
+	SavedServers.remember(resolved_address(main))
+	var menu := main.get_node("CanvasLayer2/MainMenu")
+	menu.password_entry.clear()
+	menu.enter_match()

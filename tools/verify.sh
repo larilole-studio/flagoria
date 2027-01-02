@@ -170,6 +170,9 @@ if ! python3 "$ROOT/tools/required_checks.py"; then
   exit 1
 fi
 
+echo "== Dedicated release updater (tools/flagoria_update_test.py) =="
+python3 "$ROOT/tools/flagoria_update_test.py"
+
 echo "== Feature map (check-map.sh) =="
 # Fast and needs no Godot. Every feature file must carry a Drive: line; see
 # .cursor/skills/verify-flagoria/bin/check-map.sh.
@@ -295,7 +298,8 @@ test_log="$(mktemp -p "${verify_tmp}")"
 test_args=()
 if [[ "${FLAGORIA_CI_VERIFY:-}" == 1 ]]; then
   stress_tests="$(python3 "$ROOT/tools/stress_netcode.py" --list)"
-  test_args=(-- "--exclude=$(paste -sd , <<< "$stress_tests"),dedicated_session_smoke")
+  session_tests=dedicated_session_smoke,dedicated_websocket_session_smoke,dedicated_home_respawns
+  test_args=(-- "--exclude=$(paste -sd , <<< "$stress_tests"),$session_tests,dedicated_manual_rejoin,websocket_map_join_budget,dedicated_websocket_held_upgrade")
 fi
 set +e
 "$GODOT" --headless --path "$ROOT" --script res://tests/run_tests.gd "${test_args[@]}" >"${test_log}" 2>&1
@@ -314,6 +318,19 @@ if ! grep -q 'All tests passed.' "${test_log}"; then
 fi
 rm -f "${test_log}"
 echo "Tests: ok"
+
+if [[ "${FLAGORIA_CI_VERIFY:-}" == 1 || "${FLAGORIA_VERIFY_JOIN_DOMAIN:-}" == 1 ]]; then
+  echo "== Bare hostname Join (isolated loopback TLS and UDP) =="
+  join_domain_log="${verify_tmp}/join-domain.log"
+  join_domain_status=0
+  GODOT="$GODOT" "$ROOT/tools/verify_join_domain.sh" >"$join_domain_log" 2>&1 || join_domain_status=$?
+  cat "$join_domain_log"
+  if [[ "$join_domain_status" != 0 ]] || log_has_project_error "$join_domain_log" \
+    || ! grep -q '^PASS join_domain ' "$join_domain_log"; then
+    echo "error: bare hostname Join fixture failed" >&2
+    exit 1
+  fi
+fi
 
 echo "== Biome coverage (res://tools/render_biomes.gd) =="
 biome_log="$(mktemp -p "${verify_tmp}")"

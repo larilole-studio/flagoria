@@ -1,0 +1,12 @@
+[Unit]
+Description=Update the Flagoria dedicated server from GitHub Releases
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/flagoria
+EnvironmentFile=-/etc/default/flagoria-updater
+StateDirectory=flagoria-updater
+StateDirectoryMode=0750
+ExecStart=/usr/bin/python3 /usr/local/lib/flagoria/flagoria-update.py

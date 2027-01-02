@@ -229,6 +229,8 @@ func _try_ballista_upgrade(main: Node, id: int, flag: Vector2i) -> void:
 		hud.show()
 		var land: LandScore = main.get_node("World/LandScore")
 		land.select_cell(flag)
+		var world: TileMap = main.get_node("World/worldMap")
+		upgrades.inspect_structure(world.structure_placement_at(flag))
 	elif requested == 3 and not await fund_fixture(main, Vector2i(1020, 816)):
 		_place_error = "The later tower upgrades could not be funded"
 		return
@@ -539,8 +541,8 @@ func _gate_late_join(main: Node, guns: TowerGuns, gate: String) -> void:
 		guns.set_physics_process(false)
 		var goal := LATE_ARROW_START + Vector2(160, 0)
 		var at := LATE_ARROW_START + Vector2(30, 0)
-		guns.show_arrow(-1, LATE_ARROW_START, goal, NodePath(), at, Vector2.RIGHT, 0.2)
-		guns.show_arrow.rpc(-1, LATE_ARROW_START, goal, NodePath(), at, Vector2.RIGHT, 0.2)
+		guns.show_arrow(-1, LATE_ARROW_START, goal, at, 0.2)
+		guns.show_arrow.rpc(-1, LATE_ARROW_START, goal, at, 0.2)
 		FileAccess.open(gate + ".admit", FileAccess.WRITE).close()
 	elif main.multiplayer.get_peers().size() >= 2:
 		guns.set_physics_process(true)

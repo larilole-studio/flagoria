@@ -29,6 +29,18 @@ static func capture(game: Node) -> Dictionary:
 	return out
 
 
+static func capture_peer(game: Node, peer_id: int, body: Node2D, chart: Variant) -> Dictionary:
+	var balance: Vector2i = game.get_node("Inventory").peer_balance(peer_id)
+	var record := {
+		"wood": balance.x,
+		"stone": balance.y,
+		"charted": encode_chart(chart),
+		"away": {"holdings": AwaySummary.holdings_of(body.get_parent(), peer_id)}
+	}
+	record.merge(capture_position_and_gear(body))
+	return record.merged(capture_points(game, peer_id))
+
+
 static func capture_position_and_gear(body: Node2D) -> Dictionary:
 	var data := {"position": [body.position.x, body.position.y]}
 	var health := body.get_node_or_null("Health") as PlayerHealth

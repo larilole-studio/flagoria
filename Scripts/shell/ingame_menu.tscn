@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3 uid="uid://ingamemenu01"]
+[gd_scene load_steps=5 format=3 uid="uid://ingamemenu01"]
 
 [ext_resource type="Script" path="res://Scripts/shell/ingame_menu.gd" id="1_menu"]
 [ext_resource type="Theme" path="res://art/ui/main_menu_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://Scripts/shell/player_invite_menu.tscn" id="3_players"]
 [ext_resource type="PackedScene" path="res://Scripts/ui/hud_layout_edit.tscn" id="4_hud_edit"]
 
 [node name="InGameMenu" type="Control"]
@@ -72,6 +73,11 @@ text = "Save"
 layout_mode = 2
 text = "Scores"
 
+[node name="Players" type="Button" parent="Pause/Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+text = "Players"
+
 [node name="CustomizeHud" type="Button" parent="Pause/Panel/Margin/VBox"]
 layout_mode = 2
 text = "Customize HUD"
@@ -79,6 +85,10 @@ text = "Customize HUD"
 [node name="Settings" type="Button" parent="Pause/Panel/Margin/VBox"]
 layout_mode = 2
 text = "Settings"
+
+[node name="PlayerGuide" type="Button" parent="Pause/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Player Guide"
 
 [node name="MainMenu" type="Button" parent="Pause/Panel/Margin/VBox"]
 layout_mode = 2
@@ -89,6 +99,17 @@ custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="Version" type="Label" parent="Pause/Panel/Margin/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="ServerVersion" type="Label" parent="Pause/Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+text_overrun_behavior = 3
 
 [node name="Settings" type="VBoxContainer" parent="Pause/Panel/Margin"]
 visible = false
@@ -164,6 +185,11 @@ custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
 horizontal_alignment = 2
 
+[node name="ShowCoordinates" type="CheckButton" parent="Pause/Panel/Margin/Settings"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+text = "Show coordinates"
+
 [node name="MapSettings" type="Button" parent="Pause/Panel/Margin/Settings"]
 visible = false
 layout_mode = 2
@@ -172,5 +198,8 @@ text = "Map Settings"
 [node name="Back" type="Button" parent="Pause/Panel/Margin/Settings" groups=["ui_back"]]
 layout_mode = 2
 text = "Back"
+
+[node name="Players" parent="Pause/Panel/Margin" instance=ExtResource("3_players")]
+layout_mode = 2
 
 [node name="HudLayoutEdit" parent="." instance=ExtResource("4_hud_edit")]

@@ -21,7 +21,7 @@ when terrain allows. Existing saves keep their stored resource layout.
 - `spawn-land` `resolve_player_spawn` picks walkable land.
 - `spawn-reachable` the spawn has 200+ reachable clear cells.
 - `spawn-nodes` spawning a player finds every node it needs.
-- `spawn-free-spot` each player gets its own clear walkable spot within `SPAWN_RADIUS` (64 px) of the spawn point, at least `SPAWN_CLEARANCE` (16 px) from every other player, on join and on respawn (#164). The search walks at least `SPAWN_SEARCH_LIMIT` (400) clear cells and keeps going outward when every spot is taken.
+- `spawn-free-spot` each player gets its own clear walkable spot within `SPAWN_RADIUS` (64 px) of the applicable spawn point, at least `SPAWN_CLEARANCE` (16 px) from every other player, on join and on respawn when no castle is assigned (#164). With a starting castle, respawn searches around that player’s gate. The search walks at least `SPAWN_SEARCH_LIMIT` (400) clear cells and keeps going outward when every spot is taken.
 - `spawn-late-join` the server picks each joiner's spot; the joiner stands on it once the map arrives. Every peer also gets the server's spot for every other player with the map (and again when a player is added), so a late joiner never draws someone at `(0, 0)` while waiting for that owner's sync (#352).
 
 ## How to get to it (user POV)

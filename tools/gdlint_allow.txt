@@ -36,8 +36,6 @@ Scripts/mechanics/building/structure_requests.gd	load-constant-name	Constant (lo
 Scripts/mechanics/building/structure_requests.gd	max-returns	Function "place" has more than 6 return statements
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	0b8ae95b82d6bb19
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	44ccdf3e6a1f5f0d
-Scripts/mechanics/conquest/land_score.gd	class-definitions-order	Definition out of order in global scope	1f12cc2aa2fd90ad
-Scripts/mechanics/conquest/land_score.gd	class-definitions-order	Definition out of order in global scope	79fa04398b7f6c2a
 Scripts/mechanics/day_night/day_night.gd	load-constant-name	Constant (load/preload) name "_NightLights" is not valid
 Scripts/mechanics/interact/interaction.gd	class-definitions-order	Definition out of order in global scope	01fa1476d05ce4c9
 Scripts/mechanics/interact/interaction.gd	class-definitions-order	Definition out of order in global scope	0245da594b7c2d70
@@ -256,7 +254,6 @@ tests/net/test_mob_band_sync.gd	max-returns	Function "_band_tick_ok" has more th
 tests/net/test_rejoin.gd	max-line-length	Max allowed line length (100) exceeded	b098037d9f14be83
 tests/net/test_rejoin.gd	max-line-length	Max allowed line length (100) exceeded	b7382b7e9c8218b1
 tests/net/test_server_args.gd	class-definitions-order	Definition out of order in global scope	0b61d120ff0a2bb3
-tests/net/test_server_args.gd	duplicated-load	duplicated loading of "res://flagoria_main.gd"
 tests/net/test_server_args.gd	duplicated-load	duplicated loading of "res://flagoria_main.gd"
 tests/net/test_structure_sync.gd	duplicated-load	duplicated loading of "res://flagoria_main.tscn"
 tests/net/test_structure_sync.gd	max-line-length	Max allowed line length (100) exceeded	1ff0d2565043967c

@@ -4,23 +4,41 @@
 # Another port: FLAGORIA_SERVER_PORT=9799 FLAGORIA_PUBLISH=9799:9799
 # Generation params only: FLAGORIA_PARAMS_FILE=./island.json
 services:
-  dedicated:
-    build: .
+  params-preflight:
     image: flagoria-dedicated
+    pull_policy: never
+    command: [preflight]
+    restart: "no"
+    environment:
+      FLAGORIA_PARAMS: ${FLAGORIA_PARAMS_FILE:+/params/map.json}
+    volumes:
+      - &params-mount
+        type: bind
+        source: ${FLAGORIA_PARAMS_FILE:-./docker/no-params}
+        target: /params/map.json
+        read_only: true
+  dedicated:
+    build:
+      context: .
+      args:
+        FLAGORIA_BUILD_COMMIT: ${FLAGORIA_BUILD_COMMIT:-}
+    image: flagoria-dedicated
+    depends_on:
+      params-preflight:
+        condition: service_completed_successfully
     ports:
       - "${FLAGORIA_PUBLISH:-9786:9786}/udp"
     environment:
+      FLAGORIA_BUILD_VERSION: ${FLAGORIA_BUILD_VERSION:-}
       FLAGORIA_SERVER_PASSWORD: ${FLAGORIA_SERVER_PASSWORD:-}
+      FLAGORIA_SERVER_REQUIRE_INVITE: ${FLAGORIA_SERVER_REQUIRE_INVITE:-1}
       FLAGORIA_SERVER_PORT: ${FLAGORIA_SERVER_PORT:-9786}
       FLAGORIA_SAVE_FILE: ${FLAGORIA_SAVE_FILE:-/data/world.json}
       FLAGORIA_PARAMS: ${FLAGORIA_PARAMS_FILE:+/params/map.json}
       FLAGORIA_CRASH_ONCE: ${FLAGORIA_CRASH_ONCE:-}
     volumes:
       - saves:/data
-      - type: bind
-        source: ${FLAGORIA_PARAMS_FILE:-./docker/no-params}
-        target: /params/map.json
-        read_only: true
+      - *params-mount
     stop_signal: SIGTERM
     stop_grace_period: 10s
     restart: unless-stopped

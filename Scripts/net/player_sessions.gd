@@ -2,10 +2,12 @@ extends Node
 
 signal names_changed
 signal appearances_changed
-signal join_password_rejected
+signal join_rejected(message: String)
 
+const JoinHandshake = preload("res://Scripts/net/join_handshake.gd")
 const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
+const PlayerInvites = preload("res://Scripts/net/player_invites.gd")
 const SessionAuth = preload("res://Scripts/net/session_auth.gd")
 const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
@@ -15,7 +17,9 @@ var kingdom_owner := func(peer_id: int) -> int: return _owners.get(peer_id, peer
 var local_chart := ExploredMap.new()
 var island_homes: Array[Vector2i] = []
 var has_local_host := true
+var presence := preload("res://Scripts/net/player_presence.gd").new()
 var _auth := SessionAuth.new()
+var _invites := PlayerInvites.new(_auth)
 var _identities: Dictionary[int, String] = {}
 var _offline := {}
 var _progress_slots: Dictionary[int, String] = {}
@@ -40,9 +44,12 @@ var _claimed_seats: Dictionary[int, int] = {}
 func _ready() -> void:
 	var recorded: Signal = _world.get_node("BuildingHealth").building_damage_recorded
 	recorded.connect(AwaySummary.record_offline_damage.bind(_offline))
+	_auth.handshake.join_rejected.connect(join_rejected.emit)
 	set_process(false)
 	_chart.explored = local_chart
 	_chart.cells_revealed.connect(_send_chart_sample)
+	_auth.prepare_local_key()
+	_invites.install(self, _names, _owners, _offline, _admin_profiles)
 
 
 func restore_local_chart(chunks: Dictionary) -> void:
@@ -58,7 +65,12 @@ func configure_host(password := "", reserve_seconds := -1) -> void:
 
 
 func configure_client(
-	host: String, port: int, username := "", appearance := {}, read_password := Callable()
+	host: String,
+	port: int,
+	username := "",
+	appearance := {},
+	read_password := Callable(),
+	invite_code := ""
 ) -> void:
 	_auth.configure_client(
 		multiplayer as SceneMultiplayer,
@@ -68,7 +80,7 @@ func configure_client(
 		appearance,
 		key_path_override,
 		read_password,
-		join_password_rejected
+		invite_code
 	)
 
 
@@ -81,21 +93,47 @@ func _process(_delta: float) -> void:
 	_expire_seats()
 
 
-func _admit_peer(peer_id: int, username: String, identity: String, choice: Dictionary) -> bool:
+func _admit_peer(
+	peer_id: int, username: String, identity: String, choice: Dictionary, invite: Dictionary
+) -> int:
 	var dedicated_home := _reserve_seconds >= 0 and not island_homes.is_empty()
 	if dedicated_home:
 		_expire_seats()
-	# A second copy of an active profile joins as a fresh guest.
-	if not identity.is_empty() and identity not in _identities.values():
-		_identities[peer_id] = identity
+	var previous_peer: Variant = _identities.find_key(identity)
+	var replacing_peer := 0
+	if dedicated_home and previous_peer != null and _owners.has(previous_peer):
+		var previous_name := name_for(previous_peer)
+		if previous_name.is_empty() or previous_name.nocasecmp_to(username) == 0:
+			replacing_peer = previous_peer
+	var rejection := _invites.authorize(
+		peer_id, username, identity, previous_peer != null, invite, replacing_peer
+	)
+	if rejection != 0:
+		return rejection
+	if replacing_peer != 0:
+		_auth.disconnect_for_rejoin(replacing_peer)
+		get_parent().remove_player(replacing_peer, true)
 	if not username.is_empty():
 		_names[peer_id] = username
+	# A second copy of an active profile joins as a fresh guest.
+	if not identity.is_empty() and (previous_peer == null or replacing_peer != 0):
+		_identities[peer_id] = identity
 	if dedicated_home:
 		_bind_progress_slot(peer_id)
-		if not _claim_seat(peer_id):
-			return false
+		var progress := progress_for(peer_id)
+		var owner := OwnedState.claimable_home(
+			_owners.values() + _claimed_seats.values(),
+			_seat_profiles,
+			_progress_slots.get(peer_id, ""),
+			int(progress.get("home_seat", progress.get("owner", 0))),
+			int(has_local_host),
+			island_homes.size()
+		)
+		if owner == 0:
+			return JoinHandshake.NO_HOME
+		_claimed_seats[peer_id] = owner
 	_pending_appearances[peer_id] = choice
-	return true
+	return 0
 
 
 func set_host_name(value: String) -> void:
@@ -140,52 +178,43 @@ func is_admin(peer_id: int) -> bool:
 	if peer_id == 1:
 		return true
 	if multiplayer.is_server():
-		return identity_for(peer_id) in _admin_profiles
+		return _identity_for(peer_id) in _admin_profiles
 	return peer_id in _admin_peers
 
 
 func set_admin(peer_id: int, enabled: bool) -> bool:
-	if not multiplayer.is_server():
+	if not _invites.set_admin(_identity_for(peer_id), enabled):
 		return false
-	var profile := identity_for(peer_id)
-	if profile.is_empty():
-		return false
-	if enabled and profile not in _admin_profiles:
-		_admin_profiles.append(profile)
-	elif not enabled:
-		_admin_profiles.erase(profile)
-	publish_roster(true)
+	publish_roster()
 	return true
 
 
-func publish_roster(force := false) -> void:
-	if _names.is_empty() and _admin_profiles.is_empty() and _appearances.is_empty() and not force:
-		return
-	var admins := PackedInt32Array()
-	for peer_id in multiplayer.get_peers():
-		if is_admin(peer_id):
-			admins.append(peer_id)
-	if not multiplayer.get_peers().is_empty():
-		_receive_roster.rpc(_names, admins, _appearances)
+func publish_roster() -> void:
+	presence.update_online(_owners.keys(), has_local_host)
+	var peers := multiplayer.get_peers()
+	if not peers.is_empty():
+		_receive_roster.rpc(_names, presence.encode(_appearances, peers, is_admin))
 	names_changed.emit()
 
 
 @rpc("authority", "reliable", "call_remote")
-func _receive_roster(names: Dictionary, admins: PackedInt32Array, appearances: Dictionary) -> void:
+func _receive_roster(names: Dictionary, roster: Dictionary) -> void:
+	presence.decode(roster)
 	_names.assign(names)
-	_admin_peers = admins
-	if _appearances != appearances:
-		_appearances.assign(appearances)
+	_admin_peers = roster["admins"]
+	if _appearances != roster["appearances"]:
+		_appearances.assign(roster["appearances"])
 		appearances_changed.emit()
 	names_changed.emit()
 
 
-func identity_for(peer_id: int) -> String:
+func _identity_for(peer_id: int) -> String:
 	return _identities.get(peer_id, "")
 
 
 func load_progress(save: WorldSave) -> void:
 	_offline.assign(save.client_progress.duplicate(true) if save != null else {})
+	_invites.load_state(save)
 	_admin_profiles.clear()
 	if save != null:
 		_admin_profiles.assign(save.admin_profiles)
@@ -203,10 +232,10 @@ func load_progress(save: WorldSave) -> void:
 	island_homes.assign(save.island_homes)
 	_next_owner = OwnedState.migrate_saved_owners(save)
 	if _reserve_seconds >= 0:
+		var deadline := OwnedState.seat_deadline(_reserve_seconds)
+		var first_slot := int(has_local_host)
 		_seat_profiles.assign(
-			OwnedState.restore_reservations(
-				_offline, int(has_local_host), island_homes.size(), _seat_deadline()
-			)
+			OwnedState.restore_reservations(_offline, first_slot, island_homes.size(), deadline)
 		)
 	_appearances.assign(save.owner_appearances)
 	var found: Variant = save.player.get("discovered")
@@ -219,9 +248,8 @@ func place_starting_castle(peer_id: int) -> Variant:
 		if not dedicated_home:
 			_bind_progress_slot(peer_id)
 		var previous := int(progress_for(peer_id).get("owner", 0))
-		var owner := previous
+		var owner: int = _claimed_seats.get(peer_id, 0) if dedicated_home else previous
 		if dedicated_home:
-			owner = _claimed_seats.get(peer_id, 0)
 			_claimed_seats.erase(peer_id)
 		elif owner < OwnedState.FIRST_DORMANT_OWNER:
 			owner = (
@@ -231,19 +259,22 @@ func place_starting_castle(peer_id: int) -> Variant:
 				if not island_homes.is_empty()
 				else _reserve_owner()
 			)
-		if owner == 0:
-			multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+		if owner == 0 or not _invites.can_spawn(peer_id, name_for(peer_id), _identity_for(peer_id)):
+			_auth.reject_spawn(peer_id, owner == 0)
 			_forget_peer(peer_id)
 			return null
+		presence.clear_departure(_progress_slots.get(peer_id, peer_id))
 		_owners[peer_id] = owner
 		if dedicated_home:
 			_seat_profiles.erase(owner)
 			if previous >= OwnedState.FIRST_DORMANT_OWNER and not _is_home_owner(previous):
 				_rebind_owner(previous, peer_id)
+		_invites.finish_admission(peer_id, name_for(peer_id), _identity_for(peer_id))
 		if previous == owner or not island_homes.is_empty():
 			_rebind_owner(owner, peer_id)
 		choose_initial_appearance(peer_id, _pending_appearances.get(peer_id, {}))
 		_pending_appearances.erase(peer_id)
+		_auth.handshake.admitted(peer_id, owner)
 	if island_homes.is_empty():
 		return StartCastle.place_for_peer(_world.get_node("worldMap"), peer_id)
 	return null
@@ -254,60 +285,36 @@ func _is_home_owner(owner: int) -> bool:
 	return index >= int(has_local_host) and index < island_homes.size()
 
 
-func _claim_seat(peer_id: int) -> bool:
-	var previous := int(progress_for(peer_id).get("owner", 0))
-	var taken := _owners.values() + _claimed_seats.values()
-	if (
-		_seat_profiles.has(previous)
-		and _seat_profiles[previous] == _progress_slots.get(peer_id)
-		and previous not in taken
-	):
-		_claimed_seats[peer_id] = previous
-		return true
-	for index in range(int(has_local_host), island_homes.size()):
-		var owner := OwnedState.FIRST_DORMANT_OWNER + index
-		if not _seat_profiles.has(owner) and owner not in taken:
-			_claimed_seats[peer_id] = owner
-			return true
-	return false
-
-
-func _seat_deadline() -> float:
-	return Time.get_unix_time_from_system() + _reserve_seconds
-
-
 func _expire_seats() -> void:
-	if _seat_profiles.is_empty():
-		return
-	var now := Time.get_unix_time_from_system()
-	var claimed := _claimed_seats.values()
-	var released := false
-	for owner: int in _seat_profiles.keys():
-		if owner in claimed:
-			continue
+	var released := OwnedState.expired_reservations(_seat_profiles, _claimed_seats, _offline)
+	for owner in released:
 		var record: Dictionary = _offline[_seat_profiles[owner]]
-		if now >= float(record["seat_until"]):
-			record["owner"] = _release_seat(owner, owner)
-			record.erase("seat_until")
-			_seat_profiles.erase(owner)
-			released = true
-	if released:
-		publish_roster(true)
+		_release_seat(owner, owner, record)
+		_seat_profiles.erase(owner)
+	if not released.is_empty():
+		publish_roster()
 
 
-func _release_seat(owner: int, from: int) -> int:
+func _release_seat(owner: int, from: int, record: Dictionary) -> void:
 	var archive := _reserve_owner()
 	var anchor := island_homes[owner - OwnedState.FIRST_DORMANT_OWNER]
 	_rebind_owner(from, archive)
 	_release_home(anchor, archive, owner)
 	if not multiplayer.get_peers().is_empty():
 		_release_home.rpc(anchor, archive, owner)
-	return archive
+	if not record.is_empty():
+		record["home_seat"] = owner
+		record["owner"] = archive
+		record.erase("seat_until")
 
 
 @rpc("authority", "reliable", "call_remote")
 func _release_home(anchor: Vector2i, archive: int, owner: int) -> void:
 	StartCastle.release_planned(_world.get_node("worldMap"), anchor, archive, owner)
+
+
+func can_spawn_player(peer_id: int) -> bool:
+	return peer_id == 1 or _owners.has(peer_id)
 
 
 func home_spawn(peer_id: int) -> Variant:
@@ -346,11 +353,11 @@ func _receive_ownership(from: int, to: int) -> void:
 
 
 func _bind_progress_slot(peer_id: int) -> void:
-	var identity := identity_for(peer_id)
+	var identity := _identity_for(peer_id)
 	if not identity.is_empty():
 		# A profile from an older save takes its existing progress into its first named slot.
-		_progress_slots[peer_id] = OwnedState.progress_slot(
-			_offline, _seat_profiles, _progress_slots, identity, name_for(peer_id)
+		_progress_slots[peer_id] = _invites.progress_slot(
+			peer_id, name_for(peer_id), identity, _seat_profiles, _progress_slots
 		)
 
 
@@ -457,6 +464,7 @@ func capture_save(save: WorldSave) -> void:
 	save.host_display_name = name_for(1)
 	save.owner_appearances.assign(_appearances)
 	save.admin_profiles.assign(_admin_profiles)
+	_invites.capture_state(save)
 	var progress := _offline.duplicate(true)
 	for peer_id in _progress_slots:
 		var body := _world.get_node_or_null(str(peer_id)) as Node2D
@@ -467,34 +475,33 @@ func capture_save(save: WorldSave) -> void:
 	OwnedState.replace_saved_owners(save, _owners)
 
 
-func remember_disconnect(peer_id: int, body: Node2D) -> void:
+func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void:
 	var slot := str(_progress_slots.get(peer_id, ""))
-	var had_appearance := _appearances.has(peer_id)
-	if _owners.has(peer_id):
+	var was_playing := _owners.has(peer_id)
+	if was_playing:
+		presence.remember_departure(self, peer_id, _progress_slots.get(peer_id, peer_id))
 		var owner := _owners[peer_id]
 		if body != null and not slot.is_empty():
 			_offline[slot] = _capture_peer(peer_id, body)
 		var record := progress_for(peer_id)
 		var dedicated_home := _reserve_seconds >= 0 and _is_home_owner(owner)
-		if dedicated_home and (_reserve_seconds == 0 or record.is_empty()):
-			var archive := _release_seat(owner, peer_id)
-			if not record.is_empty():
-				record["owner"] = archive
-				record.erase("seat_until")
+		if dedicated_home and (record.is_empty() or (_reserve_seconds == 0 and not rejoining)):
+			_release_seat(owner, peer_id, record)
 		else:
 			_rebind_owner(peer_id, owner)
 			if dedicated_home:
 				record["owner"] = owner
-				record["seat_until"] = _seat_deadline()
+				record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
 				_seat_profiles[owner] = slot
 	_inventory.forget_peer_balance(peer_id)
 	var had_role_or_name := is_admin(peer_id) or _names.has(peer_id)
 	_forget_peer(peer_id)
-	if (had_role_or_name or had_appearance) and not multiplayer.get_peers().is_empty():
-		publish_roster(true)
+	if was_playing or had_role_or_name:
+		publish_roster()
 
 
 func _forget_peer(peer_id: int) -> void:
+	_invites.forget(peer_id)
 	_pending_appearances.erase(peer_id)
 	_claimed_seats.erase(peer_id)
 	_names.erase(peer_id)
@@ -505,16 +512,9 @@ func _forget_peer(peer_id: int) -> void:
 
 
 func _capture_peer(peer_id: int, body: Node2D) -> Dictionary:
-	var balance := _inventory.peer_balance(peer_id)
-	var record := {
-		"identity": identity_for(peer_id),
-		"wood": balance.x,
-		"stone": balance.y,
-		"charted": PlayerSave.encode_chart(_peer_charts.get(peer_id)),
-		"owner": _owners[peer_id],
-		"away": {"holdings": AwaySummary.holdings_of(_world, peer_id)}
-	}
+	var record := PlayerSave.capture_peer(get_parent(), peer_id, body, _peer_charts.get(peer_id))
+	record["identity"] = _identity_for(peer_id)
+	record["owner"] = _owners[peer_id]
 	if _reserve_seconds >= 0 and _is_home_owner(_owners[peer_id]):
-		record["seat_until"] = _seat_deadline()
-	record.merge(PlayerSave.capture_position_and_gear(body))
-	return record.merged(PlayerSave.capture_points(get_parent(), peer_id))
+		record["seat_until"] = OwnedState.seat_deadline(_reserve_seconds)
+	return record

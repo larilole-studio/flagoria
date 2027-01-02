@@ -123,10 +123,12 @@ func run() -> void:
 		return
 	await snapshot("spawn")
 	var map: TileMap = current_scene.get_node("World/worldMap")
-	var home_count := 0
+	var home_owners: Array[int] = []
 	for entry: Dictionary in map.placed_structures().values():
-		home_count += int(entry.get("start_castle", false))
-	layout_ok = home_count == 2 and layout_ok
+		if entry.get("start_castle", false):
+			home_owners.append(entry["owner"])
+	home_owners.sort()
+	layout_ok = home_owners == [0, 1] and layout_ok
 	var host_settings_ok := await _check_host_game_settings(raw)
 	done(layout_ok and host_settings_ok)
 

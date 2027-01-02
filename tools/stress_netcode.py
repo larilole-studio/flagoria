@@ -50,6 +50,8 @@ TESTS = ROOT / "tests"
 RUNNER = TESTS / "run_tests.gd"
 LOG_DIR = ROOT / "artifacts" / "out" / "stress"
 NET_MARKERS = ("ENetMultiplayerPeer", "OS.create_process(")
+# Restart coverage starts its own peers and runs once in regular CI.
+VERIFY_ONLY_SCENARIOS = {"_test_device_profile_restart"}
 # These scenarios share a host fixture with dedicated CLI checks that
 # belong in regular verify.
 NIGHTLY_FIXTURE_SCENARIOS = (
@@ -80,7 +82,9 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
             # A runner forwarder and the helper it calls share a name.
             bodies[m.group(1)] = bodies.get(m.group(1), "") + source[m.end():end]
     net = {name for name, body in bodies.items()
-           if name in NIGHTLY_FIXTURE_SCENARIOS or any(k in body for k in markers)}
+           if name.removeprefix("_") in REQUIRED_SESSION_SCENARIOS
+           or name in NIGHTLY_FIXTURE_SCENARIOS
+           or any(k in body for k in markers)}
     changed = True
     while changed:  # a function that calls a net helper is net too
         changed = False
@@ -88,15 +92,24 @@ def net_scenarios(sources: list[str], markers=NET_MARKERS) -> list[str]:
             if name not in net and any(re.search(r"\b%s\(" % h, body) for h in net):
                 net.add(name)
                 changed = True
-    return [n[1:] for n in bodies if n.startswith("_test_") and n in net]
+    return [n[1:] for n in bodies
+            if n.startswith("_test_") and n in net and n not in VERIFY_ONLY_SCENARIOS]
 
 
-SESSION_SMOKE = "test_dedicated_session_smoke"
+REQUIRED_SESSION_SCENARIOS = {
+    "test_dedicated_session_smoke",
+    "test_dedicated_websocket_session_smoke",
+    "test_dedicated_home_respawns",
+    "test_dedicated_manual_rejoin",
+    "test_websocket_map_join_budget",
+    "test_dedicated_websocket_held_upgrade",
+}
+NIGHTLY_ONCE = frozenset({"test_late_join_state", "test_dedicated_home_capacity_wide"})
 
 
 def nightly_scenarios(sources: list[str]) -> list[str]:
     return [name for name in net_scenarios(sources, ("OS.create_process(",))
-            if name != SESSION_SMOKE]
+            if name not in REQUIRED_SESSION_SCENARIOS]
 
 
 # Worst-run seconds from one full main matrix (20 runs, 4 at a time).
@@ -514,8 +527,10 @@ def self_test() -> int:
         check(sorted(pieces) == sorted(universe) and len(pieces) == len(universe),
               "shard partition count=%d: %s" % (count, pieces))
 
+    profile_probe = ["func _test_device_profile_restart():\n\tOS.create_process("]
+    check(not net_scenarios(profile_probe), "device profile row should run in regular CI")
     real = nightly_scenarios(test_sources())
-    check(SESSION_SMOKE not in real, "required smoke included in nightly scenarios")
+    check(REQUIRED_SESSION_SCENARIOS.isdisjoint(real), "required session check included in nightly scenarios")
     for scenario in NIGHTLY_FIXTURE_SCENARIOS:
         check(scenario[1:] in real, "%s missing from nightly" % scenario[1:])
     check("test_late_join_state" in real and "test_multiplayer_world_save_restart" in real,
@@ -607,7 +622,7 @@ def main() -> int:
     def invoke(name: str, index: int, timeout: float, ports: str, stop: threading.Event):
         return run_once(godot, name, timeout, ports, stop)
 
-    once = frozenset() if args.only else frozenset({"test_late_join_state"})
+    once = frozenset() if args.only else NIGHTLY_ONCE
     rows, failure = run_plan(names, args.runs, args.jobs, args.timeout, invoke, announce, on_bad, once)
     started = {row[0] for row in rows}
     skipped = [name for name in names if name not in started]

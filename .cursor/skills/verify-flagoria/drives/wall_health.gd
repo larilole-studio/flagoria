@@ -99,11 +99,15 @@ func _breach(
 			return false
 		for i in 8:
 			await physics_frame
-	if material == "wood":
-		await snapshot("wood-breached")
-	else:
-		await snapshot("stone-breached")
-	return true
+	match material:
+		"wood":
+			await snapshot("wood-breached")
+		"stone":
+			await snapshot("stone-breached")
+		"ironbound":
+			await snapshot("ironbound-breached")
+	var flanks: Array[Vector2i] = [cell + Vector2i.LEFT, cell + Vector2i.RIGHT]
+	return _map.erase_wall_cells(flanks)
 
 
 func _check_fade(cell: Vector2i, material: String, hp: int) -> bool:

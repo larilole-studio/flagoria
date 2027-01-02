@@ -130,7 +130,7 @@ func _lay(cells: Array[Vector2i]) -> bool:
 	var tip := Vector2i.ZERO
 	var started := false
 	for cell in cells:
-		if started and not await _near(cell):
+		if not await _near(cell):
 			return false
 		if started:
 			await _drag_delta(tip, cell)
@@ -155,14 +155,24 @@ func _lay(cells: Array[Vector2i]) -> bool:
 
 func _near(cell: Vector2i) -> bool:
 	var here := _feet_cell()
-	if here != cell and _inside(here) and _interaction.in_reach(cell):
+	if _inside(here) and not _map.player_on_cell(cell) and _interaction.in_reach(cell):
 		return true
-	for side in _inward(cell):
-		var stand: Vector2i = cell + side
-		if not _inside(stand) or not _standable(stand):
+	var stands: Array[Vector2i] = []
+	for y in range(cell.y - 2, cell.y + 3):
+		for x in range(cell.x - 2, cell.x + 3):
+			var stand := Vector2i(x, y)
+			if stand != cell and _inside(stand) and _standable(stand):
+				stands.append(stand)
+	stands.sort_custom(
+		func(a: Vector2i, b: Vector2i) -> bool:
+			return a.distance_squared_to(here) < b.distance_squared_to(here)
+	)
+	for stand in stands:
+		if stand == here or _route(here, stand).is_empty():
 			continue
-		if stand == here or not _route(here, stand).is_empty():
-			return stand == here or await _walk_to(stand)
+		if await _walk_to(stand) and not _map.player_on_cell(cell) and _interaction.in_reach(cell):
+			return true
+		here = _feet_cell()
 	printerr("castle_ring: no stand beside ", cell, " from ", here)
 	return false
 
@@ -170,22 +180,6 @@ func _near(cell: Vector2i) -> bool:
 func _inside(cell: Vector2i) -> bool:
 	var rel := cell - _anchor
 	return rel.x >= -4 and rel.x <= 4 and rel.y >= -5 and rel.y <= 1
-
-
-func _inward(cell: Vector2i) -> Array[Vector2i]:
-	var rel := cell - _anchor
-	var sides: Array[Vector2i] = []
-	if rel.x >= 5:
-		sides.append(Vector2i.LEFT)
-	elif rel.x <= -5:
-		sides.append(Vector2i.RIGHT)
-	if rel.y <= -6:
-		sides.append(Vector2i.DOWN)
-	elif rel.y >= 2:
-		sides.append(Vector2i.UP)
-	if sides.is_empty():
-		sides = [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN]
-	return sides
 
 
 func _standable(cell: Vector2i) -> bool:

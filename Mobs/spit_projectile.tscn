@@ -15,4 +15,5 @@ z_index = 2
 script = ExtResource("1_shot")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.05
 replication_config = SubResource("SceneReplicationConfig_shot")

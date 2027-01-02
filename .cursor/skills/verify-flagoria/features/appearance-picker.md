@@ -17,9 +17,12 @@ The Appearance button opens the palette, preset emblems, and the custom 7×7
 grid. Dedicated joins send the profile with the join request. The server still
 resolves color collisions and restores a returning player's world appearance.
 
-Run `bin/launch.sh drives/appearance_picker.gd --display`. The drive edits a
-username and a custom banner on the Join Server screen, then starts a new process with the
-same user data. Check `join-server-prefilled` and
-`singleplayer-prefilled` for the same name and banner. The drive starts a
-Singleplayer world and connects to a dedicated server, checking the displayed
-name and appearance in both sessions. Allow about 20 seconds for the drive.
+The headless `test_device_profile_restart` row in `tests/ui/test_device_profile.gd`
+loads a legacy world into empty device storage and checks the imported name and
+banner. It then edits the profile and restarts the app with the same storage.
+The row checks both menus, the loaded Singleplayer world, and an admitted
+dedicated client against the edited values. CI logs the row's elapsed time.
+
+Run `bin/launch.sh drives/appearance_picker.gd --display` to review the
+`custom-emblem`, `join-server-prefilled`, and `singleplayer-prefilled` captures.
+The screenshots show the custom grid and the shared name and banner in both menus.

@@ -5,7 +5,7 @@ A non-root image runs the current Godot 4.7.2 Linux editor with `--headless -- -
 From the repository root, on a machine that already has Docker:
 
 ```bash
-docker compose up -d
+FLAGORIA_BUILD_COMMIT="$(git rev-parse --short=8 HEAD)" docker compose up -d --build
 docker compose logs -f
 ```
 
@@ -24,6 +24,10 @@ FLAGORIA_SERVER_PORT=9799 FLAGORIA_PUBLISH=9799:9799 docker compose up
 ```
 
 Join `that-ipv4:9799`.
+
+For a server built from a release tag, set `FLAGORIA_BUILD_VERSION` to that tag
+before starting Compose. The version must match the clients' build version.
+Local source builds use `dev` by default.
 
 To restrict joins, set `FLAGORIA_SERVER_PASSWORD` in the Compose environment
 before starting the service. This setting also applies with the WebSocket
@@ -46,6 +50,13 @@ bytes because current saves use gzip.
 ```bash
 FLAGORIA_PARAMS_FILE=./island.json docker compose up -d
 ```
+
+Compose runs `params-preflight` once before starting the dedicated service.
+It reads the mounted map save even when a world save already exists. On
+success it reports the seed and the number of starting home islands (1–8).
+If startup fails, run `docker compose logs params-preflight` for the
+`Dedicated params preflight failed:` diagnostic, correct the mount, and
+rerun `docker compose up`. Preflight has no access to the saves volume.
 
 `docker compose stop` sends SIGTERM. The process saves the world, closes its multiplayer listener, prints one `Dedicated server stopped.` line, and exits 0. A joined client returns to the main menu. Docker restarts the server after it exits unless an operator explicitly stopped it (`restart: unless-stopped`). `FLAGORIA_CRASH_ONCE=1` is only for the smoke: the process exits 1 once, then the restart policy starts it. Leave it unset.
 
@@ -91,6 +102,61 @@ external host interface. For a different port, set both
 before running the same command. Follow the
 [HTTP tunnel setup](dedicated-server.md#play-through-an-http-tunnel) to
 publish the WebSocket URL.
+
+## Automatic release updates
+
+On a Linux host with systemd, Git, Python 3.8+ and Docker Compose 2.24.4 or newer,
+use a dedicated clone of the public Flagoria repository at `/opt/flagoria`.
+Start the WebSocket stack from a clean, detached checkout at its currently
+deployed published release tag. Use `v1.4.0-test.51` or later so the updater
+can verify the server's reported version after a rollback. Keep the existing
+Compose project name and settings so updates and rollbacks reuse the same save
+volume. Put any
+project settings, including a custom loopback port, in the checkout's
+`.env` file so manual and scheduled starts use the same settings. The
+system service runs as root by default and expects a root-owned clone. For
+a clone owned by another deployment account, add a `[Service]` drop-in
+with `User=` set to that account and give it Docker access.
+
+From a checkout containing the updater, install it outside the deployment
+clone so switching tags leaves the updater in place:
+
+```bash
+sudo install -D -m 0644 deploy/flagoria-update.py /usr/local/lib/flagoria/flagoria-update.py
+sudo install -m 0644 deploy/release-join-probe.gd /usr/local/lib/flagoria/
+sudo install -m 0644 deploy/flagoria-updater.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now flagoria-updater.timer
+```
+
+By default, the `test` channel follows published prereleases and stable
+releases. To follow only stable releases or change the 30-minute minimum
+between deployment attempts, set these values in
+`/etc/default/flagoria-updater`:
+
+```ini
+FLAGORIA_UPDATE_CHANNEL=stable
+FLAGORIA_UPDATE_MIN_INTERVAL_SECONDS=1800
+```
+
+The timer polls every five minutes using unauthenticated outbound GitHub
+requests. It keeps the loopback WebSocket binding and requires no webhook
+or GitHub token. The updater sets `FLAGORIA_BUILD_VERSION` to the release tag
+for every rebuild, overriding any value in `.env`. Before replacing the live
+container, it checks the rendered Compose build version and uses a separate
+Compose project to join a disposable server from the rebuilt image over
+WebSocket. The client must enter the world and see the selected build version.
+The probe uses a fresh save and admission settings for an isolated test world.
+The live container must then offer the expected build version over the local
+WebSocket. If a check fails, the updater rebuilds the previous release with
+its own tag and repeats the checks. View the deployed tag and time in
+`/var/lib/flagoria-updater/deployment.json`, and see deployment and
+rollback messages with `journalctl -u flagoria-updater.service`. On its
+first run the updater records the existing tag and starts the cooldown.
+
+After building the dedicated image, a local development checkout can run the
+disposable join check with `FLAGORIA_BUILD_VERSION=dev python3
+deploy/flagoria-update.py --preflight dev --allow-dev`.
 
 ## Benchmark a disposable server
 
@@ -153,3 +219,20 @@ The bands describe this host and workload. Use them as a reference when
 comparing matched runs, and build a fresh baseline when hardware, image,
 transport or workload changes. The single slowest tick and join latency were
 more variable than the steady-state metrics.
+
+### WebSocket motion cadence
+
+The continuous position synchronizers for mobs, soldiers and spit projectiles
+use a 50 ms replication interval. WebSocket player poses have their own 50 ms
+interval. Spawn state and reliable on-change events use their existing paths.
+The actual snapshot frame rate depends on when the multiplayer loop polls and
+how many updates fit in a frame.
+
+For a motion comparison, run the four- and eight-player WebSocket workload
+with 40 ms of one-way packet delay and 1% packet loss in each direction. Apply
+the impairment below TCP so retransmissions and ordered delivery affect the
+observed positions. Count continuous snapshot frames and their payload bytes
+per receiving peer, separately from the benchmark's total relayed bytes.
+Measure transform age from the sender's snapshot timestamp to the observer's
+application timestamp. For the maximum age of a held position, include the
+time until the observer replaces that position with its next snapshot.

@@ -46,7 +46,7 @@ func run() -> void:
 				return
 		await snapshot("whole-run-" + tier[2].to_lower())
 	await tap_cell(cells[7])
-	if button.disabled or not Bounds.check(self, popup, 1):
+	if button.disabled or not Bounds.check(self, popup, 2):
 		_fail("the Ironbound gate should show the next run upgrade")
 		return
 	await snapshot("ironbound-upgrade")
@@ -55,7 +55,7 @@ func run() -> void:
 
 func _prove_first_purchase(cells: Array[Vector2i], button: Button, popup: WorldTooltip) -> bool:
 	await tap_cell(cells[4])
-	if not button.disabled or not Bounds.check(self, popup, 1):
+	if not button.disabled or not Bounds.check(self, popup, 2):
 		_fail("the gate upgrade should be visible and disabled with zero stone")
 		return false
 	await snapshot("gate-shortage")
@@ -71,7 +71,7 @@ func _prove_first_purchase(cells: Array[Vector2i], button: Button, popup: WorldT
 		_fail("the nine-segment run did not cost 18 wood and 27 stone")
 		return false
 	await tap_cell(cells[4])
-	if button.text != "Upgrade 9 segments" or not Bounds.check(self, popup, 1):
+	if button.text != "Upgrade 9 segments" or not Bounds.check(self, popup, 2):
 		_fail("the gate did not show the full run's next upgrade")
 		return false
 	await snapshot("whole-run-level-two")

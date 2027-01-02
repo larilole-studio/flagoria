@@ -6,6 +6,8 @@ Scripts/world/spawn_finder.gd			push_warning(	1
 Scripts/net/dedicated_benchmark_metrics.gd			print("BENCH_SAMPLE ", JSON.stringify(sample))	1
 Scripts/net/dedicated_server.gd		print("Dedicated server stopped.")	1
 Scripts/net/dedicated_server.gd		print("Dedicated server listening on %s port %s" % [protocol, port])	1
+Scripts/net/join_handshake.gd			print("Dedicated peer %d %s" % [peer_id, event])	1
 flagoria_main.gd		print("SUCCESS!! Join address: %s" % upnp.query_external_address())	1
+Scripts/net/dedicated_server.gd		print("Dedicated params OK: seed %s, starting players %s" % [seed, players])	1
 flagoria_main.gd		print("player added", player.name)	1
 flagoria_main.gd		print("player_joined")	1

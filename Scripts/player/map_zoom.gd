@@ -79,6 +79,10 @@ func is_default() -> bool:
 	return is_equal_approx(factor, 1.0)
 
 
+func is_pinching() -> bool:
+	return not _pinching.is_empty()
+
+
 func _on_touch(event: InputEventScreenTouch) -> bool:
 	if not event.pressed or event.canceled:
 		_map_touches.erase(event.index)
@@ -91,7 +95,9 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 		return false
 	if _map_touches.size() >= 2:
 		return false  # a third finger does not join the pinch
-	var resets_zoom := event.double_tap and _map_touches.is_empty() and not _targets_gate(event)
+	var resets_zoom := (
+		event.double_tap and _map_touches.is_empty() and not _targets_structure_action(event)
+	)
 	_map_touches[event.index] = event.position
 	if resets_zoom:
 		reset()
@@ -102,9 +108,14 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 	return resets_zoom
 
 
-func _targets_gate(event: InputEventScreenTouch) -> bool:
+func _targets_structure_action(event: InputEventScreenTouch) -> bool:
 	var requests := camera.get_node_or_null("../../StructureRequests") as StructureRequests
-	return requests != null and requests.targets_wall_gate(event.position)
+	if requests == null:
+		return false
+	if requests.targets_wall_gate(event.position):
+		return true
+	var land := camera.get_node_or_null("../../LandScore") as LandScore
+	return land != null and land.targets_defense(event.position)
 
 
 func _on_drag(event: InputEventScreenDrag) -> bool:

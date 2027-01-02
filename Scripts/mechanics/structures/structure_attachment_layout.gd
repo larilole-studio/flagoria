@@ -2,10 +2,14 @@ extends RefCounted
 ## Match physical wall joins to the placement and pose of elevated art.
 
 
-static func foundation_shape(
+static func foundation_span(
 	offset: Vector2i, step: Vector2i, stone: bool, gate: bool
 ) -> Array[Vector2]:
-	var edge := Vector2(offset * 16) + Vector2(8, 8) + Vector2(step * 8)
+	var center := cell_center(offset)
+	if step.x != 0 and step.y != 0:
+		var footing := Vector2(14.0 if step.x < 0 else 34.0, 27.0 if step.y < 0 else 40.0)
+		return [footing, diagonal_end(center, step, gate)]
+	var edge := center + Vector2(step * 8)
 	var footing := edge - Vector2(step * 8)
 	var end := edge + Vector2(step * 2)
 	if step.x != 0:
@@ -15,11 +19,9 @@ static func foundation_shape(
 		footing.y = 27.0
 	elif stone:
 		end.y += 10.0
-	if gate:
+	if stone and gate:
 		end = edge + Vector2(step * 3)
-	var width := 8.0 if stone and step.y > 0 else 4.0
-	var across := Vector2(0, width) if step.x != 0 else Vector2(width, 0)
-	return [footing, end, across]
+	return [footing, end]
 
 
 static func production_layout(
@@ -44,3 +46,11 @@ static func join_cell(step: Vector2i, index: int, size: Vector2i) -> Vector2i:
 	if step.x != 0:
 		return Vector2i(0 if step.x < 0 else size.x - 1, index)
 	return Vector2i(index, 0 if step.y < 0 else size.y - 1)
+
+
+static func cell_center(offset: Vector2i) -> Vector2:
+	return Vector2(offset * 16 + Vector2i(8, 8))
+
+
+static func diagonal_end(center: Vector2, step: Vector2i, gate: bool) -> Vector2:
+	return center + Vector2(step * (13 if gate else 16))
