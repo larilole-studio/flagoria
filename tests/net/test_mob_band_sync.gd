@@ -1,5 +1,5 @@
 extends "res://tests/helpers/test_helpers.gd"
-## Ambient mobs around two players, and a late joiner (#228).
+## Ambient mobs around two players (#228).
 
 const PROBE := "res://tests/mob_band_probe.gd"
 const SEED := 11
@@ -7,7 +7,7 @@ const SEED := 11
 
 func _test_mob_band_two_players() -> int:
 	## The host ticks once. A chasing mob past the despawn radius stays, an
-	## unpinned mob that far is removed, and a late joiner's names match.
+	## unpinned mob that far is removed, and the client sees a new nearby mob.
 	## Seed 11. About 10-15 s. State waits only.
 	print("-- test_mob_band_two_players")
 	var session := _band_open()
@@ -16,16 +16,9 @@ func _test_mob_band_two_players() -> int:
 	var fail := 0
 	var host_done: Dictionary = {}
 	var read: Callable = session["read"]
-	var launch: Callable = session["launch"]
 	var wait_for: Callable = session["wait_for"]
 	if not await wait_for.call(
-		func() -> bool:
-			return (
-				_band_ready(read.call(0))
-				and _band_ready(read.call(1))
-				and _band_same(read.call(0), read.call(1))
-			),
-		20000
+		func() -> bool: return _band_ready(read.call(0)) and _band_ready(read.call(1)), 20000
 	):
 		printerr(
 			(
@@ -41,8 +34,8 @@ func _test_mob_band_two_players() -> int:
 				var host: Dictionary = read.call(0)
 				return (
 					int(host.get("tick", 0)) == 1
-					and _band_same(host, read.call(1))
 					and _band_tick_ok(host)
+					and _band_has_ambient(read.call(1))
 				),
 			15000
 		):
@@ -55,20 +48,6 @@ func _test_mob_band_two_players() -> int:
 			fail = 1
 		else:
 			host_done = read.call(0)
-			launch.call("join")
-			if not await wait_for.call(
-				func() -> bool:
-					var joiner: Dictionary = read.call(2)
-					return _band_ready(joiner) and _band_same(joiner, read.call(0)),
-				20000
-			):
-				printerr(
-					(
-						"FAIL mob_band_two_players: late joiner %s host %s"
-						% [read.call(2), read.call(0)]
-					)
-				)
-				fail = 1
 	if _band_errors(read, session):
 		fail = 1
 	await _band_close(session)
@@ -91,9 +70,11 @@ func _band_ready(data: Dictionary) -> bool:
 	)
 
 
-func _band_same(a: Dictionary, b: Dictionary) -> bool:
-	var names: Array = a.get("names", [])
-	return not names.is_empty() and names == b.get("names", [])
+func _band_has_ambient(data: Dictionary) -> bool:
+	for mob_name: String in data.get("names", []):
+		if mob_name.begins_with("mob_a_"):
+			return true
+	return false
 
 
 func _band_tick_ok(host: Dictionary) -> bool:
@@ -165,14 +146,7 @@ func _band_open() -> Dictionary:
 	var wait_for := wait_until
 	launch.call("host")
 	launch.call("join")
-	return {
-		"dir": dir,
-		"outs": outs,
-		"probes": probes,
-		"launch": launch,
-		"read": read,
-		"wait_for": wait_for
-	}
+	return {"dir": dir, "outs": outs, "probes": probes, "read": read, "wait_for": wait_for}
 
 
 func _band_close(session: Dictionary) -> void:

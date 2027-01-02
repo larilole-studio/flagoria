@@ -157,6 +157,13 @@ func _play_aim(
 	if got != expected:
 		printerr("chop: %s selected %s, want %s" % [label, got, expected])
 		return false
+	if not it.chopping() or it.chop_cell != expected[0]:
+		printerr("chop: %s did not start on the first target %s" % [label, expected[0]])
+		return false
+	for cell in expected.slice(1):
+		if map.choppable(cell) == null:
+			printerr("chop: %s queued target %s fell during the first swing" % [label, cell])
+			return false
 	await snapshot(label + "-first")
 	return await _wait_sweep(it, map, inventory, expected, spared, wood_before, label)
 

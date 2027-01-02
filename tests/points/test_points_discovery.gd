@@ -175,9 +175,7 @@ func _test_points_discovery_two_players() -> int:
 			)
 			fail += 1
 	stop_dedicated_test_host(host)
-	scene.session_peer.close()
-	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	scene.queue_free()
+	close_joined_test_scene(scene)
 	if fail == 0:
 		print("PASS test_points_discovery_two_players")
 	return fail

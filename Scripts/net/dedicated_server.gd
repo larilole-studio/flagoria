@@ -1,6 +1,7 @@
 extends RefCounted
 
 const AUTOSAVE_SECONDS := 60.0
+const HEADLESS_PROCESS_FPS := 60
 const BenchmarkMetrics := preload("res://Scripts/net/dedicated_benchmark_metrics.gd")
 const WebSocketServerPeer := preload("res://Scripts/net/websocket_server_peer.gd")
 const MAX_AUTHENTICATING := 4
@@ -65,6 +66,8 @@ func boot(
 		return err
 	if websocket:
 		game.session_peer.read_status = _status.bind(game.get_node("PlayerSessions"))
+	if DisplayServer.get_name() == "headless" and Engine.max_fps == 0:
+		Engine.max_fps = HEADLESS_PROCESS_FPS
 	game.get_node("World/worldMap").resolve_player_spawn()
 	start()
 	if OS.get_environment("FLAGORIA_BENCHMARK") == "1":

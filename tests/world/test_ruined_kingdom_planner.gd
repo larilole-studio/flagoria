@@ -66,6 +66,7 @@ func _test_ruin_count_override() -> int:
 	var homes: Array[Vector2i] = scene.get_node("PlayerSessions").island_homes
 	scene.queue_free()
 	await process_frame
+	MapGen.reset_to_defaults()
 	if homes.size() != 8 or sites.size() != 21 or citadels.size() != 7 or restored != sites:
 		printerr(
 			(
