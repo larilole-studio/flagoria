@@ -18,6 +18,8 @@ const CLOTH_BASE := Color("#e0394c")
 const STANDING_BODY_RECT := Rect2(-8, -16, 16, 16)
 
 const FRICTION = 2400
+const MOVING_SPEED := 0.1
+const WALK_ROWS := ["Down", "Left", "Right", "Up"]
 const WEBSOCKET_POSE_INTERVAL := 0.05
 
 var input = Vector2.ZERO
@@ -29,6 +31,9 @@ var _warp_version := 0
 var _websocket_pose := false
 var _stamp_websocket_pose := false
 var _pose_elapsed := WEBSOCKET_POSE_INTERVAL
+var _walk_direction := "Down"
+var _walking := false
+var _walk_pose_requested := false
 
 @onready var camera = $Camera2D
 @onready var joystick = get_node_or_null(^"/root/Flagoria/CanvasLayer1/player_joystick")  # none when the hero runs outside the game scene, as in tests
@@ -70,11 +75,6 @@ var owner_respawns := 0
 var _respawn_ghost_ticks := 0
 
 var lastAnimDirection: String = "Down"
-## The walk facing this player last sent with updateAnimation; the owner sends
-## a new one only when the facing changes, not every physics frame.
-var _sent_walk_direction := ""
-## The walk facing the owner last sent; replayed when an attack ends.
-var _walk_direction := "Down"
 var isAttacking: bool = false
 ## How far the current swing turns from its four-way animation to the exact
 ## aim angle (#231), about AttackAim.ORIGIN; 0 for a four-way swing.
@@ -123,8 +123,6 @@ func _ready():
 	if not is_multiplayer_authority():
 		return
 	camera.make_current()
-	# A peer that joins later gets the current walk facing on the next frame.
-	multiplayer.peer_connected.connect(func(_id): _sent_walk_direction = "")
 	PlayerCamera.attach_zoom(camera)
 	var aim := AttackAimScript.new()  # local mouse aim; only the attack is sent
 	aim.name = "AttackAim"
@@ -182,17 +180,14 @@ func _physics_process(delta):
 				)
 			else:
 				_receive_websocket_pose.rpc(position, rotation, owner_respawns, owner_warps)
-	if health.is_dead():
+	if health.is_dead() or PlayerCamera.overlay_covers_play(get_tree()):
 		velocity = Vector2.ZERO
-		return
-	if PlayerCamera.overlay_covers_play(get_tree()):
-		velocity = Vector2.ZERO
-		return
-	player_movement(delta)
-	var direction := walk_direction()
-	if direction != _sent_walk_direction:
-		_sent_walk_direction = direction
-		updateAnimation.rpc(direction)
+	else:
+		player_movement(delta)
+	var moving := velocity.length_squared() > MOVING_SPEED * MOVING_SPEED
+	var direction := walk_direction() if moving else _walk_direction
+	if moving != _walking or direction != _walk_direction:
+		_receive_walk_pose.rpc(direction, moving)
 
 
 func _unhandled_input(event):
@@ -225,7 +220,7 @@ func attack_toward(direction: String, angle := NAN, bomb_reach: Variant = null):
 		attack_animation.rpc(direction, angle)
 
 
-@rpc("call_local")  # the call local calls in all remotes and the local too
+@rpc("call_local", "reliable")
 func attack_animation(direction: String = "", angle: float = NAN):
 	await PlayerCombat.swing(self, direction, angle)
 
@@ -260,14 +255,29 @@ func walk_direction() -> String:
 	return PlayerInput.walk_direction(velocity)
 
 
-@rpc("call_local")
-func updateAnimation(direction: String):
-	_walk_direction = direction
-	if isAttacking:
-		return
+@rpc("any_peer", "call_remote", "reliable")
+func _request_walk_pose() -> void:
+	if is_multiplayer_authority():
+		_receive_walk_pose.rpc_id(multiplayer.get_remote_sender_id(), _walk_direction, _walking)
 
-	lastAnimDirection = direction
-	animations.play("walk" + direction)
+
+@rpc("call_local", "reliable")
+func _receive_walk_pose(direction: String, moving: bool) -> void:
+	if direction not in WALK_ROWS or (direction == _walk_direction and moving == _walking):
+		return
+	_walk_direction = direction
+	_walking = moving
+	if not isAttacking:
+		_apply_walk_pose()
+
+
+func _apply_walk_pose() -> void:
+	lastAnimDirection = _walk_direction
+	if _walking:
+		animations.play("walk" + _walk_direction)
+	else:
+		animations.stop()
+		sprite.frame_coords = Vector2i(0, WALK_ROWS.find(_walk_direction))
 
 
 func spawn_position() -> Vector2:
@@ -360,6 +370,9 @@ func _receive_websocket_pose(
 
 
 func _on_synchronized():
+	if not _walk_pose_requested:
+		_walk_pose_requested = true
+		_request_walk_pose.rpc_id(get_multiplayer_authority())
 	# The owner keeps sending its pre-respawn position until the respawn
 	# reaches it; keep the copy at the spawn until an update the owner sent
 	# after it respawned (or the hold runs out), then follow again.
@@ -401,11 +414,8 @@ func _apply_land_position(at: Vector2) -> void:
 	reset_physics_interpolation()
 
 
-func _on_animation_player_animation_finished(anim_name):
-	# An attack ended: back to the walk facing the owner last sent, which no
-	# longer arrives every frame.
-	lastAnimDirection = _walk_direction
-	animations.play("walk" + _walk_direction)
+func _on_animation_player_animation_finished(_anim_name):
+	_apply_walk_pose()
 
 
 func _on_regen_timer_timeout():
