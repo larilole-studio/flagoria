@@ -290,6 +290,16 @@ func _sync_map_params_to_peer(peer_id: int) -> void:
 	_map_join.sync_to_peer(peer_id, self, _player_spots)
 
 
+func _player_spots() -> Dictionary:
+	## Each player name -> position on this peer (the server's copies when
+	## the host calls it).
+	var spots := {}
+	for child in get_node("World").get_children():
+		if child is CharacterBody2D:
+			spots[str(child.name)] = child.position
+	return spots
+
+
 @rpc("authority", "reliable", "call_remote")
 func receive_join_complete() -> void:
 	if PeerSend.websocket(session_peer) == null or _map_join.client_complete:
