@@ -348,10 +348,8 @@ func _place_client_chains(
 		var site := sites[i]
 		var kind: StringName = [BuildCosts.MINE, BuildCosts.SAWMILL][i]
 		var point := host_requests.interaction.cell_center(site + Vector2i(0, -3))
+		builder.global_position = point
 		local.global_position = point
-		if not await wait_until(func() -> bool: return builder.global_position == point, 5000):
-			printerr("production chains: client position did not replicate for ", kind)
-			return false
 		if (
 			not requests.place(kind, [site])
 			or not await wait_until(
@@ -377,9 +375,8 @@ func _upgrade_client_chains(
 	var upgrades := client.world.get_node("ProductionUpgrades")
 	for site in sites:
 		var point := host.interaction.cell_center(site + Vector2i(0, -3))
+		builder.global_position = point
 		local.global_position = point
-		if not await wait_until(func() -> bool: return builder.global_position == point, 5000):
-			return false
 		var id: int = client.map.structure_placement_at(site)["id"]
 		for count in range(1, 11):
 			upgrades.upgrade(id)

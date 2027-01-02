@@ -92,6 +92,27 @@ static func position_on_land(map, at: Vector2, bridges := true) -> bool:
 	return at.is_finite() and on_land(map, map.local_to_map(map.to_local(at)), bridges)
 
 
+static func hero_position_traversable(at: Vector2, map, peer_id: int, feet_offset: Vector2) -> bool:
+	if not position_on_land(map, at):
+		return false
+	var feet: Vector2 = map.to_local(at + feet_offset)
+	var cell: Vector2i = map.local_to_map(feet)
+	if map.is_hero_exit(cell, peer_id):
+		return true
+	var atlas: Vector2i = (
+		map.get_cell_atlas_coords(1, cell) if map.is_drawn(cell) else map.predict_cell(cell)[1]
+	)
+	var source := map.tile_set.get_source(TileCatalog.SOURCE_ID) as TileSetAtlasSource
+	if source == null or not source.has_tile(atlas):
+		return true
+	var tile := source.get_tile_data(atlas, 0)
+	var offset: Vector2 = feet - map.map_to_local(cell)
+	for i in tile.get_collision_polygons_count(0):
+		if Geometry2D.is_point_in_polygon(offset, tile.get_collision_polygon_points(0, i)):
+			return false
+	return true
+
+
 static func is_clear_ground(map, cell: Vector2i) -> bool:
 	## Walkable ground with no tree, bush or stones on it; generates the cell's chunk first.
 	if not map.is_drawn(cell):

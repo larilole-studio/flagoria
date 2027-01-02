@@ -39,6 +39,10 @@ var _simulation_seconds := 0.0
 @onready var _draws := DisplayServer.get_name() != "headless"
 
 
+func _ready() -> void:
+	multiplayer.peer_disconnected.connect(func(peer: int): _cooldown_until.erase(peer))
+
+
 func nearest_enemy(thrower: Node2D, origin: Vector2) -> Node2D:
 	var nearest: Node2D
 	var max_range: float = Tuning.value(&"bomb.max_range")
@@ -83,7 +87,8 @@ func send_throw(origin: Vector2, reach: Vector2) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_throw(origin: Vector2, reach: Vector2) -> void:
-	resolve(multiplayer.get_remote_sender_id(), origin, reach)
+	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.BOMB):
+		resolve(multiplayer.get_remote_sender_id(), origin, reach)
 
 
 func resolve(sender_id: int, origin: Vector2, reach: Vector2) -> bool:

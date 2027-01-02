@@ -22,6 +22,12 @@ var _gate_cell := Vector2i.ZERO
 var _last_gate_tap := Vector2i.MAX
 var _repeat_gate_tap := false
 var _inspect_wall := false
+var _wall_publish_pending := false
+
+
+func _process(_delta: float) -> void:
+	if _wall_publish_pending:
+		_publish()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -109,8 +115,6 @@ func toggle_wall_gate(cell: Vector2i) -> bool:
 
 
 func _host_toggle_wall_gate(cell: Vector2i, peer_id: int) -> bool:
-	if not multiplayer.is_server():
-		return false
 	var body := world.get_node_or_null(str(peer_id)) as Node2D
 	if body == null or Interaction.player_dead(body):
 		return false
@@ -119,13 +123,17 @@ func _host_toggle_wall_gate(cell: Vector2i, peer_id: int) -> bool:
 		return false
 	if not map._walls.toggle_gate(cell, peer_id):
 		return false
-	_publish()
+	if peer_id == multiplayer.get_unique_id():
+		_publish()
+	else:
+		_wall_publish_pending = true
 	return true
 
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_toggle_wall_gate(cell: Vector2i) -> void:
-	_host_toggle_wall_gate(cell, multiplayer.get_remote_sender_id())
+	if ServerRequestBudget.allow_remote(world, ServerRequestBudget.Action.GATE):
+		_host_toggle_wall_gate(cell, multiplayer.get_remote_sender_id())
 
 
 func place(
@@ -287,7 +295,7 @@ func publish_structure_removed(placement_id: int) -> void:
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_demolish(cell: Vector2i) -> void:
-	if not multiplayer.is_server():
+	if not ServerRequestBudget.allow_remote(world, ServerRequestBudget.Action.BUILD):
 		return
 	var peer := multiplayer.get_remote_sender_id()
 	var refusal := _host_demolish(cell, peer)
@@ -374,6 +382,8 @@ func sync_to_peer(peer_id: int, send_walls := true) -> void:
 	## just joined. Cities are sent by Cities.sync_to_peer after this.
 	if not multiplayer.is_server():
 		return
+	if _wall_publish_pending:
+		_publish()
 	if send_walls:
 		apply_wall_state.rpc_id(peer_id, wall_snapshot(), [])
 	# The placement list has already been sent on the same reliable channel.
@@ -384,6 +394,7 @@ func sync_to_peer(peer_id: int, send_walls := true) -> void:
 func _publish(hit: Array = []) -> void:
 	## Walls first, then Cities.tick, so a closed or opened loop is the host's
 	## decision and leaves on the same reliable channel.
+	_wall_publish_pending = false
 	if not multiplayer.get_peers().is_empty():
 		apply_wall_state.rpc(wall_snapshot(), hit)
 	if cities != null:
@@ -402,23 +413,24 @@ func wall_snapshot() -> Array:
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_place(kind: String, cells: Array, quarter_turns: int = 0, request_id: int = 0) -> void:
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or kind.length() > 32:
 		return
-	var parsed: Array[Vector2i] = []
-	for cell in cells:
-		if cell is Vector2i:
-			parsed.append(cell)
 	var peer := multiplayer.get_remote_sender_id()
-	var refusal := BuildCosts.NOT_PLACED
 	var build_kind := StringName(kind)
-	if parsed.size() == cells.size() and (request_id == 0 or BuildCosts.is_requestable(build_kind)):
-		refusal = _host_place(build_kind, parsed, peer, quarter_turns)
+	var refusal := BuildCosts.NOT_PLACED
+	if ServerRequestBudget.allow_remote(world, ServerRequestBudget.Action.BUILD):
+		var parsed := ConstructionPlacer.read_request_cells(build_kind, cells)
+		if not parsed.is_empty() and (request_id == 0 or BuildCosts.is_requestable(build_kind)):
+			refusal = _host_place(build_kind, parsed, peer, quarter_turns)
+	elif not ServerRequestBudget.allow_reply(world, request_id != 0):
+		return
 	if request_id != 0 and build_kind == BuildCosts.WALL_BLOCK:
 		_receive_wall_result.rpc_id(peer, request_id, refusal)
-	elif request_id != 0 and BuildCosts.NAMED_STRUCTURES.has(build_kind) and not parsed.is_empty():
-		_receive_footprint_result.rpc_id(peer, request_id, build_kind, parsed[0], refusal)
-	elif not parsed.is_empty() and not refusal.is_empty():
-		receive_build_refusal.rpc_id(peer, build_kind, parsed[0], refusal)
+	elif not cells.is_empty() and cells[0] is Vector2i:
+		if request_id != 0 and BuildCosts.NAMED_STRUCTURES.has(build_kind):
+			_receive_footprint_result.rpc_id(peer, request_id, build_kind, cells[0], refusal)
+		elif not refusal.is_empty():
+			receive_build_refusal.rpc_id(peer, build_kind, cells[0], refusal)
 
 
 @rpc("authority", "reliable", "call_remote")

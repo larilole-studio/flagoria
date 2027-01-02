@@ -12,6 +12,7 @@ const JOIN_CUTS_PER_MESSAGE := MapJoinSync.UDP_CUT_ROWS
 var session_peer = ENetMultiplayerPeer.new()
 const Player = preload("res://Scripts/player/character_body_2d.tscn")
 var _dedicated_server := DedicatedServer.new()
+var _snapshots := ServerSnapshots.new()
 var _map_join := MapJoinSync.new()
 @onready var address_entry: LineEdit = %AddressEntry
 var world_params: MapGenParams
@@ -110,6 +111,7 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	_join_dial.service(self)
 	_dedicated_server.service(self, delta)
+	_snapshots.service(multiplayer, _on_peer_connected)
 	_map_join.service(self)
 
 
@@ -131,7 +133,7 @@ func listen_server(port: int, websocket := false, password := "", reserve_second
 	session_peer = listener["peer"]
 	$PlayerSessions.configure_host(password, reserve_seconds)
 	multiplayer.multiplayer_peer = session_peer
-	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_connected.connect(func(peer_id: int): _snapshots.enqueue(peer_id, multiplayer))
 	multiplayer.peer_disconnected.connect(remove_player)
 	return OK
 
@@ -249,16 +251,6 @@ func _place_own_player() -> void:
 	_apply_player_spots({})
 
 
-func _player_spots() -> Dictionary:
-	## Each player name -> position on this peer (the server's copies when
-	## the host calls it).
-	var spots := {}
-	for child in get_node("World").get_children():
-		if child is CharacterBody2D:
-			spots[str(child.name)] = child.position
-	return spots
-
-
 func _apply_player_spots(spots: Dictionary) -> void:
 	## Put each listed player on the given spot. Spots for players not yet
 	## in the tree wait in _pending_spots until _on_world_child_entered.
@@ -296,6 +288,16 @@ func _on_peer_connected(peer_id: int) -> void:
 
 func _sync_map_params_to_peer(peer_id: int) -> void:
 	_map_join.sync_to_peer(peer_id, self, _player_spots)
+
+
+func _player_spots() -> Dictionary:
+	## Each player name -> position on this peer (the server's copies when
+	## the host calls it).
+	var spots := {}
+	for child in get_node("World").get_children():
+		if child is CharacterBody2D:
+			spots[str(child.name)] = child.position
+	return spots
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -383,6 +385,7 @@ func add_player(peer_id):
 		return
 	var player = Player.instantiate()
 	player.name = str(peer_id)
+	player.validate_remote_movement = int(peer_id) != 1
 	var pose: Vector2 = $PlayerSessions.initial_position(
 		int(peer_id), _land_spawn_position(player), _saved_player if _saved_player_ready else {}
 	)
@@ -488,6 +491,7 @@ func quit_game() -> void:
 
 
 func remove_player(peer_id, rejoining := false):
+	_snapshots.forget(peer_id)
 	_map_join.forget(peer_id)
 	var player := get_node_or_null("/root/Flagoria/World/" + str(peer_id)) as Node2D
 	$PlayerSessions.remember_disconnect(peer_id, player, rejoining)

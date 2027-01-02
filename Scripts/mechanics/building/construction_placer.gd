@@ -8,6 +8,7 @@ extends RefCounted
 const _WorldMap := preload("res://Scripts/world/TileMap.gd")
 
 const MAX_PLANK_RUN := 10
+const MAX_WALL_REQUEST_CELLS := 256
 
 const TOO_LONG := "too long"
 const WRONG_GROUND := "wrong ground"
@@ -39,6 +40,29 @@ const _REASON_ORDER := [
 var _map: _WorldMap
 var _named: Dictionary = {}  ## Kind -> parsed Structure, loaded once per placer.
 var _flag_offsets: Dictionary = {}
+
+
+static func request_cells_fit(kind: StringName, count: int) -> bool:
+	match kind:
+		BuildCosts.PLANK:
+			return count > 0 and count <= MAX_PLANK_RUN
+		BuildCosts.WALL_BLOCK:
+			return count > 0 and count <= MAX_WALL_REQUEST_CELLS
+		BuildCosts.WALL_UPGRADE:
+			return count == 1
+		_:
+			return count == 1 and BuildCosts.NAMED_STRUCTURES.has(kind)
+
+
+static func read_request_cells(kind: StringName, cells: Array) -> Array[Vector2i]:
+	var parsed: Array[Vector2i] = []
+	if not request_cells_fit(kind, cells.size()):
+		return parsed
+	for cell in cells:
+		if not cell is Vector2i:
+			return []
+		parsed.append(cell)
+	return parsed
 
 
 func _init(map: _WorldMap) -> void:

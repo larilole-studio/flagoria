@@ -185,7 +185,11 @@ func request_trade(trader_name: StringName, quoted: Vector2i, item := Offer.STON
 	if not multiplayer.is_server():
 		return
 	var peer := multiplayer.get_remote_sender_id()
-	var refusal := _host_purchase(peer, trader_name, quoted, item)
+	var refusal := "Try again"
+	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.TRADE):
+		refusal = _host_purchase(peer, trader_name, quoted, item)
+	elif not ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.REPLY):
+		return
 	var stone := quoted.y if item == Offer.STONE and refusal.is_empty() else 0
 	receive_trade.rpc_id(peer, refusal, stone, item)
 

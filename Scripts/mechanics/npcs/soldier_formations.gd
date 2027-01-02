@@ -21,6 +21,10 @@ const SPLIT_OFFSETS: Array[Vector2] = [
 	Vector2(12, 12)
 ]
 
+const VALID_MAP_ORDERS := ["move", "guard", "attack", "follow", "hold"]
+const MAX_ORDER_NAMES := 1024
+const MAX_UNIT_NAME_LENGTH := 64
+
 var _next_formation := 0
 
 
@@ -36,6 +40,39 @@ func refresh(requests: SoldierRequests) -> void:
 	_merge_detached(requests)
 	_merge(requests, SQUAD, COMPANY)
 	_merge(requests, 1, SQUAD)
+
+
+static func order_names_fit(names: PackedStringArray) -> bool:
+	if names.is_empty() or names.size() > MAX_ORDER_NAMES:
+		return false
+	for unit_name in names:
+		if unit_name.length() > MAX_UNIT_NAME_LENGTH:
+			return false
+	return true
+
+
+func request_move(
+	requests: SoldierRequests,
+	names: PackedStringArray,
+	target: Vector2,
+	next: String,
+	sequence: int,
+	send_count: int,
+	expected_count: int
+) -> void:
+	var sender := requests.multiplayer.get_remote_sender_id()
+	var world := requests.get_parent()
+	var recipient: Soldier
+	if ServerRequestBudget.allow_remote(world, ServerRequestBudget.Action.ORDER):
+		if next in VALID_MAP_ORDERS and order_names_fit(names):
+			recipient = order_at(requests, sender, names, target, next, send_count, expected_count)
+	elif not ServerRequestBudget.allow_reply(world, sequence > 0):
+		return
+	if sequence > 0:
+		var formation_name := str(recipient.name) if recipient != null and send_count > 0 else ""
+		requests.receive_map_order_result.rpc_id(
+			sender, sequence, recipient != null, formation_name
+		)
 
 
 func order_at(

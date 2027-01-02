@@ -22,7 +22,24 @@ const WEBSOCKET_POSE_INTERVAL := 0.05
 
 var input = Vector2.ZERO
 var owner_warps := 0
+var validate_remote_movement := false
+
+var reported_position: Vector2:
+	get:
+		return position if is_multiplayer_authority() else _reported_position
+	set(value):
+		_reported_position = value
+var reported_rotation: float:
+	get:
+		return rotation
+	set(_value):
+		pass
+
 var _last_land_position := Vector2.INF
+var _movement := RemoteMovement.new()
+var _movement_pending := false
+var _correct_after := 0
+var _reported_position := Vector2.INF
 var _warp_hold := Vector2.INF
 var _warp_hold_until := 0
 var _warp_version := 0
@@ -92,6 +109,8 @@ func _ready():
 		else PHYSICS_INTERPOLATION_MODE_OFF
 	)
 	_last_land_position = position
+	if validate_remote_movement:
+		_movement.reset(Time.get_ticks_usec(), _remote_speed_limit())
 	reset_physics_interpolation()
 	health.armour_gained.connect(_show_armour_pickup)
 	health.damaged.connect(_on_damaged)
@@ -185,6 +204,8 @@ func _physics_process(delta):
 		if _respawn_ghost_ticks == 0:
 			_apply_dead_state()
 	if not is_multiplayer_authority():
+		if validate_remote_movement and _movement_pending:
+			_accept_remote_movement()
 		return
 	if _websocket_pose:
 		_pose_elapsed += delta
@@ -245,6 +266,12 @@ func attack_toward(direction: String, angle := NAN, bomb_reach: Variant = null):
 
 @rpc("call_local")  # the call local calls in all remotes and the local too
 func attack_animation(direction: String = "", angle: float = NAN):
+	if (
+		multiplayer.is_server()
+		and multiplayer.get_remote_sender_id() > 1
+		and (health.is_dead() or isAttacking)
+	):
+		return
 	await PlayerCombat.swing(self, direction, angle)
 
 
@@ -280,6 +307,8 @@ func walk_direction() -> String:
 
 @rpc("call_local")
 func updateAnimation(direction: String):
+	if direction not in AttackAimScript.DIRECTIONS:
+		return
 	_walk_direction = direction
 	if isAttacking:
 		return
@@ -343,6 +372,9 @@ func _on_respawned(at: Vector2):
 		_respawn_hold = at
 		_respawn_hold_until = Time.get_ticks_msec() + RESPAWN_HOLD_MS
 	position = at
+	if validate_remote_movement:
+		_movement_pending = false
+		_movement.reset(Time.get_ticks_usec(), _remote_speed_limit())
 	reset_physics_interpolation()
 	velocity = Vector2.ZERO
 	# On every peer: this body neither pushes nor is pushed until the
@@ -360,6 +392,9 @@ func apply_castle_warp(at: Vector2, version: int) -> void:
 		_warp_hold_until = Time.get_ticks_msec() + RESPAWN_HOLD_MS
 	_last_land_position = at
 	_apply_land_position(at)
+	if validate_remote_movement:
+		_movement_pending = false
+		_movement.reset(Time.get_ticks_usec(), _remote_speed_limit())
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -368,7 +403,7 @@ func _receive_websocket_pose(
 ) -> void:
 	if not _websocket_pose or not at.is_finite() or not is_finite(facing):
 		return
-	position = at
+	_reported_position = at
 	rotation = facing
 	owner_respawns = respawns
 	owner_warps = warps
@@ -378,6 +413,11 @@ func _receive_websocket_pose(
 
 
 func _on_synchronized():
+	if validate_remote_movement:
+		_movement_pending = true
+		return
+	if _reported_position.is_finite():
+		position = _reported_position
 	# The owner keeps sending its pre-respawn position until the respawn
 	# reaches it; keep the copy at the spawn until an update the owner sent
 	# after it respawned (or the hold runs out), then follow again.
@@ -386,11 +426,8 @@ func _on_synchronized():
 			_respawn_hold = Vector2.INF
 		else:
 			position = _respawn_hold
-	if _warp_hold != Vector2.INF:
-		if owner_warps >= _warp_version or Time.get_ticks_msec() > _warp_hold_until:
-			_warp_hold = Vector2.INF
-		else:
-			position = _warp_hold
+	if _awaiting_warp():
+		position = _warp_hold
 	var map := get_node_or_null("../worldMap") as TileMap
 	if map == null:
 		return
@@ -405,6 +442,39 @@ func _on_synchronized():
 	_apply_land_position(correction)
 	if multiplayer.is_server():
 		_receive_land_correction.rpc_id(get_multiplayer_authority(), correction)
+
+
+func _awaiting_warp() -> bool:
+	if owner_warps >= _warp_version or Time.get_ticks_msec() > _warp_hold_until:
+		_warp_hold = Vector2.INF
+	return _warp_hold != Vector2.INF
+
+
+static func _remote_speed_limit() -> float:
+	return (
+		RunControl.SPEED_SCALE
+		* maxf(Tuning.value(&"movement.keyboard_speed"), Tuning.value(&"movement.joystick_speed"))
+	)
+
+
+func _accept_remote_movement() -> void:
+	_movement_pending = false
+	if health.is_dead() or owner_respawns != health.respawn_count or _awaiting_warp():
+		return
+	var map := get_node_or_null("../worldMap") as TileMap
+	if map == null:
+		return
+	var now := Time.get_ticks_usec()
+	var candidate: Vector2 = get_parent().to_global(_reported_position)
+	var feet_offset := body_shape.global_position - global_position
+	var path_ok := WorldCellQueries.hero_position_traversable.bind(
+		map, get_multiplayer_authority(), feet_offset
+	)
+	if _movement.accepts(global_position, candidate, now, _remote_speed_limit(), path_ok):
+		position = _reported_position
+	elif now >= _correct_after:
+		_correct_after = now + 250_000
+		_receive_land_correction.rpc_id(get_multiplayer_authority(), position)
 
 
 @rpc("any_peer", "call_remote", "reliable")

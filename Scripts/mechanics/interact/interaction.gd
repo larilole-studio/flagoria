@@ -64,6 +64,7 @@ var _fx: Sprite2D:
 
 
 func _ready() -> void:
+	multiplayer.peer_disconnected.connect(cut_limit.forget)
 	z_index = 3  # over the trees
 	_chop.setup()
 	build.setup(self)

@@ -110,12 +110,14 @@ func host_forge(id: int, peer_id: int) -> bool:
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_forge(id: int) -> void:
-	host_forge(id, multiplayer.get_remote_sender_id())
+	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.UPGRADE):
+		host_forge(id, multiplayer.get_remote_sender_id())
 
 
 @rpc("any_peer", "reliable", "call_remote")
 func request_upgrade(id: int, garrison := false) -> void:
-	host_upgrade(id, multiplayer.get_remote_sender_id(), garrison)
+	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.UPGRADE):
+		host_upgrade(id, multiplayer.get_remote_sender_id(), garrison)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -195,7 +197,8 @@ func take_stockpile(peer_id: int) -> Vector2i:
 
 @rpc("any_peer", "reliable", "call_remote")
 func _request_collect_production(id: int) -> void:
-	host_collect_production(id, multiplayer.get_remote_sender_id())
+	if ServerRequestBudget.allow_remote(get_parent(), ServerRequestBudget.Action.BUILD):
+		host_collect_production(id, multiplayer.get_remote_sender_id())
 
 
 @rpc("authority", "reliable", "call_remote")
