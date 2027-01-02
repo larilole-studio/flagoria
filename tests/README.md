@@ -40,7 +40,7 @@ The HUD golden records visible hit rectangles in window pixels at four window si
 
 ## Netcode stress
 
-`tools/stress_netcode.py` defaults to scenarios that start another Godot process. Each attempt has fresh XDG directories and a UDP port block. The required **Netcode stress** check runs `dedicated_session_smoke` once. The **netcode-nightly** workflow runs the remaining process scenarios on a schedule or by manual dispatch, and publishes failed-run logs for each shard.
+`tools/stress_netcode.py` defaults to scenarios that start another Godot process. Each attempt has fresh XDG directories and a UDP port block. The required **Netcode stress** check runs the [dedicated session scenarios](../.cursor/skills/verify-flagoria/ci-netcode-stress.md) once each. The **netcode-nightly** workflow runs the remaining process scenarios on a schedule or by manual dispatch, and publishes failed-run logs for each shard.
 
 ```bash
 GODOT=/path/to/godot python3 tools/stress_netcode.py          # 20 runs each (local default)
