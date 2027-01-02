@@ -2,6 +2,8 @@ class_name ProductionUpgrades
 extends Node
 ## Authoritative production purchases and level replication.
 
+signal dormant_production(owner: int, amount: Vector2i)
+
 var _pending: Dictionary[int, Vector2i] = {}
 var _local_pending := Vector2i.ZERO
 
@@ -9,6 +11,7 @@ var _local_pending := Vector2i.ZERO
 @onready var _interaction: Interaction = $"../Interaction"
 @onready var _inventory: Inventory = $"../../Inventory"
 @onready var _health: BuildingHealth = $"../BuildingHealth"
+@onready var _land: LandScore = $"../LandScore"
 
 
 func placement(id: int) -> Dictionary:
@@ -129,8 +132,22 @@ func stockpile_for(owner: int) -> Vector2i:
 	return _local_pending if owner == multiplayer.get_unique_id() else Vector2i.ZERO
 
 
-func accrue_production(owner: int, amount: Vector2i) -> void:
+func deposits_directly(entry: Dictionary) -> bool:
+	return _land.covers_cell(entry["owner"], entry["anchor"])
+
+
+func accrue_production(entry: Dictionary, amount: Vector2i) -> void:
+	var owner := int(entry["owner"])
 	if not multiplayer.is_server() or owner <= 0:
+		return
+	if deposits_directly(entry):
+		if owner == multiplayer.get_unique_id():
+			BuildCosts.credit(_inventory, amount)
+		elif owner in multiplayer.get_peers():
+			_inventory.record_peer_credit(owner, amount)
+			_receive_credit.rpc_id(owner, amount, false)
+		else:
+			dormant_production.emit(owner, amount)
 		return
 	var pending := stockpile_for(owner)
 	var next := pending + amount.min(Tuning.PRODUCTION_STOCKPILE_CAP - pending)
@@ -171,6 +188,7 @@ func host_collect_production(id: int, peer_id: int) -> bool:
 	if (
 		entry.get("owner") != peer_id
 		or not BuildingLevels.is_producer(kind)
+		or deposits_directly(entry)
 		or not within_reach(entry, peer_id)
 	):
 		return false
@@ -181,7 +199,7 @@ func host_collect_production(id: int, peer_id: int) -> bool:
 		BuildCosts.credit(_inventory, amount)
 	else:
 		_inventory.record_peer_credit(peer_id, amount)
-		_receive_collection.rpc_id(peer_id, amount)
+		_receive_credit.rpc_id(peer_id, amount, true)
 	return true
 
 
@@ -204,6 +222,7 @@ func _receive_stockpile(pending: Vector2i) -> void:
 
 
 @rpc("authority", "reliable", "call_remote")
-func _receive_collection(amount: Vector2i) -> void:
-	_local_pending = Vector2i.ZERO
+func _receive_credit(amount: Vector2i, collected: bool) -> void:
+	if collected:
+		_local_pending = Vector2i.ZERO
 	BuildCosts.credit(_inventory, amount)

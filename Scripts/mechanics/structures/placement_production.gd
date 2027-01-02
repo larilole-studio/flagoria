@@ -74,7 +74,7 @@ func advance(seconds: float) -> void:
 		var upgrade := int(entry.get("upgrade_level", 0))
 		var amount := floori(total / cycle) * BuildingLevels.per_cycle(_kind, upgrade)
 		_elapsed[id] = fmod(total, cycle)
-		_deliver(_map._structures.owner_of(id), amount)
+		_deliver(entry, amount)
 		completed_cycle = true
 	_phase_sync_remaining -= seconds
 	if completed_cycle or _phase_sync_remaining <= 0.0:
@@ -110,8 +110,8 @@ func _owner_connected(owner: int) -> bool:
 	)
 
 
-func _deliver(owner: int, amount: int) -> void:
+func _deliver(entry: Dictionary, amount: int) -> void:
 	var upgrades := _map.get_node_or_null("../ProductionUpgrades") as ProductionUpgrades
 	if upgrades != null:
 		var output := Vector2i(amount, 0) if _resource == Inventory.WOOD else Vector2i(0, amount)
-		upgrades.accrue_production(owner, output)
+		upgrades.accrue_production(entry, output)
