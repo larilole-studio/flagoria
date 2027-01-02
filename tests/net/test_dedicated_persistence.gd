@@ -92,8 +92,13 @@ func _edit(scene: Node, player: Node2D) -> Dictionary:
 			if type != null and type.id == "tree" and not map.has_cut(cell):
 				trees.append(cell)
 	for cell in trees.slice(0, 4):
-		interaction.request_cut.rpc_id(1, cell)
-		if not await wait_until(func() -> bool: return map.has_cut(cell), 3000):
+		map.generate_chunk(map.map_to_local(cell))
+		interaction.set_mode(Interaction.Mode.INTERACT)
+		if (
+			not interaction.start_chop(cell)
+			or not await wait_until(func() -> bool: return not interaction.chopping(), 3000)
+			or not map.has_cut(cell)
+		):
 			printerr("FAIL dedicated_world_restart expected a cut at %s" % cell)
 			return {}
 		cuts.append(cell)
