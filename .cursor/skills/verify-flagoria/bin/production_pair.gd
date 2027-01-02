@@ -93,12 +93,25 @@ func join_game() -> bool:
 	if change_scene_to_file(MAIN) != OK or not await wait_until(menu_root_visible, START_TIMEOUT_S):
 		return false
 	await click(MULTIPLAYER_BUTTON)
-	await click(ADDRESS)
-	var keyboard := current_scene.find_child("LetterKeyboard", true, false)
-	for key in ["l", "o", "c", "a", "l", "h", "o", "s", "t", "OK"]:
-		var button := keyboard.find_child(key, true, false)
-		await click(str(current_scene.get_path_to(button)))
 	var address := current_scene.get_node(ADDRESS) as LineEdit
+	if not await wait_until(
+		func() -> bool: return address.is_visible_in_tree() and address.size.x > 1.0, 5.0
+	):
+		return _fail("production: Join Server address field did not open")
+	await click(ADDRESS)
+	var keyboard := current_scene.get_node("CanvasLayer2/MainMenu/LetterKeyboard") as Control
+	if not await wait_until(keyboard.is_visible_in_tree, 5.0):
+		return _fail("production: Join Server keyboard did not open")
+	for character in "localhost":
+		var event := InputEventKey.new()
+		event.pressed = true
+		event.unicode = character.unicode_at(0)
+		root.push_input(event)
+		await process_frame
+	var confirm := keyboard.find_child("OK", true, false) as Control
+	if confirm == null:
+		return _fail("production: Join Server keyboard has no confirmation key")
+	await click(str(current_scene.get_path_to(confirm)))
 	if address.text != "localhost":
 		printerr("production: localhost address was not entered")
 		return false
