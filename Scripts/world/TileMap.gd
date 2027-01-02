@@ -9,7 +9,6 @@ signal ground_changed(cells: Rect2i)
 signal plants_regrown(cells: Array[Vector2i])  # one regrow tick (#353)
 signal trees_sprouted(cells: Array[Vector2i])  # one sprout pass (#361)
 
-var count = 0
 var moisture = FastNoiseLite.new()
 var altitude = FastNoiseLite.new()
 var items_chance = FastNoiseLite.new()
@@ -42,6 +41,7 @@ var mine_production := MineProduction.new(self)
 var sawmill_production := SawmillProduction.new(self)
 var starter_rock: Variant = null
 var tree_cuts := TreeCuts.new(self)
+var _chunk_refresh_elapsed := 0.0
 # predict_cell results by cell; cleared when the params change.
 var _predict_cache: Dictionary = {}
 var _object_removals := ObjectRemovals.new(self)

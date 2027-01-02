@@ -194,8 +194,11 @@ func _test_mob_shown_when_ground_drawn() -> int:
 	else:
 		player.position = world.map_to_local(mob_cell + Vector2i(1, 0))  # respawned beside it
 		var drawn_at := -1
-		for f in world.chunk_refresh_frames * 3:
+		var deadline: float = world.play_time + 1.0
+		var f := 0
+		while world.play_time < deadline:
 			await process_frame
+			f += 1
 			if world.is_drawn(mob_cell):
 				drawn_at = f
 				break

@@ -247,7 +247,7 @@ func _test_producer_territory_slots() -> int:
 		and ProducerSlots.status(map, BuildCosts.MINE, 1) == Vector2i(2, 2)
 	)
 	if ok:
-		WorldChunks.refresh(map, 150.0)
+		WorldChunks.advance_time(map, 150.0)
 		var producers := scene.get_node("World/ProductionUpgrades") as ProductionUpgrades
 		ok = producers.stockpile_for(1) == Vector2i(30, 24)
 		if not ok:

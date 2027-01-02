@@ -68,7 +68,7 @@ func _check_owner_delivery(
 	_add_body(host_requests, joiner_id, JOINER_SITE)
 	if not _buy_joiner_mine(host_requests, joiner_id):
 		return false
-	WorldChunks.refresh(host_map, 15.0)
+	WorldChunks.advance_time(host_map, 15.0)
 	if (
 		not host_requests.host_place(BuildCosts.MINE, [HOST_SITE], 1)
 		or not await wait_until(
@@ -79,9 +79,9 @@ func _check_owner_delivery(
 
 	var host_producers := host.get_node("World/ProductionUpgrades") as ProductionUpgrades
 	var joiner_producers := joiner.get_node("World/ProductionUpgrades") as ProductionUpgrades
-	WorldChunks.refresh(joiner_map, 120.0)
+	WorldChunks.advance_time(joiner_map, 120.0)
 	var client_stone := joiner_inventory.count_of(Inventory.STONE)
-	WorldChunks.refresh(host_map, 15.0)
+	WorldChunks.advance_time(host_map, 15.0)
 	if (
 		client_stone != 0
 		or not await wait_until(
@@ -90,11 +90,11 @@ func _check_owner_delivery(
 		or host_inventory.count_of(Inventory.STONE) != 0
 	):
 		return false
-	WorldChunks.refresh(host_map, 15.0)
+	WorldChunks.advance_time(host_map, 15.0)
 	var host_id: int = host_map.structure_placement_at(HOST_SITE)["id"]
 	var host_collected := host_producers.host_collect_production(host_id, 1)
 	var host_paid := host_collected and host_inventory.count_of(Inventory.STONE) == 4
-	WorldChunks.refresh(host_map, 28800.0)
+	WorldChunks.advance_time(host_map, 28800.0)
 	if (
 		host_producers.stockpile_for(1) != Vector2i(0, 80)
 		or host_producers.stockpile_for(joiner_id) != Vector2i(0, 80)
@@ -111,7 +111,7 @@ func _check_owner_delivery(
 		or not await wait_until(func() -> bool: return server.get_peers().is_empty(), 5000)
 	):
 		return false
-	WorldChunks.refresh(host_map, 15.0)
+	WorldChunks.advance_time(host_map, 15.0)
 	return (
 		host_inventory.count_of(Inventory.STONE) == 4
 		and joiner_inventory.count_of(Inventory.STONE) == 0
@@ -201,7 +201,7 @@ func _check_production_chains(host: Node, client: Node, late: Node, port: int) -
 	if not _chain_balances(replicas, Vector2i(2, 1)):
 		printerr("production chains: starting balances differ after placement")
 		return false
-	WorldChunks.refresh(map, 24.0)
+	WorldChunks.advance_time(map, 24.0)
 	if not await wait_until(_chain_phase.bind(replicas.slice(0, 2), sites, 24.0), 5000):
 		printerr("production chains: live replica must show 24 seconds and active art")
 		return false
@@ -248,7 +248,7 @@ func _check_buyer_rejoin(host: Node, client: Node, port: int) -> bool:
 	if producers.stockpile_for(dormant_owner) != Vector2i(66, 44):
 		printerr("mine production: pending output did not follow the dormant owner")
 		return false
-	WorldChunks.refresh(map, 28800.0)
+	WorldChunks.advance_time(map, 28800.0)
 	if producers.stockpile_for(dormant_owner) != Vector2i(120, 80):
 		printerr("mine production: dormant owner did not reach the cap")
 		return false
@@ -300,18 +300,18 @@ func _shows_away_report(scene: Node) -> bool:
 func _finish_production_chains(replicas: Array, sites: Array[Vector2i]) -> bool:
 	var map: TileMap = replicas[0].map
 	for replica: StructureRequests in replicas.slice(1):
-		WorldChunks.refresh(replica.map, 120.0)
+		WorldChunks.advance_time(replica.map, 120.0)
 	if not _chain_phase(replicas, sites, 24.0) or not _chain_balances(replicas, Vector2i(2, 1)):
 		printerr("production chains: client clocks changed phase or granted output")
 		return false
-	WorldChunks.refresh(map, 5.5)
+	WorldChunks.advance_time(map, 5.5)
 	if (
 		not await wait_until(_chain_phase.bind(replicas, sites, 29.5), 5000)
 		or not _chain_balances(replicas, Vector2i(2, 1))
 	):
 		printerr("production chains: output arrived before the cycle completed or phase stalled")
 		return false
-	WorldChunks.refresh(map, 0.5)
+	WorldChunks.advance_time(map, 0.5)
 	var paid := await wait_until(
 		func() -> bool:
 			return (

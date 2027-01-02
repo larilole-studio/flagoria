@@ -84,4 +84,3 @@
 1 _on_worlds_pressed tests/ui/test_worlds_list_scroll.gd
 3 _structures tests/wall_sync_probe.gd
 2 _walls tests/wall_sync_probe.gd
-2 _process tests/world/test_chunk_refresh_frames.gd
