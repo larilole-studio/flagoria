@@ -71,7 +71,10 @@ func run() -> void:
 	await create_timer(0.07).timeout
 	ok = ok and exploded and bombs.has_phase(BombThrows.Phase.BLAST)
 	await snapshot("bomb-explosion")
-	await wait_until(func() -> bool: return not bombs.has_phase(BombThrows.Phase.BLAST), 2.0)
+	ok = (
+		await wait_until(func() -> bool: return not bombs.has_phase(BombThrows.Phase.BLAST), 2.0)
+		and ok
+	)
 
 	done(ok)
 

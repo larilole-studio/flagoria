@@ -1,7 +1,10 @@
 # Wall and tower junctions
 
-Drive: drives/wall_collar_sides.gd
+Drive: drives/wall_join_materials.gd
+Also driven by: drives/wall_collar_sides.gd
 Source: Scripts/mechanics/walls/wall_solver.gd
+Source: Scripts/mechanics/walls/wall_builder.gd
+Source: Scripts/mechanics/walls/wall_join_art.gd
 
 Free-form palisades, castle and barracks walls, and the tower's collision ring
 are solved together (`WallSolver`, `WallBuilder.resolve`). A cell's piece comes
@@ -21,13 +24,14 @@ baked join piece. The collars are drawn on `wall_caps`, `wall_caps_2`,
 `wall_caps_3` and `wall_caps_4`, one existing piece per side, so three and four
 stone sides all show. Caps have no collision; the palisade underneath keeps
 its own. The castle has a hidden collision ring and draws
-[its own masonry joins](./castle-wall-connections.md) to the sprite.
+[its own wall-material joins](./castle-wall-connections.md) to the sprite.
 Removing a cell clears every cap layer. Placing it again restores them.
 A loop closing or opening still repaints distant inside and outside corners.
 
-Palisades expose four rows of south front under the stake tops. Stone collars
+Palisades expose four rows of south front under the stake tops. Wooden collars
 span the transition at tiles that touch a stone wall and follow the stone
-edge and palisade face. The joins and loop captures in `drives/wall_junctions.gd`
+edge and palisade face. Isolated corner contacts also draw a diagonal
+join. Those joins are visual and leave wall collision and enclosure rules intact. The joins and loop captures in `drives/wall_junctions.gd`
 show the wall profile on a straight run, a bend, and the nearby stone joins.
 
 ## Sub-features
@@ -46,7 +50,7 @@ show the wall profile on a straight run, a bend, and the nearby stone joins.
 ## How to get to it (user POV)
 
 Host alone. The starting castle's corners are connected wall pieces. Build a
-tower and run a palisade into it. The palisade gains a stone collar at the
+tower and run a palisade into it. The palisade gains a wooden collar at the
 join. A palisade with stone on two, three or four sides
 shows a collar on every one of those sides. Removing that palisade clears the
 collars; placing it again brings them back.
@@ -59,13 +63,19 @@ about 1 s in `tools/verify.sh`. `test_wall_collar_sides` adds about 0.5 s
 start-up). The collar-sides drive is about 10 s under xvfb.
 
 - **Run (headless).** The junction tests read the rendered wall and collar layers after placement and host removal. `godot --headless --path . --script res://tests/run_tests.gd -- --only=wall_collar_sides,wall_junctions,wall_solver`.
-- **Drive (live).** `bin/launch.sh drives/wall_collar_sides.gd --display` (under xvfb, seed 11). Steps `three`, `four`, `removed`, `readded`, `constrained`: `start_game()`, place three towers around a palisade, `snapshot("three")`, place the fourth tower, `snapshot("four")`, erase the palisade, `snapshot("removed")`, place it again, `snapshot("readded")`, shrink the window to 854×480, `snapshot("constrained")`. `drives/wall_junctions.gd` still covers the one- and two-side gallery.
+- **Material fixture (displayed).** Run `bin/launch.sh drives/wall_join_materials.gd --display`
+  with seed 11. Inspect `wall-pairs` for the eight mixed-material pairs, then
+  compare the two material variants for the tower, castle, mine and sawmill.
+  Each building shows both wall materials on every edge and at every corner.
+  The mine and sawmill have separate edge and corner captures. The fixture checks that corner
+  join art appears and clears when the walls are removed.
+- **Collar drive (displayed).** `bin/launch.sh drives/wall_collar_sides.gd --display` (under xvfb, seed 11). Steps `three`, `four`, `removed`, `readded`, `constrained`: `start_game()`, place three towers around a palisade, `snapshot("three")`, place the fourth tower, `snapshot("four")`, erase the palisade, `snapshot("removed")`, place it again, `snapshot("readded")`, shrink the window to 854×480, `snapshot("constrained")`. `drives/wall_junctions.gd` still covers the one- and two-side gallery.
 - **Proof.** `-- test_wall_collar_sides`, `-- test_wall_junctions` and `-- test_wall_solver` in the verify output with no `FAIL` after them. Drive snapshots `01-three`, `02-four`, `03-removed`, `04-readded`, `05-constrained` under `--display`. The first four are the 1280×720 window; `constrained` is the 854×480 landscape window. No portrait shot.
 
 ## Gotchas
 
 - The game window is landscape (480×270 viewport, 1280×720 by default). A constrained check uses the 854×480 landscape window, not a portrait one.
-- Every stone side draws one existing `CAP_COLLAR_*`. A cell has at most four orthogonal sides, so four cap layers cover the list.
+- Every stone side draws one wooden `CAP_COLLAR_*`. A cell has at most four orthogonal sides, so four cap layers cover the list.
 - `PALISADE_*_JOIN_*` cells stay in the atlas and are not selected.
 - Tower ring cells are not city barriers. A tower still needs a free-form or stone loop around it to make a city.
 - A late joiner receives free-form walls and the solved auto junction cells (#498).
