@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Redraw the palisade fronts and stone collars in the game atlas."""
+"""Redraw the palisade fronts and wooden collars in the game atlas."""
 
 import re
 
 from PIL import Image, ImageDraw
 
-from gen_stone_wall_tiles import ARMS, ATLAS, CATALOG, COLORS, wall
+from gen_stone_wall_tiles import ARMS, ATLAS, COLORS, ROOT, wall
+
+CATALOG = ROOT / "Scripts/world/tile_catalog.gd"
 
 OUTLINE = (42, 34, 56, 255)
 
@@ -49,36 +51,39 @@ def palisade_front(source, name):
 def collar(side):
     image = Image.new("RGBA", (16, 16))
     draw = ImageDraw.Draw(image)
+    wood_colors = COLORS | {
+        "light": COLORS["wood_light"], "stone": COLORS["wood"], "dark": COLORS["wood_dark"]
+    }
     if side in "EW":
-        stone = wall("H")
+        run = wall("H", colors=wood_colors)
         if side == "W":
-            image.paste(stone.crop((0, 0, 4, 16)), (0, 0))
+            image.paste(run.crop((0, 0, 4, 16)), (0, 0))
             edge, bevel, inner = 3, 4, 7
         else:
-            image.paste(stone.crop((12, 0, 16, 16)), (12, 0))
+            image.paste(run.crop((12, 0, 16, 16)), (12, 0))
             edge, bevel, inner = 12, 11, 8
         draw.polygon(
             [(edge, 3), (bevel, 3), (inner, 6), (inner, 14), (bevel, 15), (edge, 15)],
             fill=COLORS["outline"],
         )
-        draw.line((edge, 4, bevel, 4, inner, 7), fill=COLORS["light"])
+        draw.line((edge, 4, bevel, 4, inner, 7), fill=COLORS["wood_light"])
         draw.polygon(
             [(edge, 5), (bevel, 5), (inner, 8), (inner, 10), (edge, 8)],
-            fill=COLORS["stone"],
+            fill=COLORS["wood"],
         )
         draw.polygon(
             [(edge, 10), (inner, 11), (inner, 13), (bevel, 14), (edge, 14)],
-            fill=COLORS["dark"],
+            fill=COLORS["wood_dark"],
         )
         draw.line((edge, 9, inner, 11), fill=COLORS["wood_light"])
     else:
-        stone = wall("V")
+        run = wall("V", colors=wood_colors)
         if side == "N":
-            image.paste(stone.crop((0, 0, 16, 4)), (0, 0))
+            image.paste(run.crop((0, 0, 16, 4)), (0, 0))
             bounds = (3, 4, 12, 6)
             band = 5
         else:
-            image.paste(stone.crop((0, 12, 16, 16)), (0, 12))
+            image.paste(run.crop((0, 12, 16, 16)), (0, 12))
             bounds = (3, 9, 12, 11)
             band = 10
         draw.rectangle(bounds, fill=COLORS["outline"])
