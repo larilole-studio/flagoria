@@ -484,8 +484,11 @@ func apply_wall_state(snapshot: Array, hit: Array) -> void:
 	install_wall_snapshot(snapshot)
 
 
-func install_wall_snapshot(snapshot: Array) -> void:
-	map.replace_wall_cells_from_host(snapshot[0])
+func install_wall_snapshot(snapshot: Array, placements: Variant = null) -> void:
+	if placements == null:
+		map.replace_wall_cells_from_host(snapshot[0])
+	else:
+		map.replace_structures(placements, snapshot[0])
 	for entry in snapshot[1]:
 		if (
 			entry is Array

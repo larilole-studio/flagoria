@@ -43,9 +43,11 @@ static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
 	return out
 
 
-static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
+static func apply_sync_rows(placer: StructurePlacer, list: Array, wall_rows: Variant = null) -> int:
 	## Restore authoritative join or save rows before chunks draw.
 	placer.clear()
+	var changed: Array[Rect2i] = []
+	var blueprints := {}
 	for entry in list:
 		if (
 			not entry is Array
@@ -57,10 +59,15 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
 			continue
 		entry = normalize_tower_row(entry)
 		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
-		var structure := StructurePlacer.load_named(entry[0])
+		var id := int(entry[4]) if entry.size() >= 5 else 0
+		var name: String = entry[0]
+		if not blueprints.has(name):
+			blueprints[name] = StructurePlacer.load_named(name)
+		var structure: Structure = blueprints[name]
 		if structure != null:
-			var id := int(entry[4]) if entry.size() >= 5 else 0
-			var placed_id := placer._write(structure, entry[2], entry[1], turns, id)
+			var placed_id := placer._write(structure, entry[2], entry[1], turns, id, false)
+			var placed := Structure.rotated(structure, turns)
+			changed.append(Rect2i(entry[2] - placed.anchor, placed.size))
 			var garrison_tiers := int(entry[9]) if entry.size() >= 10 and entry[9] is int else 0
 			if entry.size() >= 6 and entry[5] == true:
 				placer.mark_start_castle(placed_id, int(entry[8]) if entry.size() >= 9 else 0)
@@ -78,6 +85,15 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array) -> int:
 						)
 					):
 						placer.set_building_hp(placed_id, hp)
+	if wall_rows != null:
+		placer._map._walls.replace_from_host(wall_rows, true)
+	else:
+		placer._map._walls.resolve()
+	if not changed.is_empty() and not placer._map.get_used_rect().has_area():
+		placer._map.ground_changed.emit(changed[0])
+	else:
+		for bounds in changed:
+			placer._map.ground_changed.emit(bounds)
 	return placer._placed.size()
 
 

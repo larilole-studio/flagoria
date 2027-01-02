@@ -67,9 +67,10 @@ func sync_to_peer(peer_id: int, game: Node, player_spots: Callable) -> void:
 		world.structures_for_sync(true),
 		world.bridges_for_sync(),
 		player_spots.call(),
-		world.resolve_player_spawn()
+		world.resolve_player_spawn(),
+		game.get_node("World/StructureRequests").wall_snapshot()
 	)
-	_sync_after_map(peer_id, game, true)
+	_sync_after_map(peer_id, game)
 	for i in range(1, parts.size()):
 		game.rpc_id(peer_id, "receive_join_cuts", parts[i])
 	game.get_node("World/TowerGuns").sync_to_peer(peer_id)
@@ -92,18 +93,17 @@ func receive(sender: int, message: PackedByteArray, game: Node) -> void:
 		return
 	var world = game.get_node("World/worldMap")
 	world.replace_object_changes(edits[0])
-	world.replace_structures(edits[1])
 	world.replace_bridges(edits[2])
-	game.get_node("World/StructureRequests").install_wall_snapshot(edits[3])
+	game.get_node("World/StructureRequests").install_wall_snapshot(edits[3], edits[1])
 	client_complete = true
 
 
-func _sync_after_map(peer_id: int, game: Node, send_walls: bool) -> void:
+func _sync_after_map(peer_id: int, game: Node) -> void:
 	game.get_node("PlayerSessions").sync_to_peer(peer_id)
 	game.get_node("PlayerSessions").publish_roster()
 	var requests := game.get_node_or_null("World/StructureRequests")
 	if requests != null:
-		requests.sync_to_peer(peer_id, send_walls)
+		requests.sync_to_peer(peer_id, false)
 	var capture := game.get_node_or_null("World/TowerCapture")
 	if capture != null:
 		capture.sync_ruins_to_peer(peer_id)
@@ -160,7 +160,7 @@ func service(game: Node) -> void:
 				if server_peer != null:
 					server_peer.map_join_message_sent.emit(headroom)
 				forget(peer_id)
-				_sync_after_map(peer_id, game, false)
+				_sync_after_map(peer_id, game)
 				game.get_node("World/TowerGuns").sync_to_peer(peer_id)
 				game.rpc_id(peer_id, "receive_join_complete")
 			continue

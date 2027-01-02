@@ -232,7 +232,7 @@ func snapshot() -> Array:
 	return rows
 
 
-func replace_from_host(rows: Array) -> void:
+func replace_from_host(rows: Array, force_resolve := false) -> void:
 	## Reconcile host topology and HP together. Plain cells are legacy walls.
 	var keep := {}
 	for row in rows:
@@ -240,7 +240,7 @@ func replace_from_host(rows: Array) -> void:
 			keep[row] = [row, 0, false, hp(row) if has_wall(row) else MAX_HP]
 		elif row is Array and row.size() in [4, 5] and row[0] is Vector2i:
 			keep[row[0]] = row
-	var changed := false
+	var changed := force_resolve
 	for cell: Vector2i in _wall_cells.keys():
 		if not keep.has(cell):
 			_erase_free(cell)

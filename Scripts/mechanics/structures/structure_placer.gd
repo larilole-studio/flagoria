@@ -341,8 +341,8 @@ func to_sync(include_identity := false) -> Array:
 	return StructureSaves.sync_rows(_placed, include_identity)
 
 
-func replace_from_host(list: Array) -> int:
-	return StructureSaves.apply_sync_rows(self, list)
+func replace_from_host(list: Array, wall_rows: Variant = null) -> int:
+	return StructureSaves.apply_sync_rows(self, list, wall_rows)
 
 
 static func load_named(structure_name: String) -> Structure:
