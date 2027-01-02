@@ -3,6 +3,9 @@
 Drive: drives/dedicated_rejoin.gd
 Source: flagoria_main.gd
 Source: Scripts/net/join_dial.gd
+Source: Scripts/ui/map_chart.gd
+Source: Scripts/world/world_chunks.gd
+Source: Scripts/world/sky_islands.gd
 Source: Scripts/net/owned_state.gd
 Source: Scripts/shell/menu_join_flow.gd
 Source: Scripts/shell/MainMenu.gd
@@ -26,7 +29,8 @@ voluntary-leave row checks the main menu after the host removes the player.
 
 The displayed drive joins through the relay and sends app lifecycle
 notifications. Review `reconnecting` for the automatic join and `rejoined`
-for the restored match. On a protected server, review `disconnected` and
+for the restored match. The drive walks on the spawn ground after returning.
+On a protected server, review `disconnected` and
 `rejoin-password` for manual Rejoin, and `resume-rejected` for the automatic
 Multiplayer fallback with a prefilled address and blank password.
 Time cost: about 20–35 seconds for the displayed drive.

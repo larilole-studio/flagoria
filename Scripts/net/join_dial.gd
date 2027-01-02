@@ -254,6 +254,8 @@ func _finish_join(main: Node) -> void:
 	abandon()
 	_invite_code = ""
 	_admitted_peer_id = main.multiplayer.get_unique_id()
+	var chart := main.get_node("CanvasLayer1/MapChart") as MapChart
+	chart.prepare_rejoin_spawn(main.get_node("World/%d" % _admitted_peer_id))
 	SavedServers.remember(resolved_address(main))
 	var menu := main.get_node("CanvasLayer2/MainMenu")
 	menu.password_entry.clear()

@@ -163,7 +163,7 @@ func paint_window(map, center: Vector2i, size: Vector2i, explored: ExploredMap =
 		for cell in cells:
 			_paint_cell(map, cell)
 	# Stamps are clipped and resolved in window order, including on revisits.
-	if DisplayServer.get_name() != "headless":
+	if explored == null and DisplayServer.get_name() != "headless":
 		if not map.has_node("CloudMotion"):
 			var motion := CloudMotion.attach(map, CLOUD_LAYER)
 			clouds_painted.connect(motion.refresh)

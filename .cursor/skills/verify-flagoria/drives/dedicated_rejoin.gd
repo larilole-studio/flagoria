@@ -8,22 +8,54 @@ func exercise() -> bool:
 		return fail_row("open server join failed")
 	if not await _resume_open_match():
 		return false
-	if not await wait_until(match_visible, START_TIMEOUT_S) or not await dismiss_away_summary():
-		return fail_row("automatically rejoined match did not open")
+	if not await wait_until(match_visible, START_TIMEOUT_S) or not _has_restored_spawn():
+		return fail_row("automatically rejoined match did not restore the spawn view")
+	if not await dismiss_away_summary():
+		return fail_row("rejoined match did not show the away summary")
 	await snapshot("rejoined")
 	if (
-		not await leave_match()
+		not await _walk_on_return()
+		or not await leave_match()
 		or not await wait_until(func() -> bool: return players().is_empty(), 8.0)
+		or not await _resume_from_menu()
 	):
-		return fail_row("could not leave the open match")
-	if not await _resume_from_menu():
-		return false
+		return fail_row("could not return to the menu from the open match")
 	stop_server()
 	return await _protected_rejoin()
 
 
+func _has_restored_spawn() -> bool:
+	var chart := current_scene.get_node("CanvasLayer1/MapChart") as MapChart
+	var map := current_scene.get_node("World/worldMap") as TileMap
+	var rect := root.get_visible_rect().grow(-1.0)
+	for corner in [
+		rect.position,
+		Vector2(rect.end.x, rect.position.y),
+		rect.end,
+		Vector2(rect.position.x, rect.end.y)
+	]:
+		var cell := map.local_to_map(map.make_canvas_position_local(corner))
+		if not map.is_drawn(cell):
+			return false
+	return chart.explored.explored_count() > 0
+
+
+func _walk_on_return() -> bool:
+	step("walk on the restored spawn terrain")
+	var start: Vector2 = hero().position
+	for action in ["ui_down", "ui_right", "ui_left", "ui_up"]:
+		await hold(action, 12)
+		if hero().position.distance_to(start) >= 2.0:
+			return true
+	return fail_row("movement did not resume on the restored terrain")
+
+
 func _resume_open_match() -> bool:
+	var chart := current_scene.get_node("CanvasLayer1/MapChart") as MapChart
+	if not await wait_until(func() -> bool: return chart.explored.explored_count() > 0, 4.0):
+		return fail_row("the open match did not explore the starting terrain")
 	step("background the app, drop the relay, then resume")
+	await hold("ui_down", 12)
 	var game := current_scene
 	var peer := get_multiplayer().multiplayer_peer
 	game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)

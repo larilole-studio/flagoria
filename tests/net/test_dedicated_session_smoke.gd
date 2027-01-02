@@ -487,7 +487,8 @@ func _rejoin(
 	var observer: String = read.call(1)["id"]
 	var position := _position(read, 0, actor)
 	var home: Array = read.call(0)["homes"][actor]
-	var witness: Array = read.call(2).get("fog_witness", [])
+	var departing: Dictionary = read.call(2)
+	var witness: Array = departing.get("fog_witness", [])
 	if websocket and witness.size() != 2:
 		printerr("FAIL dedicated session: no drawn and charted cell beyond the rejoin window")
 		return false
@@ -532,16 +533,16 @@ func _rejoin(
 	var restored := await wait_until(
 		func() -> bool:
 			var state: Dictionary = read.call(3)
-			return state.get("witness_charted", false) and state.get("witness_drawn", false),
+			return (
+				state.get("witness_charted", false)
+				and state.get("witness_drawn", false)
+				and state.get("witness_tiles") == departing.get("witness_tiles")
+				and state.get("spawn_tiles") == departing.get("spawn_tiles")
+			),
 		SYNC_MS
 	)
 	if not restored:
-		if read.call(3).get("witness_charted", false):
-			printerr(
-				"FAIL dedicated WebSocket session: restored chart cell %s is fogged" % [witness]
-			)
-		else:
-			printerr("FAIL dedicated WebSocket session: chart did not restore %s" % [witness])
+		printerr("FAIL dedicated WebSocket session: terrain differs on rejoin at %s" % [witness])
 	return restored
 
 
