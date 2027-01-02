@@ -3,9 +3,17 @@ extends MultiplayerPeerExtension
 signal packet_sent(peer: int, packet: PackedByteArray)
 signal map_join_message_sent(headroom: int)
 
+const STATUS_QUERY := "flagoria_status=1"
+const STATUS_CLOSE_CODE := 4000
+const STATUS_BURST := 12.0
+const STATUS_PER_SECOND := 20.0
+
 var transport: WebSocketMultiplayerPeer
+var read_status: Callable
 var _sockets: Dictionary[int, WebSocketPeer] = {}
 var _target := 0
+var _status_tokens := STATUS_BURST
+var _status_refilled_at := 0
 
 
 func _init(socket_transport: WebSocketMultiplayerPeer) -> void:
@@ -15,13 +23,34 @@ func _init(socket_transport: WebSocketMultiplayerPeer) -> void:
 
 
 func _connected(peer: int) -> void:
-	_sockets[peer] = transport.get_peer(peer)
+	var socket := transport.get_peer(peer)
+	if read_status.is_valid():
+		var url_parts := socket.get_requested_url().split("?", true, 1)
+		if (
+			url_parts.size() == 2
+			and (url_parts[1] == STATUS_QUERY or url_parts[1].ends_with("&" + STATUS_QUERY))
+		):
+			_close_with_status(socket)
+			return
+	_sockets[peer] = socket
 	peer_connected.emit(peer)
 
 
+func _close_with_status(socket: WebSocketPeer) -> void:
+	var now := Time.get_ticks_msec()
+	var elapsed := (now - _status_refilled_at) / 1000.0
+	_status_refilled_at = now
+	_status_tokens = minf(STATUS_BURST, _status_tokens + elapsed * STATUS_PER_SECOND)
+	if _status_tokens < 1.0:
+		socket.close(1013)
+		return
+	_status_tokens -= 1.0
+	socket.close(STATUS_CLOSE_CODE, JSON.stringify(read_status.call()))
+
+
 func _disconnected(peer: int) -> void:
-	_sockets.erase(peer)
-	peer_disconnected.emit(peer)
+	if _sockets.erase(peer):
+		peer_disconnected.emit(peer)
 
 
 func _put_packet_script(buffer: PackedByteArray) -> Error:

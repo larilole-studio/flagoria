@@ -266,6 +266,8 @@ func _run_session(websocket: bool) -> int:
 			return _roster_agrees(read, [1]) and _owns_home(read, observer, [0, 1]),
 		STARTUP_MS
 	)
+	if ok and websocket:
+		ok = await _check_server_status(port, 1)
 	var traders: Dictionary = read.call(0).get("traders", {})
 	if ok:
 		launch.call(["--profile=" + profile, "--home-appearance"])
@@ -278,6 +280,8 @@ func _run_session(websocket: bool) -> int:
 		ok = await wait_until(_traders_agree.bind(read, traders, [1, 2]), SYNC_MS)
 		if not ok:
 			printerr("FAIL dedicated session: each home needs its own replicated trader")
+	if ok and websocket:
+		ok = await _check_server_status(port, 2)
 	if ok and websocket:
 		var castles: Dictionary = read.call(0).get("castle_owners", {})
 		if castles.size() != 2:
@@ -310,6 +314,33 @@ func _run_session(websocket: bool) -> int:
 	if ok:
 		print("PASS dedicated session (%s)" % ("WebSocket" if websocket else "UDP"))
 	return int(not ok)
+
+
+func _check_server_status(port: int, online: int) -> bool:
+	var socket := WebSocketPeer.new()
+	if socket.connect_to_url("ws://127.0.0.1:%d/?flagoria_status=1" % port) != OK:
+		printerr("FAIL dedicated status: could not open the WebSocket")
+		return false
+	var closed := await wait_until(
+		func() -> bool:
+			socket.poll()
+			return socket.get_ready_state() == WebSocketPeer.STATE_CLOSED,
+		SYNC_MS
+	)
+	if not closed:
+		socket.close(-1)
+	var status: Variant = JSON.parse_string(socket.get_close_reason())
+	if (
+		not closed
+		or socket.get_close_code() != 4000
+		or not status is Dictionary
+		or status.get("online") != online
+		or status.get("limit") != 2
+	):
+		printerr("FAIL dedicated status: expected %d/2, got %s" % [online, status])
+		return false
+	print("PASS dedicated status (%d/2)" % online)
+	return true
 
 
 func _session_log_matches(

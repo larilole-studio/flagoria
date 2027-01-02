@@ -64,6 +64,8 @@ func boot(
 			"dedicated server: cannot listen on %s port %s (error %s)" % [protocol, port, err]
 		)
 		return err
+	if websocket:
+		game.session_peer.read_status = _status.bind(game.get_node("PlayerSessions"))
 	if DisplayServer.get_name() == "headless" and Engine.max_fps == 0:
 		Engine.max_fps = HEADLESS_PROCESS_FPS
 	game.get_node("World/worldMap").resolve_player_spawn()
@@ -138,6 +140,14 @@ static func listen(port: int, websocket: bool, limited: bool) -> Dictionary:
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_server(port, MAX_REMOTE_CONNECTIONS if limited else 32)
 	return {"peer": peer, "error": error}
+
+
+static func _status(sessions: Node) -> Dictionary:
+	var homes: int = sessions.island_homes.size()
+	return {
+		"online": sessions.presence.online_players.size(),
+		"limit": homes if homes > 0 else MAX_REMOTE_CONNECTIONS,
+	}
 
 
 func start() -> void:
