@@ -13,11 +13,15 @@ const PALISADE := "palisade"
 const STONE_WALL := "stone"
 
 
-static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
+static func sync_rows(placements: Dictionary, include_identity: bool, selected := []) -> Array:
 	var out := []
-	var ids := placements.keys()
-	ids.sort()
+	var ids: Array = selected
+	if ids.is_empty():
+		ids = placements.keys()
+		ids.sort()
 	for id in ids:
+		if not placements.has(id):
+			continue
 		var placement: Dictionary = placements[id]
 		var turns := int(placement.get("rotation", 0))
 		var row := [placement["name"], placement["owner"], placement["anchor"]]
@@ -43,9 +47,12 @@ static func sync_rows(placements: Dictionary, include_identity: bool) -> Array:
 	return out
 
 
-static func apply_sync_rows(placer: StructurePlacer, list: Array, wall_rows: Variant = null) -> int:
+static func apply_sync_rows(
+	placer: StructurePlacer, list: Array, wall_rows: Variant = null, append := false
+) -> int:
 	## Restore authoritative join or save rows before chunks draw.
-	placer.clear()
+	if not append:
+		placer.clear()
 	var changed: Array[Rect2i] = []
 	var blueprints := {}
 	for entry in list:
@@ -60,6 +67,8 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array, wall_rows: Var
 		entry = normalize_tower_row(entry)
 		var turns: int = entry[3] if entry.size() >= 4 and entry[3] is int else 0
 		var id := int(entry[4]) if entry.size() >= 5 else 0
+		if append and id > 0 and placer._placed.has(id):
+			continue
 		var name: String = entry[0]
 		if not blueprints.has(name):
 			blueprints[name] = StructurePlacer.load_named(name)
@@ -87,7 +96,7 @@ static func apply_sync_rows(placer: StructurePlacer, list: Array, wall_rows: Var
 						placer.set_building_hp(placed_id, hp)
 	if wall_rows != null:
 		placer._map._walls.replace_from_host(wall_rows, true)
-	else:
+	elif not append:
 		placer._map._walls.resolve()
 	if not changed.is_empty() and not placer._map.get_used_rect().has_area():
 		placer._map.ground_changed.emit(changed[0])

@@ -337,12 +337,12 @@ func finish_foundation(id: int, owner: int, castle: Structure) -> bool:
 	return true
 
 
-func to_sync(include_identity := false) -> Array:
-	return StructureSaves.sync_rows(_placed, include_identity)
+func to_sync(include_identity := false, ids := []) -> Array:
+	return StructureSaves.sync_rows(_placed, include_identity, ids)
 
 
-func replace_from_host(list: Array, wall_rows: Variant = null) -> int:
-	return StructureSaves.apply_sync_rows(self, list, wall_rows)
+func replace_from_host(list: Array, wall_rows: Variant = null, append := false) -> int:
+	return StructureSaves.apply_sync_rows(self, list, wall_rows, append)
 
 
 static func load_named(structure_name: String) -> Structure:

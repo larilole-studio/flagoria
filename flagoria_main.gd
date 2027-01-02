@@ -318,7 +318,7 @@ func receive_map_params(
 	if multiplayer.get_remote_sender_id() != 1:
 		return  # only the host sends the map; the rpc mode already refuses others
 	if PeerSend.websocket(session_peer) != null:
-		_map_join.reset_client(true)
+		_map_join.reset_client(self, true)
 	world_params = MapGenParams.new()
 	world_params.from_dict(data)
 	$CanvasLayer1/InGameMenu.set_server_version(str(data.get("server_build", "")).left(80))
@@ -457,7 +457,7 @@ func _fail_join_address(message: String) -> void:
 
 
 func _close_join_peer() -> void:
-	_map_join.reset_client()
+	_map_join.reset_client(self)
 	session_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	var world = get_node_or_null("World/worldMap")

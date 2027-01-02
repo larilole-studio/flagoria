@@ -30,10 +30,15 @@ The [Join Server drive](./join-port.md) checks rendered ground after a WebSocket
 
 - `test_websocket_map_join_budget` loads a seeded save with more than 64 KiB of
   map edits. It pauses a joining reader after the first batch and verifies
-  that an existing observer still receives another client's movement. It then
-  compares the saved walls, bridges, cuts and structures with the host. It checks
-  the 32 KiB message limit and at least 16 KiB of outbound queue space at each
-  map send after accounting for the message. Required Netcode stress runs it once.
+  that an existing observer still receives another client's movement. The
+  joining player can move while the distant edits remain paused. After the
+  transfer, the saved walls, bridges, cuts and structures match the host.
+  Each map message stays within 32 KiB and leaves at least 16 KiB of outbound
+  queue space.
+- The new player and the returning profile from a restarted save must move
+  within one second of the WebSocket upgrade. The returning profile's save
+  includes 144 fully explored chart chunks, which must restore after admission.
+  Required Netcode stress runs this scenario once.
 - The dedicated-session smoke separately covers ordinary joins over UDP and
   WebSocket.
 

@@ -34,6 +34,9 @@ var _min_map_headroom := -1
 var _pvp_command := ""
 var _join_result := ""
 var _issued_invite := ""
+var _upgrade_msec := -1
+var _movement_msec := -1
+var _join_position := Vector2.INF
 
 
 func _run() -> void:
@@ -102,6 +105,8 @@ func _run() -> void:
 			main.multiplayer.peer_packet.connect(_record_map_packet)
 			create_timer(0.25).timeout.connect(_poll_slow_reader.bind(main))
 			multiplayer_poll = false
+		if has_option("--measure-join"):
+			process_frame.connect(_sample_join_timing.bind(main))
 		if has_option("--observe-join") or has_option("--invite-fixture"):
 			var api := main.multiplayer as SceneMultiplayer
 			api.connected_to_server.connect(func() -> void: _join_result = "connected")
@@ -572,12 +577,49 @@ func _write(main: Node, world: Node) -> void:
 		state["map_digest"] = JSON.stringify(rows).sha256_text()
 		state["map_bytes"] = var_to_bytes(rows).size()
 		state["map_counts"] = [walls.size(), rows[1].size(), cut_count, rows[3].size()]
-		state["map_playable"] = map.player_spawned and main.world_params != null
+		state["map_playable"] = (
+			map.player_spawned
+			and main.world_params != null
+			and main.get_node("CanvasLayer1").visible
+		)
 		state["map_packets"] = _map_packets
 		state["map_packet_max"] = _map_packet_max
 		state["max_buffered"] = _max_buffered
 		state["min_map_headroom"] = _min_map_headroom
+	if has_option("--measure-join") and not main.multiplayer.is_server():
+		var chart: MapChart = main.get_node("CanvasLayer1/MapChart")
+		state["join_movement_msec"] = _movement_msec
+		state["saved_chart_restored"] = chart.explored.is_explored(Vector2i(190, 190))
 	write_result(state)
+
+
+func _sample_join_timing(main: Node) -> void:
+	if not is_instance_valid(main) or _movement_msec >= 0:
+		return
+	if _upgrade_msec < 0:
+		var transport := PeerSend.websocket(main.session_peer)
+		if (
+			transport == null
+			or transport.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED
+		):
+			return
+		var socket := transport.get_peer(1)
+		if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+			return
+		_upgrade_msec = Time.get_ticks_msec()
+	if main.world_params == null:
+		return
+	var hero := (
+		main.get_node_or_null("World/%d" % main.multiplayer.get_unique_id()) as CharacterBody2D
+	)
+	if hero == null:
+		return
+	if not _join_position.is_finite():
+		_join_position = hero.position
+		Input.action_press("ui_right")
+	elif main.get_node("CanvasLayer1").visible and hero.position.distance_to(_join_position) >= 4.0:
+		_movement_msec = Time.get_ticks_msec() - _upgrade_msec
+		Input.action_release("ui_right")
 
 
 func _sample_fog(main: Node, map: TileMap, own: Node2D, state: Dictionary) -> void:
@@ -613,6 +655,8 @@ func _record_map_packet(peer_id: int, packet: PackedByteArray) -> void:
 func _poll_slow_reader(main: Node) -> void:
 	if is_instance_valid(main):
 		var reading := _map_packets == 0 or FileAccess.file_exists(probe_out + ".resume")
+		if main.get_node("CanvasLayer1").visible:
+			reading = FileAccess.file_exists(probe_out + ".finish")
 		if reading and main.multiplayer.has_multiplayer_peer():
 			main.multiplayer.poll()
 		create_timer(0.25).timeout.connect(_poll_slow_reader.bind(main))

@@ -62,7 +62,8 @@ func _run() -> void:
 					_admitted_id == 0
 					or own == null
 					or main.world_params == null
-					or not _walls_applied(map)
+					or not map.player_spawned
+					or map.get_meta(&"join_input_pending", false)
 				)
 			):
 				_hud_before_map = true
@@ -89,13 +90,6 @@ func _check_socket_open(
 func _observe_timeout(status: Label) -> void:
 	if status.is_visible_in_tree() and status.text == WORLD_TIMEOUT:
 		_timeout_count += 1
-
-
-func _walls_applied(map: TileMap) -> bool:
-	return (
-		not _wall_targets.is_empty()
-		and _wall_targets.all(func(cell: Vector2i) -> bool: return map.has_wall(cell))
-	)
 
 
 func _seeded_params() -> MapGenParams:

@@ -9,7 +9,6 @@ const JoinAppearance = preload("res://Scripts/net/join_appearance.gd")
 const OwnedState = preload("res://Scripts/net/owned_state.gd")
 const PlayerInvites = preload("res://Scripts/net/player_invites.gd")
 const SessionAuth = preload("res://Scripts/net/session_auth.gd")
-const CHART_CHUNKS_PER_MESSAGE := 128
 const CHART_POSITION_TOLERANCE := 64
 
 var key_path_override := ""
@@ -396,10 +395,9 @@ func sync_to_peer(peer_id: int) -> void:
 	PlayerSave.apply_points(get_parent(), peer_id, record)
 	var charted: Variant = record.get("charted")
 	if charted is Dictionary and not charted.is_empty():
-		var chart := ExploredMap.new()
-		chart.replace_chunks(PlayerSave.decode_chart(charted))
+		var chart: ExploredMap = _peer_charts.get(peer_id, ExploredMap.new())
+		chart.merge_chunks(PlayerSave.decode_chart(charted))
 		_peer_charts[peer_id] = chart
-		_send_chart(peer_id, charted)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -412,16 +410,6 @@ func _receive_away_summary(report: Dictionary) -> void:
 @rpc("authority", "reliable", "call_remote")
 func _receive_inventory(balance: Vector2i) -> void:
 	_inventory.restore_balance(balance)
-
-
-func _send_chart(peer_id: int, charted: Dictionary) -> void:
-	var part := {}
-	for chunk in charted:
-		part[chunk] = charted[chunk]
-		if part.size() == CHART_CHUNKS_PER_MESSAGE:
-			_receive_chart.rpc_id(peer_id, part, false)
-			part.clear()
-	_receive_chart.rpc_id(peer_id, part, true)
 
 
 @rpc("authority", "reliable", "call_remote")

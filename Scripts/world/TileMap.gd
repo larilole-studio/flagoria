@@ -324,8 +324,8 @@ func has_wall(cell: Vector2i) -> bool:
 	return _walls.has_wall(cell)
 
 
-func free_wall_cells(include_state := false) -> Array:
-	return _walls.snapshot() if include_state else _walls.free_cells()
+func free_wall_cells(include_state := false, include_atlas := false) -> Array:
+	return _walls.snapshot(include_atlas) if include_state else _walls.free_cells()
 
 
 func upgrade_wall_cell(cell: Vector2i) -> bool:
@@ -348,8 +348,8 @@ func erase_wall_cells(cells: Array[Vector2i]) -> bool:
 	return multiplayer.is_server() and _walls.erase_cells(cells)
 
 
-func replace_wall_cells_from_host(cells: Array) -> void:
-	_walls.replace_from_host(cells)
+func replace_wall_cells_from_host(cells: Array, solved: Variant = null) -> void:
+	_walls.replace_from_host(cells, solved != null, solved)
 
 
 func auto_structure_cells() -> Array:
@@ -412,12 +412,12 @@ func set_castle_spawn(front: Vector2i) -> void:
 	spawn_point = front
 
 
-func structures_for_sync(include_identity := false) -> Array:
-	return _structures.to_sync(include_identity)
+func structures_for_sync(include_identity := false, ids := []) -> Array:
+	return _structures.to_sync(include_identity, ids)
 
 
-func replace_structures(list: Array, wall_rows: Variant = null) -> int:
-	return _structures.replace_from_host(list, wall_rows)
+func replace_structures(list: Array, wall_rows: Variant = null, append := false) -> int:
+	return _structures.replace_from_host(list, wall_rows, append)
 
 
 func bridges_for_sync() -> Array:

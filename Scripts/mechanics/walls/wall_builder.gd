@@ -224,15 +224,16 @@ func _rebind_owner(from: int, to: int) -> bool:
 	return changed
 
 
-func snapshot() -> Array:
+func snapshot(include_atlas := false) -> Array:
 	var rows: Array = []
 	for cell: Vector2i in _wall_cells:
 		var entry: Dictionary = _wall_cells[cell]
-		rows.append([cell, entry["owner"], entry["gate"], hp(cell), entry["level"]])
+		var row := [cell, entry["owner"], entry["gate"], hp(cell), entry["level"]]
+		rows.append(row + [piece(cell)] if include_atlas else row)
 	return rows
 
 
-func replace_from_host(rows: Array, force_resolve := false) -> void:
+func replace_from_host(rows: Array, force_resolve := false, solved: Variant = null) -> void:
 	## Reconcile host topology and HP together. Plain cells are legacy walls.
 	var keep := {}
 	for row in rows:
@@ -259,7 +260,7 @@ func replace_from_host(rows: Array, force_resolve := false) -> void:
 		_hp[cell] = left
 		_wall_cells[cell] = entry
 	if changed:
-		resolve()
+		resolve(solved)
 	for cell in repaints:
 		_paint_free(cell)
 
@@ -278,19 +279,19 @@ func paint_cell(cell: Vector2i) -> void:
 	GroundShadows.refresh_at(_map, cell)
 
 
-func resolve() -> void:
+func resolve(authoritative: Variant = null) -> void:
 	## Solve free-form walls, auto structure walls and tower rings as one set.
 	## Repaint every cell whose piece or cap list changed, including a corner
 	## that flips when a loop closes far from the edited cell.
 	var all := _union()
-	var solved := WallSolver.solve(all)
+	var solved: Dictionary = WallSolver.solve(all) if authoritative == null else authoritative
 	var capmap := WallSolver.caps(all)
 	var rings := _enclosure_walls()
 	_resolve_abutments(all, rings)
 	_map._structures.sync_wall_art(all)
 	for cell: Vector2i in _wall_cells:
-		var name: String = solved.get(cell, "PALISADE_POST")
-		var atlas: Vector2i = TileCatalog.TILES[name]["atlas"]
+		var piece: Variant = solved.get(cell, "PALISADE_POST")
+		var atlas: Vector2i = piece if piece is Vector2i else TileCatalog.TILES[piece]["atlas"]
 		var caps: Array = capmap.get(cell, [])
 		var rear: Array[String] = []
 		for i in WallSolver.STEPS.size():
@@ -315,9 +316,10 @@ func resolve() -> void:
 			_caps[cell] = caps.duplicate()
 		if changed:
 			_paint_free(cell)
-	for cell: Vector2i in _map._structures.auto_cells():
-		if solved.has(cell):
-			_map._structures.apply_solved(cell, solved[cell])
+	if authoritative == null:
+		for cell: Vector2i in _map._structures.auto_cells():
+			if solved.has(cell):
+				_map._structures.apply_solved(cell, solved[cell])
 
 
 static func stone_abutment_trim(map: TileMap, cell: Vector2i, atlas: Vector2i) -> Vector2i:
