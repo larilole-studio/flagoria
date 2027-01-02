@@ -49,6 +49,7 @@ static func restore_visible_ground(map: TileMap, position: Vector2) -> void:
 	var size := Vector2i(map.chunk_width, map.chunk_height)
 	var window := Rect2i(map.local_to_map(position) - size / 2, size).merge(visible_cells)
 	map._sky.paint_window(map, window.position + window.size / 2, window.size)
+	map.update_internals()
 
 
 static func restore_explored_column(

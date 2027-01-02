@@ -191,7 +191,6 @@ func prepare_rejoin_spawn(player: Node2D) -> void:
 	camera.force_update_scroll()
 	var map := _map() as TileMap
 	WorldChunks.restore_visible_ground(map, map.to_local(player.global_position))
-	map.update_internals()
 	var origin := ExploredMap.chunk_of(_cell_of(player))
 	_replay_chunks.sort_custom(
 		func(a: Vector2i, b: Vector2i) -> bool:
@@ -205,12 +204,10 @@ func _process(_delta: float) -> void:
 	var deadline := Time.get_ticks_usec() + REPLAY_USECS
 	while not _replay_chunks.is_empty() and Time.get_ticks_usec() < deadline:
 		WorldChunks.restore_explored_column(map, explored, _replay_chunks.back(), _replay_column)
-		_replay_column += 1
-		if _replay_column == ExploredMap.CHUNK:
+		_replay_column = (_replay_column + 1) % ExploredMap.CHUNK
+		if _replay_column == 0:
 			_replay_chunks.pop_back()
-			_replay_column = 0
-	if _replay_chunks.is_empty():
-		set_process(false)
+	set_process(not _replay_chunks.is_empty())
 
 
 func local_player() -> Node2D:
