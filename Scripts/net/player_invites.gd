@@ -90,6 +90,8 @@ func authorize(
 		):
 			return JoinHandshake.NAME_REJECTED
 	if not _permitted(username, identity, invite):
+		if not invite.is_empty() and _auth.username_bindings.get(username) == identity:
+			return 0
 		return (
 			JoinHandshake.INVITE_REQUIRED
 			if require_invite or not invite.is_empty()

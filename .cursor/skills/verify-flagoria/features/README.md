@@ -23,6 +23,7 @@
 - [Return summary](./away-summary.md) — changes while a player was away
 - [Build and server versions](./build-version.md) — compare versions from the menus
 - [Main menu](./main-menu.md) — startup actions
+- [Player Guide](./player-guide.md) — offline search, building help and first-time siege tips
 - [Client settings](./settings-client.md) — local preferences
 - [Main menu navigation](./menu-worlds-root.md) — world selection
 - [Saved servers](./saved-servers.md) — saved addresses
@@ -136,7 +137,7 @@
 - [Ballista upgrade](./build-ballista.md) — tower conversion
 - [Team cloth badges](./team-cloth-badges.md) — ownership markers
 - [Upgrade a tower in place](./defense-upgrades.md) — in-place upgrades
-- [Tap castle and tower upgrades](./defense-popup-taps.md) — dedicated-client touch targets
+- [Castle and tower taps and range holds](./defense-popup-taps.md) — upgrades and range gestures
 - [Twin-Tier Garrison Watchtowers](./twin-tier-garrison.md) — tower variants
 - [Build castle](./build-castle.md) — castle placement
 - [Castle Warp](./castle-travel.md) — earned travel between owned keeps
@@ -180,7 +181,7 @@
 - [Wall health](./wall-health.md) — segment damage
 - [Wall and gate upgrades](./wall-upgrade.md) — 15 upgrade levels
 - [Castle siege](./castle-siege.md) — castle attacks
-- [Offline home siege windows](./offline-siege.md) — offline protection and raid budget
+- [Offline home siege windows](./offline-siege.md) — offline protection, raid budget, and siege notices
 - [Home castle siege status](./home-siege-status.md) — raid budget and capture countdown on tap
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — gatehouse shadows
 - [Wall and tower junctions](./wall-junctions.md) — tower and wall joins

@@ -22,7 +22,7 @@ func run() -> void:
 	for child in current_scene.get_node(MENU_ROOT).get_children():
 		if child is Button:
 			labels.append(child.text)
-	if labels != ["Singleplayer", "Multiplayer", "Settings"]:
+	if labels != ["Singleplayer", "Multiplayer", "Settings", "Player Guide"]:
 		_fail("unexpected root menu buttons: %s" % [labels])
 		return
 	step("main-menu")

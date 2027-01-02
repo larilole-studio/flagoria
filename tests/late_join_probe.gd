@@ -81,6 +81,8 @@ func _run() -> void:
 				quit(1)
 				return
 			result = main.start_dedicated_server(probe_port, params, saved)
+		elif has_option("--fresh-world"):
+			result = main.start_dedicated_server(probe_port, params, null, true)
 		else:
 			result = host_dedicated(main, params)
 		if result == OK:
@@ -144,6 +146,7 @@ func _run() -> void:
 	var fixture_admin := mode == "dedicated" and has_option("--fixture-admin")
 	var sessions = main.get_node("PlayerSessions")
 	var checkpoint := probe_out + ".checkpoint"
+	var home_owners := probe_out + ".home-owners"
 	var invite_request := probe_out + ".invite"
 	var defense_raid := probe_out + ".defense-raid"
 	while game_active(main, budget):
@@ -162,6 +165,10 @@ func _run() -> void:
 			if not result["error"].is_empty():
 				push_error(result["error"])
 			DirAccess.remove_absolute(checkpoint)
+		if mode == "dedicated" and FileAccess.file_exists(home_owners):
+			var owners: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(home_owners))
+			_set_home_owners(world, owners)
+			DirAccess.remove_absolute(home_owners)
 		if FileAccess.file_exists(probe_out + ".leave"):
 			_write(main, world)
 			main.quit_game()
@@ -392,6 +399,20 @@ func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
 			if file:
 				file.store_var(cell)
 			return
+
+
+func _set_home_owners(world: Node, owners: Dictionary) -> void:
+	var map := world.get_node("worldMap") as TileMap
+	var placements: Dictionary = map.placed_structures()
+	# Set up captured castles while keeping the profile-to-home assignments intact.
+	for placement: Dictionary in placements.values():
+		var home := str(placement.get("home_owner", 0))
+		if placement.get("start_castle", false) and owners.has(home):
+			placement["owner"] = int(owners[home])
+	map.replace_structures(StructureSaves.sync_rows(placements, true))
+	var capture := world.get_node("TowerCapture") as TowerCapture
+	for peer: int in world.multiplayer.get_peers():
+		capture.sync_to_peer(peer)
 
 
 func _spawn_defense_raider(world: Node, command: String) -> void:

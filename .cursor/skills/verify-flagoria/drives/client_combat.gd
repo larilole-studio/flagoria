@@ -54,10 +54,13 @@ func fight() -> bool:
 	var inventory_before: Dictionary = snapshot_state()["inventory"]
 	if not await move_into_contact(health):
 		return _fail("could not stay in contact with the mob")
+	await process_frame
 	await snapshot("zero-health")
-	step("watch the host respawn the fighter")
-	if not await wait_until(func() -> bool: return health.respawn_count == 1, 5.0):
-		return _fail("fighter did not respawn")
+	step("watch the fighter respawn at their home castle")
+	var respawn_drawn := func() -> bool:
+		return health.respawn_count == 1 and _map.is_drawn(_map.local_to_map(_fighter.position))
+	if not await wait_until(respawn_drawn, 5.0):
+		return _fail("fighter or terrain did not appear after respawn")
 	await snapshot("respawn")
 	return health.health == 6 and snapshot_state()["inventory"] == inventory_before
 
@@ -94,6 +97,7 @@ func observe() -> void:
 	if not await wait_until(health.is_dead, 18.0):
 		_fail("the host did not see the client die")
 		return
+	await process_frame
 	await snapshot("zero-health")
 	if not await wait_until(func() -> bool: return health.respawn_count == 1, 5.0):
 		_fail("the host did not see the client respawn")

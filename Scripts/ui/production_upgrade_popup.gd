@@ -49,6 +49,7 @@ func _ready() -> void:
 	_level.name = "Level"
 	_level.add_theme_color_override("font_color", WorldTooltip.ACCENT)
 	heading.add_child(_level)
+	_panel.add_guide_action(heading, _open_guide)
 	rows.add_child(HSeparator.new())
 	_siege_status = Label.new()
 	_siege_status.name = "SiegeStatus"
@@ -107,6 +108,8 @@ func _ready() -> void:
 	_panel.register_action(_siege)
 	_panel.hide()
 	get_parent().add_child.call_deferred(_panel)
+	var land: LandScore = $"../../World/LandScore"
+	land.defense_tapped.connect(_inspect_defense)
 
 
 static func _resource_row(rows: Container, row_name: String) -> RichTextLabel:
@@ -124,7 +127,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _interaction.touch_on_hud(event.position):
 			return
 		var entry := StructureTap.placement_at(_map, _interaction.to_world(event.position))
-		_selected = entry["id"] if _can_inspect(entry) else 0
+		if entry.get("name") != BuildCosts.CASTLE:
+			_selected = entry["id"] if _can_inspect(entry) else 0
+
+
+func _inspect_defense(entry: Dictionary) -> void:
+	_selected = entry["id"] if _can_inspect(entry) else 0
 
 
 func _can_inspect(entry: Dictionary) -> bool:
@@ -273,6 +281,12 @@ func _update_siege_status(entry: Dictionary) -> void:
 static func _rate(sticker: String, per_minute: float, prefix := "") -> Array:
 	var digits := ("%.1f" % per_minute).trim_suffix(".0")
 	return ResourceAmounts.resource_amount(sticker, "%s%s/min" % [prefix, digits])
+
+
+func _open_guide() -> void:
+	var entry: Dictionary = _requests.placement(_selected)
+	var page := &"sieges" if SiegeWindows.is_home(entry) else StringName(entry.get("name", ""))
+	_menu.open_contextual_guide(page)
 
 
 func _request_selected() -> void:

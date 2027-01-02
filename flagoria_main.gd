@@ -214,17 +214,14 @@ func _land_spawn_position(for_player: Node = null, respawning := false) -> Vecto
 	var cell: Vector2i = world.resolve_player_spawn()
 	if for_player != null:
 		var peer_id := int(str(for_player.name))
-		var home: Variant = $PlayerSessions.home_spawn(peer_id)
-		if home == null and respawning:
-			for placement: Dictionary in world.placed_structures().values():
-				if StartCastle.belongs_to(placement, peer_id):
-					home = placement["anchor"] + StartCastle.GATE_FRONT
-					break
-		if home is Vector2i:
+		var spawn: Variant = $PlayerSessions.home_spawn(peer_id)
+		if respawning:
+			spawn = StartCastle.respawn_front(world, peer_id, spawn)
+		if spawn is Vector2i:
 			cell = (
-				SpawnFinder.clear_spawn_origin(world, home, StartCastle.SEARCH_RADIUS)
+				SpawnFinder.clear_spawn_origin(world, spawn, StartCastle.SEARCH_RADIUS)
 				if respawning
-				else home
+				else spawn
 			)
 	var at: Vector2 = world.free_spawn_position(cell, _taken_spawn_spots(for_player))
 	return at if WorldCellQueries.position_on_land(world, $World.to_global(at)) else Vector2.INF
