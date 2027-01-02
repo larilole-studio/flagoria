@@ -1,19 +1,18 @@
 class_name MobSpawner
 extends Node2D
 ## Places a few mobs on each island near the player spawn, the same for a given
-## map seed. The server decides; its MultiplayerSpawner sends each mob's
-## spawn data to every peer, including peers that join later.
+## map seed.
 ##
 ## An island is a 4-connected group of clear ground cells (walkable, no tree,
 ## bush or stones) inside a SCAN_RADIUS box around the spawn. Terrain comes from
 ## TileMap.predict_cell, so no tiles are generated and the map is unchanged.
 ##
 ## Once a living player has been in the world for AMBIENT_DELAY_MS, the server
-## adds and removes mobs around each player (`plan_tick`). Those nodes go
-## through the same MultiplayerSpawner, so peers and late joiners see the
-## spawn and the free. Ambient mobs are not saved.
+## adds and removes mobs around each player (`plan_tick`).
+## Ambient mobs are not saved.
 
 const MOB_SCENE_PATH := "res://Mobs/mob.tscn"
+const MobReplication := preload("res://Scripts/mechanics/mobs/mob_replication.gd")
 
 const MAX_MOBS := MobOpeningPlan.MAX_MOBS
 const SAFE_RADIUS := MobOpeningPlan.SAFE_RADIUS
@@ -39,6 +38,7 @@ const CHUNK := 32  ## cells on a side, the grid generate_chunk draws
 
 const GRASS := [TileCatalog.GRASS_A, TileCatalog.GRASS_B, TileCatalog.GRASS_C, TileCatalog.GRASS_D]
 var _ambient_spawn_index := 0
+var _replication: MobReplication
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 
 ## The band probe sets this to 0 and calls run_ambient_tick itself. The
@@ -51,7 +51,9 @@ var _ambient_tick := 0
 
 func _ready() -> void:
 	spawner.spawn_function = _make_mob
-	add_child(MobProjectiles.new())
+	_replication = MobReplication.new(get_parent())
+	add_child(_replication)
+	add_child(MobProjectiles.new(_replication.track))
 
 
 static func is_home_cell(world: TileMap, cell: Vector2i, home: int) -> bool:
@@ -484,4 +486,5 @@ func _make_mob(data: Dictionary) -> Node:
 	mob.hp = data.get("hp", mob.hp)
 	mob.attack_damage = data.get("damage", Mob.CONTACT_DAMAGE)
 	mob.chase_radius = data.get("chase_radius", Mob.CHASE_RADIUS)
+	_replication.track(mob)
 	return mob
