@@ -13,8 +13,7 @@ a walkable rock, or drag the button to aim. Each impact throws up dust. Four
 hits deplete the rock and give one stone to the player who lands the last hit.
 A sword swing leaves the rock intact.
 
-The host counts hits while the world is running and sends accepted impacts and
-depletion to both peers. Depleted rocks stay gone across chunk redraws, joins,
+The host times the impacts for one active node per player and sends the approved swing, impacts and depletion to peers. Depleted rocks stay gone across chunk redraws, joins,
 and save reloads using the existing `world.object_changes` entry
 `{"removed": true}`. A partially mined rock starts fresh after a reload.
 
@@ -24,5 +23,6 @@ and save reloads using the existing `world.object_changes` entry
   ground and one stone in the HUD.
 - **Two-peer test.** `test_hand_mine_sync` covers host and joiner awards, contested
   depletion, and out-of-reach requests.
+- **Dedicated WebSocket test.** The [cut sync scenario](./cut-sync.md) checks that a rock cannot start while the same player is chopping and can deplete on all peers after recovery.
 - **Save test.** `test_object_removals_round_trip` checks new depletion and an
   existing stone removal through chunk redraw and save/load.

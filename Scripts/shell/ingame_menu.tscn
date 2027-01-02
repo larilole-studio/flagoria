@@ -86,6 +86,10 @@ text = "Customize HUD"
 layout_mode = 2
 text = "Settings"
 
+[node name="PlayerGuide" type="Button" parent="Pause/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Player Guide"
+
 [node name="MainMenu" type="Button" parent="Pause/Panel/Margin/VBox"]
 layout_mode = 2
 text = "Main menu"

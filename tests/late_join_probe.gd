@@ -81,6 +81,8 @@ func _run() -> void:
 				quit(1)
 				return
 			result = main.start_dedicated_server(probe_port, params, saved)
+		elif has_option("--fresh-world"):
+			result = main.start_dedicated_server(probe_port, params, null, true)
 		else:
 			result = host_dedicated(main, params)
 		if result == OK:
@@ -93,6 +95,12 @@ func _run() -> void:
 	else:
 		if has_option("--profile"):
 			main.get_node("PlayerSessions").key_path_override = option("--profile")
+		var appearance := {}
+		if has_option("--appearance"):
+			var choice := option("--appearance").split(",")
+			appearance = {"color": choice[0], "emblem": choice[1]}
+		elif has_option("--home-appearance"):
+			appearance = {"color": "gold", "emblem": "diamond"}
 		main.get_node("%JoinName").text = option("--name")
 		if websocket:
 			main.address_entry.text = "ws://127.0.0.1:%d" % probe_port
@@ -114,7 +122,7 @@ func _run() -> void:
 			)
 		if has_option("--invite"):
 			_enter_invite(main)
-		await join_game(main)
+		await HostListen.join_when_host_listening(main, probe_port, probe_out, appearance)
 	var points := main.get_node_or_null("Points") as Points
 	if points:
 		# The kill snapshot must not ride ahead of the map: totals_received
@@ -141,6 +149,7 @@ func _run() -> void:
 	var fixture_admin := mode == "dedicated" and has_option("--fixture-admin")
 	var sessions = main.get_node("PlayerSessions")
 	var checkpoint := probe_out + ".checkpoint"
+	var home_owners := probe_out + ".home-owners"
 	var invite_request := probe_out + ".invite"
 	var defense_raid := probe_out + ".defense-raid"
 	while game_active(main, budget):
@@ -159,6 +168,10 @@ func _run() -> void:
 			if not result["error"].is_empty():
 				push_error(result["error"])
 			DirAccess.remove_absolute(checkpoint)
+		if mode == "dedicated" and FileAccess.file_exists(home_owners):
+			var owners: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(home_owners))
+			_set_home_owners(world, owners)
+			DirAccess.remove_absolute(home_owners)
 		if FileAccess.file_exists(probe_out + ".leave"):
 			_write(main, world)
 			main.quit_game()
@@ -391,6 +404,20 @@ func _build_wall(main: Node, player: Node2D, wall_path: String) -> void:
 			return
 
 
+func _set_home_owners(world: Node, owners: Dictionary) -> void:
+	var map := world.get_node("worldMap") as TileMap
+	var placements: Dictionary = map.placed_structures()
+	# Set up captured castles while keeping the profile-to-home assignments intact.
+	for placement: Dictionary in placements.values():
+		var home := str(placement.get("home_owner", 0))
+		if placement.get("start_castle", false) and owners.has(home):
+			placement["owner"] = int(owners[home])
+	map.replace_structures(StructureSaves.sync_rows(placements, true))
+	var capture := world.get_node("TowerCapture") as TowerCapture
+	for peer: int in world.multiplayer.get_peers():
+		capture.sync_to_peer(peer)
+
+
 func _spawn_defense_raider(world: Node, command: String) -> void:
 	var coords := FileAccess.get_file_as_string(command).split_floats(",")
 	DirAccess.remove_absolute(command)
@@ -452,6 +479,12 @@ func _write(main: Node, world: Node) -> void:
 				"pos": [child.position.x, child.position.y],
 				"respawns": child.health.respawn_count,
 			}
+			if has_option("--appearance"):
+				var tag := child.get_node_or_null("NameTag/Username") as Label
+				if tag != null and tag.is_visible_in_tree():
+					players[str(child.name)]["tag"] = [
+						tag.text, tag.get_theme_color("font_color").to_html(false)
+					]
 			if has_option("--pvp"):
 				players[str(child.name)]["hp"] = child.health.health
 				players[str(child.name)]["swinging"] = child.sword_active()
@@ -481,13 +514,16 @@ func _write(main: Node, world: Node) -> void:
 		var map: TileMap = world.get_node("worldMap")
 		var homes := {}
 		var castle_owners := {}
+		var castle_appearance := {}
 		var unclaimed_homes := 0
+		var sessions := main.get_node("PlayerSessions")
 		for entry: Dictionary in map.placed_structures().values():
 			if not entry.get("start_castle", false):
 				continue
 			var gate: Vector2i = entry.anchor + StartCastle.GATE_FRONT
 			var at := map.map_to_local(gate)
 			castle_owners[str(at)] = str(entry["owner"])
+			castle_appearance[str(at)] = sessions.appearance_for(entry["owner"])
 			if entry["owner"] == 0:
 				unclaimed_homes += 1
 			var owner := str(entry.get("home_owner", 0))
@@ -500,6 +536,7 @@ func _write(main: Node, world: Node) -> void:
 		state["traders"] = traders
 		state["homes"] = homes
 		state["castle_owners"] = castle_owners
+		state["castle_appearance"] = castle_appearance
 		state["unclaimed_homes"] = unclaimed_homes
 		state["silent"] = not multiplayer_poll
 	if has_option("--profile"):

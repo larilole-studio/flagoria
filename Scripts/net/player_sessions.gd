@@ -120,11 +120,12 @@ func _admit_peer(
 		_identities[peer_id] = identity
 	if dedicated_home:
 		_bind_progress_slot(peer_id)
+		var progress := progress_for(peer_id)
 		var owner := OwnedState.claimable_home(
 			_owners.values() + _claimed_seats.values(),
 			_seat_profiles,
 			_progress_slots.get(peer_id, ""),
-			int(progress_for(peer_id).get("owner", 0)),
+			int(progress.get("home_seat", progress.get("owner", 0))),
 			int(has_local_host),
 			island_homes.size()
 		)
@@ -288,21 +289,23 @@ func _expire_seats() -> void:
 	var released := OwnedState.expired_reservations(_seat_profiles, _claimed_seats, _offline)
 	for owner in released:
 		var record: Dictionary = _offline[_seat_profiles[owner]]
-		record["owner"] = _release_seat(owner, owner)
-		record.erase("seat_until")
+		_release_seat(owner, owner, record)
 		_seat_profiles.erase(owner)
 	if not released.is_empty():
 		publish_roster()
 
 
-func _release_seat(owner: int, from: int) -> int:
+func _release_seat(owner: int, from: int, record: Dictionary) -> void:
 	var archive := _reserve_owner()
 	var anchor := island_homes[owner - OwnedState.FIRST_DORMANT_OWNER]
 	_rebind_owner(from, archive)
 	_release_home(anchor, archive, owner)
 	if not multiplayer.get_peers().is_empty():
 		_release_home.rpc(anchor, archive, owner)
-	return archive
+	if not record.is_empty():
+		record["home_seat"] = owner
+		record["owner"] = archive
+		record.erase("seat_until")
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -483,10 +486,7 @@ func remember_disconnect(peer_id: int, body: Node2D, rejoining := false) -> void
 		var record := progress_for(peer_id)
 		var dedicated_home := _reserve_seconds >= 0 and _is_home_owner(owner)
 		if dedicated_home and (record.is_empty() or (_reserve_seconds == 0 and not rejoining)):
-			var archive := _release_seat(owner, peer_id)
-			if not record.is_empty():
-				record["owner"] = archive
-				record.erase("seat_until")
+			_release_seat(owner, peer_id, record)
 		else:
 			_rebind_owner(peer_id, owner)
 			if dedicated_home:

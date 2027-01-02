@@ -36,8 +36,6 @@ Scripts/mechanics/building/structure_requests.gd	load-constant-name	Constant (lo
 Scripts/mechanics/building/structure_requests.gd	max-returns	Function "place" has more than 6 return statements
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	0b8ae95b82d6bb19
 Scripts/mechanics/conquest/cities.gd	class-definitions-order	Definition out of order in global scope	44ccdf3e6a1f5f0d
-Scripts/mechanics/conquest/land_score.gd	class-definitions-order	Definition out of order in global scope	1f12cc2aa2fd90ad
-Scripts/mechanics/conquest/land_score.gd	class-definitions-order	Definition out of order in global scope	79fa04398b7f6c2a
 Scripts/mechanics/day_night/day_night.gd	load-constant-name	Constant (load/preload) name "_NightLights" is not valid
 Scripts/mechanics/interact/interaction.gd	class-definitions-order	Definition out of order in global scope	01fa1476d05ce4c9
 Scripts/mechanics/interact/interaction.gd	class-definitions-order	Definition out of order in global scope	0245da594b7c2d70

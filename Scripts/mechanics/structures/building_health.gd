@@ -119,7 +119,7 @@ func host_damage(placement_id: int, amount: int, attacker_side: int) -> bool:
 			amount = _sieges.perimeter_damage(entry["owner"], entry["anchor"], amount, before)
 			if amount <= 0:
 				return false
-		_sieges.declare_on_attack(entry)
+		_sieges.declare_on_attack(entry, attacker_side)
 	var remaining := maxi(0, before - amount)
 	if not multiplayer.get_peers().is_empty():
 		receive_damage.rpc(placement_id, remaining)

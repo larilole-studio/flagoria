@@ -132,6 +132,7 @@ func _test_island_spawn_reload() -> int:
 	var result: Dictionary = scene.save_world("island_spawn_reload")
 	scene.queue_free()
 	await process_frame
+	MapGen.reset_to_defaults()
 	if result["error"] != "":
 		printerr("FAIL island spawns: could not save the world: ", result["error"])
 		return 1
@@ -160,6 +161,7 @@ func _test_island_spawn_reload() -> int:
 		and restored_map.resolve_player_spawn() == host_home + Vector2i.DOWN
 	)
 	restored.queue_free()
+	MapGen.reset_to_defaults()
 	if not ok:
 		printerr("FAIL island spawns: restored host and late-join homes differ from the save")
 	return int(not ok)

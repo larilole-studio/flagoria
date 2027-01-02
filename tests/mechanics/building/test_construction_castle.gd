@@ -111,6 +111,7 @@ func _test_build_castle_save_round_trip() -> int:
 			printerr("FAIL build_castle_save_round_trip: rotated castle missing after reload")
 			fail += 1
 	DirAccess.remove_absolute(result["path"])
+	map_gen.reset_to_defaults()
 	scene.queue_free()
 	await process_frame
 	if fail == 0:

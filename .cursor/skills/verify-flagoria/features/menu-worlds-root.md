@@ -5,13 +5,13 @@ Source: flagoria_main.gd
 Source: Scripts/shell/MainMenu.gd
 Source: Scripts/shell/menu_worlds.gd
 
-The Flagoria menu offers **Singleplayer**, **Multiplayer**, and **Settings**. Singleplayer opens the saved-world picker with Map Settings and [Gameplay Settings](./settings-client.md). Multiplayer opens Join Server directly. The screen shows saved servers, the address field, and connection feedback. Back returns to the main menu. Settings offers the volume sliders and Customize HUD.
+The Flagoria menu offers **Singleplayer**, **Multiplayer**, **Settings**, and [**Player Guide**](./player-guide.md). Singleplayer opens the saved-world picker with Map Settings and [Gameplay Settings](./settings-client.md). Multiplayer opens Join Server directly. The screen shows saved servers, the address field, and connection feedback. Back returns to the main menu. Settings offers the volume sliders and Customize HUD.
 
 The worlds list uses most of the screen. Actions sit in a slim column on the right, bottom-aligned for a landscape thumb.
 
 Run `bin/launch.sh drives/menu_worlds_root.gd --display` from the verify-flagoria skill. Compare the six 1920×1080 captures and the portrait startup capture.
 
-- `main-menu` shows the flag and framed Flagoria title, three stacked buttons with Singleplayer in gold, and the studio plaque over the seeded island.
+- `main-menu` shows the flag and framed Flagoria title, four stacked buttons with Singleplayer in gold, and the studio plaque over the seeded island.
 - `main-menu-portrait` shows the same controls within the portrait margins.
 - `singleplayer` shows the save list and a slim right-hand column for Load, Delete, Rename, New world, Map Settings, Gameplay Settings and Back.
 - `gameplay-settings` shows the local gameplay controls. Back returns to Singleplayer.

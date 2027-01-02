@@ -69,6 +69,7 @@ func _test_interact_cut_trees() -> int:
 	menu.set_process_unhandled_input(false)
 	scene.get_node("CanvasLayer1").show()
 	var world = scene.get_node("World/worldMap")
+	world.set_process(false)
 	world.clear()
 	for x in range(-2, 30):
 		for y in range(-2, 20):

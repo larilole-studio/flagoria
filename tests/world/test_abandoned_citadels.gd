@@ -141,6 +141,7 @@ func _close(scene: Node) -> void:
 	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	scene.queue_free()
 	await process_frame
+	MapGen.reset_to_defaults()
 
 
 func _test_occupied_ruin_save_and_claim() -> int:

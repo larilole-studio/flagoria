@@ -5,6 +5,80 @@ const PLAYER := preload("res://Scripts/player/character_body_2d.tscn")
 const MOB := preload("res://Mobs/mob.tscn")
 const SOLDIER := preload("res://Mobs/soldier.tscn")
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
+const DedicatedServer := preload("res://Scripts/net/dedicated_server.gd")
+
+
+func _test_bomb_physics_clock() -> int:
+	print("-- test_bomb_physics_clock")
+	var previous_cap := Engine.max_fps
+	var previous_rate := Engine.physics_ticks_per_second
+	Engine.physics_ticks_per_second = 60
+	var fail := 0
+	for fps in [24, 120]:
+		Engine.max_fps = fps
+		fail += await _check_bomb_ticks_on_dedicated_host(fps)
+	Engine.max_fps = previous_cap
+	Engine.physics_ticks_per_second = previous_rate
+	if fail == 0:
+		print("PASS test_bomb_physics_clock")
+	return fail
+
+
+func _check_bomb_ticks_on_dedicated_host(fps: int) -> int:
+	var scene := mount_main_scene()
+	if DedicatedServer.open_world(scene, _inland_params(11), 0) != OK:
+		scene.queue_free()
+		await process_frame
+		printerr("FAIL bomb_physics_clock: could not open dedicated world")
+		return 1
+	var world := scene.get_node("World")
+	world.get_node("TowerGuns").set_physics_process(false)
+	var mobs := world.get_node("Mobs")
+	mobs.set_physics_process(false)
+	for mob in mobs.get_children():
+		mob.set_physics_process(false)
+	var origin := Vector2(200, 200)
+	_spawn(PLAYER, world, origin - AttackAim.ORIGIN, "2")
+	var target := _spawn(PLAYER, world, origin + Vector2(80, 0), "3")
+	var health := target.get_node("Health") as PlayerHealth
+	var bombs := world.get_node("BombThrows") as BombThrows
+	var draws: Array[int] = [0]
+	bombs.draw.connect(func() -> void: draws[0] += 1)
+	bombs.queue_redraw()
+	await process_frame
+	await process_frame
+	var draw_observer_ready := draws[0] > 0
+	draws[0] = 0
+	await physics_frame
+	var accepted := bombs.resolve(2, origin, Vector2(80, 0))
+	var landed := 0
+	var blasted := 0
+	var cleared := 0
+	for tick in range(1, 96):
+		await physics_frame
+		if landed == 0 and bombs.has_phase(BombThrows.Phase.FUSE):
+			landed = tick
+		if blasted == 0 and bombs.has_phase(BombThrows.Phase.BLAST) and health.health == 4:
+			blasted = tick
+		if blasted > 0 and not bombs.has_phase(BombThrows.Phase.BLAST):
+			cleared = tick
+			break
+	scene.session_peer.close()
+	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	scene.queue_free()
+	await process_frame
+	if not draw_observer_ready:
+		printerr("FAIL bomb_physics_clock: draw observer missed the explicit redraw")
+		return 1
+	if not accepted or [landed, blasted, cleared, draws[0]] != [15, 75, 92, 0]:
+		printerr(
+			(
+				"FAIL bomb_physics_clock (%d FPS): accepted=%s, ticks=%s, draws=%d"
+				% [fps, accepted, [landed, blasted, cleared], draws[0]]
+			)
+		)
+		return 1
+	return 0
 
 
 func _test_bomb_shot() -> int:
@@ -72,7 +146,6 @@ func _test_bomb_shot() -> int:
 		fail += 1
 	target.health.set_health_now(6)
 
-	var launched := Time.get_ticks_msec()
 	if not bombs.resolve(1, origin, Vector2(80, 0)) or bombs.resolve(1, origin, Vector2(80, 0)):
 		printerr("FAIL bomb_shot: valid throw or cooldown rejected incorrectly")
 		fail += 1
@@ -86,9 +159,6 @@ func _test_bomb_shot() -> int:
 		fail += 1
 	if not await wait_until(func() -> bool: return target.health.health == 4, 2000):
 		printerr("FAIL bomb_shot: player beyond the flight wall took no damage")
-		fail += 1
-	elif Time.get_ticks_msec() - launched < 1250:
-		printerr("FAIL bomb_shot: damage landed before flight and the full fuse")
 		fail += 1
 	var health := [thrower.health.health, outside.hp, inside.hp, enemy.hp, ally.hp]
 	if health != [6, 5, 3, 3, 5]:

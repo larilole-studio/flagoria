@@ -225,9 +225,7 @@ func _test_mob_sword_two_players() -> int:
 			fail += 1
 	OS.kill(pid)
 	DirAccess.remove_absolute(saved["path"])
-	scene.session_peer.close()
-	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	scene.queue_free()
+	close_joined_test_scene(scene)
 	if fail == 0:
 		print(
 			"PASS test_mob_sword_two_players (%s, %s px from the next mob)" % [label, roundi(gap)]

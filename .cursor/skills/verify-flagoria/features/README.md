@@ -23,6 +23,7 @@
 - [Return summary](./away-summary.md) — changes while a player was away
 - [Build and server versions](./build-version.md) — compare versions from the menus
 - [Main menu](./main-menu.md) — startup actions
+- [Player Guide](./player-guide.md) — offline search, building help and first-time siege tips
 - [Client settings](./settings-client.md) — local preferences
 - [Main menu navigation](./menu-worlds-root.md) — world selection
 - [Saved servers](./saved-servers.md) — saved addresses
@@ -35,6 +36,7 @@
 
 - [Multiplayer island homes](./multiplayer-island-homes.md) — reserved starting islands
 - [Player names](./player-names.md) — world and peer identity
+- [Hero name tags](./hero-name-tags.md) — names and emblems above heroes
 - [Late-join world state](./late-join-state.md) — world state restore
 - [Joining an unreachable server](./join-fail.md) — connection feedback and recovery
 - [Join requires a host address](./join-no-ip.md) — required address
@@ -56,6 +58,7 @@
 - [Interact mode](./interact-mode.md) — object actions
 - [Touch controls](./touch-controls.md) — mobile input
 - [Run control](./run-control.md) — movement toggle
+- [Movement response](./movement-response.md) — startup and steering
 - [Round HUD buttons](./hud-round-buttons.md) — tap targets and picker
 - [Sage HUD discs](./hud-button-styles.md) — shared disc styling
 - [Customize HUD layout](./hud-customize.md) — saved positions
@@ -135,7 +138,7 @@
 - [Ballista upgrade](./build-ballista.md) — tower conversion
 - [Team cloth badges](./team-cloth-badges.md) — ownership markers
 - [Upgrade a tower in place](./defense-upgrades.md) — in-place upgrades
-- [Tap castle and tower upgrades](./defense-popup-taps.md) — dedicated-client touch targets
+- [Castle and tower taps and range holds](./defense-popup-taps.md) — upgrades and range gestures
 - [Twin-Tier Garrison Watchtowers](./twin-tier-garrison.md) — tower variants
 - [Build castle](./build-castle.md) — castle placement
 - [Castle Warp](./castle-travel.md) — earned travel between owned keeps
@@ -179,7 +182,7 @@
 - [Wall health](./wall-health.md) — segment damage
 - [Wall and gate upgrades](./wall-upgrade.md) — 15 upgrade levels
 - [Castle siege](./castle-siege.md) — castle attacks
-- [Offline home siege windows](./offline-siege.md) — offline protection and raid budget
+- [Offline home siege windows](./offline-siege.md) — offline protection, raid budget, and siege notices
 - [Compact Gatehouse ground casts](./castle-ground-casts.md) — gatehouse shadows
 - [Wall and tower junctions](./wall-junctions.md) — tower and wall joins
 - [Castle wall connections](./castle-wall-connections.md) — castle joins

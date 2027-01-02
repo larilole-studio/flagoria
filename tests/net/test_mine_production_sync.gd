@@ -164,6 +164,7 @@ func _test_client_production_chains_late_join() -> int:
 		scene.queue_free()
 		await process_frame
 		set_multiplayer(null, path)
+	MapGen.reset_to_defaults()
 	return 0 if ok else 1
 
 
