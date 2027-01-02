@@ -219,9 +219,7 @@ func _check_password_join(websocket: bool) -> int:
 		var spawned: Dictionary = state.get("picked", {})
 		ok = ok and admitted and spawned.size() == 1 and state.get("errors", []).is_empty()
 		var peer := str(scene.multiplayer.get_unique_id())
-		scene.session_peer.close()
-		scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-		scene.queue_free()
+		close_joined_test_scene(scene)
 		await process_frame
 		if ok:
 			ok = await wait_until(
@@ -685,9 +683,7 @@ func _reject_when_homes_reserved(port: int) -> bool:
 	var rejected := await wait_until(
 		func() -> bool: return status.is_visible_in_tree() and status.text == message, SYNC_MS
 	)
-	scene.session_peer.close()
-	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	scene.queue_free()
+	close_joined_test_scene(scene)
 	await process_frame
 	if not rejected:
 		printerr(

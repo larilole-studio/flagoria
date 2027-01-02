@@ -40,7 +40,8 @@ func _test_dedicated_world_restart() -> int:
 			printerr(
 				"FAIL dedicated_world_restart expected autosave with %s at %s" % [edited, path]
 			)
-	await _close_client(scene)
+	close_joined_test_scene(scene)
+	await process_frame
 	if ok:
 		var pid: int = host["pid"]
 		ok = (
@@ -176,7 +177,8 @@ func _rejoin(port: int, args: Array[String], edited: Dictionary) -> bool:
 				% [expected, actual, dedicated_test_host_log(host)]
 			)
 		)
-	await _close_client(scene)
+	close_joined_test_scene(scene)
+	await process_frame
 	stop_dedicated_test_host(host)
 	return ok
 
@@ -206,10 +208,3 @@ func _wait_for_home_traders(scene: Node) -> bool:
 	if not ok:
 		printerr("FAIL dedicated_world_restart expected a trader at each starting castle")
 	return ok
-
-
-func _close_client(scene: Node) -> void:
-	scene.session_peer.close()
-	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	scene.queue_free()
-	await process_frame
