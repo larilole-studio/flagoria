@@ -113,7 +113,9 @@ func _test_tower_arrow_flight() -> int:
 	passed = short.advance(0.1) and short.position == Vector2(34, 8) and passed
 	passed = not long.advance(0.2) and long.position == Vector2(34, 8) and passed
 	passed = long.advance(0.2) and long.position == Vector2(64, 8) and passed
-	passed = is_equal_approx(TowerGuns.TIMING.max_flight_seconds, 3.0) and passed
+	var capped := TowerGuns.Arrow.new(3, Vector2.ZERO, Vector2(600, 0))
+	passed = not capped.advance(4.0) and capped.position == Vector2(450, 0) and passed
+	passed = is_equal_approx(capped.elapsed, 3.0) and passed
 	passed = is_equal_approx(TowerGuns.TIMING.impact_seconds, 0.16) and passed
 	if not passed:
 		printerr("FAIL tower_arrow_flight: launch, travel, flight limit or impact timing")
@@ -427,21 +429,22 @@ func _test_tower_guns() -> int:
 	if guns.arrows.size() != 1 or guns.arrows[0].position != t["centre"]:
 		printerr("FAIL tower_guns: bolt did not launch from the tower flag")
 		fail += 1
-	# The enemy moves away during the flight. A bolt aimed only at the original
-	# 40 px mark would arrive by 0.30 s, before this target can be reached.
 	guns.tick(0.10)
-	enemy.global_position = t["centre"] + dir * 56.0
-	guns.tick(0.20)
+	enemy.global_position += dir.orthogonal() * 24.0
+	guns.tick(0.32)
 	if _health(owner) != 6 or _health(enemy) != 6:
-		printerr("FAIL tower_guns: health changed before the bolt reached the moving enemy")
+		printerr("FAIL tower_guns: sidestepping enemy took damage")
 		fail += 1
-	guns.tick(0.08)
+	enemy.global_position = t["centre"] + dir * 40.0
+	await physics_frame
+	guns.tick(1.5)
+	guns.tick(0.30)
 	if _health(enemy) != 5 or guns.arrows.is_empty() or guns.arrows[0].in_flight():
-		printerr("FAIL tower_guns: moving enemy did not take damage on impact")
+		printerr("FAIL tower_guns: stationary enemy did not take damage on impact")
 		fail += 1
 	else:
 		if guns.arrows[0].position != enemy.global_position:
-			printerr("FAIL tower_guns: impact missed the moving enemy's position")
+			printerr("FAIL tower_guns: impact missed the stationary enemy's position")
 			fail += 1
 	guns.tick(0.2)
 	if _health(enemy) != 5 or not guns.arrows.is_empty():

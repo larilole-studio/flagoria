@@ -53,9 +53,7 @@ func _test_dedicated_server_join() -> int:
 			fail += 1
 
 	stop_dedicated_test_host(host)
-	scene.session_peer.close()
-	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	scene.queue_free()
+	close_joined_test_scene(scene)
 	if fail == 0:
 		print("PASS test_dedicated_server_join (client %s)" % client_id)
 	return fail
@@ -170,9 +168,7 @@ func _test_dedicated_server_params_file() -> int:
 	if not await _check_dedicated_capture(host["pid"], output_name, wall, identity):
 		fail += 1
 	stop_dedicated_test_host(host)
-	scene.session_peer.close()
-	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	scene.queue_free()
+	close_joined_test_scene(scene)
 	DirAccess.remove_absolute(saved["path"])
 	DirAccess.remove_absolute(mounted)
 	DirAccess.remove_absolute(key_path)
@@ -249,9 +245,7 @@ func _test_dedicated_server_save_path() -> int:
 			)
 			fail += 1
 		stop_dedicated_test_host(host)
-	scene.session_peer.close()
-	scene.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	scene.queue_free()
+	close_joined_test_scene(scene)
 	DirAccess.remove_absolute(path)
 	DirAccess.rename_absolute(path + ".tmp", path)
 	var bad := start_dedicated_test_host(port, "", args)

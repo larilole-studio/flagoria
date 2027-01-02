@@ -163,6 +163,7 @@ func _test_start_castle() -> int:
 	dedicated.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	dedicated.queue_free()
 	await process_frame
+	MapGen.reset_to_defaults()
 	if fail == 0:
 		print("PASS test_start_castle")
 	return fail

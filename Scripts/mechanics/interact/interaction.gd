@@ -26,6 +26,7 @@ const FILL_COLOR := Color(0.949, 0.918, 0.945, 0.18)
 
 var mode := Mode.COMBAT
 var player: Node2D  ## the local player, set by bind()
+var harvest := HarvestSync.new(self)
 var _touch: InputEventScreenTouch
 var _start := Vector2.ZERO  ## viewport position where it went down
 var _end := Vector2.ZERO
@@ -102,6 +103,7 @@ static func multiplayer_on(api: MultiplayerAPI) -> bool:
 
 
 func _process(delta: float) -> void:
+	harvest.tick(delta)
 	step_chop(delta)
 	build.on_multiplayer_changed(multiplayer_on(multiplayer))
 	if mode == Mode.INTERACT:
@@ -311,7 +313,7 @@ func apply_flower_picks(cells: Array[Vector2i]) -> void:
 
 
 func chopping() -> bool:
-	return _chop.chopping()
+	return _chop.chopping() or harvest.pending_cell != null
 
 
 func sweep_cells() -> Array[Vector2i]:
@@ -340,15 +342,6 @@ func _cut(cell: Vector2i) -> bool:
 		if cut != null:
 			receive_yields(cell, Tuning.chop_yields(cut))
 		return cut != null
-	if (
-		world_map.choppable(cell) == null
-		or (
-			multiplayer.multiplayer_peer.get_connection_status()
-			!= MultiplayerPeer.CONNECTION_CONNECTED
-		)
-	):
-		return false
-	_chop.ask_host(cell)
 	return false
 
 
@@ -366,22 +359,22 @@ func host_cut(cell: Vector2i) -> InteractableType:
 func request_cut(cell: Vector2i) -> void:
 	## Host: alive and in reach cuts; otherwise refuse_cut (#350). A peer
 	## over its CutRateLimit is dropped with no reply (#355).
-	if not multiplayer.is_server():
-		return
-	var peer := multiplayer.get_remote_sender_id()
-	if not cut_limit.allow(peer):
-		return
-	var cutter := get_node_or_null("../" + str(peer)) as Node2D
-	var near := (
-		cutter != null
-		and not player_dead(cutter)
-		and cutter.global_position.distance_to(cell_center(cell)) <= CHOP_REACH + REACH_SLACK
-	)
-	var type: InteractableType = host_cut(cell) if near else null
-	if type == null:
-		refuse_cut.rpc_id(peer, cell)
-		return
-	Inventory.issue_yields(self, peer, cell, Tuning.chop_yields(type))
+	if multiplayer.is_server():
+		harvest.request(multiplayer.get_remote_sender_id(), cell)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func cancel_harvest(cell: Vector2i) -> void:
+	if multiplayer.is_server():
+		harvest.cancel(multiplayer.get_remote_sender_id(), cell)
+
+
+@rpc("authority", "reliable", "call_remote")
+func apply_harvest_pose(peer: int, cell: Vector2i, direction: String) -> void:
+	if peer != multiplayer.get_unique_id():
+		harvest.show_replica(peer, direction)
+	elif direction.is_empty() and not multiplayer.is_server():
+		_chop.finish_remote_chop(cell)
 
 
 @rpc("authority", "reliable", "call_remote")
@@ -487,9 +480,12 @@ func _draw() -> void:
 		var sweep := chop_sweep()
 		if not sweep.is_empty():
 			var origin := to_local(player.global_position)
-			var points := ChopAction.cone_points(
-				origin, float(sweep["direction"]), float(sweep["reach"])
-			)
+			var points := PackedVector2Array([origin])
+			var aim := float(sweep["direction"])
+			var reach := float(sweep["reach"])
+			for i in 17:
+				var angle := aim - CHOP_ARC * 0.5 + CHOP_ARC * float(i) / 16.0
+				points.append(origin + Vector2.from_angle(angle) * reach)
 			draw_colored_polygon(points, FILL_COLOR)
 			points.append(origin)
 			draw_polyline(points, LINE_COLOR, 1.0)

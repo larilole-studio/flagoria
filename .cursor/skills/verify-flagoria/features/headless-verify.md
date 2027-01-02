@@ -18,6 +18,7 @@ Headless verify checks file sizes, opens the Godot 4.7 project, parses every GDS
 - `verify-map-render` runs `res://tools/cli.gd -- map render --seed 42` and compares the text render to `tests/golden/map_render_seed42.txt`. On a mismatch it fails and prints the diff; when the change is intended, regenerate with the same command plus `--out tests/golden/map_render_seed42.txt`. The CLI is in [Map characterization](./map-characterization.md).
 - [Map render coverage #48](https://github.com/larilole-studio/flagoria/issues/48) also includes the wide biome render in [Biomes](./biomes.md). A PNG golden comparison remains open.
 - `verify-runner-self` the runner's own check: `test_discovery_messages` (a misnamed or indented test function is reported by line, and `--only=` points at that warning).
+- `test_runner_match_state` runs an isolated runner fixture and checks that map parameters, tuning overrides, and land score settings are reported and reset after both passing and failing tests.
 
 Each step's log is a temp file inside the run's own temp dir, which is removed on exit, including after Ctrl-C (exit 130) or SIGTERM (exit 143).
 

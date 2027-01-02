@@ -29,6 +29,8 @@ var _warp_version := 0
 var _websocket_pose := false
 var _stamp_websocket_pose := false
 var _pose_elapsed := WEBSOCKET_POSE_INTERVAL
+var _remote_chop_time := 0.0
+var _remote_chop_direction := ""
 
 @onready var camera = $Camera2D
 @onready var joystick = get_node_or_null(^"/root/Flagoria/CanvasLayer1/player_joystick")  # none when the hero runs outside the game scene, as in tests
@@ -111,9 +113,12 @@ func _ready():
 					property, SceneReplicationConfig.REPLICATION_MODE_NEVER
 				)
 			sync.replication_config = config
+	_badge.name = "NameTag"
 	_badge.position.y = STANDING_BODY_RECT.position.y - 11
+	_badge.z_as_relative = false
+	_badge.z_index = 1
 	add_child(_badge)
-	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE)
+	_badge.bind(get_multiplayer_authority(), [sprite, chop_sprite], CLOTH_DARK, CLOTH_BASE, true)
 	_armour_trim.texture = ARMOUR_PICKUP
 	_armour_trim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_armour_trim.position = Vector2(5, -7)
@@ -138,7 +143,10 @@ func _ready():
 		interaction.bind(self)
 
 
-func _process(_delta):
+func _process(delta):
+	if not _remote_chop_direction.is_empty():
+		_remote_chop_time += delta
+		set_chop_pose(_remote_chop_direction, HarvestSync.pose_column(_remote_chop_time))
 	# Hidden while dead; blinks while invulnerable after a hit or a respawn.
 	sprite.visible = not health.is_dead() and not chop_sprite.visible
 	var faded := health.is_invulnerable() and (Time.get_ticks_msec() / BLINK_PERIOD_MS) % 2 == 1
@@ -147,6 +155,10 @@ func _process(_delta):
 	_armour_trim.visible = health.armour > 0
 	_armour_trim.modulate.a = sprite.modulate.a
 	_badge.modulate.a = 0.0 if health.is_dead() else sprite.modulate.a
+	if _badge.visible:
+		var tag_scale := Vector2.ONE / get_canvas_transform().get_scale()
+		if _badge.scale != tag_scale:
+			_badge.scale = tag_scale
 	var map := get_node_or_null("/root/Flagoria/World/worldMap") as TileMap
 	CharacterWallDraw.apply(self, map, STANDING_BODY_RECT)
 
@@ -159,6 +171,12 @@ func set_chop_pose(direction: String, col: int) -> void:
 		lastAnimDirection = direction
 		chop_sprite.frame_coords = Vector2i(col, CHOP_ROWS[direction])
 	sprite.visible = not health.is_dead() and not chop_sprite.visible
+
+
+func set_remote_chop(direction: String) -> void:
+	_remote_chop_direction = direction
+	_remote_chop_time = 0.0
+	set_chop_pose(direction, -1 if direction.is_empty() else 0)
 
 
 func _physics_process(delta):
