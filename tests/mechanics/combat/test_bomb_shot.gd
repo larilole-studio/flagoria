@@ -19,6 +19,7 @@ func _test_bomb_physics_clock() -> int:
 		fail += await _check_bomb_ticks_on_dedicated_host(fps)
 	Engine.max_fps = previous_cap
 	Engine.physics_ticks_per_second = previous_rate
+	MapGen.reset_to_defaults()
 	if fail == 0:
 		print("PASS test_bomb_physics_clock")
 	return fail
