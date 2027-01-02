@@ -56,7 +56,7 @@ func _bomb_tower(
 		if not await wait_until(func() -> bool: return bombs.is_ready(peer_id), 4.0):
 			return false
 		step("aim and throw to reach %d tower HP" % maxi(0, remaining))
-		await _aim_and_throw(to_window(map, target))
+		await _aim_and_throw(to_window(hero(), Vector2(0, 16)), to_window(map, target))
 		if not await wait_until(func() -> bool: return buildings.hp(id) == maxi(0, remaining), 4.0):
 			printerr("building_health: bomb missed, tower HP is ", buildings.hp(id))
 			return false
@@ -88,16 +88,11 @@ func _place_tower(map: WorldMap) -> Vector2i:
 	return start
 
 
-func _aim_and_throw(at: Vector2) -> void:
-	var motion := InputEventMouseMotion.new()
-	motion.position = at
-	motion.global_position = at
-	Input.parse_input_event(motion)
-	await process_frame
+func _aim_and_throw(ground: Vector2, target: Vector2) -> void:
 	for pressed in [true, false]:
 		var button := InputEventMouseButton.new()
-		button.position = at
-		button.global_position = at
+		button.position = ground if pressed else target
+		button.global_position = button.position
 		button.button_index = MOUSE_BUTTON_LEFT
 		button.pressed = pressed
 		Input.parse_input_event(button)

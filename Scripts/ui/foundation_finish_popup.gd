@@ -25,10 +25,14 @@ func _ready() -> void:
 	var rows := VBoxContainer.new()
 	rows.name = "Rows"
 	_panel.add_child(rows)
+	var heading := HBoxContainer.new()
+	rows.add_child(heading)
 	var title := Label.new()
 	title.text = "Castle foundation"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 13)
-	rows.add_child(title)
+	heading.add_child(title)
+	_panel.add_guide_action(heading, _menu.open_contextual_guide.bind(BuildCosts.CASTLE_FOUNDATION))
 	_hint = Label.new()
 	_hint.name = "Hint"
 	rows.add_child(_hint)

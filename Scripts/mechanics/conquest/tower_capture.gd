@@ -19,6 +19,9 @@ extends Node2D
 ## tick does not deep-copy placements()/towers(); players are gathered once
 ## per tick instead of scanning World children per tower (#378).
 
+const HomeProtectionDisplay := preload(
+	"res://Scripts/mechanics/conquest/home_protection_display.gd"
+)
 const CAPTURE_TIME := 5.0  ## s for one side alone to take a tower
 const CAPTURE_RADIUS := 32.0  ## px (2 cells) from the flag cell's centre
 const CAPTURE_CUE := preload("res://art/audio/sfx/world/tower_capture_01.wav")
@@ -60,6 +63,8 @@ func _ready() -> void:
 	_flags.texture_filter = TEXTURE_FILTER_NEAREST
 	_flags.draw.connect(_draw_flags)
 	add_child(_flags)
+	if _sieges != null:
+		add_child(HomeProtectionDisplay.new(_castle_ids))
 	var sessions := PlayerAppearance.sessions_for(self)
 	if sessions != null:
 		sessions.appearances_changed.connect(_refresh_colours)
@@ -356,6 +361,10 @@ func _local_blocked_castle() -> int:
 		):
 			return id
 	return 0
+
+
+func castle_ids() -> Array[int]:
+	return _castle_ids.duplicate()
 
 
 func _update_siege_notice() -> bool:
