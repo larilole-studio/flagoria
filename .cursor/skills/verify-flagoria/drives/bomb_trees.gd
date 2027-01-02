@@ -1,4 +1,4 @@
-## launch: --seed 49
+## launch: --seed 42
 extends "res://.cursor/skills/verify-flagoria/bin/drive_base.gd"
 
 const WorldMap := preload("res://Scripts/world/TileMap.gd")
@@ -14,12 +14,13 @@ func run() -> void:
 	var center := map.local_to_map(map.to_local(origin))
 	var target := center
 	var distance := INF
+	var bush := InteractableCatalog.by_id("bush")
 	for y in range(-9, 10):
 		for x in range(-9, 10):
 			var cell := center + Vector2i(x, y)
 			var local := map.map_to_local(cell)
 			var reach := origin.distance_to(map.to_global(local))
-			if reach < 48.0 or reach > 150.0 or reach >= distance or not map.has_tree(cell):
+			if reach < 48.0 or reach > 150.0 or reach >= distance or map.choppable(cell) != bush:
 				continue
 			if not Rect2(Vector2(160, 140), Vector2(root.size) - Vector2(320, 280)).has_point(
 				to_window(map, local)
@@ -28,18 +29,18 @@ func run() -> void:
 			distance = reach
 			target = cell
 	if target == center:
-		printerr("bomb_trees: no visible tree in throw range")
+		printerr("bomb_trees: no visible bush in throw range")
 		done(false)
 		return
 
-	step("arm bomb and observe the standing tree")
+	step("arm bomb and observe the standing bush")
 	await tap_key(KEY_2)
 	if not await wait_until(wheel.bomb_armed, 2.0):
 		done(false)
 		return
-	await snapshot("bomb-trees-before")
+	await snapshot("bomb-bush-before")
 
-	step("aim and throw at the tree")
+	step("aim and throw at the bush")
 	var at := to_window(map, map.map_to_local(target))
 	for pressed in [true, false]:
 		var button := InputEventMouseButton.new()
@@ -58,5 +59,5 @@ func run() -> void:
 		done(false)
 		return
 	step("observe the cleared blast area")
-	await snapshot("bomb-trees-after")
-	done(map.get_cell_source_id(1, target) == -1)
+	await snapshot("bomb-bush-after")
+	done(map.choppable(target) == null)
