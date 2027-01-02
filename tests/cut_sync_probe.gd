@@ -111,7 +111,19 @@ func _run() -> void:
 					continue
 				if not await _stand_next_to(main, world, me, interaction.cell_center(cell)):
 					continue
-				done[cell] = interaction._cut(cell)
+				if host:
+					var plant := interaction.host_cut(cell)
+					if plant != null:
+						Inventory.issue_yields(interaction, 1, cell, Tuning.chop_yields(plant))
+					done[cell] = plant != null
+				else:
+					interaction.harvest.ask_host(cell)
+					var finished := await wait_for_state(
+						func() -> bool: return not interaction.chopping(), 3000
+					)
+					if not finished or not world.has_cut(cell):
+						continue
+					done[cell] = true
 				moved_away = regrow < 0.0
 		if me and main.world_params != null and FileAccess.file_exists(probe_out + ".plank"):
 			for cell in parse_cells(FileAccess.get_file_as_string(probe_out + ".plank")):

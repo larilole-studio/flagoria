@@ -94,6 +94,8 @@ func chopping() -> bool:
 func start_chop(cell: Vector2i, walking := false) -> bool:
 	if chopping() or _swing_recovery > 0.0 or not _i.chop_in_reach(cell):
 		return false
+	if not _i.harvest.local_ready():
+		return false
 	var plant: InteractableType = _i.world_map.choppable(cell)
 	var rock: bool = plant == null and _i.world_map.mineable_rock(cell)
 	if plant == null and not rock:
@@ -111,21 +113,13 @@ func start_chop(cell: Vector2i, walking := false) -> bool:
 	chop_time = 0.0
 	chop_hits = 0
 	_felled = false
-	var d := _i.cell_center(cell) - _i.player.global_position
-	if absf(d.x) > absf(d.y):
-		_chop_facing = "Left" if d.x < 0.0 else "Right"
+	_chop_facing = HarvestSync.facing(_i.cell_center(cell) - _i.player.global_position)
+	if _i.multiplayer.is_server():
+		_i.harvest.show_host(chop_cell, _chop_facing)
 	else:
-		_chop_facing = "Up" if d.y < 0.0 else "Down"
+		ask_host(cell)
 	_pose()
 	return true
-
-
-static func cone_points(origin: Vector2, aim: float, reach: float) -> PackedVector2Array:
-	var points := PackedVector2Array([origin])
-	for i in 17:
-		var angle := aim - Interaction.CHOP_ARC * 0.5 + Interaction.CHOP_ARC * float(i) / 16.0
-		points.append(origin + Vector2.from_angle(angle) * reach)
-	return points
 
 
 static func fell_at(hits: int) -> float:
@@ -139,7 +133,7 @@ func step_chop(delta: float, held := false) -> void:
 	_step_fx(delta)
 	_swing_recovery = maxf(0.0, _swing_recovery - delta)
 	if not chopping():
-		if held and _swing_recovery == 0.0:
+		if held and _i.harvest.pending_cell == null and _swing_recovery == 0.0:
 			_start_nearby_tree()
 		return
 	var cancelled := _gesture_cancelled(held)
@@ -149,6 +143,8 @@ func step_chop(delta: float, held := false) -> void:
 		if _walking_chop:
 			# Preserve the current swing's recovery even if its target is lost.
 			_swing_recovery = CHOP_TIME - fmod(chop_time, CHOP_TIME)
+		if _i.harvest.pending_cell != null and not _felled:
+			_i.cancel_harvest.rpc_id(1, chop_cell)
 		cancel_chop()
 		_start_queued()
 		return
@@ -182,7 +178,11 @@ func _target_present() -> bool:
 
 
 func _gesture_cancelled(held := false) -> bool:
-	if _i.mode != Interaction.Mode.INTERACT or _i.player == null or _player_dead():
+	if (
+		_i.mode != Interaction.Mode.INTERACT
+		or _i.player == null
+		or Interaction.player_dead(_i.player)
+	):
 		return true
 	if _walking_chop:
 		return (
@@ -287,6 +287,8 @@ func _start_queued() -> void:
 		_queue.clear()
 		_hold_origin = false
 		return
+	if _i.harvest.pending_cell != null and not _queue.is_empty():
+		return
 	while not _queue.is_empty():
 		var cell: Vector2i = _queue.pop_front()
 		if start_chop(cell):
@@ -298,23 +300,18 @@ func cancel_chop() -> void:
 	## Stop chopping and give the hero back the walk sprite.
 	if not chopping():
 		return
+	_i.harvest.show_host(chop_cell, "")
 	chop_time = -1.0
 	_walking_chop = false
 	_end_hit()
 	_pose()
 
 
-func _player_dead() -> bool:
-	return Interaction.player_dead(_i.player)
-
-
 func ask_host(cell: Vector2i) -> void:
 	## Client: remember the plant and ask the host. The fall waits (#350).
-	var type: InteractableType = _i.world_map.choppable(cell)
-	if type == null:
-		return
-	_awaiting[cell] = [type, _sprites if chopping() and cell == chop_cell else _sprites_at(cell)]
-	_i.request_cut.rpc_id(1, cell)
+	if chop_type != null:
+		_awaiting[cell] = [chop_type, _sprites]
+	_i.harvest.ask_host(cell)
 
 
 func confirm_cut(cell: Vector2i) -> void:
@@ -328,7 +325,17 @@ func confirm_cut(cell: Vector2i) -> void:
 
 func refuse_cut(cell: Vector2i) -> void:
 	## The host refused `cell`: the plant stays and no fall plays.
+	if _i.harvest.pending_cell == cell and chopping() and chop_cell == cell:
+		cancel_chop()
+	finish_remote_chop(cell)
+
+
+func finish_remote_chop(cell: Vector2i) -> void:
 	_awaiting.erase(cell)
+	if _i.harvest.pending_cell == cell:
+		_i.harvest.pending_cell = null
+		if not chopping():
+			_start_queued()
 
 
 func _play(
@@ -433,10 +440,6 @@ func _end_hit() -> void:
 	_sprites.set_hit_tiles(_i.world_map, _hidden_cell, false)
 
 
-func _sprites_at(cell: Vector2i) -> ChopSprites:
-	return InteractableCatalog.sprites_at(_i.world_map.get_cell_atlas_coords(1, cell))
-
-
 func _step_fx(delta: float) -> void:
 	if _puff_time >= 0.0:
 		_puff_time += delta
@@ -474,13 +477,7 @@ func _step_fx(delta: float) -> void:
 func _pose() -> void:
 	if _i.player == null or not _i.player.has_method("set_chop_pose"):
 		return
-	var col := -1
-	if chopping():
-		var t := fmod(chop_time, CHOP_TIME)
-		col = 0
-		while col < CHOP_FRAME_ENDS.size() - 1 and t >= CHOP_FRAME_ENDS[col]:
-			col += 1
-	_i.player.set_chop_pose(_chop_facing, col)
+	_i.player.set_chop_pose(_chop_facing, HarvestSync.pose_column(chop_time) if chopping() else -1)
 
 
 func _sound_player() -> AudioStreamPlayer2D:

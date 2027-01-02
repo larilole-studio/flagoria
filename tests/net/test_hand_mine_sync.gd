@@ -15,7 +15,6 @@ func _test_hand_mine_sync() -> int:
 		return 1
 	var host := mount_main_scene()
 	host.name = "HandMineHost"
-	host.get_node("World/Interaction").set_process(false)
 	var joiner := mount_main_scene()
 	joiner.get_node("World/Interaction").set_process(false)
 	var server := SceneMultiplayer.new()
@@ -79,18 +78,17 @@ func _mine_with_peers(host: Node, joiner: Node, peer: int) -> bool:
 
 	remote_actor.global_position = host_it.cell_center(rocks[1])
 	join_actor.global_position = join_it.cell_center(rocks[1])
-	# The valid mining requests follow all four invalid hits on the same reliable channel.
+	# The valid mining start follows the out-of-reach start on the same channel.
 	var far := rocks[3]
-	for _i in 4:
-		maps[1].request_mine_hit.rpc_id(1, far)
+	join_it.request_cut.rpc_id(1, far)
 	if not join_it.start_chop(rocks[1]):
 		return false
 	join_it.step_chop(1.3)
-	if (
-		not await _mine_wait(func() -> bool: return join_inventory.count_of(Inventory.STONE) == 1)
-		or _has_rock(maps[0], rocks[1])
-		or _has_rock(maps[1], rocks[1])
-	):
+	var mined := await _mine_wait(
+		func() -> bool:
+			return join_inventory.count_of(Inventory.STONE) == 1 and not join_it.chopping()
+	)
+	if not mined or _has_rock(maps[0], rocks[1]) or _has_rock(maps[1], rocks[1]):
 		printerr(
 			(
 				"FAIL mine_sync: joiner award or depletion did not reach both peers "

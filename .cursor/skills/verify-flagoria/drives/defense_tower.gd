@@ -21,19 +21,21 @@ func run() -> void:
 	var foe := _foe(positions.inside)
 	var health: PlayerHealth = foe.get_node("Health")
 	var before := health.health
+	var aim := foe.global_position
 	var guns: TowerGuns = current_scene.get_node("World/TowerGuns")
 	step("in-range")
 	if (
 		not await wait_until(
 			func() -> bool:
 				return guns.arrows.any(
-					func(arrow): return arrow.in_flight() and arrow.elapsed >= 0.1
+					func(arrow):
+						return arrow.in_flight() and arrow.elapsed >= 0.1 and arrow.to == aim
 				),
 			4.0
 		)
 		or health.health != before
 	):
-		printerr("defense tower: missing flight or early damage")
+		printerr("defense tower: missing flight toward the launch aim or early damage")
 		done(false)
 		return
 	await snapshot("tower-in-range")

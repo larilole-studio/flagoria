@@ -34,6 +34,7 @@ func _test_mine_cart_late_join() -> int:
 		await wait_until(func() -> bool: return server.get_peers().is_empty(), 5000)
 	joiner.queue_free()
 	host.queue_free()
+	MapGen.reset_to_defaults()
 	await process_frame
 	client_peer.close()
 	if server.multiplayer_peer != null:
